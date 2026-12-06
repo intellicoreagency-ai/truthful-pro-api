@@ -1,0 +1,663 @@
+import { Hono } from 'hono'
+import type { Env, Vars } from './types'
+import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword, waCode, newId, open, openText, otpCode, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
+import { MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, isServiceId, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
+import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
+import { sendOtp } from './sms'
+import { staff } from './staff'
+import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
+import { fireReminders, recordTransition, workFor } from './ops'
+import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
+import { acceptQuote, creditFor, declineQuote, govFor, insertAuthorityPayment, insertPayment, isFils, renderDocument, totalsFor, type DocRow } from './finance'
+
+const ACCESS_TTL = 15 * 60 * 1000
+const REFRESH_TTL = 30 * 24 * 3600 * 1000
+const MAX_OTP_ATTEMPTS = 5
+
+export const app = new Hono<{ Bindings: Env; Variables: Vars }>()
+app.use('*', securityHeaders)
+// Optional CORS for the web build only. Empty by default: native apps do not need it.
+// Headers are added AFTER the handler runs so they also reach handlers that return a ready-made Response (documents, files).
+app.use('*', async (c, next) => {
+  const origin = c.req.header('origin')
+  const allowed = (c.env.ALLOWED_ORIGINS ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+  const ok = !!origin && allowed.includes(origin)
+  if (c.req.method === 'OPTIONS') {
+    if (!ok) return c.body(null, 403)
+    c.header('Access-Control-Allow-Origin', origin as string); c.header('Vary', 'Origin')
+    c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE'); c.header('Access-Control-Allow-Headers', 'authorization,content-type,x-file-name,x-client-key,idempotency-key'); c.header('Access-Control-Max-Age', '600')
+    return c.body(null, 204)
+  }
+  await next()
+  if (ok) { c.res.headers.set('Access-Control-Allow-Origin', origin as string); c.res.headers.append('Vary', 'Origin') }
+})
+app.onError((e, c) => { console.error('unhandled', e instanceof Error ? e.message : 'unknown'); return c.json({ error: 'server_error' }, 500) })
+app.notFound((c) => c.json({ error: 'not_found' }, 404))
+
+// The link in the welcome email. GET only changes the confirmation flag of the address the link was issued for.
+app.get('/v1/email/confirm', async (c) => {
+  const ok = await confirmEmail(c.env, c.req.query('token') ?? '')
+  return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;margin:15vh 16px"><h2>${ok ? 'تم تأكيد بريدك الإلكتروني ✓<br>Email confirmed ✓' : 'الرابط غير صالح أو منتهي<br>Link invalid or expired'}</h2></body>`, ok ? 200 : 400)
+})
+// readiness: live launch is refused while no real malware scanner is integrated
+app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), email: emailMode(c.env) !== 'none' }))
+
+// ---------- Auth ----------
+app.post('/v1/auth/otp/request', async (c) => {
+  const body = await jsonBody(c)
+  const phone = normalizePhone(body?.phone)
+  const lang = body?.language === 'en' ? 'en' : 'ar'
+  if (!phone) return c.json({ error: 'invalid_phone' }, 400)
+  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
+  if (!(await allow(c.env, `otp:p:${phoneHash}`, 3, 600)) || !(await allow(c.env, `otp:i:${clientIp(c)}`, 10, 600))) {
+    return c.json({ error: 'too_many_requests' }, 429)
+  }
+  const code = otpCode()
+  const id = newId()
+  const ttl = Number(c.env.OTP_TTL_SECONDS ?? '300') * 1000
+  await c.env.DB.prepare('INSERT INTO otp_challenges (id,phone_hash,code_hash,expires_at,created_at) VALUES (?,?,?,?,?)')
+    .bind(id, phoneHash, await hmacHex(c.env.PEPPER, `otp:${id}:${code}`), Date.now() + ttl, Date.now()).run()
+  const sent = await sendOtp(c.env, phone, code, lang)
+  if (!sent) return c.json({ error: 'delivery_failed' }, 502)
+  await audit(c, 'otp.request', null)
+  const out: Record<string, unknown> = { challengeId: id, expiresIn: ttl / 1000 }
+  if (c.env.ENVIRONMENT !== 'production' && c.env.DEV_OTP_ECHO === '1') out.devCode = code
+  return c.json(out)
+})
+
+async function issueSession(c: C, userId: string) {
+  const access = randomToken(32), refresh = randomToken(32), now = Date.now()
+  await c.env.DB.prepare('INSERT INTO sessions (id,user_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at,created_at) VALUES (?,?,?,?,?,?,?)')
+    .bind(newId(), userId, await sha256Hex(access), await sha256Hex(refresh), now + ACCESS_TTL, now + REFRESH_TTL, now).run()
+  return { accessToken: access, refreshToken: refresh, expiresIn: ACCESS_TTL / 1000 }
+}
+
+app.post('/v1/auth/otp/verify', async (c) => {
+  const body = await jsonBody(c)
+  const phone = normalizePhone(body?.phone)
+  const challengeId = typeof body?.challengeId === 'string' ? body.challengeId : ''
+  const code = typeof body?.code === 'string' ? body.code : ''
+  if (!phone || !isUuid(challengeId) || !/^\d{6}$/.test(code)) return c.json({ error: 'invalid_request' }, 400)
+  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
+  if (!(await allow(c.env, `verify:i:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const ch = await c.env.DB.prepare('SELECT * FROM otp_challenges WHERE id=? AND phone_hash=? AND purpose=\'customer\'').bind(challengeId, phoneHash)
+    .first<{ code_hash: string; attempts: number; expires_at: number; consumed_at: number | null }>()
+  if (!ch || ch.consumed_at || ch.expires_at < Date.now() || ch.attempts >= MAX_OTP_ATTEMPTS) return c.json({ error: 'invalid_code' }, 401)
+  // Count the attempt first so parallel guesses cannot exceed the cap.
+  const upd = await c.env.DB.prepare('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=? AND attempts<?').bind(challengeId, MAX_OTP_ATTEMPTS).run()
+  if (!upd.meta.changes) return c.json({ error: 'invalid_code' }, 401)
+  const expected = await hmacHex(c.env.PEPPER, `otp:${challengeId}:${code}`)
+  if (!timingSafeEqual(expected, ch.code_hash)) { await audit(c, 'otp.fail', null); return c.json({ error: 'invalid_code' }, 401) }
+  const used = await c.env.DB.prepare('UPDATE otp_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), challengeId).run()
+  if (!used.meta.changes) return c.json({ error: 'invalid_code' }, 401)
+
+  const out = await loginPhone(c, phone, phoneHash)
+  return c.json(out)
+})
+
+/** Finds or creates the user for a verified phone and opens a session. */
+async function loginPhone(c: C, phone: string, phoneHash: string) {
+  let user = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
+  const isNew = !user
+  if (!user) {
+    const id = newId()
+    await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,created_at) VALUES (?,?,?,?)')
+      .bind(id, phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), Date.now()).run()
+    user = { id }
+  }
+  await audit(c, isNew ? 'user.create' : 'auth.login', user.id)
+  return { ...(await issueSession(c, user.id)), isNewUser: isNew }
+}
+
+// ---------- WhatsApp verification: the user sends us a message (inbound messages are free) ----------
+const WA_TTL = 10 * 60 * 1000
+/** The ready-made message, in the customer's app language. The webhook only looks for the TP-XXXXXXXX code, so any language works. */
+const WA_TEXT = {
+  ar: (code: string) => `تأكيد رقمي في تروثفل برو: ${code}`,
+  en: (code: string) => `Confirm my number for TRUTHFUL PRO: ${code}`,
+  ru: (code: string) => `Подтверждаю мой номер для TRUTHFUL PRO: ${code}`,
+  zh: (code: string) => `确认我的 TRUTHFUL PRO 号码：${code}`,
+  fr: (code: string) => `Je confirme mon numéro pour TRUTHFUL PRO : ${code}`,
+  es: (code: string) => `Confirmo mi número para TRUTHFUL PRO: ${code}`,
+} as const
+app.post('/v1/auth/wa/start', async (c) => {
+  const body = await jsonBody(c)
+  const phone = normalizePhone(body?.phone)
+  if (!phone) return c.json({ error: 'invalid_phone' }, 400)
+  if (!c.env.WA_BUSINESS_NUMBER) return c.json({ error: 'not_configured' }, 503)
+  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
+  if (!(await allow(c.env, `wa:p:${phoneHash}`, 5, 600)) || !(await allow(c.env, `wa:i:${clientIp(c)}`, 20, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const code = waCode(), poll = randomToken(24), id = newId(), now = Date.now()
+  await c.env.DB.prepare('INSERT INTO wa_challenges (id,phone_hash,code_hash,poll_hash,expires_at,created_at) VALUES (?,?,?,?,?,?)')
+    .bind(id, phoneHash, await hmacHex(c.env.PEPPER, `wa:${code}`), await sha256Hex(poll), now + WA_TTL, now).run()
+  const text = (WA_TEXT[body?.language as keyof typeof WA_TEXT] ?? WA_TEXT.ar)(code)
+  await audit(c, 'wa.start', null)
+  return c.json({ challengeId: id, pollToken: poll, code, expiresIn: WA_TTL / 1000, link: `https://wa.me/${c.env.WA_BUSINESS_NUMBER}?text=${encodeURIComponent(text)}`, ...(stagingTester(c.env, phone) ? { stagingConfirm: true } : {}) })
+})
+
+/** STAGING ONLY: lets an allow-listed tester confirm sign-in without sending a WhatsApp message (no Meta set-up, no real message).
+ *  Never available unless ENVIRONMENT is exactly 'staging' AND the number is in STAGING_TESTER_PHONES; production refuses it outright. */
+const stagingTester = (env: Env, phone: string) => env.ENVIRONMENT === 'staging' && (env.STAGING_TESTER_PHONES ?? '').split(',').map((x) => normalizePhone(x.trim())).includes(phone)
+app.post('/v1/auth/wa/staging-confirm', async (c) => {
+  const body = await jsonBody(c)
+  const phone = normalizePhone(body?.phone)
+  const id = typeof body?.challengeId === 'string' ? body.challengeId : '', poll = typeof body?.pollToken === 'string' ? body.pollToken : ''
+  if (!phone || !stagingTester(c.env, phone)) return c.json({ error: 'not_found' }, 404)
+  if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll)) return c.json({ error: 'invalid_request' }, 400)
+  if (!(await allow(c.env, `wastg:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
+  const ch = await c.env.DB.prepare("SELECT poll_hash,phone_hash FROM wa_challenges WHERE id=? AND purpose='customer'").bind(id).first<{ poll_hash: string; phone_hash: string }>()
+  if (!ch || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
+  const upd = await c.env.DB.prepare('UPDATE wa_challenges SET verified_at=? WHERE id=? AND expires_at>? AND verified_at IS NULL').bind(Date.now(), id, Date.now()).run()
+  await audit(c, 'wa.staging_confirm', null, { ok: !!upd.meta.changes })
+  return c.json({ ok: true })
+})
+
+app.get('/webhooks/whatsapp', (c) => {
+  const ok = c.req.query('hub.mode') === 'subscribe' && !!c.env.WA_VERIFY_TOKEN && timingSafeEqual(c.req.query('hub.verify_token') ?? '', c.env.WA_VERIFY_TOKEN)
+  return ok ? c.text(c.req.query('hub.challenge') ?? '') : c.body(null, 403)
+})
+
+app.post('/webhooks/whatsapp', async (c) => {
+  if (!c.env.WA_APP_SECRET) return c.body(null, 503)
+  const raw = await c.req.text()
+  if (raw.length > 256 * 1024) return c.body(null, 413)
+  const sig = (c.req.header('x-hub-signature-256') ?? '').replace(/^sha256=/, '')
+  if (!timingSafeEqual(sig, await hmacHexText(c.env.WA_APP_SECRET, raw))) return c.body(null, 401)
+  let payload: any
+  try { payload = JSON.parse(raw) } catch { return c.body(null, 400) }
+  for (const entry of payload?.entry ?? []) for (const ch of entry?.changes ?? []) for (const m of ch?.value?.messages ?? []) {
+    if (m?.type !== 'text' || typeof m?.from !== 'string' || typeof m?.text?.body !== 'string') continue
+    const found = /TP-[A-HJ-NP-Z2-9]{8}/.exec(m.text.body.toUpperCase())
+    if (!found || !/^\d{8,15}$/.test(m.from)) continue
+    const upd = await c.env.DB.prepare(
+      'UPDATE wa_challenges SET verified_at=? WHERE code_hash=? AND phone_hash=? AND expires_at>? AND verified_at IS NULL'
+    ).bind(Date.now(), await hmacHex(c.env.PEPPER, `wa:${found[0]}`), await hmacHex(c.env.PEPPER, `phone:+${m.from}`), Date.now()).run()
+    if (upd.meta.changes) {
+      await audit(c, 'wa.verified', null)
+      if (c.env.WA_TOKEN && c.env.WA_PHONE_NUMBER_ID) { // free reply inside the 24h service window; failure is harmless
+        c.executionCtx?.waitUntil?.(fetch(`https://graph.facebook.com/v21.0/${c.env.WA_PHONE_NUMBER_ID}/messages`, {
+          method: 'POST', headers: { authorization: `Bearer ${c.env.WA_TOKEN}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ messaging_product: 'whatsapp', to: m.from, type: 'text', text: { body: 'تم التحقق ✅ ارجع إلى التطبيق. / Verified ✅ Return to the app.' } }),
+        }).catch(() => {}))
+      }
+    }
+  }
+  return c.body(null, 200)
+})
+
+app.post('/v1/auth/wa/poll', async (c) => {
+  const body = await jsonBody(c)
+  const id = typeof body?.challengeId === 'string' ? body.challengeId : ''
+  const poll = typeof body?.pollToken === 'string' ? body.pollToken : ''
+  const phone = normalizePhone(body?.phone)
+  if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone) return c.json({ error: 'invalid_request' }, 400)
+  if (!(await allow(c.env, `wapoll:${clientIp(c)}`, 300, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
+  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
+    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null }>()
+  if (!ch || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
+  if (ch.consumed_at || ch.expires_at < Date.now()) return c.json({ status: 'expired' })
+  if (!ch.verified_at) return c.json({ status: 'pending' })
+  const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
+  if (!used.meta.changes) return c.json({ status: 'expired' })
+  return c.json({ status: 'verified', ...(await loginPhone(c, phone, phoneHash)) })
+})
+
+// ---------- Email + password sign-in (owner decision, 22 Nov 2026) ----------
+/** Same answer for an unknown email, a wrong password and an account without a password, so the endpoint reveals nothing. */
+app.post('/v1/auth/login', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const password = typeof b?.password === 'string' ? b.password : ''
+  if (!(await allow(c.env, `login:i:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (!validEmail(email) || !password || password.length > 128) return c.json({ error: 'invalid_credentials' }, 401)
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (!(await allow(c.env, `login:e:${emailHash}`, 10, 900))) return c.json({ error: 'too_many_requests' }, 429)
+  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
+  const ok = await verifyPassword(password, u?.password_hash)
+  if (!u || !ok) { await audit(c, 'auth.password_fail', u?.id ?? null); return c.json({ error: 'invalid_credentials' }, 401) }
+  await audit(c, 'auth.password_login', u.id)
+  return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
+})
+
+app.post('/v1/auth/refresh', async (c) => {
+  const body = await jsonBody(c)
+  const token = typeof body?.refreshToken === 'string' ? body.refreshToken : ''
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return c.json({ error: 'invalid_request' }, 400)
+  const hash = await sha256Hex(token), now = Date.now()
+  const reuse = await c.env.DB.prepare('SELECT id,user_id FROM sessions WHERE prev_refresh_hash=? AND revoked_at IS NULL').bind(hash).first<{ id: string; user_id: string }>()
+  if (reuse) { // an already-rotated refresh token came back: assume theft, kill the session
+    await c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE id=?').bind(now, reuse.id).run()
+    await audit(c, 'auth.refresh_reuse', reuse.user_id)
+    return c.json({ error: 'unauthorized' }, 401)
+  }
+  const s = await c.env.DB.prepare('SELECT id,user_id FROM sessions WHERE refresh_hash=? AND revoked_at IS NULL AND refresh_expires_at>?').bind(hash, now).first<{ id: string; user_id: string }>()
+  if (!s) return c.json({ error: 'unauthorized' }, 401)
+  const access = randomToken(32), refresh = randomToken(32)
+  const r = await c.env.DB.prepare('UPDATE sessions SET access_hash=?, refresh_hash=?, prev_refresh_hash=?, access_expires_at=?, refresh_expires_at=? WHERE id=? AND refresh_hash=?')
+    .bind(await sha256Hex(access), await sha256Hex(refresh), hash, now + ACCESS_TTL, now + REFRESH_TTL, s.id, hash).run()
+  if (!r.meta.changes) return c.json({ error: 'unauthorized' }, 401)
+  return c.json({ accessToken: access, refreshToken: refresh, expiresIn: ACCESS_TTL / 1000 })
+})
+
+const authed = new Hono<{ Bindings: Env; Variables: Vars }>()
+authed.use('*', requireAuth)
+
+authed.post('/auth/logout', async (c) => {
+  await c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE id=?').bind(Date.now(), c.get('sessionId')).run()
+  return c.json({ ok: true })
+})
+
+// ---------- Profile, consent, privacy rights ----------
+authed.get('/me', async (c) => {
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pw: number }>()
+  return c.json({ user: u ? { ...u, email_set: !!u.has_email, email_verified: !!u.email_verified_at, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pw: undefined } : u })
+})
+authed.patch('/me', async (c) => {
+  const b = await jsonBody(c)
+  const name = typeof b?.displayName === 'string' ? b.displayName.trim().slice(0, 80) : null
+  const lang = b?.language === 'en' || b?.language === 'ar' ? b.language : null
+  await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language) WHERE id=?').bind(name, lang, c.get('userId')).run()
+  if (b?.email !== undefined) {
+    if (!validEmail(b.email)) return c.json({ error: 'invalid_email' }, 400)
+    if (!(await allow(c.env, `email:${c.get('userId')}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+    try { await setCustomerEmail(c.env, c.get('userId'), b.email) } // welcome email with the confirmation link goes first
+    catch (e) { if (e instanceof Error && e.message === 'email_taken') return c.json({ error: 'email_taken' }, 409); throw e }
+    await audit(c, 'email.set', c.get('userId'))
+  }
+  return c.json({ ok: true })
+})
+/** Sets or changes the password. Changing one needs the current password, unless this session is fresh (signed in within
+ *  the last 15 minutes, e.g. right after confirming the number on WhatsApp: that is how "forgot password" works). */
+authed.post('/me/password', async (c) => {
+  const uid = c.get('userId'), b = await jsonBody(c)
+  if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
+  if (!(await allow(c.env, `pw:${uid}`, 10, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  const u = await c.env.DB.prepare('SELECT password_hash FROM users WHERE id=?').bind(uid).first<{ password_hash: string | null }>()
+  const s = await c.env.DB.prepare('SELECT created_at FROM sessions WHERE id=?').bind(c.get('sessionId')).first<{ created_at: number }>()
+  const fresh = !!s && Date.now() - s.created_at < 15 * 60 * 1000
+  if (u?.password_hash && !fresh && !(await verifyPassword(typeof b?.currentPassword === 'string' ? b.currentPassword : '', u.password_hash))) {
+    return c.json({ error: 'current_password_required' }, 403)
+  }
+  const now = Date.now()
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=? WHERE id=?').bind(await hashPassword(b.password), now, uid),
+    // a changed password signs out every other device
+    ...(u?.password_hash ? [c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND id!=? AND revoked_at IS NULL').bind(now, uid, c.get('sessionId'))] : []),
+  ])
+  await audit(c, u?.password_hash ? 'auth.password_change' : 'auth.password_set', uid)
+  return c.json({ ok: true })
+})
+authed.post('/consents', async (c) => {
+  const b = await jsonBody(c)
+  const type = b?.type, version = b?.version
+  if (!['terms', 'privacy', 'document_processing'].includes(type as string) || typeof version !== 'string' || !/^[\w.-]{1,20}$/.test(version) || typeof b?.accepted !== 'boolean') {
+    return c.json({ error: 'invalid_request' }, 400)
+  }
+  // Idempotent: re-sending the same decision for the same version adds nothing.
+  const last = await c.env.DB.prepare('SELECT version,accepted FROM consents WHERE user_id=? AND type=? ORDER BY created_at DESC, rowid DESC LIMIT 1')
+    .bind(c.get('userId'), type).first<{ version: string; accepted: number }>()
+  if (last && last.version === version && !!last.accepted === b.accepted) return c.json({ ok: true, unchanged: true })
+  await c.env.DB.prepare('INSERT INTO consents (id,user_id,type,version,accepted,created_at) VALUES (?,?,?,?,?,?)')
+    .bind(newId(), c.get('userId'), type, version, b.accepted ? 1 : 0, Date.now()).run()
+  await audit(c, 'consent.record', c.get('userId'), { type, version, accepted: b.accepted })
+  return c.json({ ok: true })
+})
+
+authed.get('/me/export', async (c) => {
+  const uid = c.get('userId')
+  if (!(await allow(c.env, `export:${uid}`, 3, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  const q = (sql: string) => c.env.DB.prepare(sql).bind(uid).all().then((r) => r.results)
+  const u = await c.env.DB.prepare('SELECT id,phone_enc,display_name,language,created_at FROM users WHERE id=?').bind(uid).first<{ phone_enc: string }>()
+  const phone = u ? await openText(c.env.DATA_KEY, 'user-phone', u.phone_enc) : null
+  await audit(c, 'privacy.export', uid)
+  return c.json({
+    exportedAt: Date.now(),
+    user: u ? { ...u, phone_enc: undefined, phone } : null,
+    requests: await q('SELECT id,service_id,status,data,renewal_of,created_at,updated_at FROM requests WHERE user_id=? AND deleted_at IS NULL'),
+    files: await q("SELECT id,request_id,name,mime,size,sha256,created_at FROM request_files WHERE user_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))"),
+    consents: await q('SELECT type,version,accepted,created_at FROM consents WHERE user_id=?'),
+  })
+})
+
+authed.delete('/me', async (c) => {
+  const uid = c.get('userId')
+  const b = await jsonBody(c)
+  if (b?.confirm !== 'DELETE') return c.json({ error: 'confirmation_required' }, 400)
+  const files = await c.env.DB.prepare('SELECT r2_key FROM request_files WHERE user_id=? AND deleted_at IS NULL').bind(uid).all<{ r2_key: string }>()
+  for (const f of files.results) await c.env.DOCS.delete(f.r2_key)
+  const now = Date.now()
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE request_files SET deleted_at=?, name=?, r2_key=? WHERE user_id=?').bind(now, 'deleted', 'deleted', uid),
+    c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE user_id=?").bind(now, uid),
+    c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=?').bind(now, uid),
+    c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
+  ])
+  await audit(c, 'privacy.delete', uid)
+  return c.json({ ok: true })
+})
+
+// ---------- Requests ----------
+authed.get('/requests', async (c) => {
+  const r = await c.env.DB.prepare('SELECT id,service_id,status,data,staff_data,renewal_of,created_at,updated_at,version,delivery_version,(SELECT MAX(delivery_version) FROM receipt_acks a WHERE a.request_id=requests.id) acknowledged_version,(SELECT MAX(acknowledged_at) FROM receipt_acks a WHERE a.request_id=requests.id) acknowledged_at FROM requests WHERE user_id=? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200').bind(c.get('userId')).all()
+  return c.json({ requests: r.results })
+})
+authed.post('/requests', async (c) => {
+  const b = await jsonBody(c)
+  if (!isServiceId(b?.serviceId)) return c.json({ error: 'invalid_request' }, 400)
+  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(b.data) : '{}'
+  if (data.length > 16 * 1024) return c.json({ error: 'too_large' }, 413)
+  const renewalOf = typeof b?.renewalOf === 'string' && isUuid(b.renewalOf) ? b.renewalOf : null
+  const uid = c.get('userId')
+  if (renewalOf) {
+    const own = await c.env.DB.prepare('SELECT 1 x FROM requests WHERE id=? AND user_id=?').bind(renewalOf, uid).first()
+    if (!own) return c.json({ error: 'invalid_request' }, 400)
+    // One active renewal per source request: asking again returns the existing one.
+    const active = await c.env.DB.prepare("SELECT id FROM requests WHERE user_id=? AND renewal_of=? AND deleted_at IS NULL AND status NOT IN ('completed','cancelled','rejected') LIMIT 1").bind(uid, renewalOf).first<{ id: string }>()
+    if (active) return c.json({ id: active.id, existing: true }, 200)
+  }
+  // Idempotent create: the same key replays the same request; the same key with different content is refused.
+  const keyRaw = c.req.header('idempotency-key') ?? (typeof b?.clientKey === 'string' ? b.clientKey : '')
+  const key = /^[A-Za-z0-9._:-]{8,80}$/.test(keyRaw) ? keyRaw : null
+  const hash = await sha256Hex(`${b.serviceId}|${renewalOf ?? ''}`)
+  if (key) {
+    const prev = await c.env.DB.prepare('SELECT id,client_hash FROM requests WHERE user_id=? AND client_key=?').bind(uid, key).first<{ id: string; client_hash: string | null }>()
+    if (prev) return prev.client_hash === hash ? c.json({ id: prev.id, replay: true }, 200) : c.json({ error: 'idempotency_conflict' }, 422)
+  }
+  const id = newId(), now = Date.now()
+  try {
+    await c.env.DB.prepare('INSERT INTO requests (id,user_id,service_id,status,data,renewal_of,created_at,updated_at,client_key,client_hash) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, uid, b.serviceId, 'draft', data, renewalOf, now, now, key, hash).run()
+  } catch (e) { // lost a race with the same key: return the winner
+    const prev = key ? await c.env.DB.prepare('SELECT id FROM requests WHERE user_id=? AND client_key=?').bind(uid, key).first<{ id: string }>() : null
+    if (prev) return c.json({ id: prev.id, replay: true }, 200)
+    throw e
+  }
+  return c.json({ id }, 201)
+})
+
+const ownRequest = (c: C, id: string) =>
+  c.env.DB.prepare('SELECT id,status FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, c.get('userId')).first<{ id: string; status: string }>()
+
+authed.get('/requests/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!isUuid(id)) return c.json({ error: 'not_found' }, 404)
+  const r = await c.env.DB.prepare('SELECT id,service_id,status,data,staff_data,renewal_of,created_at,updated_at,version,delivery_version,(SELECT MAX(delivery_version) FROM receipt_acks a WHERE a.request_id=requests.id) acknowledged_version,(SELECT MAX(acknowledged_at) FROM receipt_acks a WHERE a.request_id=requests.id) acknowledged_at FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, c.get('userId')).first()
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  const files = await c.env.DB.prepare("SELECT id,name,mime,size,kind,label,created_at FROM request_files WHERE request_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(id).all()
+  // Customers only ever see events marked visible; internal notes never leave the staff API.
+  const events = await c.env.DB.prepare('SELECT id,text_ar,text_en,created_at FROM request_events WHERE request_id=? AND visible=1 ORDER BY created_at').bind(id).all()
+  const missing = await c.env.DB.prepare('SELECT id,label_ar,label_en,note_ar,note_en,replacement_file_id,resolved_at FROM missing_documents WHERE request_id=? ORDER BY created_at').bind(id).all()
+  const ex = await c.env.DB.prepare('SELECT user_id,assignee_id,follow_up_at,expires_at FROM requests WHERE id=?').bind(id).first<{ user_id: string; assignee_id: string | null; follow_up_at: number | null; expires_at: number | null }>()
+  const w = await workFor(c.env, { id, user_id: ex!.user_id, service_id: (r as { service_id: string }).service_id, status: (r as { status: string }).status, assignee_id: ex!.assignee_id, follow_up_at: ex!.follow_up_at, expires_at: ex!.expires_at })
+  const problems = (await c.env.DB.prepare('SELECT id,delivery_version,text,status,created_at,resolved_at FROM delivery_problems WHERE request_id=? ORDER BY created_at').bind(id).all()).results
+  // the customer sees only where things stand and what is needed from them: never who we wait on internally, follow-up dates or notes
+  return c.json({ request: r, files: files.results, events: events.results, missing: missing.results, finance: await customerFinance(c, id), work: { stage: w.customer, payment: w.payment, delivery: w.delivery }, problems })
+})
+authed.patch('/requests/:id', async (c) => {
+  const id = c.req.param('id')
+  const cur = isUuid(id) ? await ownRequest(c, id) : null
+  if (!cur) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(b.data) : null
+  if (data && data.length > 16 * 1024) return c.json({ error: 'too_large' }, 413)
+  // Clients may only submit or cancel; every other status belongs to staff.
+  const wanted = b?.status === 'submitted' || b?.status === 'cancelled' ? b.status : null
+  if (b?.status !== undefined && !wanted) return c.json({ error: 'invalid_status' }, 400)
+  // The customer's own moves are limited by where the request is: submit only from draft (a repeat is a no-op),
+  // cancel only while the team has not filed it with the authority or finished it. Data edits stop once review starts.
+  let status: string | null = null
+  if (wanted === 'submitted' && cur.status === 'draft') {
+    // The customer's email is essential contact information (invoices, documents, follow-up): no request is submitted without one.
+    const has = await c.env.DB.prepare('SELECT 1 x FROM users WHERE id=? AND email_enc IS NOT NULL').bind(c.get('userId')).first()
+    if (!has) return c.json({ error: 'email_required' }, 409)
+    status = 'submitted'
+  }
+  if (wanted === 'cancelled') {
+    if (cur.status === 'cancelled') status = null
+    else if (['draft', 'submitted', 'review', 'needs_documents'].includes(cur.status)) status = 'cancelled'
+    else return c.json({ error: 'cannot_cancel', status: cur.status }, 409)
+  }
+  const editable = cur.status === 'draft' || cur.status === 'needs_documents'
+  const newData = editable ? data : null
+  if (!status && !newData) return c.json({ ok: true, applied: false, status: cur.status })
+  // Conditional write: the state we checked is the state we change.
+  const r = await c.env.DB.prepare('UPDATE requests SET data=COALESCE(?,data), status=COALESCE(?,status), version=version+1, updated_at=? WHERE id=? AND user_id=? AND status=?')
+    .bind(newData, status, Date.now(), id, c.get('userId'), cur.status).run()
+  if (!r.meta.changes) return c.json({ error: 'conflict' }, 409)
+  if (status) {
+    const [ar, en] = status === 'submitted' ? ['تم إرسال الطلب', 'Request submitted'] : ['أُلغي الطلب', 'Request cancelled']
+    await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, ar, en, Date.now()).run()
+    await recordTransition(c.env, { requestId: id, from: cur.status, to: status, actor: { kind: 'customer', id: c.get('userId') }, reason: typeof b?.reason === 'string' ? b.reason.trim().slice(0, 300) : null }).catch(() => null)
+  }
+  return c.json({ ok: true, applied: true, status: status ?? cur.status })
+})
+// The customer reports a problem with a published delivery; it opens a tracked case for the team (no status is deleted or rewritten).
+authed.post('/requests/:id/problems', async (c) => {
+  const id = c.req.param('id'), uid = c.get('userId')
+  const r = isUuid(id) ? await c.env.DB.prepare('SELECT delivery_version FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, uid).first<{ delivery_version: number }>() : null
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const text = typeof b?.text === 'string' ? b.text.trim().slice(0, 500) : ''
+  if (text.length < 5) return c.json({ error: 'invalid_request' }, 400)
+  if (!r.delivery_version) return c.json({ error: 'nothing_delivered' }, 409)
+  if (!(await allow(c.env, `problem:${uid}`, 10, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  const open = await c.env.DB.prepare("SELECT id FROM delivery_problems WHERE request_id=? AND status='open' AND delivery_version=?").bind(id, r.delivery_version).first<{ id: string }>()
+  if (open) return c.json({ id: open.id, duplicate: true })
+  const pid = newId()
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO delivery_problems (id,request_id,delivery_version,text,created_at) VALUES (?,?,?,?,?)').bind(pid, id, r.delivery_version, text, Date.now()),
+    c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أبلغ العميل عن مشكلة في التسليم', 'The customer reported a delivery problem', Date.now()),
+    c.env.DB.prepare('UPDATE requests SET follow_up_at=?, version=version+1, updated_at=? WHERE id=?').bind(Date.now() + 86400000, Date.now(), id),
+  ])
+  await audit(c, 'delivery.problem', uid, { requestId: id, problemId: pid })
+  return c.json({ id: pid }, 201)
+})
+
+authed.delete('/requests/:id', async (c) => {
+  const id = c.req.param('id')
+  const r = isUuid(id) ? await ownRequest(c, id) : null
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  if (r.status !== 'draft') return c.json({ error: 'only_drafts_deletable' }, 409)
+  const files = await c.env.DB.prepare('SELECT r2_key FROM request_files WHERE request_id=? AND deleted_at IS NULL').bind(id).all<{ r2_key: string }>()
+  for (const f of files.results) await c.env.DOCS.delete(f.r2_key)
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE request_files SET deleted_at=?, r2_key=? WHERE request_id=?').bind(Date.now(), 'deleted', id),
+    c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE id=?").bind(Date.now(), id),
+  ])
+  return c.json({ ok: true })
+})
+
+/** What a customer may see of the money side: issued quotes, the active invoice, their payments and documents. Never drafts or staff identities. */
+async function customerFinance(c: C, requestId: string) {
+  const qs = await c.env.DB.prepare("SELECT id,version,status,total_fils,gov_fils,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? AND status!='draft' ORDER BY version").bind(requestId).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
+  const quotes = []
+  for (const q of qs.results) {
+    const items = await c.env.DB.prepare('SELECT kind,description_ar,description_en,amount_fils FROM quote_items WHERE quote_id=? ORDER BY position').bind(q.id).all()
+    const docId = q.quote_document_id ?? q.document_id
+    const n = docId ? await c.env.DB.prepare('SELECT number FROM fin_documents WHERE id=?').bind(docId).first<{ number: string }>() : null
+    quotes.push({ id: q.id, version: q.version, status: q.status, number: n?.number ?? null, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: items.results })
+  }
+  const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,status,created_at,decided_at,decision_note,receipt_id FROM payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
+  const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,total_fils,created_at FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(requestId).all()
+  const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,created_at,note FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
+  const pending = quotes.find((q) => q.status === 'issued') ?? null // the quote waiting for the customer's approval, if any
+  return { quotes, pendingQuote: pending, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, requestId), gov: await govFor(c.env, requestId), authorityPayments: authority.results,
+    credit: await creditFor(c.env, (await c.env.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(requestId).first<{ user_id: string }>())?.user_id ?? ''),
+    refundRequests: (await c.env.DB.prepare("SELECT id,amount_fils,resolution,status,requested_at,executed_at FROM refund_requests WHERE request_id=? ORDER BY requested_at").bind(requestId).all()).results, tax: { configured: false }, test: true }
+}
+
+// The customer approves the quote they were shown (exact version). This is what issues the invoice: nothing is invoiced without it.
+authed.post('/requests/:id/quotes/:qid/accept', async (c) => {
+  const id = c.req.param('id'), qid = c.req.param('qid'), uid = c.get('userId')
+  if (!isUuid(id) || !isUuid(qid)) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const res = await acceptQuote(c.env, { requestId: id, quoteId: qid, version: b?.version, userId: uid, now: Date.now() })
+  if (!res.ok) return c.json({ error: res.error }, res.error === 'not_found' ? 404 : 409)
+  if (!res.replay) await audit(c, 'finance.quote_accepted', uid, { requestId: id, quoteId: qid, invoiceId: res.invoiceId })
+  const n = await c.env.DB.prepare('SELECT number FROM fin_documents WHERE id=?').bind(res.invoiceId).first<{ number: string }>()
+  return c.json({ ok: true, invoiceId: res.invoiceId, documentId: res.invoiceId, number: n?.number ?? null, replay: res.replay }, res.replay ? 200 : 201)
+})
+authed.post('/requests/:id/quotes/:qid/decline', async (c) => {
+  const id = c.req.param('id'), qid = c.req.param('qid'), uid = c.get('userId')
+  if (!isUuid(id) || !isUuid(qid)) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const reason = typeof b?.reason === 'string' ? b.reason.trim().slice(0, 300) || null : null
+  const res = await declineQuote(c.env, { requestId: id, quoteId: qid, userId: uid, reason, now: Date.now() })
+  if (!res.ok) return c.json({ error: res.error }, res.error === 'not_found' ? 404 : 409)
+  if (!res.replay) await audit(c, 'finance.quote_declined', uid, { requestId: id, quoteId: qid })
+  return c.json({ ok: true, replay: res.replay })
+})
+
+// The customer reports a manual payment with proof. It stays "pending verification" until an authorised staff member approves it.
+authed.post('/requests/:id/payments', async (c) => {
+  const id = c.req.param('id'), uid = c.get('userId')
+  if (!isUuid(id) || !(await ownRequest(c, id))) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const key = c.req.header('idempotency-key') ?? (typeof b?.clientKey === 'string' ? b.clientKey : '')
+  const reference = typeof b?.reference === 'string' && /^[A-Za-z0-9 ._/-]{4,60}$/.test(b.reference.trim()) ? b.reference.trim() : null
+  const proof = typeof b?.proofFileId === 'string' && isUuid(b.proofFileId) ? b.proofFileId : null
+  if (!/^[A-Za-z0-9._:-]{8,80}$/.test(key) || !isFils(b?.amountFils) || !reference || !proof || b?.method !== 'bank_transfer') return c.json({ error: 'invalid_request' }, 400)
+  const file = await c.env.DB.prepare("SELECT 1 x FROM request_files WHERE id=? AND user_id=? AND request_id=? AND kind='source' AND deleted_at IS NULL AND scan_status IN ('pending','clean')").bind(proof, uid, id).first()
+  if (!file) return c.json({ error: 'invalid_proof' }, 400)
+  const prev = await c.env.DB.prepare('SELECT id,amount_fils,reference FROM payments WHERE request_id=? AND client_key=?').bind(id, key).first<{ id: string; amount_fils: number; reference: string | null }>()
+  if (prev) return prev.amount_fils === b.amountFils && prev.reference === reference ? c.json({ id: prev.id, status: 'pending_verification', replay: true }) : c.json({ error: 'idempotency_conflict' }, 422)
+  const t = await totalsFor(c.env, id)
+  if (!t.invoice) return c.json({ error: 'no_invoice' }, 409)
+  const pid = newId()
+  const res = await insertPayment(c.env, { id: pid, requestId: id, invoiceId: t.invoice.id, amount: b.amountFils, method: 'bank_transfer', reference, proofFileId: proof, clientKey: key, byKind: 'customer', by: uid, now: Date.now() })
+  if (!res.ok) return c.json({ error: res.error }, 409)
+  await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أرسل العميل إثبات دفع بانتظار التحقق', 'Customer submitted payment proof, awaiting verification', Date.now()).run()
+  await audit(c, 'finance.payment_submitted', uid, { requestId: id, paymentId: pid })
+  return c.json({ id: pid, status: 'pending_verification' }, 201)
+})
+
+// The customer reports that THEY paid the government fees directly to the authority (official receipt/payment number, optional proof).
+authed.post('/requests/:id/authority-payments', async (c) => {
+  const id = c.req.param('id'), uid = c.get('userId')
+  if (!isUuid(id) || !(await ownRequest(c, id))) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const key = c.req.header('idempotency-key') ?? (typeof b?.clientKey === 'string' ? b.clientKey : '')
+  const reference = typeof b?.reference === 'string' && /^[A-Za-z0-9 ._/-]{4,60}$/.test(b.reference.trim()) ? b.reference.trim() : null
+  const proof = typeof b?.proofFileId === 'string' && isUuid(b.proofFileId) ? b.proofFileId : null
+  if (!/^[A-Za-z0-9._:-]{8,80}$/.test(key) || !isFils(b?.amountFils) || !reference) return c.json({ error: 'invalid_request' }, 400)
+  if (proof) {
+    const f = await c.env.DB.prepare("SELECT 1 x FROM request_files WHERE id=? AND user_id=? AND request_id=? AND kind='source' AND deleted_at IS NULL AND scan_status IN ('pending','clean')").bind(proof, uid, id).first()
+    if (!f) return c.json({ error: 'invalid_proof' }, 400)
+  }
+  const prev = await c.env.DB.prepare('SELECT id,amount_fils,reference FROM authority_payments WHERE request_id=? AND client_key=?').bind(id, key).first<{ id: string; amount_fils: number; reference: string }>()
+  if (prev) return prev.amount_fils === b.amountFils && prev.reference === reference ? c.json({ id: prev.id, status: 'reported', replay: true }) : c.json({ error: 'idempotency_conflict' }, 422)
+  const g = await govFor(c.env, id)
+  if (!g.quoteId || g.total <= 0) return c.json({ error: 'no_government_fees' }, 409)
+  const pid = newId()
+  const res = await insertAuthorityPayment(c.env, { id: pid, requestId: id, quoteId: g.quoteId, amount: b.amountFils, reference, proofFileId: proof, clientKey: key, byKind: 'customer', by: uid, now: Date.now() })
+  if (!res.ok) return c.json({ error: res.error }, 409)
+  await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أبلغ العميل عن دفع الرسوم الحكومية للجهة، بانتظار التحقق', 'Customer reported paying the government fees to the authority, awaiting verification', Date.now()).run()
+  await audit(c, 'finance.authority_reported', uid, { requestId: id, paymentId: pid })
+  return c.json({ id: pid, status: 'reported' }, 201)
+})
+
+authed.get('/documents/:docId', async (c) => {
+  const did = c.req.param('docId')
+  const d = isUuid(did) ? await c.env.DB.prepare('SELECT d.doc_type,d.number,d.status,d.void_reason,d.created_at,d.total_fils,d.snapshot FROM fin_documents d JOIN requests r ON r.id=d.request_id WHERE d.id=? AND r.user_id=? AND r.deleted_at IS NULL').bind(did, c.get('userId')).first<DocRow>() : null
+  if (!d) return c.json({ error: 'not_found' }, 404)
+  return new Response(renderDocument(c.env, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'", 'x-frame-options': 'DENY', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+})
+
+// Receipt acknowledgement: a recorded command for one delivery version. Viewing or downloading never acknowledges.
+authed.post('/requests/:id/acknowledgments', async (c) => {
+  const id = c.req.param('id'), uid = c.get('userId')
+  if (!isUuid(id)) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const r = await c.env.DB.prepare('SELECT status,delivery_version FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, uid).first<{ status: string; delivery_version: number }>()
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  if (r.status !== 'completed' || r.delivery_version < 1) return c.json({ error: 'nothing_to_acknowledge' }, 409)
+  if (b?.deliveryVersion !== r.delivery_version) return c.json({ error: 'stale_delivery', current: r.delivery_version }, 409) // a newer delivery needs its own confirmation
+  const now = Date.now()
+  const ins = await c.env.DB.prepare('INSERT OR IGNORE INTO receipt_acks (id,request_id,user_id,delivery_version,acknowledged_at) VALUES (?,?,?,?,?)').bind(newId(), id, uid, r.delivery_version, now).run()
+  const row = await c.env.DB.prepare('SELECT acknowledged_at FROM receipt_acks WHERE request_id=? AND delivery_version=?').bind(id, r.delivery_version).first<{ acknowledged_at: number }>()
+  if (ins.meta.changes) {
+    await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أكد العميل استلام الملفات', 'Customer confirmed receipt of the files', now).run()
+    await audit(c, 'delivery.ack', uid, { requestId: id, version: r.delivery_version })
+  }
+  return c.json({ ok: true, deliveryVersion: r.delivery_version, acknowledgedAt: row?.acknowledged_at ?? now, duplicate: !ins.meta.changes })
+})
+
+// ---------- Files (encrypted before they reach storage) ----------
+authed.put('/requests/:id/files', async (c) => {
+  const id = c.req.param('id'), uid = c.get('userId')
+  if (!isUuid(id) || !(await ownRequest(c, id))) return c.json({ error: 'not_found' }, 404)
+  if (!(await allow(c.env, `upload:${uid}`, 40, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = new Uint8Array(await c.req.arrayBuffer())
+  if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503) // production without a real scanner: nothing unscanned is ever stored
+  const kind = sniffFile(bytes) // trust the bytes, never the client-declared type
+  if (!kind) return c.json({ error: 'unsupported_type' }, 415)
+  // Idempotent retry: the same client key on this request returns the file already stored (same bytes) instead of a second copy.
+  const ckRaw = c.req.header('x-client-key') ?? ''
+  const clientKey = /^[A-Za-z0-9._:-]{8,80}$/.test(ckRaw) ? ckRaw : null
+  const digest = await sha256Hex(bytes)
+  if (clientKey) {
+    const prev = await c.env.DB.prepare('SELECT id,name,mime,size,sha256 FROM request_files WHERE request_id=? AND client_key=? AND deleted_at IS NULL').bind(id, clientKey).first<{ id: string; name: string; mime: string; size: number; sha256: string }>()
+    if (prev) return prev.sha256 === digest ? c.json({ id: prev.id, name: prev.name, mime: prev.mime, size: prev.size, replay: true }, 200) : c.json({ error: 'idempotency_conflict' }, 422)
+  }
+  const scan = await scanBytes(c.env, bytes)
+  if (scan.status === 'infected') { await audit(c, 'file.rejected_infected', uid); return c.json({ error: 'infected' }, 422) }
+  const count = await c.env.DB.prepare('SELECT COUNT(*) n FROM request_files WHERE request_id=? AND deleted_at IS NULL').bind(id).first<{ n: number }>()
+  if ((count?.n ?? 0) >= MAX_FILES_PER_REQUEST) return c.json({ error: 'too_many_files' }, 409)
+  const fileId = newId(), key = `u/${uid}/${fileId}`
+  await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
+  const name = safeFileName(c.req.header('x-file-name') ? decodeURIComponent(c.req.header('x-file-name') as string) : null, kind.ext)
+  try {
+    await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey).run()
+  } catch (e) { // two retries raced: the other one stored it; drop our copy and answer with theirs
+    await c.env.DOCS.delete(key)
+    const won = clientKey ? await c.env.DB.prepare('SELECT id,name,mime,size,sha256 FROM request_files WHERE request_id=? AND client_key=?').bind(id, clientKey).first<{ id: string; name: string; mime: string; size: number; sha256: string }>() : null
+    if (won && won.sha256 === digest) return c.json({ id: won.id, name: won.name, mime: won.mime, size: won.size, replay: true }, 200)
+    throw e
+  }
+  const missingId = c.req.query('missingId')
+  if (missingId && isUuid(missingId)) {
+    const m = await c.env.DB.prepare('UPDATE missing_documents SET replacement_file_id=?, resolved_at=? WHERE id=? AND request_id=? AND resolved_at IS NULL').bind(fileId, Date.now(), missingId, id).run()
+    if (m.meta.changes) {
+      const left = await c.env.DB.prepare('SELECT COUNT(*) n FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(id).first<{ n: number }>()
+      const cur = await ownRequest(c, id)
+      if ((left?.n ?? 0) === 0 && cur?.status === 'needs_documents') { // all supplied: back to staff review
+        await recordTransition(c.env, { requestId: id, from: 'needs_documents', to: 'review', actor: { kind: 'customer', id: uid }, reason: 'customer sent the requested documents' }).catch(() => null)
+        await c.env.DB.batch([
+          c.env.DB.prepare("UPDATE requests SET status='review', version=version+1, updated_at=? WHERE id=?").bind(Date.now(), id),
+          c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أرسل العميل المستندات المطلوبة', 'Customer sent the requested documents', Date.now()),
+        ])
+      }
+    }
+  }
+  await audit(c, 'file.upload', uid, { fileId })
+  return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length }, 201)
+})
+authed.get('/files/:fileId', async (c) => {
+  const fid = c.req.param('fileId'), uid = c.get('userId')
+  if (!isUuid(fid)) return c.json({ error: 'not_found' }, 404)
+  const f = await c.env.DB.prepare("SELECT r2_key,name,mime FROM request_files WHERE id=? AND user_id=? AND deleted_at IS NULL AND scan_status IN ('pending','clean') AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(fid, uid).first<{ r2_key: string; name: string; mime: string }>()
+  const obj = f ? await c.env.DOCS.get(f.r2_key) : null
+  if (!f || !obj) return c.json({ error: 'not_found' }, 404)
+  const plain = await open(c.env.DATA_KEY, `file:${uid}:${fid}`, new Uint8Array(await obj.arrayBuffer()))
+  await audit(c, 'file.download', uid, { fileId: fid })
+  return new Response(plain as BufferSource, { headers: { 'content-type': f.mime, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+})
+authed.delete('/files/:fileId', async (c) => {
+  const fid = c.req.param('fileId'), uid = c.get('userId')
+  if (!isUuid(fid)) return c.json({ error: 'not_found' }, 404)
+  const f = await c.env.DB.prepare("SELECT r2_key FROM request_files WHERE id=? AND user_id=? AND kind='source' AND deleted_at IS NULL").bind(fid, uid).first<{ r2_key: string }>()
+  if (!f) return c.json({ error: 'not_found' }, 404)
+  await c.env.DOCS.delete(f.r2_key)
+  await c.env.DB.prepare('UPDATE request_files SET deleted_at=?, r2_key=? WHERE id=?').bind(Date.now(), 'deleted', fid).run()
+  await audit(c, 'file.delete', uid, { fileId: fid })
+  return c.json({ ok: true })
+})
+
+app.route('/v1', authed)
+app.route('/staff/v1', staff)
+export default { fetch: app.fetch, scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => { ctx.waitUntil(Promise.all([flushAll(env), fireReminders(env)])) } }
