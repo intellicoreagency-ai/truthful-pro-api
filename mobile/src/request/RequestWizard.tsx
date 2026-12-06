@@ -4,7 +4,8 @@
  * Fixed: Continue now says what is missing; documents that stop applying (age rule) are not submitted.
  */
 import React,{useEffect,useRef,useState} from 'react';
-import {BackHandler,StyleSheet,View} from 'react-native';
+import {BackHandler,Platform,StyleSheet,View} from 'react-native';
+import {Pressable} from '../Touch';
 import {Icon} from '../Icons';
 import {ScalePressable} from '../ui/Premium';
 import {Txt,type Lang} from '../ui/Txt';
@@ -29,30 +30,41 @@ const INDIVIDUAL_ONLY=new Set(['emirates-id','family-sponsorship','residency-fin
 const SHORT:Record<string,{ar:string;en:string}>={
   'core-id':{ar:'الهوية الإماراتية',en:'Emirates ID'},'core-passport':{ar:'جواز السفر',en:'Passport'},'core-licence':{ar:'الرخصة التجارية',en:'Trade licence'},
   'core-ejari':{ar:'إيجاري',en:'Ejari'},'core-moa':{ar:'عقد التأسيس',en:'MOA'},'core-moa-addenda':{ar:'ملحق عقد التأسيس',en:'MOA addendum'},
-  'core-poa':{ar:'الوكالات',en:'Powers of attorney'},'core-poa-notarial':{ar:'الوكالات العدلية',en:'Notarized POA'},'core-other':{ar:'مستندات أخرى',en:'Other documents'},
+  'core-poa':{ar:'الوكالات',en:'Powers of attorney'},'core-residency':{ar:'الإقامة',en:'Residence visa'},'core-visa':{ar:'التأشيرة',en:'Visa'},
+  'core-photo':{ar:'صورة شخصية',en:'Personal photo'},'core-bank':{ar:'البنك',en:'Bank'},'core-poa-notarial':{ar:'الوكالات العدلية',en:'Notarized POA'},'core-other':{ar:'مستندات أخرى',en:'Other documents'},
 };
 /** Tile order: ID, passport, photo, licence, founding contract, tenancy, power of attorney, then the rest; "other documents" always last. */
-const RANK:[RegExp,number][]=[[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
+const RANK:[RegExp,number][]=[[/residency|visa|visit|entry-permit/,2.5],[/bank/,7],[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
 const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
 /** Drops words the tile already implies: "copy", "recent", "Emirati" (owner, 6 Dec 2026). */
 const trim=(s:string)=>s.replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+حديثة/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').trim();
 const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
-const CORE:{id:string;ar:string;en:string;alias:string[];biz:boolean|null}[]=[
-  {id:'core-id',ar:'الهوية الإماراتية (الوجه والخلف)',en:'Emirates ID (front and back)',alias:['id','owner-id','signatory','sponsor-id','sponsored-id','owners'],biz:null},
-  {id:'core-passport',ar:'صورة جواز السفر',en:'Passport copy',alias:['passport','amend-passport','sponsored-passport','sponsor-passport','partners'],biz:null},
-  {id:'core-licence',ar:'الرخصة التجارية',en:'Trade licence',alias:['licence','trade'],biz:true},
-  {id:'core-ejari',ar:'عقد الإيجار / إيجاري (PDF)',en:'Tenancy / Ejari contract (PDF)',alias:['tenancy','contract'],biz:null},
-  {id:'core-moa',ar:'عقد التأسيس',en:'Memorandum of Association',alias:['moa'],biz:true},
-  {id:'core-moa-addenda',ar:'ملحقات عقد التأسيس',en:'MOA addenda',alias:[],biz:true},
-  {id:'core-poa',ar:'الوكالات',en:'Powers of attorney',alias:['poa','authority','approval'],biz:false},
-  {id:'core-poa-notarial',ar:'الوكالات العدلية',en:'Notarized powers of attorney',alias:['poa','authority','approval'],biz:true},
-  {id:'core-other',ar:'مستندات أخرى',en:'Other documents',alias:['extra'],biz:null},
+/** Who the request is for: a company, a UAE resident (has Emirates ID), or a newcomer/visitor (passport and visa only). Owner, 6 Dec 2026. */
+type Applicant='biz'|'resident'|'visitor';
+const CORE:{id:string;ar:string;en:string;alias:string[];for:Applicant[]}[]=[
+  {id:'core-id',ar:'الهوية الإماراتية (الوجه والخلف)',en:'Emirates ID (front and back)',alias:['id','owner-id','signatory','sponsor-id','sponsored-id','owners'],for:['biz','resident']},
+  {id:'core-passport',ar:'صورة جواز السفر',en:'Passport copy',alias:['passport','amend-passport','sponsored-passport','sponsor-passport','partners'],for:['biz','resident','visitor']},
+  {id:'core-photo',ar:'صورة شخصية',en:'Personal photo',alias:['photo'],for:['visitor']},
+  {id:'core-visa',ar:'التأشيرة',en:'Visa',alias:['visa','support-visit','entry-permit'],for:['visitor']},
+  {id:'core-residency',ar:'الإقامة',en:'Residence visa',alias:['residency'],for:['resident']},
+  {id:'core-licence',ar:'الرخصة التجارية',en:'Trade licence',alias:['licence','trade'],for:['biz']},
+  {id:'core-ejari',ar:'عقد الإيجار / إيجاري (PDF)',en:'Tenancy / Ejari contract (PDF)',alias:['tenancy','contract'],for:['biz','resident']},
+  {id:'core-moa',ar:'عقد التأسيس',en:'Memorandum of Association',alias:['moa'],for:['biz']},
+  {id:'core-moa-addenda',ar:'ملحقات عقد التأسيس',en:'MOA addenda',alias:[],for:['biz']},
+  {id:'core-poa',ar:'الوكالات',en:'Powers of attorney',alias:['poa','authority','approval'],for:['resident']},
+  {id:'core-poa-notarial',ar:'الوكالات العدلية',en:'Notarized powers of attorney',alias:['poa','authority','approval'],for:['biz']},
+  {id:'core-bank',ar:'كشف الحساب البنكي',en:'Bank statement',alias:['bank'],for:['resident']},
+  {id:'core-other',ar:'مستندات أخرى',en:'Other documents',alias:['extra'],for:['biz','resident','visitor']},
 ];
-function withCoreDocs(action:ServiceAction,serviceId:string){
-  const business=!!SERVICES.find(s=>s.id===serviceId)?.business&&!INDIVIDUAL_ONLY.has(serviceId);
-  const have=new Set(action.documents.map(d=>d.id));
-  const core=CORE.filter(c=>(c.biz===null||c.biz===business)&&!c.alias.some(a=>have.has(a))).map((c):DocumentRequirement=>({id:c.id,ar:c.ar,en:c.en,optional:true}));
-  return {docs:[...core,...action.documents],coreIds:new Set(core.map(c=>c.id))};
+/** A visitor has no Emirates ID or residence yet, so optional service documents of that kind are hidden. */
+const RESIDENT_ONLY=new Set(['id','residency']);
+const isBusiness=(serviceId:string)=>!!SERVICES.find(s=>s.id===serviceId)?.business&&!INDIVIDUAL_ONLY.has(serviceId);
+function withCoreDocs(action:ServiceAction,serviceId:string,status:'resident'|'visitor'){
+  const who:Applicant=isBusiness(serviceId)?'biz':status;
+  const own=action.documents.filter(d=>!(who==='visitor'&&d.optional&&RESIDENT_ONLY.has(d.id)));
+  const have=new Set(own.map(d=>d.id));
+  const core=CORE.filter(c=>c.for.includes(who)&&!c.alias.some(a=>have.has(a))).map((c):DocumentRequirement=>({id:c.id,ar:c.ar,en:c.en,optional:true}));
+  return {docs:[...core,...own],coreIds:new Set(core.map(c=>c.id))};
 }
 
 type Props={lang:Lang;action:ServiceAction;serviceId:string;create:(r:ClientRequest)=>boolean;onDone:()=>void;onBack:()=>void;
@@ -66,12 +78,14 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const real=live||guest;            // real terms (not the local-preview wording)
   const ar=isRTL(lang),row=rowFor(lang),tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
   const reduce=useReduceTransparency();
-  const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId);
+  const business=isBusiness(serviceId);
   const idRef=useRef(initial?.id??makeId()),createdRef=useRef(initial?.createdAt??new Date().toISOString()),doneRef=useRef(false);
   const [step,setStep]=useState(1),[name,setName]=useState(initial?.name??defaults.name),[phone,setPhone]=useState(initial?.phone??defaults.phone),
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
-    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(allDocs.flatMap(d=>{const f=initial?.files.find(f=>f.label.ar===d.ar&&f.kind==='source');return f?[[d.id,f]]:[]}))),
+    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,initial?.fields?.['applicant-status']==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.label.ar===d.ar&&f.kind==='source');return f?[[d.id,f]]:[]}))),
     [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  const status=fields['applicant-status']==='visitor'?'visitor':'resident';
+  const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId,status);
   const age=applicantAge(fields['applicant-dob']??'');const hasAgeRule=allDocs.some(d=>d.minimumAge!==undefined);
   const applicableDocs=allDocs.filter(d=>d.minimumAge===undefined||age===null||age>=d.minimumAge);const required=applicableDocs.filter(d=>!d.optional);
   const tradeNames=['trade-name-1','trade-name-2','trade-name-3'].filter(id=>applicableDocs.some(d=>d.id===id)).map(id=>(fields[id]??'').trim().toLocaleLowerCase()).filter(Boolean);
@@ -118,6 +132,15 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الهاتف','Phone')}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{phone}</Txt></View>
         <Txt lang={lang} style={g.meta}>{tx('مأخوذة من حسابك تلقائياً.','Taken from your account automatically.')}</Txt>
         <GlassButton lang={lang} compact icon="edit" label={tx('تعديل','Edit')} accessibilityLabel={tx('تعديل الاسم ورقم الهاتف','Edit name and phone')} onPress={()=>setEditing(true)}/>
+      </>}
+      {!business&&<>
+        <Txt lang={lang} style={g.meta}>{tx('صفة مقدم الطلب','Applicant status')}</Txt>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tx('صفة مقدم الطلب','Applicant status')} style={[styles.segment,{flexDirection:row}]}>
+          {([['resident',tx('مقيم','Resident')],['visitor',tx('وافد جديد / زائر','Newcomer / visitor')]] as const).map(([v,label])=>{const on=status===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
+            onPress={()=>setFields(a=>({...a,'applicant-status':v}))} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
+          </Pressable>})}
+        </View>
       </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
       {hasAgeRule&&<>
@@ -224,6 +247,10 @@ const styles=StyleSheet.create({
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},
   circleText:{fontSize:type.footnote,lineHeight:18,color:colors.muted,textAlign:'center'},
   stepText:{fontSize:type.caption,lineHeight:18,textAlign:'center',color:colors.muted},
+  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',backgroundColor:'rgba(91,100,117,0.12)'},
+  segmentItem:{flex:1,minHeight:layout.minTouch,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  segmentOn:{backgroundColor:colors.white,...Platform.select({ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:6},shadowOpacity:0.1,shadowRadius:14},default:{elevation:2}})},
+  segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',gap:space.sm,justifyContent:'flex-start'},
   full:{width:'100%',marginBottom:space.sm},
   chipTile:{width:'31.5%',minHeight:56,paddingVertical:space.sm,paddingLeft:space.xs,paddingRight:28,alignItems:'center',justifyContent:'center',borderRadius:26,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,255,255,0.95)',backgroundColor:'rgba(255,255,255,0.2)',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
