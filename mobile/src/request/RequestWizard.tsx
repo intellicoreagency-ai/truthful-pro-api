@@ -34,7 +34,9 @@ const SHORT:Record<string,{ar:string;en:string}>={
 /** Tile order: ID, passport, photo, licence, founding contract, tenancy, power of attorney, then the rest; "other documents" always last. */
 const RANK:[RegExp,number][]=[[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
 const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
-const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim()};
+/** Drops words the tile already implies: "copy", "recent", "Emirati" (owner, 6 Dec 2026). */
+const trim=(s:string)=>s.replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+حديثة/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').trim();
+const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
 const CORE:{id:string;ar:string;en:string;alias:string[];biz:boolean|null}[]=[
   {id:'core-id',ar:'الهوية الإماراتية (الوجه والخلف)',en:'Emirates ID (front and back)',alias:['id','owner-id','signatory','sponsor-id','sponsored-id','owners'],biz:null},
   {id:'core-passport',ar:'صورة جواز السفر',en:'Passport copy',alias:['passport','amend-passport','sponsored-passport','sponsor-passport','partners'],biz:null},
@@ -149,7 +151,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     {applicableDocs.some(d=>!d.field)&&<View style={styles.full}><SectionTitle lang={lang}>{tx('المستندات','Documents')}</SectionTitle></View>}
     <View style={[styles.docGrid,{flexDirection:row}]}>
       {applicableDocs.filter(d=>!d.field).map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d})=>{
-        const f=files[d.id],label=tileName(d,lang)+(d.optional?'':' *'),wide=d.id==='core-other';
+        const f=files[d.id],label=tileName(d,lang)+(d.optional?'':'\u00A0*'),wide=d.id==='core-other';
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
           <Sheen soft/>
           <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{(f?'✓ ':'')+label}</Txt>
