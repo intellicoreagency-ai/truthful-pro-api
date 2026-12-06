@@ -1,17 +1,17 @@
 # Graph Report - truthful-pro-api  (2026-12-06)
 
 ## Corpus Check
-- 201 files · ~174,033 words
+- 204 files · ~175,465 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 3, .ttf 3, .toml 1)
 
 ## Summary
-- 1979 nodes · 4798 edges · 135 communities (95 shown, 40 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 58 edges (avg confidence: 0.92)
+- 2000 nodes · 4840 edges · 135 communities (92 shown, 43 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 60 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cbf78624`
+- Built from commit: `9cac97b6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -67,21 +67,22 @@
 - RegisterScreen
 - ClientWorkspace.tsx
 - ClientWorkspace
-- hasSession
+- RequestFilesScreen.tsx
 - test-client-workspace.cjs
 - test-network.mts
+- تقرير مراجعة تطبيق تروثفل — 6 ديسمبر 2026
 - clientModel.ts
 - Glass.tsx
 - launch
+- exportSummary
 - backup-drill.cjs
-- Icon
+- build
 - compilerOptions
 - طلب للباك إند (Codex): الدخول بـ Google وApple
 - mobile/package.json
 - install-approved-banners.cjs
 - Props
 - Staging: preview both apps and build the APK
-- ServicesScreen.tsx
 - dev-seed.cjs
 - e2e-finance.cjs
 - totp.ts
@@ -104,7 +105,6 @@
 - Preview the team dashboard locally (or in a GitHub Codespace)
 - Gap analysis: "Claude Code Request Workflow" spec (20 Nov 2026) vs what is built
 - scripts
-- priceGuide.ts
 - Props
 - Props
 - scanner-service/package.json
@@ -157,7 +157,7 @@
 3. `isRTL()` - 55 edges
 4. `Icon()` - 54 edges
 5. `ScalePressable()` - 51 edges
-6. `tr()` - 48 edges
+6. `tr()` - 49 edges
 7. `react-native` - 47 edges
 8. `useI18n()` - 42 edges
 9. `pick()` - 40 edges
@@ -170,19 +170,19 @@
   docs/BACKEND-REQUEST-SOCIAL-AUTH-AR.md → api/src/types.ts
 - `طلب إضافي (صغير): رابط العودة إلى التطبيق بعد تأكيد واتساب` --references--> `Env`  [INFERRED]
   docs/BACKEND-REQUEST-SOCIAL-AUTH-AR.md → api/src/types.ts
-- `Typography` --references--> `Txt()`  [INFERRED]
-  .claude/skills/apple-design/SKILL.md → mobile/src/ui/Txt.tsx
 - `New Request (Step 4)` --references--> `createRemoteRequest()`  [INFERRED]
   docs/PLATFORM_GUIDE.md → mobile/src/api.ts
+- `تحسين اختياري` --references--> `GlassFill()`  [INFERRED]
+  docs/REVIEW-2026-12-06-AR.md → mobile/src/ui/Glass.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (135 total, 40 thin omitted)
+## Communities (135 total, 43 thin omitted)
 
 ### Community 0 - "ref_react"
-Cohesion: 0.06
-Nodes (58): Field, Language, Section, styles, ui, COPY, Row(), s (+50 more)
+Cohesion: 0.05
+Nodes (81): Field, Language, Section, styles, ui, Category, CategoryMedallion(), Art() (+73 more)
 
 ### Community 1 - "approvedBanners.ts"
 Cohesion: 0.03
@@ -193,8 +193,8 @@ Cohesion: 0.06
 Nodes (43): dependencies, @fontsource/ibm-plex-sans-arabic@^5.1.0, @fontsource/plus-jakarta-sans@^5.1.0, qrcode@^1.5.4, react@^19.0.0, react-dom@^19.0.0, @simplewebauthn/browser@^14.0.0, devDependencies (+35 more)
 
 ### Community 3 - "Txt"
-Cohesion: 0.13
-Nodes (48): dateText(), COPY, MissingDocumentsScreen(), styles, COPY, ext(), GROUPS, RequestFilesScreen() (+40 more)
+Cohesion: 0.18
+Nodes (38): AccountScreen(), menuRow(), shortcut(), canSendMissing(), COPY, MissingDocumentsScreen(), styles, RequestFilesScreen() (+30 more)
 
 ### Community 4 - "Board.tsx"
 Cohesion: 0.08
@@ -205,8 +205,8 @@ Cohesion: 0.13
 Nodes (28): api, Role, setExpiredHandler(), signedIn(), App(), cur(), link(), Me (+20 more)
 
 ### Community 6 - "App"
-Cohesion: 0.12
-Nodes (26): App(), applyServerName(), continueFromNew(), draftFor(), editDraft(), go(), open(), openCatalogue() (+18 more)
+Cohesion: 0.09
+Nodes (34): Dashboard (Step 3), App(), applyServerName(), continueFromNew(), createClientRequest(), draftFor(), editDraft(), go() (+26 more)
 
 ### Community 7 - "mobile/src/api.ts"
 Cohesion: 0.10
@@ -225,28 +225,28 @@ Cohesion: 0.08
 Nodes (31): acceptQuote(), AcceptResult, allocateManually(), approvePayment(), CODE, declineQuote(), DocRow, DocType (+23 more)
 
 ### Community 11 - "NewRequestScreen.tsx"
-Cohesion: 0.17
-Nodes (25): DashboardScreen(), enter(), Skeleton(), HomeScreen(), isRTL(), ScrollView, useTabBarHeight(), copy (+17 more)
+Cohesion: 0.09
+Nodes (43): AppText(), font(), branchesFor(), categoriesFor(), serviceForBranch(), dateText(), copy, DashboardScreen() (+35 more)
 
 ### Community 12 - "dashboard/src/api.ts"
 Cohesion: 0.07
 Nodes (29): ApiError, AuthPay, Bi, call(), CustomerDetail, CustomerRow, DeliveryRow, doRefresh() (+21 more)
 
 ### Community 13 - "RegisterScreen.tsx"
-Cohesion: 0.11
-Nodes (39): AText(), AuthScaffold(), authStyles, AuthText, Backdrop, BlurCtx, BlurRef, ConsentRow() (+31 more)
+Cohesion: 0.10
+Nodes (44): setServerEmail(), AText(), AuthScaffold(), authStyles, AuthText, Backdrop, BlurCtx, BlurRef (+36 more)
 
 ### Community 14 - "mobile/App.tsx"
 Cohesion: 0.10
-Nodes (24): AppText(), copy, DetailTab, emptyDraft, font(), fonts, Language, LocalFile (+16 more)
+Nodes (22): copy, DetailTab, emptyDraft, fonts, Language, LocalFile, Page, RequestDraft (+14 more)
 
 ### Community 15 - "deploy-staging.yml"
 Cohesion: 0.07
 Nodes (26): concurrency, runs-on, steps, env, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, PAGES_PROJECT, SECRETS (+18 more)
 
 ### Community 16 - "PhoneField.tsx"
-Cohesion: 0.17
-Nodes (20): COUNTRIES, Country, countryName(), DEFAULT_COUNTRY, flagOf(), confirmNumber(), e164From(), isEmail() (+12 more)
+Cohesion: 0.15
+Nodes (24): COUNTRIES, Country, countryName(), DEFAULT_COUNTRY, flagOf(), confirmNumber(), e164From(), isEmail() (+16 more)
 
 ### Community 17 - "src/index.ts"
 Cohesion: 0.14
@@ -261,12 +261,12 @@ Cohesion: 0.30
 Nodes (10): Status, CustomerDetail(), dict, I18n, STATUS_LABEL, ORDER, Overview(), Requests() (+2 more)
 
 ### Community 21 - "categories.ts"
-Cohesion: 0.12
-Nodes (19): seen, shared, Branch, branchesFor(), byService, CATEGORIES, categoriesFor(), CategoryId (+11 more)
+Cohesion: 0.08
+Nodes (26): seen, shared, Branch, byService, CATEGORIES, CategoryId, locate(), RAW (+18 more)
 
 ### Community 22 - "test-sync-map.mts"
-Cohesion: 0.10
-Nodes (20): a, dFiles, done, dRow(), local, m, money10, noFinal (+12 more)
+Cohesion: 0.11
+Nodes (19): a, dFiles, done, dRow(), local, m, money10, noFinal (+11 more)
 
 ### Community 23 - "lib.cjs"
 Cohesion: 0.15
@@ -277,8 +277,8 @@ Cohesion: 0.13
 Nodes (23): newId(), creditFor(), govFor(), totalsFor(), customerFinance(), activeSubmission(), Actor, fireReminders() (+15 more)
 
 ### Community 25 - "tr"
-Cohesion: 0.22
-Nodes (21): fetchDocumentHtml(), makeId(), openHtmlDocument(), pickClientFile(), Act, aed(), aedToFils(), bi() (+13 more)
+Cohesion: 0.28
+Nodes (18): openHtmlDocument(), Act, aed(), aedToFils(), bi(), FinancePanel(), tx(), GovSection() (+10 more)
 
 ### Community 26 - "api/package.json"
 Cohesion: 0.11
@@ -301,16 +301,16 @@ Cohesion: 0.13
 Nodes (15): CheckRow, FileRow, Key, move(), DeliveryCard(), FileChecks(), moveStatus(), Preview (+7 more)
 
 ### Community 31 - "clientStorage.ts"
-Cohesion: 0.14
-Nodes (21): 2. ما أُصلح فعلاً, dubaiDay(), validateFile(), db(), downloadFile(), esc(), exportSummary(), getBytes() (+13 more)
+Cohesion: 0.17
+Nodes (22): 2. ما أُصلح فعلاً, resumeClient(), downloadRemote(), hasSession(), dubaiDay(), makeId(), validateFile(), db() (+14 more)
 
 ### Community 32 - "مشروع تروثفل برو (TRUTHFUL PRO) — الوثيقة الشاملة"
 Cohesion: 0.10
 Nodes (19): 10. التشغيل والاختبار, 11. التوافق مع متجري أبل وGoogle, 12. ما بقي (بالأولوية), 13. مراجع داخل المستودع, 1. فكرة المشروع, 2. مكوّنات المشروع, 3. قرارات المالك المعتمدة, 4. الخدمات (24 خدمة في 13 فئة) (+11 more)
 
 ### Community 33 - "RequestWizard.tsx"
-Cohesion: 0.11
-Nodes (28): 7. UI update for review — 6 Dec 2026 (branch `fix/ui-regressions`, PR #1, not merged), applicantAge(), ClientRequest, phoneDigits(), Applicant, CORE, digit(), INDIVIDUAL_ONLY (+20 more)
+Cohesion: 0.21
+Nodes (15): applicantAge(), phoneDigits(), rank(), digit(), LEFT, RequestWizard(), tx(), upload() (+7 more)
 
 ### Community 34 - "bridge"
 Cohesion: 0.10
@@ -329,24 +329,24 @@ Cohesion: 0.11
 Nodes (16): compilerOptions, types, extends, include, compilerOptions, jsx, lib, module (+8 more)
 
 ### Community 38 - "tabs.ts"
-Cohesion: 0.17
-Nodes (11): Authentication (Step 2), Checklist before release (needs real devices), Cross-platform guide (iOS + Android), Database rule for the email, Email is essential contact data, Login screen (main entry), Navigation (Step 1), New Request (Step 4) (+3 more)
+Cohesion: 0.12
+Nodes (15): Authentication (Step 2), Checklist before release (needs real devices), Cross-platform guide (iOS + Android), Database rule for the email, Email is essential contact data, Login screen (main entry), Navigation (Step 1), New Request (Step 4) (+7 more)
 
 ### Community 39 - "syncMap.ts"
-Cohesion: 0.13
-Nodes (17): fetchRequest(), pullRequests(), ClientFile, ClientFinance, MissingDocument, iso(), mapFinance(), parse() (+9 more)
+Cohesion: 0.15
+Nodes (17): ClientFinance, MissingDocument, holdsUpload(), iso(), isServerId(), mapFinance(), missingIdFor(), parse() (+9 more)
 
 ### Community 40 - "serviceDetails.ts"
-Cohesion: 0.12
-Nodes (17): actionIcons, ActionSpec, actionSpecs, bi(), definitions, doc(), DocumentRequirement, draftNote (+9 more)
+Cohesion: 0.08
+Nodes (28): يُستحسن إصلاحه, biz, ids(), resident, visitor, Applicant, CORE, INDIVIDUAL_ONLY (+20 more)
 
 ### Community 41 - "legal.ts"
-Cohesion: 0.18
-Nodes (12): block(), esc(), out, page(), COMPANY, LEGAL_VERSION, LegalDoc, PRIVACY (+4 more)
+Cohesion: 0.19
+Nodes (11): block(), esc(), out, page(), COMPANY, LEGAL_VERSION, LegalDoc, PRIVACY (+3 more)
 
 ### Community 42 - "LoginScreen"
 Cohesion: 0.24
-Nodes (15): armBiometric(), biometricArmed(), biometricSessionSaved(), resumeBiometricSession(), biometricReady(), biometricSignIn(), biometricSupported(), check() (+7 more)
+Nodes (13): armBiometric(), biometricArmed(), biometricSessionSaved(), biometricReady(), biometricSignIn(), biometricSupported(), check(), enableBiometric() (+5 more)
 
 ### Community 43 - "requestDetail.test.tsx"
 Cohesion: 0.16
@@ -369,36 +369,36 @@ Cohesion: 0.25
 Nodes (14): confirmEmail(), emailMode(), esc(), flushAll(), flushUser(), invoiceMail(), Mail, mailbox (+6 more)
 
 ### Community 48 - "RegisterScreen"
-Cohesion: 0.14
-Nodes (14): logout(), me(), AuthFlow(), Props, s, Screen, inputFontFor(), social() (+6 more)
-
-### Community 49 - "ClientWorkspace.tsx"
-Cohesion: 0.17
-Nodes (5): Lang, Layer, Props, SyncStatus, PREVIEW_TOOLS
+Cohesion: 0.16
+Nodes (11): me(), AuthFlow(), Props, s, Screen, ConsentRow(), inputFontFor(), RegisterScreen() (+3 more)
 
 ### Community 50 - "ClientWorkspace"
-Cohesion: 0.23
-Nodes (16): canSendMissing(), confirmReceipt(), demoRequests(), event(), shareRequest(), ClientWorkspace(), act(), openDetails() (+8 more)
+Cohesion: 0.30
+Nodes (14): confirmReceipt(), event(), ClientWorkspace(), act(), openDetails(), performShare(), pickMissing(), saveFile() (+6 more)
 
-### Community 51 - "hasSession"
-Cohesion: 0.28
-Nodes (9): Dashboard (Step 3), createClientRequest(), saveClientRecords(), syncNow(), wipeLocal(), writeLocal(), hasSession(), needsSync() (+1 more)
+### Community 51 - "RequestFilesScreen.tsx"
+Cohesion: 0.15
+Nodes (13): ClientFile, ClientRequest, Lang, Layer, SyncStatus, COPY, ext(), GROUPS (+5 more)
 
 ### Community 52 - "test-client-workspace.cjs"
 Cohesion: 0.14
 Nodes (12): ack, assert, at, delivered, fs, m, path, result (+4 more)
 
 ### Community 53 - "test-network.mts"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (8): attempt(), bytes(), keys, local, now, Req, server, synced
 
+### Community 54 - "تقرير مراجعة تطبيق تروثفل — 6 ديسمبر 2026"
+Cohesion: 0.20
+Nodes (9): TypeSafe AI, الأدوات المستعملة, تحسين اختياري, تسلسل الطلب والخدمات, تقرير مراجعة تطبيق تروثفل — 6 ديسمبر 2026, ما أُصلح (نفس اليوم، بعد التقرير), ماذا يفعل هذا التغيير, مراجعة الشكل (ui-ux-pro-max) (+1 more)
+
 ### Community 55 - "clientModel.ts"
-Cohesion: 0.21
-Nodes (11): ClientGov, LOCALE, money(), NOT_SET, QuoteLine, remaining(), shareSummary(), statusLabels (+3 more)
+Cohesion: 0.13
+Nodes (16): ClientGov, demoRequests(), LOCALE, money(), NOT_SET, QuoteLine, remaining(), shareSummary() (+8 more)
 
 ### Community 56 - "Glass.tsx"
-Cohesion: 0.11
-Nodes (24): Status, steps, copy, Draft, flow, Lang, RequestCard(), s (+16 more)
+Cohesion: 0.13
+Nodes (18): 7. UI update for review — 6 Dec 2026 (branch `fix/ui-regressions`, PR #1, not merged), steps, statusTone(), master, BLOBS, digits(), GlassBackdrop(), GlassScreen() (+10 more)
 
 ### Community 57 - "launch"
 Cohesion: 0.18
@@ -407,10 +407,6 @@ Nodes (9): code(), crypto, unb32(), code(), crypto, fs, unb32(), launch() (+1 mo
 ### Community 59 - "backup-drill.cjs"
 Cohesion: 0.22
 Nodes (9): file(), crypto, customer(), fs, J(), staffLogin(), totp(), unb32() (+1 more)
-
-### Community 61 - "Icon"
-Cohesion: 0.14
-Nodes (17): AccountScreen(), menuRow(), shortcut(), PhotoButton(), Icon(), IconName, paths, s (+9 more)
 
 ### Community 62 - "compilerOptions"
 Cohesion: 0.17
@@ -431,10 +427,6 @@ Nodes (10): approved, crypto, expected, fs, ids, manifest, path, root (+2 more)
 ### Community 69 - "Staging: preview both apps and build the APK"
 Cohesion: 0.18
 Nodes (10): After staging, before launch (not covered here), Environment variables for staging (names only: no values are in the code), Expo (APK build), How staging is deployed (chosen 22 Nov 2026), Must stay unset in staging, Plain variables, Secrets, Staging: preview both apps and build the APK (+2 more)
-
-### Community 71 - "ServicesScreen.tsx"
-Cohesion: 0.19
-Nodes (16): Category, serviceForBranch(), CategoryMedallion(), Art(), CategoryBanner(), countLabel(), s, Audience (+8 more)
 
 ### Community 72 - "dev-seed.cjs"
 Cohesion: 0.24
@@ -512,10 +504,6 @@ Nodes (6): Batch log, Decisions recorded from the owner (20 Nov 2026), Gap analy
 Cohesion: 0.29
 Nodes (7): scripts, android, ios, start, test, typecheck, web
 
-### Community 94 - "priceGuide.ts"
-Cohesion: 0.38
-Nodes (5): formatRange(), PRICE_GUIDE, PriceGuide, PriceRange, catalogueServices
-
 ### Community 98 - "scanner-service/package.json"
 Cohesion: 0.29
 Nodes (6): name, private, scripts, start, type, version
@@ -562,23 +550,23 @@ Nodes (3): شاشات مجمّدة (قرار المالك، 6 ديسمبر 2026)
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-6238`, `RFC-6238`, `expo/tsconfig.base`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 899 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 910 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **43 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `file()` connect `backup-drill.cjs` to `test-sync-map.mts`?**
-  _High betweenness centrality (0.128) - this node is a cross-community bridge._
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **What connects `RFC-6238`, `RFC-6238`, `expo/tsconfig.base` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ref_react` be split into smaller, more focused modules?**
-  _Cohesion score 0.05802469135802469 - nodes in this community are weakly interconnected._
-- **Why does `react-native` connect `ref_react` to `approvedBanners.ts`, `Txt`, `mobile/src/api.ts`, `CompanyBanner.tsx`, `NewRequestScreen.tsx`, `RegisterScreen.tsx`, `mobile/App.tsx`, `bannerPhotos.ts`, `tr`, `clientStorage.ts`, `RequestWizard.tsx`, `LoginScreen`, `dependencies`, `RegisterScreen`, `ClientWorkspace.tsx`, `Glass.tsx`, `Icon`, `mobile/package.json`, `ServicesScreen.tsx`?**
-  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+  _Cohesion score 0.05104253544620517 - nodes in this community are weakly interconnected._
+- **Why does `react-native` connect `ref_react` to `mobile/package.json`, `approvedBanners.ts`, `Txt`, `RequestWizard.tsx`, `mobile/src/api.ts`, `CompanyBanner.tsx`, `LoginScreen`, `NewRequestScreen.tsx`, `RegisterScreen.tsx`, `dependencies`, `mobile/App.tsx`, `RegisterScreen`, `PhoneField.tsx`, `bannerPhotos.ts`, `RequestFilesScreen.tsx`, `Glass.tsx`, `tr`, `clientStorage.ts`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `approvedBanners.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.028985507246376812 - nodes in this community are weakly interconnected._
-- **Why does `TRUTHFUL PRO — App overview for an independent type-safety / defect review` connect `TRUTHFUL PRO — App overview for an independent type-safety / defect review` to `RequestWizard.tsx`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `TRUTHFUL PRO — App overview for an independent type-safety / defect review` connect `TRUTHFUL PRO — App overview for an independent type-safety / defect review` to `Glass.tsx`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `dashboard/package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.05990338164251208 - nodes in this community are weakly interconnected._
