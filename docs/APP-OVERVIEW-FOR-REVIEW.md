@@ -71,3 +71,11 @@ Screenshots (web preview, 390 pt wide): `docs/review/2026-12-06/`. Figma source:
 - `fields` is `Record<string,string>`: should `applicant-status` become a typed union on `ClientRequest`, and does the API accept/store it?
 - `withCoreDocs` alias de-duplication: any service where a required document is hidden for newcomers.
 - Android has no blur (gradient only): acceptable, or use `experimentalBlurMethod`?
+
+## 8. Back office phase 1 — owner sign-in (7 Dec 2026, branch `feat/backoffice-phase2`)
+- Daily sign-in is biometric only (passkey: fingerprint / Face ID / device unlock). Authenticator app, WhatsApp and first sign-in moved to a separate "can't use biometrics · first sign-in" screen (`dashboard/src/Login.tsx`).
+- Login screen uses the approved identity (pearl backdrop, frosted glass card, gold master button, self-hosted Cairo under `font-src 'self'`). Screenshots: `docs/review/2026-12-07/`.
+- First owner can only be created with `OWNER_SETUP_KEY` when that key is set (`api/src/staff.ts`), with a test.
+- Last-resort recovery: `docs/OWNER_RECOVERY.md`, covered by an API test.
+- Browser tests: `e2e-biometric` (now asserts no code tabs on the daily screen and recovery by authenticator), `e2e-dashboard`, `e2e-dashboard-rich`, `e2e-workflow` pass.
+- Pre-existing, not caused here: `e2e-finance` and `e2e-customer-cycle` stop at the customer-app registration step (the helper looks for an old WhatsApp checkbox). `e2e-wa-code` needs a mock Meta setup and is outside the default run.

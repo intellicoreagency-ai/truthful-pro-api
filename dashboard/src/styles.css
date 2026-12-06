@@ -173,3 +173,25 @@ input.otp { font-size: 22px; letter-spacing: 8px; text-align: center; font-famil
   .banner-in { padding: 8px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- owner identity (approved in Figma 6 Dec 2026): pearl backdrop, frosted glass, gold master button. Login first; phase 2 extends it. ---------- */
+@font-face { font-family: 'Cairo'; src: url('/fonts/Cairo_400Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Cairo'; src: url('/fonts/Cairo_700Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+.brandbg { font-family: 'Cairo', system-ui, sans-serif; background:
+  radial-gradient(60% 45% at 5% 15%, rgba(91,123,224,.32), transparent 70%),
+  radial-gradient(55% 40% at 100% 50%, rgba(226,196,127,.34), transparent 70%),
+  radial-gradient(60% 45% at 0% 88%, rgba(29,58,158,.2), transparent 70%), #F3F5FA; }
+.brandbg h1 { color: #0A1430; }
+.brandbg .eyebrow { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #1D3A9E; letter-spacing: .02em; }
+.card.glass { border-radius: 24px; background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.32));
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1.2px solid rgba(255,255,255,.95); border-bottom-color: rgba(201,210,230,.95);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), 0 8px 20px rgba(27,42,94,.10); }
+.btn.master { min-height: 56px; border-radius: 18px; font-size: 17px; font-weight: 700; color: #14307F; border: 1.5px solid #E9D3A0;
+  background: linear-gradient(180deg, #F6E7BE 0%, #E2C47F 35%, #C99B4A 70%, #A8782F 100%); box-shadow: 0 8px 16px -2px rgba(168,120,47,.3), inset 0 1px 0 rgba(255,255,255,.6); }
+.btn.master:hover { filter: brightness(1.03); background: linear-gradient(180deg, #F6E7BE 0%, #E2C47F 35%, #C99B4A 70%, #A8782F 100%); }
+.btn.master:focus-visible { outline: 3px solid #1D3A9E; outline-offset: 3px; }
+.brandbg .tabs { background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.32)); border: 1.2px solid rgba(255,255,255,.95); border-bottom-color: rgba(201,210,230,.95); border-radius: 16px; padding: 4px; }
+.brandbg .tab { border-radius: 12px; font-family: inherit; }
+.brandbg .tab[aria-selected='true'] { background: #fff; color: #0A1430; box-shadow: 0 3px 8px rgba(27,42,94,.14); }
+.brandbg .btn.primary { background: #1D3A9E; border-color: #1D3A9E; border-radius: 14px; }
+.linkish { border: 0; background: none; padding: 8px 4px; min-height: 44px; color: #1D3A9E; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

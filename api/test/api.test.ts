@@ -527,6 +527,21 @@ describe('authenticator-app sign-in for staff (no WhatsApp needed)', () => {
     const r = await env.DB.prepare('SELECT totp_secret_enc FROM staff WHERE totp_secret_enc IS NOT NULL LIMIT 1').first<{ totp_secret_enc: string }>()
     expect(r!.totp_secret_enc).not.toContain(secret)
   })
+  it('last-resort recovery (docs/OWNER_RECOVERY.md, case A) re-enrols the owner with a temporary key', async () => {
+    const { hotp } = await import('../src/totp')
+    const { sha256Hex } = await import('../src/crypto')
+    const o = await env.DB.prepare("SELECT id FROM staff WHERE role='owner'").first<{ id: string }>()
+    const tmp = 'temporary-recovery-key-0123456789'
+    await env.DB.prepare('DELETE FROM staff_passkeys WHERE staff_id=?').bind(o!.id).run()
+    await env.DB.prepare('DELETE FROM staff_sessions WHERE staff_id=?').bind(o!.id).run()
+    await env.DB.prepare('UPDATE staff SET totp_enabled=0, enroll_hash=?, enroll_expires=? WHERE id=?').bind(await sha256Hex(tmp), Date.now() + 3600000, o!.id).run()
+    const noKey = { ...tenv(), OWNER_SETUP_KEY: undefined } as Env // works even when the original setup key is gone
+    const s = await hit('POST', '/staff/v1/auth/setup/start', { phone: OWNER, setupKey: tmp }, undefined, noKey)
+    expect(s.status).toBe(200)
+    const fresh = (await s.json() as { secret: string }).secret
+    expect((await hit('POST', '/staff/v1/auth/setup/confirm', { phone: OWNER, code: await hotp(fresh, step()) }, undefined, noKey)).status).toBe(200)
+    expect((await hit('POST', '/staff/v1/auth/setup/start', { phone: OWNER, setupKey: tmp }, undefined, noKey)).status).toBe(403) // the key burns after use
+  })
 })
 
 describe('totp implementation', () => {

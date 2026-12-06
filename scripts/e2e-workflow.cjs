@@ -20,7 +20,7 @@ const ok=(label,cond)=>{console.log((cond?'PASS ':'FAIL ')+label);if(!cond)proce
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
  p.on('dialog',async d=>{const m=d.message();if(d.type()==='prompt'){await d.accept(m.includes('مرجع')?'AUTH-2026-77':'جاء العميل بجواز مجدد وتم التحقق منه أمامي');}else await d.accept()});
  await p.goto(B+'/');await p.waitForTimeout(1000);
- await p.getByRole('tab',{name:'تطبيق المصادقة'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('الرمز المكوّن من 6 أرقام').fill(code(st.secret,1));await p.getByRole('button',{name:'دخول',exact:true}).click();await p.waitForTimeout(1500);
+ await recover(p);await p.getByRole('tab',{name:'تطبيق المصادقة'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('الرمز المكوّن من 6 أرقام').fill(code(st.secret,1));await p.getByRole('button',{name:'دخول',exact:true}).click();await p.waitForTimeout(1500);
  await p.getByRole('link',{name:'الطلبات',exact:true}).click();await p.waitForTimeout(800);
  await p.locator('button.item').first().click();await p.waitForTimeout(1200);
  // 1. conflict between two staff members

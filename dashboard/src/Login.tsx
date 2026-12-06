@@ -15,6 +15,8 @@ type Tab = 'code' | 'setup' | 'wa'
 export function Login({ onDone }: { onDone: () => void }) {
   const { t, toggle } = useI18n()
   const [tab, setTab] = useState<Tab>('code')
+  // Daily sign-in is biometric only; the authenticator app, WhatsApp and first sign-in live on a separate recovery screen.
+  const [recover, setRecover] = useState(!api.passkeysSupported())
   const [methods, setMethods] = useState<{ passkey: boolean; whatsappMessage: boolean; whatsappCode: boolean } | null>(null)
   useEffect(() => { api.methods().then(setMethods).catch(() => setMethods({ passkey: true, whatsappMessage: false, whatsappCode: false })) }, [])
   const waAvailable = !!methods && (methods.whatsappMessage || methods.whatsappCode)
@@ -39,16 +41,21 @@ export function Login({ onDone }: { onDone: () => void }) {
     catch (e) { setErr(e instanceof ApiError && e.code === 'too_many_requests' ? 'e_many' : e instanceof ApiError && e.code === 'network' ? 'e_net' : 'bioFail') } finally { setBusy(false) }
   }
   return (
-    <div className="login">
-      <div className="card">
+    <div className="login brandbg">
+      <div className="card glass">
         <img className="logo" src="/logo.png" alt="" />
-        <h1>{t('loginTitle')}</h1>
-        {api.passkeysSupported() && (
+        <p className="eyebrow">{t('ownerApp')}</p>
+        <h1>{recover ? t('recoverTitle') : t('loginTitle')}</h1>
+        {!recover && (
           <>
-            <button className="btn primary bio" disabled={busy} onClick={bio}><span aria-hidden="true">☝︎</span> {t('bio')}</button>
-            <p className="small" style={{ margin: '6px 0 0' }}>{t('bioHint')}</p>
+            <button className="btn master bio" disabled={busy} onClick={bio}><Fingerprint /> {t('bio')}</button>
+            <p className="small" style={{ margin: '8px 0 0' }}>{t('bioHint')}</p>
+            {err && <div className="msg" role="alert">{t(err)}</div>}
+            <p style={{ marginTop: 18 }}><button className="linkish" onClick={() => { setRecover(true); setErr('') }}>{t('recoverLink')}</button></p>
           </>
         )}
+        {recover && <>
+        <p className="small">{t('recoverHint')}</p>
         <div className="tabs" role="tablist">
           {(['code', 'setup', 'wa'] as Tab[]).filter((x) => x !== 'wa' || waAvailable).map((x) => (
             <button key={x} role="tab" aria-selected={tab === x} className="tab" onClick={() => switchTab(x)}>{t(x === 'code' ? 'tabCode' : x === 'setup' ? 'tabSetup' : 'tabWa')}</button>
@@ -58,10 +65,19 @@ export function Login({ onDone }: { onDone: () => void }) {
         {tab === 'code' && <CodeForm {...common} />}
         {tab === 'setup' && <SetupForm {...common} />}
         {tab === 'wa' && <WaForm {...common} code={!!methods?.whatsappCode} message={!!methods?.whatsappMessage} />}
+        {api.passkeysSupported() && <p style={{ marginTop: 14 }}><button className="linkish" onClick={() => { setRecover(false); setErr('') }}>{t('backToBio')}</button></p>}
+        </>}
         <p style={{ marginTop: 16 }}><button className="btn sm" onClick={toggle}>{t('lang')}</button></p>
       </div>
     </div>
   )
+}
+
+function Fingerprint() {
+  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+    <path d="M12 11v3a8 8 0 0 1-1.2 4.2" /><path d="M8.5 7.4A5 5 0 0 1 17 11v1.5a12 12 0 0 1-.6 3.7" /><path d="M7 11a5 5 0 0 1 .4-2" />
+    <path d="M7 14.5a12 12 0 0 1 .3-2.5" /><path d="M14.6 21a14 14 0 0 0 .9-3" /><path d="M5 18.5a15 15 0 0 0 .5-4" /><path d="M4.3 8A9 9 0 0 1 21 12v.5" />
+  </svg>
 }
 
 type P = { phone: string; setPhone: (v: string) => void; err: Key | ''; setErr: (k: Key | '') => void; busy: boolean; setBusy: (b: boolean) => void; onDone: () => void; fail: (e: unknown, c: Tab) => Key }

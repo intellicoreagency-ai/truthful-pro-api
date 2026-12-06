@@ -10,11 +10,14 @@ function code(secret,off=0){const c=Math.floor(Date.now()/30000)+off;const b=Buf
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(B+'/');await p.waitForTimeout(1000);
  console.log('bio button visible:',await p.getByRole('button',{name:/الدخول بالبصمة/}).count());
+ const fails=[];const must=(name,c)=>{console.log((c?'PASS ':'FAIL ')+name);if(!c)fails.push(name)};
+ must('daily sign-in screen shows no code/WhatsApp tabs',await p.getByRole('tab').count()===0);
+ must('recovery link is offered',await p.getByRole('button',{name:/لا أستطيع استعمال البصمة/}).count()===1);
  // 1) bio before registering: should fail politely
  await p.getByRole('button',{name:/الدخول بالبصمة/}).click();await p.waitForTimeout(1500);
  console.log('no passkey yet ->',(await p.getByRole('alert').innerText().catch(()=>'(none)')));
  // 2) enrol owner via TOTP
- await p.getByRole('tab',{name:'أول دخول'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('مفتاح الإعداد').fill('local-owner-setup-key-12345');await p.getByRole('button',{name:'متابعة'}).click();await p.waitForTimeout(1200);
+ await recover(p);await p.getByRole('tab',{name:'أول دخول'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('مفتاح الإعداد').fill('local-owner-setup-key-12345');await p.getByRole('button',{name:'متابعة'}).click();await p.waitForTimeout(1200);
  const secret=(await p.locator('.code').first().innerText()).trim();await p.getByLabel('أدخل أول رمز من التطبيق لإنهاء التفعيل').fill(code(secret));await p.getByRole('button',{name:'دخول',exact:true}).click();await p.waitForTimeout(1800);
  console.log('banner offered:',await p.getByText('فعّل الدخول بالبصمة على هذا الجهاز').count());
  await p.screenshot({path:'b1.png'});
@@ -34,5 +37,11 @@ function code(secret,off=0){const c=Math.floor(Date.now()/30000)+off;const b=Buf
  await p.getByRole('button',{name:'تسجيل الخروج'}).click();await p.waitForTimeout(600);
  await p.getByRole('button',{name:/الدخول بالبصمة/}).click();await p.waitForTimeout(1500);
  console.log('after removal ->',(await p.getByRole('alert').innerText().catch(()=>'(none)')));
+ // 6) recovery: the authenticator app still signs the owner in (next 30-second step, so the code is not a replay)
+ await p.waitForTimeout(31000-(Date.now()%30000));
+ await recover(p);await p.getByRole('tab',{name:'تطبيق المصادقة'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');
+ await p.getByLabel('الرمز المكوّن من 6 أرقام').fill(code(secret));await p.getByRole('button',{name:'دخول',exact:true}).click();await p.waitForTimeout(1800);
+ must('recovery with the authenticator app signs in',await p.getByText('نظرة عامة').count()>0);
+ must('no page errors',errs.length===0);
  console.log('page errors:',JSON.stringify(errs));
- await b.close()})().catch(e=>{console.error('FAIL',e.message.slice(0,400));process.exit(1)});
+ await b.close();if(fails.length){console.error('FAILED:',fails.join(', '));process.exit(1)}})().catch(e=>{console.error('FAIL',e.message.slice(0,400));process.exit(1)});

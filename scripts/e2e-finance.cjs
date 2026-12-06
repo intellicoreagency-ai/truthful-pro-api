@@ -23,7 +23,7 @@ const ok=(l,c)=>{console.log((c?'PASS ':'FAIL ')+l);if(!c)process.exitCode=1};
  const sctx=await b.newContext({viewport:{width:1280,height:1000}});const sp=await sctx.newPage();const serrs=[];sp.on('pageerror',e=>serrs.push(e.message));
  sp.on('dialog',async d=>{const m=d.message();if(d.type()==='prompt')await d.accept(m.includes('مرجع الدفع')?'PAYOUT-2026-001':m.includes('الاسترداد')?'استرداد جزئي بسبب تعديل نطاق الخدمة':m.includes('الإلغاء')?'إلغاء الفاتورة لتعديل النطاق':'ملاحظة'); else await d.accept()});
  await sp.goto(B+'/');await sp.waitForTimeout(900);
- await sp.getByRole('tab',{name:'تطبيق المصادقة'}).click();await sp.getByLabel('رقم الجوال').fill('0501234567');await sp.getByLabel('الرمز المكوّن من 6 أرقام').fill(code(st.secret,1));await sp.getByRole('button',{name:'دخول',exact:true}).click();await sp.waitForTimeout(1500);
+ await recover(sp);await sp.getByRole('tab',{name:'تطبيق المصادقة'}).click();await sp.getByLabel('رقم الجوال').fill('0501234567');await sp.getByLabel('الرمز المكوّن من 6 أرقام').fill(code(st.secret,1));await sp.getByRole('button',{name:'دخول',exact:true}).click();await sp.waitForTimeout(1500);
  await sp.goto(B+'/#/requests/'+rid);await sp.waitForTimeout(1500);
  ok('finance card shows test banner and tax note',(await sp.locator('body').innerText()).includes('نسخة تجريبية — لا قيمة مالية'));
  const fillLine=async(i,amount,ar,en)=>{const g=sp.locator('.grid').filter({has:sp.getByLabel('المبلغ (درهم)')}).nth(i);await g.getByLabel('المبلغ (درهم)').fill(amount);await g.getByLabel('الوصف بالعربية').fill(ar);await g.getByLabel('الوصف بالإنجليزية').fill(en)};

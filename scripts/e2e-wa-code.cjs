@@ -8,13 +8,13 @@ function code(secret){const c=Math.floor(Date.now()/30000);const b=Buffer.alloc(
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(B+'/');await p.waitForTimeout(1200);
  // owner enrols (authenticator) and invites a member
- await p.getByRole('tab',{name:'أول دخول'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('مفتاح الإعداد').fill('local-owner-setup-key-12345');await p.getByRole('button',{name:'متابعة'}).click();await p.waitForTimeout(1200);
+ await recover(p);await p.getByRole('tab',{name:'أول دخول'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('مفتاح الإعداد').fill('local-owner-setup-key-12345');await p.getByRole('button',{name:'متابعة'}).click();await p.waitForTimeout(1200);
  const secret=(await p.locator('.code').first().innerText()).trim();await p.getByLabel('أدخل أول رمز من التطبيق لإنهاء التفعيل').fill(code(secret));await p.getByRole('button',{name:'دخول',exact:true}).click();await p.waitForTimeout(1500);
  await p.getByRole('link',{name:'الفريق',exact:true}).click();await p.waitForTimeout(700);
  await p.getByLabel('الاسم').fill('نورة');await p.getByLabel('رقم الجوال').fill('0521234567');await p.getByRole('button',{name:'إضافة عضو'}).last().click();await p.waitForTimeout(1000);
  await p.getByRole('button',{name:'تسجيل الخروج'}).click();await p.waitForTimeout(800);
  // the member signs in with a WhatsApp code
- await p.getByRole('tab',{name:'واتساب'}).click();await p.waitForTimeout(300);
+ await recover(p);await p.getByRole('tab',{name:'واتساب'}).click();await p.waitForTimeout(300);
  console.log('code flow shown:',await p.getByRole('button',{name:'إرسال الرمز إلى واتساب'}).count(),'| switch link:',await p.getByRole('button',{name:'أو تحقق بإرسال رسالة (مجاني)'}).count());
  await p.getByLabel('رقم الجوال').fill('0521234567');await p.getByRole('button',{name:'إرسال الرمز إلى واتساب'}).click();await p.waitForTimeout(1500);
  const log=fs.readFileSync('meta.log','utf8').trim().split('\n').map(JSON.parse).pop();
@@ -27,6 +27,6 @@ function code(secret){const c=Math.floor(Date.now()/30000);const b=Buffer.alloc(
  // a stranger gets the same screen and no message
  await p.getByRole('button',{name:'تسجيل الخروج'}).click();await p.waitForTimeout(600);
  const n0=fs.readFileSync('meta.log','utf8').trim().split('\n').length;
- await p.getByRole('tab',{name:'واتساب'}).click();await p.getByLabel('رقم الجوال').fill('0529999999');await p.getByRole('button',{name:'إرسال الرمز إلى واتساب'}).click();await p.waitForTimeout(1200);
+ await recover(p);await p.getByRole('tab',{name:'واتساب'}).click();await p.getByLabel('رقم الجوال').fill('0529999999');await p.getByRole('button',{name:'إرسال الرمز إلى واتساب'}).click();await p.waitForTimeout(1200);
  console.log('stranger sees code box:',await p.getByLabel('الرمز المكوّن من 6 أرقام').count(),'| messages sent:',fs.readFileSync('meta.log','utf8').trim().split('\n').length-n0);
  console.log('errors:',JSON.stringify(errs));await b.close()})().catch(e=>{console.error('FAIL',e.message.slice(0,300));process.exit(1)});

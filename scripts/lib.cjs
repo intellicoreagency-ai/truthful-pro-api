@@ -6,6 +6,9 @@ const B='http://localhost:8788',APP='http://localhost:8767';
 
 // Browser: Playwright's own Chromium when installed, otherwise the system Chrome (CHROME_PATH or /usr/bin/google-chrome).
 function pw(){try{return require('playwright')}catch{return require('playwright-core')}}
+
+// Daily staff sign-in is biometric only; the code/WhatsApp/first-sign-in tabs sit behind the recovery link.
+globalThis.recover=async(p)=>{const l=p.getByRole('button',{name:/لا أستطيع استعمال البصمة/});if(await l.count())await l.click()};
 exports.launch=async()=>{const {chromium}=pw();const exe=process.env.CHROME_PATH||(fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined);
   try{return await chromium.launch(exe?{executablePath:exe,args:['--no-sandbox']}:{})}catch(e){if(!exe)throw e;return chromium.launch()}};
 
@@ -76,7 +79,7 @@ exports.myRequests=async p=>{
 // ---- staff dashboard (served by the API worker at :8788) ----
 /** Signs the owner in with the authenticator code (offset 1: the enrolment already used this window's code). */
 exports.dashLogin=async(p,secret)=>{await p.goto(B+'/');await p.waitForTimeout(1000);
-  await p.getByRole('tab',{name:'تطبيق المصادقة'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('الرمز المكوّن من 6 أرقام').fill(exports.totp(secret,1));
+  await recover(p);await p.getByRole('tab',{name:'تطبيق المصادقة'}).click();await p.getByLabel('رقم الجوال').fill('0501234567');await p.getByLabel('الرمز المكوّن من 6 أرقام').fill(exports.totp(secret,1));
   await p.getByRole('button',{name:'دخول',exact:true}).click();await p.waitForTimeout(1800);
   const later=p.getByRole('button',{name:'لاحقاً'});if(await later.count())await later.first().click()}; // the "enable fingerprint" banner
 exports.B=B;exports.APP=APP;
