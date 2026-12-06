@@ -22,7 +22,7 @@ import {ClientWorkspace} from './src/ClientWorkspace';
 import {RequestWizard} from './src/request/RequestWizard';
 import type {Audience} from './src/HomeScreen';
 /** Services a newcomer/visitor needs on arrival (owner, 6 Dec 2026). */
-const VISITOR_SERVICES=new Set(['residency-individuals','emirates-id','residency-fines','attestation-individuals','legal-translation-individuals','notary-individuals']);
+const VISITOR_SERVICES=new Set(['residency-individuals','emirates-id','residency-fines','attestation-individuals','legal-translation-individuals','notary-individuals','company-formation']);
 import {pickClientFile,pruneOrphanFiles,readRequests,writeRequests,getBytes,saveDataExport} from './src/clientStorage';
 import {makeId,statusLabels,type ClientRequest,type ClientFile} from './src/clientModel';
 import {HomeScreen} from './src/HomeScreen';
@@ -250,7 +250,7 @@ export default function App() {
  const allowRealSubmission=false; // release gate; never send customer data in a prototype
  const ar=isRTL(lang);const t=pickCopy(copy,lang);
  const allServices=useMemo(()=>{
-   return catalogueServices.filter(service=>service.business===business&&(!visitor||VISITOR_SERVICES.has(service.id))&&matchesService(service,query,lang));
+   return catalogueServices.filter(service=>(visitor?VISITOR_SERVICES.has(service.id):service.business===business)&&matchesService(service,query,lang));
  },[business,visitor,query,lang]);
  const switchLang=()=>setLangMenu(true);
  const languageMenu=<SelectSheet visible={langMenu} lang={lang} title={LANG_MENU_TITLE[lang]} selectedId={lang}

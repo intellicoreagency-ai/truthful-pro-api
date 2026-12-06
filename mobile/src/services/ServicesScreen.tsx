@@ -13,7 +13,7 @@ import {GlassScreen,Note,SectionTitle,g,rowFor} from '../ui/Glass';
 import {colors,layout,lux,onGlass,radius,space,type} from '../theme';
 import {type Service} from '../services';
 import {structureFor} from '../serviceDetails';
-import {branchesFor,categoriesFor,serviceForBranch,type Branch,type Category} from '../catalogue/categories';
+import {CATEGORIES,branchesFor,categoriesFor,serviceForBranch,type Branch,type Category} from '../catalogue/categories';
 import {CategoryBanner,countLabel} from '../catalogue/CategoryBanner';
 import {Entrance} from '../ui/Premium';
 import {LanguageButton} from '../ui/LanguageButton';
@@ -60,8 +60,9 @@ export function ServicesScreen({lang,business,visitor,onAudience,query,onQuery,s
   const other=business?t.individual:t.company;
   // Main services whose branches survive the audience + search filter the app already applied to `services`.
   const visible=useMemo(()=>{const ids=new Set(services.map(x=>x.id));
-    return categoriesFor(business).map(c=>({c,branches:branchesFor(c,business).filter(br=>ids.has(br.serviceId))})).filter(x=>x.branches.length>0);
-  },[services,business]);
+    // Newcomers mix individual services with company formation, so they look in both branch lists.
+    return (visitor?CATEGORIES:categoriesFor(business)).map(c=>({c,branches:(visitor?[...c.individuals,...c.companies]:branchesFor(c,business)).filter(br=>ids.has(br.serviceId))})).filter(x=>x.branches.length>0);
+  },[services,business,visitor]);
   const [openId,setOpenId]=useState<Category['id']|null>(null);
   useEffect(()=>{setOpenId(null)},[business,query]);
   const open=visible.find(x=>x.c.id===openId);
