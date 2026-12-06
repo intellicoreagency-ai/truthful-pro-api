@@ -7,6 +7,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {BackHandler,Platform,StyleSheet,View} from 'react-native';
 import {Pressable} from '../Touch';
 import {Icon} from '../Icons';
+import {DocIcon,docKind} from '../ui/DocIcons';
 import {ScalePressable} from '../ui/Premium';
 import {Txt,type Lang} from '../ui/Txt';
 import {CheckRow,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
@@ -180,8 +181,10 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         const f=files[d.id],label=tileName(d,lang)+(d.optional?'':'\u00A0*'),wide=all.length%2===1&&i===all.length-1;
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
           <Sheen soft/>
-          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{(f?'✓ ':'')+label}</Txt>
-          {!f&&<View pointerEvents="none" style={styles.chipArrow}><Icon name="upload" size={16} color={colors.brand}/></View>}
+          <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
+          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
+          {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
+          <View pointerEvents="none" style={[styles.chipArrow,f&&styles.chipDone]}><Icon name={f?'check':'upload'} size={f?14:16} color={f?colors.white:colors.brand}/></View>
           {f&&<View style={[styles.tileTools,{flexDirection:row}]}>
             <IconButton icon="eye" label={tx('معاينة ','Preview ')+tr(d,lang)} onPress={()=>void previewFile(f).catch(()=>setMessage(tx('تعذرت المعاينة','Preview failed')))}/>
             <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>setFiles(a=>{const n={...a};delete n[d.id];return n})}/>
@@ -256,8 +259,11 @@ const styles=StyleSheet.create({
   segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',rowGap:space.sm,justifyContent:'space-between'},
   full:{width:'100%',marginBottom:space.sm},
-  chipTile:{width:'48.5%',minHeight:56,paddingVertical:space.sm,paddingLeft:space.xs,paddingRight:28,alignItems:'center',justifyContent:'center',borderRadius:26,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,255,255,0.95)',backgroundColor:'rgba(255,255,255,0.2)',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
-  chipArrow:{position:'absolute',right:10,top:0,bottom:0,justifyContent:'center'},
+  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:26,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,255,255,0.95)',backgroundColor:'rgba(255,255,255,0.2)',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipArrow:{position:'absolute',right:8,top:'50%',marginTop:-11,width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'},
+  chipDone:{backgroundColor:colors.brand},
+  chipKind:{position:'absolute',left:9,top:0,bottom:0,justifyContent:'center'},
+  chipFile:{fontSize:type.caption,color:colors.muted,textAlign:'center',marginTop:2,maxWidth:'100%'},
   chipWide:{width:'100%',minHeight:60,borderRadius:30},
   chipTileOn:{borderWidth:1.5,borderColor:colors.brand},
   chipInner:{alignItems:'center',justifyContent:'center',gap:6},

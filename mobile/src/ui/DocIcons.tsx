@@ -8,7 +8,8 @@ export type DocKind='id'|'passport'|'licence'|'photo'|'contract'|'poa'|'other'|'
 /** Pick a glyph from a document id (ids come from the service catalogue). */
 export function docKind(id:string):DocKind{
   if(/photo/.test(id))return 'photo';
-  if(/passport/.test(id))return 'passport';
+  if(/passport|visa|visit|entry-permit/.test(id))return 'passport';
+  if(/residency/.test(id))return 'id';
   if(/(^|-)id($|-)|emirates-id|signatory|owner-id/.test(id))return 'id';
   if(/licen[cs]e|trade/.test(id))return 'licence';
   if(/ejari|tenancy|contract|moa/.test(id))return 'contract';
