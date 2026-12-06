@@ -6,6 +6,8 @@ import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C 
 import { sendOtp } from './sms'
 import { staff } from './staff'
 import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
+import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel } from './docMatch'
+import { readDocumentText } from './inspect'
 import { fireReminders, recordTransition, workFor } from './ops'
 import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, govFor, insertAuthorityPayment, insertPayment, isFils, renderDocument, totalsFor, type DocRow } from './finance'
@@ -587,9 +589,27 @@ authed.post('/requests/:id/acknowledgments', async (c) => {
 // ---------- Files (encrypted before they reach storage) ----------
 authed.put('/requests/:id/files', async (c) => {
   const id = c.req.param('id'), uid = c.get('userId')
-  if (!isUuid(id) || !(await ownRequest(c, id))) return c.json({ error: 'not_found' }, 404)
+  const owned = isUuid(id) ? await c.env.DB.prepare('SELECT id,status,service_id,data FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, uid).first<{ id: string; status: string; service_id: string; data: string }>() : null
+  if (!owned) return c.json({ error: 'not_found' }, 404)
   if (!(await allow(c.env, `upload:${uid}`, 40, 3600))) return c.json({ error: 'too_many_requests' }, 429)
   if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  // Which document this file is for. A replacement takes its type from the staff request (never from the client);
+  // a first upload names its slot (x-doc-slot), which must be one of the documents this request's service asks for.
+  const missingId = c.req.query('missingId')
+  let slot: string | null = null
+  if (missingId !== undefined) {
+    const m = isUuid(missingId) ? await c.env.DB.prepare('SELECT label_ar,label_en,doc_slot FROM missing_documents WHERE id=? AND request_id=? AND resolved_at IS NULL').bind(missingId, id).first<{ label_ar: string; label_en: string; doc_slot: string | null }>() : null
+    if (!m) return c.json({ error: 'missing_not_found' }, 404) // another request's slot, an answered one, or a made-up id: nothing is stored
+    slot = m.doc_slot ?? slotFromLabel(m.label_ar, m.label_en)
+  } else {
+    const raw = c.req.header('x-doc-slot')
+    if (raw !== undefined) {
+      let actionId: unknown
+      try { actionId = (JSON.parse(owned.data) as { actionId?: unknown }).actionId } catch { actionId = undefined }
+      if (!/^[a-z0-9-]{1,40}$/.test(raw) || !slotAllowed(owned.service_id, actionId, raw)) return c.json({ error: 'invalid_slot' }, 400)
+      slot = raw
+    }
+  }
   const bytes = new Uint8Array(await c.req.arrayBuffer())
   if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
   if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503) // production without a real scanner: nothing unscanned is ever stored
@@ -605,22 +625,32 @@ authed.put('/requests/:id/files', async (c) => {
   }
   const scan = await scanBytes(c.env, bytes)
   if (scan.status === 'infected') { await audit(c, 'file.rejected_infected', uid); return c.json({ error: 'infected' }, 422) }
+  // Content check: is this the document the slot asks for? (The text is read in memory only and never stored or logged.)
+  const verdict = decide(slot, slot && SLOT_TYPES[slot] ? await readDocumentText(c.env, bytes, kind.mime) : null, kind.mime.startsWith('image/'))
+  if (verdict.status === 'mismatch') {
+    await audit(c, 'file.rejected_wrong_document', uid, { requestId: id, slot, detected: verdict.detected })
+    const want = slot ? (slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]) : null
+    return c.json({ error: 'wrong_document', expected: want, detected: TYPE_LABEL[verdict.detected],
+      message: { ar: `هذا الملف لا يبدو ${want?.ar ?? 'المستند المطلوب'}. ارفع ${want?.ar ?? 'المستند المطلوب'} نفسه.`, en: `This file does not look like the ${want?.en ?? 'requested document'}. Please upload the ${want?.en ?? 'requested document'} itself.` } }, 422)
+  }
+  const matchStatus = verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review'
+  const matchReason = verdict.status === 'review' ? verdict.reason : null
   const count = await c.env.DB.prepare('SELECT COUNT(*) n FROM request_files WHERE request_id=? AND deleted_at IS NULL').bind(id).first<{ n: number }>()
   if ((count?.n ?? 0) >= MAX_FILES_PER_REQUEST) return c.json({ error: 'too_many_files' }, 409)
   const fileId = newId(), key = `u/${uid}/${fileId}`
   await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
   const name = safeFileName(c.req.header('x-file-name') ? decodeURIComponent(c.req.header('x-file-name') as string) : null, kind.ext)
   try {
-    await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey).run()
+    await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key,doc_slot,match_status,match_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey, slot, matchStatus, matchReason).run()
   } catch (e) { // two retries raced: the other one stored it; drop our copy and answer with theirs
     await c.env.DOCS.delete(key)
     const won = clientKey ? await c.env.DB.prepare('SELECT id,name,mime,size,sha256 FROM request_files WHERE request_id=? AND client_key=?').bind(id, clientKey).first<{ id: string; name: string; mime: string; size: number; sha256: string }>() : null
     if (won && won.sha256 === digest) return c.json({ id: won.id, name: won.name, mime: won.mime, size: won.size, replay: true }, 200)
     throw e
   }
-  const missingId = c.req.query('missingId')
-  if (missingId && isUuid(missingId)) {
+  // A replacement completes the staff request only when it matched (or its slot is generic); unsure files wait for a person.
+  if (missingId && isUuid(missingId) && matchStatus !== 'review') {
     const m = await c.env.DB.prepare('UPDATE missing_documents SET replacement_file_id=?, resolved_at=? WHERE id=? AND request_id=? AND resolved_at IS NULL').bind(fileId, Date.now(), missingId, id).run()
     if (m.meta.changes) {
       const left = await c.env.DB.prepare('SELECT COUNT(*) n FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(id).first<{ n: number }>()
@@ -634,8 +664,9 @@ authed.put('/requests/:id/files', async (c) => {
       }
     }
   }
-  await audit(c, 'file.upload', uid, { fileId })
-  return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length }, 201)
+  await audit(c, 'file.upload', uid, { fileId, slot, check: matchStatus })
+  return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length, check: matchStatus, ...(matchReason ? { reason: matchReason,
+    message: { ar: 'لم نتمكن من التأكد من المستند. سيراجعه فريقنا، وقد نطلب نسخة أوضح.', en: 'We could not confirm this document. Our team will review it and may ask for a clearer copy.' } } : {}) }, 201)
 })
 authed.get('/files/:fileId', async (c) => {
   const fid = c.req.param('fileId'), uid = c.get('userId')

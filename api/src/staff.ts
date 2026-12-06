@@ -1,3 +1,4 @@
+import { slotFromLabel, slotLabel } from './docMatch'
 import { Hono } from 'hono'
 import type { MiddlewareHandler } from 'hono'
 import type { Env, Vars } from './types'
@@ -320,7 +321,7 @@ async function addEvent(c: C, requestId: string, kind: string, ar: string, en: s
 guarded.get('/requests/:id', roles(...OPS), async (c) => {
   const r = await loadRequest(c, c.req.param('id'))
   if (!r) return c.json({ error: 'not_found' }, 404)
-  const files = await c.env.DB.prepare('SELECT id,name,mime,size,kind,label,created_at,delivery_id,extracted FROM request_files WHERE request_id=? AND deleted_at IS NULL ORDER BY created_at').bind(r.id).all()
+  const files = await c.env.DB.prepare('SELECT id,name,mime,size,kind,label,created_at,delivery_id,extracted,doc_slot,match_status,match_reason FROM request_files WHERE request_id=? AND deleted_at IS NULL ORDER BY created_at').bind(r.id).all()
   const deliveries = await c.env.DB.prepare('SELECT d.id,d.version,d.status,d.published_at,d.created_at,(SELECT acknowledged_at FROM receipt_acks a WHERE a.request_id=d.request_id AND a.delivery_version=d.version) acknowledged_at FROM deliveries d WHERE d.request_id=? ORDER BY COALESCE(d.version, 1000000), d.created_at').bind(r.id).all()
   const checks = await c.env.DB.prepare('SELECT k.id,k.file_id,k.rule_code,k.rule_version,k.outcome,k.evidence,k.created_at,k.superseded_at,o.reason override_reason,o.created_at overridden_at FROM document_checks k LEFT JOIN document_overrides o ON o.check_id=k.id WHERE k.request_id=? ORDER BY k.created_at').bind(r.id).all()
   const blocked = await blockedFiles(c, r.id)
@@ -414,8 +415,10 @@ guarded.post('/requests/:id/missing', roles(...OPS), async (c) => {
   const items = Array.isArray(b?.items) ? (b.items as any[]).slice(0, 10) : []
   const ok = items.length > 0 && items.every((i) => typeof i?.labelAr === 'string' && typeof i?.labelEn === 'string' && i.labelAr.trim() && i.labelEn.trim())
   if (!ok) return c.json({ error: 'invalid_request' }, 400)
-  const stmts = items.map((i) => c.env.DB.prepare('INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at) VALUES (?,?,?,?,?,?,?)')
-    .bind(newId(), r.id, String(i.labelAr).slice(0, 120), String(i.labelEn).slice(0, 120), String(i.noteAr ?? '').slice(0, 300), String(i.noteEn ?? '').slice(0, 300), Date.now()))
+  // The document type asked for (a slot id): chosen by staff, or inferred from the name, so the replacement gets the same content check.
+  const slotOf = (i: any) => typeof i.docSlot === 'string' && slotLabel(i.docSlot) ? i.docSlot as string : slotFromLabel(String(i.labelAr), String(i.labelEn))
+  const stmts = items.map((i) => c.env.DB.prepare('INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at,doc_slot) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(newId(), r.id, String(i.labelAr).slice(0, 120), String(i.labelEn).slice(0, 120), String(i.noteAr ?? '').slice(0, 300), String(i.noteEn ?? '').slice(0, 300), Date.now(), slotOf(i)))
   stmts.push(c.env.DB.prepare("UPDATE requests SET status='needs_documents', version=version+1, updated_at=? WHERE id=?").bind(Date.now(), r.id))
   const act = r.status === 'authority' || r.status === 'decision' ? await activeSubmission(c.env, r.id) : null
   const why = typeof b?.reason === 'string' ? b.reason.trim().slice(0, 300) : ''

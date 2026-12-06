@@ -16,6 +16,8 @@ export interface Env {
   SCANNER_URL?: string          // https endpoint of the ClamAV service (secret-ish: keep as a Worker secret)
   SCANNER_TOKEN?: string        // bearer token for that service (Worker secret)
   SCANNER_MODE?: string         // 'fake-test' enables the explicit test scanner (ignored in production); anything else = no scanner
+  INSPECT_MODE?: string         // 'ocr-http' = read document text on our scanner service (/inspect); 'fake-test' for tests; else no reading (uploads go to review)
+  INSPECT_URL?: string          // optional; defaults to SCANNER_URL with /scan replaced by /inspect
   GOV_PAY_HOSTS?: string        // extra allowed suffixes for official payment links, e.g. ".rta.ae,.dubaipolice.gov.ae" (default: .gov.ae)
   EMAIL_MODE?: string           // 'brevo' sends real email (needs BREVO_API_KEY + EMAIL_FROM); 'capture' is tests only; otherwise nothing is sent
   BREVO_API_KEY?: string        // secret

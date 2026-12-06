@@ -1,0 +1,58 @@
+// Content check rules on SYNTHETIC text only (no real identity data anywhere in this file).
+import { describe, expect, it } from 'vitest'
+import { SLOT_TYPES, decide, scoreTypes, slotAllowed, slotFromLabel } from '../src/docMatch'
+import slots from '../src/slots.generated.json'
+
+const PASSPORT = 'REPUBLIC OF TESTLAND\nPASSPORT\nPassport No X1234567\nPlace of birth TESTCITY\nDate of expiry 01 JAN 2031\nP<TSTSAMPLE<<TEST<<<<<<<<<<<<<<<<<<<<<<<<<<<\nX1234567<0TST9001017F3101017<<<<<<<<<<<<<<00'
+const EID = 'UNITED ARAB EMIRATES\nRESIDENT IDENTITY CARD\nID Number 784-1990-1234567-1\nName Test Sample'
+const INVOICE = 'TAX INVOICE\nInvoice No 1001\nBill To: Test Trading\nSubtotal 100.00\nVAT 5%\nTotal due 105.00 AED\nTRN 100000000000003'
+const LICENCE = 'DEPARTMENT OF ECONOMY AND TOURISM\nCOMMERCIAL LICENSE\nLicense No 123456\nLegal form Limited Liability Company\nرقم الرخصة'
+const EJARI = 'EJARI\nTenancy Contract\nLandlord Test Owner\nTenant Test Sample\nAnnual rent 50,000 AED'
+
+describe('document content rules', () => {
+  it('accepts the right document for its slot', () => {
+    expect(decide('passport', PASSPORT, false)).toEqual({ status: 'match', type: 'passport' })
+    expect(decide('core-id', EID, false)).toEqual({ status: 'match', type: 'emirates_id' })
+    expect(decide('core-licence', LICENCE, false)).toEqual({ status: 'match', type: 'trade_licence' })
+    expect(decide('core-ejari', EJARI, false)).toEqual({ status: 'match', type: 'tenancy' })
+  })
+  it('refuses an invoice in the passport slot, whatever the file is called', () => {
+    expect(decide('passport', INVOICE, false)).toEqual({ status: 'mismatch', detected: 'invoice' })
+  })
+  it('refuses an Emirates ID in the passport slot, and a passport in the Emirates ID slot', () => {
+    expect(decide('core-passport', EID, false)).toEqual({ status: 'mismatch', detected: 'emirates_id' })
+    expect(decide('core-id', PASSPORT, false)).toEqual({ status: 'mismatch', detected: 'passport' })
+  })
+  it('accepts either ID or passport where the slot asks for "ID or passport"', () => {
+    expect(decide('id', PASSPORT, false).status).toBe('match')
+    expect(decide('id', EID, false).status).toBe('match')
+  })
+  it('sends unreadable or unclear files to a person instead of accepting them', () => {
+    expect(decide('passport', '', true)).toEqual({ status: 'review', reason: 'unreadable' })
+    expect(decide('passport', 'blurry ### ~~', true)).toEqual({ status: 'review', reason: 'unreadable' })
+    expect(decide('passport', 'some long letter about a visit to the office with no document fields at all in it here', false)).toEqual({ status: 'review', reason: 'fields_not_found' })
+    expect(decide('passport', null, false)).toEqual({ status: 'review', reason: 'inspector_unavailable' })
+    expect(decide(null, PASSPORT, false)).toEqual({ status: 'review', reason: 'no_slot' })
+  })
+  it('photos: another document is refused, anything else is looked at by a person', () => {
+    expect(decide('photo', INVOICE, false)).toEqual({ status: 'mismatch', detected: 'invoice' })
+    expect(decide('core-photo', '', true)).toEqual({ status: 'review', reason: 'photo_not_machine_checked' })
+  })
+  it('generic slots are not type-checked', () => {
+    expect(decide('document', INVOICE, false)).toEqual({ status: 'not_checked' })
+  })
+  it('reads Arabic wording too', () => {
+    expect(scoreTypes('فاتورة ضريبية\nالمجموع').invoice).toBeGreaterThanOrEqual(2)
+    expect(slotFromLabel('صورة جواز السفر', 'Passport copy')).toBe('core-passport')
+    expect(slotFromLabel('الهوية الإماراتية', 'Emirates ID')).toBe('core-id')
+    expect(slotFromLabel('شهادة طبية', 'Medical certificate')).toBeNull()
+  })
+  it('checks that a slot belongs to the request service and transaction', () => {
+    expect(slotAllowed('residency-individuals', 'issue-residency', 'passport')).toBe(true)
+    expect(slotAllowed('residency-individuals', 'issue-residency', 'core-licence')).toBe(false)
+    expect(slotAllowed('no-such-service', undefined, 'passport')).toBe(false)
+  })
+  it('every typed slot exists in the catalogue the app exports', () => {
+    for (const s of Object.keys(SLOT_TYPES)) expect((slots as { slots: Record<string, unknown> }).slots[s], s).toBeTruthy()
+  })
+})

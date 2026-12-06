@@ -1,0 +1,2231 @@
+{
+ "services": {
+  "complete-business": {
+   "actions": {
+    "notarize": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "owner-id"
+    ],
+    "enquire-investor": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency"
+    ],
+    "enquire-labour": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence"
+    ],
+    "enquire-tax": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence"
+    ],
+    "enquire-address": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency"
+    ]
+   }
+  },
+  "immigration-visas": {
+   "actions": {
+    "issue-residency": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-poa-notarial",
+     "core-residency",
+     "employment",
+     "passport",
+     "photo",
+     "signatory",
+     "trade"
+    ],
+    "renew-residency": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-poa-notarial",
+     "passport",
+     "photo",
+     "residency",
+     "signatory",
+     "trade"
+    ],
+    "cancel-residency": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "passport",
+     "residency",
+     "signatory",
+     "trade"
+    ],
+    "transfer-residency": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "employment",
+     "passport",
+     "residency",
+     "signatory",
+     "trade"
+    ],
+    "amend-residency": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "passport",
+     "residency"
+    ],
+    "issue-entry-visa": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "photo",
+     "signatory",
+     "trade"
+    ]
+   }
+  },
+  "moa-amendments": {
+   "actions": {
+    "prepare-moa": [
+     "authority",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "owners"
+    ],
+    "amend-company": [
+     "authority",
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "moa",
+     "owners"
+    ],
+    "amend-partners": [
+     "authority",
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "moa",
+     "owners"
+    ],
+    "amend-activity": [
+     "authority",
+     "core-ejari",
+     "core-id",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "moa"
+    ],
+    "amend-capital": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "moa",
+     "owners"
+    ],
+    "close-company": [
+     "authority",
+     "core-ejari",
+     "core-id",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "moa"
+    ]
+   }
+  },
+  "bank-account": {
+   "actions": {
+    "open-account": [
+     "bank",
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "moa",
+     "owners",
+     "trade"
+    ],
+    "activate-account": [
+     "bank",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "owners",
+     "trade"
+    ],
+    "amend-account": [
+     "bank",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "owners",
+     "trade"
+    ],
+    "amend-signatories": [
+     "bank",
+     "core-ejari",
+     "core-licence",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "moa",
+     "owners"
+    ],
+    "issue-cards": [
+     "bank",
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "owners"
+    ],
+    "close-account": [
+     "bank",
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "owners"
+    ]
+   }
+  },
+  "ejari-companies": {
+   "actions": {
+    "register-tenancy": [
+     "contract",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "property"
+    ],
+    "renew-tenancy": [
+     "contract",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-tenancy": [
+     "contract",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "property"
+    ],
+    "cancel-tenancy": [
+     "contract",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id"
+    ],
+    "issue-certificate": [
+     "contract",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id"
+    ]
+   }
+  },
+  "rta-companies": {
+   "actions": {
+    "register-vehicle": [
+     "approval",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "licence",
+     "vehicle"
+    ],
+    "renew-vehicle": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "vehicle"
+    ],
+    "transfer-vehicle": [
+     "approval",
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "vehicle"
+    ],
+    "cancel-vehicle": [
+     "approval",
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "vehicle"
+    ],
+    "manage-fleet": [
+     "approval",
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "vehicle"
+    ],
+    "issue-traffic-card": [
+     "approval",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "licence"
+    ]
+   }
+  },
+  "courts-legal-companies": {
+   "actions": {
+    "file-claim": [
+     "contracts",
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "licence",
+     "poa"
+    ],
+    "enforce-judgment": [
+     "contracts",
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "notice",
+     "poa"
+    ],
+    "respond-notice": [
+     "contracts",
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "notice",
+     "poa"
+    ],
+    "review-cheque": [
+     "contracts",
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "notice"
+    ],
+    "collect-claims": [
+     "contracts",
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "notice"
+    ],
+    "settle-dispute": [
+     "contracts",
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "notice"
+    ]
+   }
+  },
+  "corporate-tax": {
+   "actions": {
+    "register-tax": [
+     "authority",
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "licence",
+     "moa"
+    ],
+    "amend-tax": [
+     "authority",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "licence"
+    ]
+   }
+  },
+  "mohre-company-registration": {
+   "actions": {
+    "register-company": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "id",
+     "licence",
+     "moa"
+    ],
+    "amend-company": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "id",
+     "licence"
+    ],
+    "add-delegate": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "id",
+     "licence"
+    ],
+    "cancel-company-file": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "id",
+     "licence"
+    ],
+    "manage-permissions": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "id",
+     "licence"
+    ],
+    "link-company": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ]
+   }
+  },
+  "commercial-ejari": {
+   "actions": {
+    "issue-ejari": [
+     "contract",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "owner"
+    ],
+    "renew-ejari": [
+     "contract",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-contract": [
+     "contract",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "owner"
+    ],
+    "cancel-ejari": [
+     "contract",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id"
+    ],
+    "amend-tenant": [
+     "contract",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "issue-copy": [
+     "contract",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id"
+    ]
+   }
+  },
+  "labor-employment": {
+   "actions": {
+    "issue-permit": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "licence",
+     "offer",
+     "owner-id",
+     "passport"
+    ],
+    "renew-permit": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "licence",
+     "passport",
+     "permit"
+    ],
+    "amend-permit": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "offer",
+     "passport",
+     "permit"
+    ],
+    "cancel-permit": [
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "owner-id",
+     "passport",
+     "permit"
+    ],
+    "amend-worker": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "passport"
+    ],
+    "transfer-worker": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "licence",
+     "passport"
+    ],
+    "manage-establishment": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "licence",
+     "owner-id"
+    ],
+    "register-wps": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "licence",
+     "owner-id"
+    ],
+    "issue-contract": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "extra",
+     "licence",
+     "passport"
+    ]
+   }
+  },
+  "company-formation": {
+   "actions": {
+    "form-company": [
+     "approval",
+     "core-ejari",
+     "core-licence",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-residency",
+     "id",
+     "moa",
+     "partners"
+    ],
+    "choose-activity": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency"
+    ],
+    "choose-structure": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency"
+    ],
+    "reserve-name": [
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "partners"
+    ],
+    "review-initial-approval": [
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "partners"
+    ],
+    "prepare-moa": [
+     "approval",
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-residency",
+     "id",
+     "partners"
+    ],
+    "issue-licence": [
+     "approval",
+     "core-ejari",
+     "core-licence",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-residency",
+     "id",
+     "moa",
+     "partners"
+    ]
+   }
+  },
+  "trade-licenses": {
+   "actions": {
+    "renew-licence": [
+     "activity",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "tenancy"
+    ],
+    "review-renewal": [
+     "activity",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "tenancy"
+    ],
+    "review-renewal-payment": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "voucher"
+    ],
+    "amend-licence": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-trade-name": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "resolution"
+    ],
+    "amend-activity": [
+     "activity",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-location": [
+     "activity",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "tenancy"
+    ],
+    "amend-manager": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "resolution"
+    ],
+    "amend-contact": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-moa": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "resolution"
+    ],
+    "add-partner": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "owners",
+     "resolution"
+    ],
+    "remove-partner": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "owners",
+     "resolution",
+     "sale"
+    ],
+    "transfer-shares": [
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "owners",
+     "resolution",
+     "sale"
+    ],
+    "amend-capital": [
+     "audit",
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "resolution"
+    ],
+    "amend-beneficial-owner": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "owners"
+    ],
+    "issue-commercial-permit": [
+     "activity",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "cancel-licence": [
+     "cancellation",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "close-company": [
+     "cancellation",
+     "core-ejari",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "moa",
+     "resolution"
+    ]
+   }
+  },
+  "customs": {
+   "actions": {
+    "register-customs": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence"
+    ],
+    "file-declaration": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "invoice",
+     "shipment"
+    ],
+    "review-declaration": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "declaration",
+     "shipment"
+    ]
+   }
+  },
+  "notary-companies": {
+   "actions": {
+    "notarize-contract": [
+     "authority",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "instrument",
+     "licence"
+    ],
+    "notarize-poa": [
+     "authority",
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "id",
+     "instrument"
+    ],
+    "notarize-resolution": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "instrument",
+     "licence"
+    ]
+   }
+  },
+  "legal-translation-companies": {
+   "actions": {
+    "translate-document": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "identity",
+     "source"
+    ],
+    "translate-contract": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "source"
+    ],
+    "translate-incorporation": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "source"
+    ]
+   }
+  },
+  "residency-individuals": {
+   "actions": {
+    "issue-residency": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "passport",
+     "photo",
+     "support-cancel",
+     "support-visit"
+    ],
+    "renew-residency": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "passport",
+     "photo",
+     "support-cancel",
+     "support-visit"
+    ],
+    "amend-residency": [
+     "amend-passport",
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "employment",
+     "establishment",
+     "photo",
+     "profession"
+    ]
+   }
+  },
+  "emirates-id": {
+   "actions": {
+    "issue-id": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-poa",
+     "core-visa",
+     "entry-permit",
+     "passport",
+     "photo",
+     "residency"
+    ],
+    "renew-id": [
+     "cancellation",
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "passport",
+     "photo"
+    ],
+    "replace-id": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "passport",
+     "photo"
+    ],
+    "amend-id": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa"
+    ]
+   }
+  },
+  "ejari-individuals": {
+   "actions": {
+    "register-tenancy": [
+     "core-bank",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "owner",
+     "tenancy"
+    ],
+    "renew-tenancy": [
+     "core-bank",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "tenancy"
+    ],
+    "cancel-tenancy": [
+     "core-bank",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "tenancy"
+    ]
+   }
+  },
+  "notary-individuals": {
+   "actions": {
+    "notarize-poa": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "document",
+     "id",
+     "translation"
+    ],
+    "notarize-declaration": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "document",
+     "id"
+    ],
+    "notarize-instrument": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "document",
+     "id",
+     "translation"
+    ]
+   }
+  },
+  "courts-individuals": {
+   "actions": {
+    "review-case": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "notice"
+    ],
+    "file-request": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-residency",
+     "core-visa",
+     "evidence",
+     "id",
+     "poa"
+    ],
+    "file-evidence": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "evidence",
+     "id",
+     "notice"
+    ]
+   }
+  },
+  "legal-translation-individuals": {
+   "actions": {
+    "translate-legal": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "document"
+    ],
+    "translate-official": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "document"
+    ]
+   }
+  },
+  "attestation-individuals": {
+   "actions": {
+    "attest-document": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "original",
+     "support"
+    ],
+    "attest-certificate": [
+     "certificate",
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "original",
+     "support"
+    ]
+   }
+  },
+  "rta-individuals": {
+   "actions": {
+    "renew-vehicle": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "vehicle"
+    ],
+    "transfer-vehicle": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "vehicle"
+    ],
+    "review-licence": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "licence"
+    ]
+   }
+  },
+  "license-renewal": {
+   "actions": {
+    "renew-licence": [
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "tenancy"
+    ],
+    "review-renewal": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence"
+    ]
+   }
+  },
+  "license-amendments": {
+   "actions": {
+    "amend-details": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-activity": [
+     "activity",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence"
+    ],
+    "amend-owners": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "id",
+     "licence",
+     "resolution"
+    ]
+   }
+  },
+  "work-permits": {
+   "actions": {
+    "issue-permit": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "offer",
+     "passport"
+    ],
+    "renew-permit": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "passport",
+     "permit"
+    ],
+    "amend-permit": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "offer",
+     "passport",
+     "permit"
+    ],
+    "cancel-permit": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "permit"
+    ]
+   }
+  },
+  "wage-protection": {
+   "actions": {
+    "register-wps": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence"
+    ],
+    "review-wps": [
+     "core-ejari",
+     "core-id",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "licence",
+     "payroll"
+    ],
+    "respond-notice": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "notice",
+     "payroll"
+    ]
+   }
+  },
+  "family-sponsorship": {
+   "actions": {
+    "issue-family": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "medical",
+     "passport",
+     "photo",
+     "sponsor-id",
+     "sponsor-passport",
+     "sponsor-residency"
+    ],
+    "renew-family": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "medical",
+     "passport",
+     "photo",
+     "renewal",
+     "sponsor-id",
+     "sponsor-passport",
+     "sponsor-residency",
+     "sponsored-id"
+    ],
+    "cancel-family": [
+     "cancel-sponsor-passport",
+     "cancel-sponsored-passport",
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa"
+    ],
+    "review-eligibility": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa"
+    ]
+   }
+  },
+  "residency-fines": {
+   "actions": {
+    "review-fine": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "notice",
+     "passport"
+    ],
+    "review-options": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-visa",
+     "notice",
+     "passport",
+     "residency"
+    ]
+   }
+  }
+ },
+ "slots": {
+  "core-passport": {
+   "ar": "جواز السفر",
+   "en": "Passport",
+   "required": false
+  },
+  "core-photo": {
+   "ar": "صورة شخصية",
+   "en": "Personal photo",
+   "required": false
+  },
+  "core-residency": {
+   "ar": "الإقامة",
+   "en": "Residence visa",
+   "required": false
+  },
+  "core-ejari": {
+   "ar": "إيجاري",
+   "en": "Ejari",
+   "required": false
+  },
+  "core-moa": {
+   "ar": "عقد التأسيس",
+   "en": "MOA",
+   "required": false
+  },
+  "core-moa-addenda": {
+   "ar": "ملحق عقد التأسيس",
+   "en": "MOA addendum",
+   "required": false
+  },
+  "core-poa-notarial": {
+   "ar": "الوكالات العدلية",
+   "en": "Notarized POA",
+   "required": false
+  },
+  "core-other": {
+   "ar": "مستندات أخرى",
+   "en": "Other documents",
+   "required": false
+  },
+  "licence": {
+   "ar": "الرخصة التجارية",
+   "en": "Trade Licence",
+   "required": true
+  },
+  "owner-id": {
+   "ar": "هوية المالك أو جواز سفره",
+   "en": "Owner ID or Passport",
+   "required": true
+  },
+  "core-id": {
+   "ar": "الهوية",
+   "en": "Emirates ID",
+   "required": false
+  },
+  "core-licence": {
+   "ar": "الرخصة التجارية",
+   "en": "Trade licence",
+   "required": false
+  },
+  "signatory": {
+   "ar": "الهوية للمخوّل بالتوقيع",
+   "en": "Emirates ID of the Authorized Signatory",
+   "required": true
+  },
+  "trade": {
+   "ar": "الرخصة التجارية السارية",
+   "en": "Valid Trade Licence",
+   "required": true
+  },
+  "employment": {
+   "ar": "عقد العمل أو عرض العمل",
+   "en": "Employment Contract or Job Offer",
+   "required": true
+  },
+  "passport": {
+   "ar": "جواز السفر",
+   "en": "Passport",
+   "required": true
+  },
+  "photo": {
+   "ar": "صورة شخصية بخلفية بيضاء",
+   "en": "Personal Photo",
+   "required": true
+  },
+  "residency": {
+   "ar": "الإقامة الحالية",
+   "en": "Current Residency",
+   "required": true
+  },
+  "owners": {
+   "ar": "هويات / جوازات الشركاء",
+   "en": "Partners’ IDs or Passports",
+   "required": true
+  },
+  "authority": {
+   "ar": "وكالة أو تفويض",
+   "en": "Authorization or POA",
+   "required": false
+  },
+  "moa": {
+   "ar": "عقد التأسيس الحالي",
+   "en": "Current MOA for amendments",
+   "required": true
+  },
+  "bank": {
+   "ar": "مستندات البنك",
+   "en": "Bank-Specific Documents",
+   "required": false
+  },
+  "id": {
+   "ar": "هوية المالك أو المفوض",
+   "en": "Owner/Authorized Person ID",
+   "required": true
+  },
+  "contract": {
+   "ar": "عقد الإيجار التجاري",
+   "en": "Commercial Tenancy Contract",
+   "required": true
+  },
+  "property": {
+   "ar": "بيانات العقار أو إثبات الملكية",
+   "en": "Property Evidence",
+   "required": false
+  },
+  "vehicle": {
+   "ar": "ملكية المركبة أو ملفها",
+   "en": "Vehicle Registration / File",
+   "required": true
+  },
+  "approval": {
+   "ar": "تفويض",
+   "en": "Authorization",
+   "required": false
+  },
+  "contracts": {
+   "ar": "العقود والمستندات المتعلقة بالقضية",
+   "en": "Case-Related Contracts / Records",
+   "required": true
+  },
+  "poa": {
+   "ar": "وكالة قانونية عند اللزوم",
+   "en": "Power of Attorney",
+   "required": false
+  },
+  "notice": {
+   "ar": "إشعار المحكمة",
+   "en": "Court Notice",
+   "required": false
+  },
+  "extra": {
+   "ar": "مستندات إضافية",
+   "en": "Additional Establishment Documents",
+   "required": false
+  },
+  "owner": {
+   "ar": "مستندات مالك العقار",
+   "en": "Landlord Documents",
+   "required": false
+  },
+  "offer": {
+   "ar": "عرض العمل أو العقد",
+   "en": "Job Offer or Employment Contract",
+   "required": false
+  },
+  "permit": {
+   "ar": "تصريح العمل الحالي",
+   "en": "Current Work Permit",
+   "required": true
+  },
+  "partners": {
+   "ar": "جوازات الشركاء",
+   "en": "Partners’ Passport Copies",
+   "required": true
+  },
+  "tenancy": {
+   "ar": "عقد إيجار أو إيجاري",
+   "en": "Tenancy or Ejari Record",
+   "required": true
+  },
+  "activity": {
+   "ar": "مستندات النشاط أو الموافقات",
+   "en": "Activity documents or approvals",
+   "required": false
+  },
+  "voucher": {
+   "ar": "إذن دفع التجديد إن صدر",
+   "en": "Renewal payment voucher",
+   "required": false
+  },
+  "resolution": {
+   "ar": "قرار الشركاء أو الجهة المخوّلة",
+   "en": "Shareholders’ or authorized body resolution",
+   "required": false
+  },
+  "sale": {
+   "ar": "عقد التنازل أو البيع",
+   "en": "Transfer or sale agreement",
+   "required": false
+  },
+  "audit": {
+   "ar": "تقرير مدقق الحسابات",
+   "en": "Auditor’s report",
+   "required": false
+  },
+  "cancellation": {
+   "ar": "مستندات الإلغاء أو التصفية",
+   "en": "Cancellation or liquidation documents, depending on legal form",
+   "required": false
+  },
+  "invoice": {
+   "ar": "الفاتورة التجارية",
+   "en": "Commercial Invoice",
+   "required": false
+  },
+  "shipment": {
+   "ar": "مستندات الشحنة",
+   "en": "Shipment Documents",
+   "required": false
+  },
+  "declaration": {
+   "ar": "البيان الجمركي",
+   "en": "Customs Declaration",
+   "required": false
+  },
+  "instrument": {
+   "ar": "المستند المراد توثيقه",
+   "en": "Document for Notarization",
+   "required": true
+  },
+  "source": {
+   "ar": "المستند المطلوب ترجمته",
+   "en": "Document to Translate",
+   "required": true
+  },
+  "identity": {
+   "ar": "مستند إثبات الهوية",
+   "en": "ID",
+   "required": false
+  },
+  "core-poa": {
+   "ar": "الوكالات",
+   "en": "Powers of attorney",
+   "required": false
+  },
+  "core-bank": {
+   "ar": "كشف حساب",
+   "en": "Bank statement",
+   "required": false
+  },
+  "support-cancel": {
+   "ar": "الكنسلة",
+   "en": "Cancellation",
+   "required": false
+  },
+  "support-visit": {
+   "ar": "تأشيرة الزيارة",
+   "en": "Visit visa",
+   "required": false
+  },
+  "core-visa": {
+   "ar": "التأشيرة",
+   "en": "Visa",
+   "required": false
+  },
+  "amend-passport": {
+   "ar": "جواز سفر المكفول",
+   "en": "Sponsored Person Passport",
+   "required": true
+  },
+  "establishment": {
+   "ar": "بطاقة المنشأة للمستثمر أو الشريك",
+   "en": "Establishment Card for Investor or Partner",
+   "required": false
+  },
+  "profession": {
+   "ar": "خطاب تغيير المهنة",
+   "en": "Profession Change Letter for Government Sponsor",
+   "required": false
+  },
+  "entry-permit": {
+   "ar": "إذن الدخول",
+   "en": "Entry permit",
+   "required": false
+  },
+  "document": {
+   "ar": "المستند المطلوب توثيقه",
+   "en": "Document for Notarization",
+   "required": true
+  },
+  "translation": {
+   "ar": "ترجمة قانونية",
+   "en": "Legal Translation",
+   "required": false
+  },
+  "evidence": {
+   "ar": "المستندات الداعمة",
+   "en": "Supporting Documents",
+   "required": true
+  },
+  "original": {
+   "ar": "المستند الأصلي أو صورة واضحة",
+   "en": "Original or Clear Document",
+   "required": true
+  },
+  "support": {
+   "ar": "المستندات الداعمة",
+   "en": "Supporting Documents",
+   "required": false
+  },
+  "certificate": {
+   "ar": "شهادة التصديق السابقة",
+   "en": "Previous Attestation",
+   "required": false
+  },
+  "payroll": {
+   "ar": "المستندات المتعلقة بالأجور",
+   "en": "Relevant Payroll Documents",
+   "required": false
+  },
+  "medical": {
+   "ar": "فحص اللياقة الطبية المعتمد",
+   "en": "Approved Medical Fitness Certificate",
+   "required": true
+  },
+  "sponsor-passport": {
+   "ar": "جواز الكفيل",
+   "en": "Sponsor Passport",
+   "required": true
+  },
+  "sponsor-residency": {
+   "ar": "إقامة الكفيل",
+   "en": "Sponsor Residence",
+   "required": true
+  },
+  "sponsor-id": {
+   "ar": "هوية الكفيل",
+   "en": "Sponsor Emirates ID",
+   "required": true
+  },
+  "renewal": {
+   "ar": "الإقامة الحالية للمكفول",
+   "en": "Sponsored Person Current Residence",
+   "required": true
+  },
+  "sponsored-id": {
+   "ar": "الهوية الحالية للمكفول",
+   "en": "Sponsored Person Current Emirates ID",
+   "required": true
+  },
+  "cancel-sponsor-passport": {
+   "ar": "جواز سفر الكفيل",
+   "en": "Sponsor Passport",
+   "required": true
+  },
+  "cancel-sponsored-passport": {
+   "ar": "جواز سفر المكفول",
+   "en": "Sponsored Person Passport",
+   "required": true
+  }
+ }
+}
