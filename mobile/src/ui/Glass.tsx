@@ -5,6 +5,8 @@
 import React,{useEffect,useState} from 'react';
 import {AccessibilityInfo,ActivityIndicator,Platform,StyleSheet,TextInput,View,type ScrollViewProps,type TextInputProps} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
+import {BlurView} from 'expo-blur';
+import Svg,{Defs,RadialGradient,Rect,Stop} from 'react-native-svg';
 import {Entrance,GoldText,LuxCard,ScalePressable} from './Premium';
 import {Icon,type IconName} from '../Icons';
 import {Txt,type Lang} from './Txt';
@@ -65,6 +67,19 @@ export function Sheen({strong,soft}:{strong?:boolean;soft?:boolean}){
   return <LinearGradient pointerEvents="none" colors={soft?['rgba(255,255,255,0.5)','rgba(255,255,255,0)']:[strong?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.85)','rgba(255,255,255,0.08)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={StyleSheet.absoluteFill}/>;
 }
 
+/**
+ * Frosted glass surface (owner-approved Figma "Glass buttons", 6 Dec 2026): white 62%→32% top-to-bottom,
+ * background blur on iOS/web, silver edge (bright top, cool bottom, see g.glass) and a soft navy shadow.
+ * Put it first inside a pressable that has `overflow:'hidden'` and the g.glass style.
+ */
+export function GlassFill(){
+  const reduce=useReduceTransparency();
+  return <>
+    {!reduce&&Platform.OS!=='android'&&<BlurView pointerEvents="none" tint="light" intensity={30} style={StyleSheet.absoluteFill}/>}
+    <LinearGradient pointerEvents="none" colors={reduce?['#FFFFFF','#F7F8FB']:['rgba(255,255,255,0.62)','rgba(255,255,255,0.32)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={StyleSheet.absoluteFill}/>
+  </>;
+}
+
 /** Filled (primary) or tinted (secondary) button; 52 pt tall, ripple on Android, dims on iOS. */
 export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,accessibilityLabel,compact,fill}:{
   lang:Lang;label:string;onPress:()=>void;icon?:IconName;primary?:boolean;disabled?:boolean;busy?:boolean;accessibilityLabel?:string;compact?:boolean;
@@ -75,7 +90,7 @@ export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,acces
     disabled={off} onPress={onPress} rippleColor={primary?'rgba(20,48,127,0.15)':undefined}
     style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,off&&g.disabled]}>
     {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>}
-    <Sheen strong={primary}/>
+    {primary?<Sheen strong/>:<GlassFill/>}
     <View pointerEvents="none" style={[g.buttonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
       {!!label&&<Txt lang={lang} bold style={{...g.buttonText,color:fg}}>{label}</Txt>}
@@ -86,8 +101,8 @@ export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,acces
 /** Round icon-only button (≥ 44/48 touch target) with a required spoken label. */
 export function IconButton({icon,label,onPress,disabled}:{icon:IconName;label:string;onPress:()=>void;disabled?:boolean}){
   return <ScalePressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:!!disabled}} disabled={disabled}
-    onPress={onPress} style={[g.iconButton,disabled&&g.disabled]}>
-    <Sheen/>
+    onPress={onPress} style={[g.iconButton,g.glass,disabled&&g.disabled]}>
+    <GlassFill/>
     <View pointerEvents="none"><Icon name={icon} size={20} color={colors.brand}/></View>
   </ScalePressable>;
 }
@@ -102,11 +117,16 @@ export function GlassField({lang,label,...input}:{lang:Lang;label:string}&TextIn
   </View>;
 }
 
-/** Warm, decorative background the glass sits on (hidden from screen readers). */
+const BLOBS=[{id:'bBlue',cx:8,cy:18,r:62,c:'#5B7BE0',o:0.32},{id:'bGold',cx:100,cy:48,r:58,c:'#E2C47F',o:0.34},{id:'bNavy',cx:4,cy:82,r:62,c:'#1D3A9E',o:0.2}];
+/** Pearl background with soft colour fields for the glass to sit on (hidden from screen readers). */
 export function GlassBackdrop(){
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={g.backdrop}>
-    <View style={[g.orb,g.orbWarm]}/>
-    <View style={[g.orb,g.orbSand]}/>
+    {/* Soft colour fields the glass refracts: royal blue top-left, gold right, navy bottom-left (Figma "Glass buttons"). */}
+    <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Defs>{BLOBS.map(b=><RadialGradient key={b.id} id={b.id} cx={b.cx} cy={b.cy} rx={b.r} ry={b.r*0.62} fx={b.cx} fy={b.cy} gradientUnits="userSpaceOnUse">
+        <Stop offset="0" stopColor={b.c} stopOpacity={b.o}/><Stop offset="1" stopColor={b.c} stopOpacity={0}/></RadialGradient>)}</Defs>
+      {BLOBS.map(b=><Rect key={b.id} x="0" y="0" width="100" height="100" fill={`url(#${b.id})`}/>)}
+    </Svg>
   </View>;
 }
 
@@ -212,7 +232,7 @@ export const g=StyleSheet.create({
   warningTint:{backgroundColor:'rgba(246,237,214,0.55)'},
   successTint:{backgroundColor:'rgba(222,240,208,0.55)'},
   between:{alignItems:'center',justifyContent:'space-between',gap:space.md},
-  screen:{flex:1,backgroundColor:lux.ivory},
+  screen:{flex:1,backgroundColor:'#F3F5FA'},
   backdrop:{position:'absolute',top:0,right:0,bottom:0,left:0,overflow:'hidden'},
   orb:{position:'absolute',width:320,height:320,borderRadius:160,borderCurve:'continuous'},
   orbWarm:{backgroundColor:'#AFC0F2',opacity:0.22,top:60,left:-140},
@@ -273,11 +293,14 @@ export const g=StyleSheet.create({
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
   primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
-  secondary:{backgroundColor:'rgba(255,255,255,0.55)',borderWidth:1,borderColor:'rgba(217,188,126,0.7)'},
+  secondary:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',
+    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
+  glass:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:'hidden',
+    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
-    backgroundColor:'rgba(255,255,255,0.55)',borderWidth:1,borderColor:'rgba(217,188,126,0.7)',overflow:'hidden'},
+    overflow:'hidden'},
 
   field:{gap:space.xs+2},
   fieldLabel:{fontSize:type.footnote+1,lineHeight:20,color:onGlass.soft},

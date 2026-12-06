@@ -13,7 +13,7 @@ Status: staging build; no production deploy. Owner: TRUTHFUL PRO (Dubai document
 
 ## 2. Customer app screens / flows
 - Auth (FROZEN design, do not restyle): Login (email + password, WhatsApp-verified phone, biometric unlock, Google/Apple buttons hidden behind `SOCIAL_AUTH_ENABLED=false`), Registration (name, email, password, phone confirmed through a WhatsApp message).
-- Home → Services (individuals / companies) → category → service page (transactions listed first; tapping one starts the request) → Request wizard (5 steps: details, documents, review, payment, confirmation) → My Requests → Request details (files, finance, missing documents, share) → Account (profile, language, privacy, delete account, export data).
+- Home → Services (individuals / companies / newcomers) → category → service page (transactions listed first; tapping one starts the request) → Request wizard (5 steps: details, documents, review, payment, confirmation) → My Requests → Request details (files, finance, missing documents, share) → Account (profile, language, privacy, delete account, export data).
 - Name and phone must come from the account (never retyped). Phone is required at registration.
 - Fonts: Arabic = Cairo on both platforms; Latin = platform system font (SF Pro on iOS, Roboto on Android). Do not change.
 - Motion: spring press scale 0.97 + light haptic (ScalePressable), staggered entrances, reduce-motion respected. Do not change.
@@ -48,3 +48,26 @@ App → `https://truthful-pro-api-v2-staging.mrkmallah.workers.dev` (Hono). Anot
 - Is the soft-delete/archive design compatible with UAE PDPL, Apple and Google account-deletion rules if disclosed in the policy?
 - Any race conditions in uploads, quotes/payments, or the social-link batch.
 - Any place where personal data may leak into logs, audit rows or error messages.
+
+## 7. UI update for review — 6 Dec 2026 (branch `fix/ui-regressions`, PR #1, not merged)
+Screenshots (web preview, 390 pt wide): `docs/review/2026-12-06/`. Figma source: file `MiMNeVFIdS1enOQBDrvH92`, Page 1 (boards "Master button — premium options", "Glass buttons — proposal").
+
+**Approved look (owner):**
+- Page background: pearl `#F3F5FA` with soft radial colour fields (royal blue top-left, gold right, navy bottom-left) — `GlassBackdrop` in `mobile/src/ui/Glass.tsx`, on every `GlassScreen` and Home.
+- Glass surfaces (`GlassFill` + `g.glass`): white 62%→32% vertical gradient, background blur on iOS/web (not Android), silver edge (bright top, cool bottom), soft navy shadow. Used by secondary buttons, icon buttons, document tiles, segmented controls.
+- Master (primary) button: metallic gold gradient (`#F6E7BE → #E2C47F → #C99B4A → #A8782F`, top to bottom) with royal blue label `#14307F` — `master` in `mobile/src/theme.ts`.
+- Frozen auth screens are untouched (they do not use these components).
+
+**Flow changes:**
+- Third audience "Newcomer services / خدمات الوافدين" on Home and as a third segment in Services. Shows: residency & visas (incl. residency fines), Emirates ID, notary, legal translation, attestation, company formation (`VISITOR_SERVICES` in `mobile/App.tsx`).
+- Request wizard, step 1: individuals choose "resident" or "newcomer/visitor" (`fields['applicant-status']`, saved on the request; defaults to newcomer when opened from Newcomer services).
+- Document sets (`CORE` in `mobile/src/request/RequestWizard.tsx`): resident = Emirates ID, passport, residence, Ejari, powers of attorney, bank statement, other; newcomer = passport, photo, visa only (optional service documents hidden); company = owner/signatory ID, passport, photo, residence, trade licence, MOA + addendum, notarized POA, other. Transaction-specific documents are added on top, de-duplicated by alias.
+- Document tiles: two per row; an odd count makes the last tile full width; short labels (drop "copy", "recent", "Emirati" and conditions such as "if needed"); document-type icon left, upload arrow right; uploaded state = brand border, check badge, file name, preview/remove.
+- Fixed crash: "Issue/Renew residency" referenced removed document `support` ("Unknown document"); all 319 action→document references now resolve.
+
+**Questions for the reviewer (visual + type safety):**
+- Overall look: consistency of glass, gold master button and backdrop across screens; contrast of royal blue on gold and of muted text on glass (WCAG AA).
+- Any screen still using the old flat white / beige style or the previous blue master.
+- `fields` is `Record<string,string>`: should `applicant-status` become a typed union on `ClientRequest`, and does the API accept/store it?
+- `withCoreDocs` alias de-duplication: any service where a required document is hidden for newcomers.
+- Android has no blur (gradient only): acceptable, or use `experimentalBlurMethod`?

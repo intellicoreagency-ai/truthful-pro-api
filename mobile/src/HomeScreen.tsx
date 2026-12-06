@@ -14,7 +14,7 @@ import {Icon} from './Icons';
 import {ContactGlyph,officialLogo} from './ReferenceUI';
 import {ServiceGlyph} from './ui/ServiceGlyph';
 import {Txt,type Lang} from './ui/Txt';
-import {rowFor,useReduceTransparency} from './ui/Glass';
+import {GlassBackdrop,rowFor,useReduceTransparency} from './ui/Glass';
 import {Entrance,GoldBadge,GoldText,LuxCard,ScalePressable} from './ui/Premium';
 import {useTabBarHeight} from './navigation/TabBarLayout';
 import {colors,layout,lux,radius,space,type} from './theme';
@@ -111,6 +111,7 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
   const heroChrome=useAnimatedStyle(()=>({opacity:interpolate(y.value,[0,HERO*0.6],[1,0],Extrapolation.CLAMP)}));
 
   return <View style={styles.screen}>
+    <GlassBackdrop/>
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{paddingBottom:tabBar+space.xl}} scrollIndicatorInsets={{bottom:tabBar}}>
 
@@ -214,7 +215,7 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
 }
 
 const styles=StyleSheet.create({
-  screen:{flex:1,backgroundColor:lux.ivory},
+  screen:{flex:1,backgroundColor:'#F3F5FA'},
   flex1:{flex:1},
   dim:{opacity:0.45},
 

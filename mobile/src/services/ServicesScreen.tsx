@@ -9,7 +9,7 @@ import {ScalePressable} from '../ui/Premium';
 import {Icon} from '../Icons';
 import {officialLogo} from '../ReferenceUI';
 import {Txt,type Lang} from '../ui/Txt';
-import {GlassScreen,Note,SectionTitle,g,rowFor} from '../ui/Glass';
+import {GlassFill,GlassScreen,Note,SectionTitle,g,rowFor} from '../ui/Glass';
 import {colors,layout,lux,onGlass,radius,space,type} from '../theme';
 import {type Service} from '../services';
 import {structureFor} from '../serviceDetails';
@@ -111,6 +111,7 @@ export function ServicesScreen({lang,business,visitor,onAudience,query,onQuery,s
 
     {/* Segmented control */}
     <View accessibilityRole="tablist" accessibilityLabel={t.audience} style={[styles.segment,{flexDirection:row}]}>
+      <GlassFill/>
       {([['individual',t.individual],['business',t.company],['visitor',t.visitor]] as const).map(([audience,label])=>{const selected=audience===(business?'business':visitor?'visitor':'individual');
         return <ScalePressable key={label} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected}} aria-selected={selected}
           onPress={()=>onAudience(audience)} style={[styles.segmentItem,selected&&styles.segmentOn]}>
@@ -157,7 +158,7 @@ const styles=StyleSheet.create({
   round:{width:layout.minTouch+2,height:layout.minTouch+2,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
     backgroundColor:onGlass.field,borderWidth:1,borderColor:onGlass.border,overflow:'hidden'},
   languageText:{fontSize:type.callout,color:colors.brand},
-  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',backgroundColor:'rgba(91,100,117,0.12)'},
+  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:'hidden',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)'},
   segmentItem:{flex:1,minHeight:layout.minTouch,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
   segmentOn:{backgroundColor:colors.white,...shadow},
   segmentText:{fontSize:type.subhead,color:colors.muted},

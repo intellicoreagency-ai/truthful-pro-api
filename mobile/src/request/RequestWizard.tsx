@@ -10,7 +10,7 @@ import {Icon} from '../Icons';
 import {DocIcon,docKind} from '../ui/DocIcons';
 import {ScalePressable} from '../ui/Premium';
 import {Txt,type Lang} from '../ui/Txt';
-import {CheckRow,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
+import {CheckRow,GlassFill,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
 import {colors,layout,radius,space,type} from '../theme';
 import {applicantAge,makeId,phoneDigits,type ClientFile,type ClientRequest} from '../clientModel';
 import {pickClientFile,previewFile} from '../clientStorage';
@@ -140,6 +140,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       {!business&&<>
         <Txt lang={lang} style={g.meta}>{tx('صفة مقدم الطلب','Applicant status')}</Txt>
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('صفة مقدم الطلب','Applicant status')} style={[styles.segment,{flexDirection:row}]}>
+          <GlassFill/>
           {([['resident',tx('مقيم','Resident')],['visitor',tx('وافد جديد / زائر','Newcomer / visitor')]] as const).map(([v,label])=>{const on=status===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
             onPress={()=>setFields(a=>({...a,'applicant-status':v}))} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
@@ -180,7 +181,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       {applicableDocs.filter(d=>!d.field).map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d},i,all)=>{
         const f=files[d.id],label=tileName(d,lang)+(d.optional?'':'\u00A0*'),wide=all.length%2===1&&i===all.length-1;
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
-          <Sheen soft/>
+          <GlassFill/>
           <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
           <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
           {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
@@ -253,19 +254,19 @@ const styles=StyleSheet.create({
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},
   circleText:{fontSize:type.footnote,lineHeight:18,color:colors.muted,textAlign:'center'},
   stepText:{fontSize:type.caption,lineHeight:18,textAlign:'center',color:colors.muted},
-  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',backgroundColor:'rgba(91,100,117,0.12)'},
+  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:'hidden',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)'},
   segmentItem:{flex:1,minHeight:layout.minTouch,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
   segmentOn:{backgroundColor:colors.white,...Platform.select({ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:6},shadowOpacity:0.1,shadowRadius:14},default:{elevation:2}})},
   segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',rowGap:space.sm,justifyContent:'space-between'},
   full:{width:'100%',marginBottom:space.sm},
-  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:26,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,255,255,0.95)',backgroundColor:'rgba(255,255,255,0.2)',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
   chipArrow:{position:'absolute',right:8,top:'50%',marginTop:-11,width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'},
   chipDone:{backgroundColor:colors.brand},
   chipKind:{position:'absolute',left:9,top:0,bottom:0,justifyContent:'center'},
   chipFile:{fontSize:type.caption,color:colors.muted,textAlign:'center',marginTop:2,maxWidth:'100%'},
   chipWide:{width:'100%',minHeight:60,borderRadius:30},
-  chipTileOn:{borderWidth:1.5,borderColor:colors.brand},
+  chipTileOn:{borderWidth:1.5,borderColor:colors.brand,borderBottomColor:colors.brand},
   chipInner:{alignItems:'center',justifyContent:'center',gap:6},
   chipTitle:{fontSize:type.subhead,lineHeight:20,textAlign:'center'},
   tileTools:{gap:2},
