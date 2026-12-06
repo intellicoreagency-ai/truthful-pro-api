@@ -72,9 +72,9 @@ export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,acces
 }){
   const off=!!disabled||!!busy,fg=primary?master.text:colors.brand;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
-    disabled={off} onPress={onPress} rippleColor={primary?'rgba(255,255,255,0.25)':undefined}
+    disabled={off} onPress={onPress} rippleColor={primary?'rgba(20,48,127,0.15)':undefined}
     style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,off&&g.disabled]}>
-    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} start={{x:0,y:0.5}} end={{x:1,y:0.5}} style={StyleSheet.absoluteFill}/>}
+    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>}
     <Sheen strong={primary}/>
     <View pointerEvents="none" style={[g.buttonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
@@ -272,7 +272,7 @@ export const g=StyleSheet.create({
   button:{minHeight:52,borderRadius:18,borderCurve:'continuous',justifyContent:'center',overflow:'hidden'},
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
-  primary:{backgroundColor:master.colors[0],borderWidth:1,borderColor:'rgba(255,255,255,0.55)',shadowColor:master.glow,shadowOpacity:0.34,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
+  primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
   secondary:{backgroundColor:'rgba(255,255,255,0.55)',borderWidth:1,borderColor:'rgba(217,188,126,0.7)'},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
