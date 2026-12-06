@@ -7,11 +7,8 @@ services:
     volumes: [ "clamdb:/var/lib/clamav" ]
     expose: [ "3310" ]
   bridge:
-    image: node:22-alpine
+    build: .            # node:22-alpine + poppler-utils + tesseract (Arabic, English) for /inspect
     restart: unless-stopped
-    working_dir: /app
-    volumes: [ "./:/app:ro" ]
-    command: node server.mjs
     environment:
       CLAMD_HOST: clamav
       SCANNER_TOKEN: ${SCANNER_TOKEN:?set a long random SCANNER_TOKEN}

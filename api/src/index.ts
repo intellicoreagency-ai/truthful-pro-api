@@ -8,7 +8,7 @@ import { staff } from './staff'
 import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
 import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel } from './docMatch'
 import { readDocumentText } from './inspect'
-import { fireReminders, recordTransition, workFor } from './ops'
+import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, govFor, insertAuthorityPayment, insertPayment, isFils, renderDocument, totalsFor, type DocRow } from './finance'
 
@@ -27,7 +27,7 @@ app.use('*', async (c, next) => {
   if (c.req.method === 'OPTIONS') {
     if (!ok) return c.body(null, 403)
     c.header('Access-Control-Allow-Origin', origin as string); c.header('Vary', 'Origin')
-    c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE'); c.header('Access-Control-Allow-Headers', 'authorization,content-type,x-file-name,x-client-key,idempotency-key'); c.header('Access-Control-Max-Age', '600')
+    c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE'); c.header('Access-Control-Allow-Headers', 'authorization,content-type,x-file-name,x-client-key,x-doc-slot,idempotency-key'); c.header('Access-Control-Max-Age', '600')
     return c.body(null, 204)
   }
   await next()
@@ -598,15 +598,18 @@ authed.put('/requests/:id/files', async (c) => {
   const missingId = c.req.query('missingId')
   let slot: string | null = null
   if (missingId !== undefined) {
-    const m = isUuid(missingId) ? await c.env.DB.prepare('SELECT label_ar,label_en,doc_slot FROM missing_documents WHERE id=? AND request_id=? AND resolved_at IS NULL').bind(missingId, id).first<{ label_ar: string; label_en: string; doc_slot: string | null }>() : null
-    if (!m) return c.json({ error: 'missing_not_found' }, 404) // another request's slot, an answered one, or a made-up id: nothing is stored
+    const m = isUuid(missingId) ? await c.env.DB.prepare('SELECT label_ar,label_en,doc_slot,resolved_at FROM missing_documents WHERE id=? AND request_id=?').bind(missingId, id).first<{ label_ar: string; label_en: string; doc_slot: string | null; resolved_at: number | null }>() : null
+    // Another request's slot, or a made-up id: nothing is stored. An answered one is allowed only as a network retry of the same file (replay below).
+    const retry = m?.resolved_at != null && !!c.req.header('x-client-key') && !!(await c.env.DB.prepare('SELECT 1 FROM request_files WHERE request_id=? AND client_key=?').bind(id, c.req.header('x-client-key')).first())
+    if (!m || (m.resolved_at != null && !retry)) return c.json({ error: 'missing_not_found' }, 404)
     slot = m.doc_slot ?? slotFromLabel(m.label_ar, m.label_en)
   } else {
     const raw = c.req.header('x-doc-slot')
     if (raw !== undefined) {
       let actionId: unknown
       try { actionId = (JSON.parse(owned.data) as { actionId?: unknown }).actionId } catch { actionId = undefined }
-      if (!/^[a-z0-9-]{1,40}$/.test(raw) || !slotAllowed(owned.service_id, actionId, raw)) return c.json({ error: 'invalid_slot' }, 400)
+      // payment-proof: a receipt for a payment the customer reports; valid on any request, not a typed document.
+      if (raw !== 'payment-proof' && (!/^[a-z0-9-]{1,40}$/.test(raw) || !slotAllowed(owned.service_id, actionId, raw))) return c.json({ error: 'invalid_slot' }, 400)
       slot = raw
     }
   }
@@ -626,7 +629,9 @@ authed.put('/requests/:id/files', async (c) => {
   const scan = await scanBytes(c.env, bytes)
   if (scan.status === 'infected') { await audit(c, 'file.rejected_infected', uid); return c.json({ error: 'infected' }, 422) }
   // Content check: is this the document the slot asks for? (The text is read in memory only and never stored or logged.)
-  const verdict = decide(slot, slot && SLOT_TYPES[slot] ? await readDocumentText(c.env, bytes, kind.mime) : null, kind.mime.startsWith('image/'))
+  // A staff request whose document type has no content rule (a certificate, a letter…) is generic, like a generic slot.
+  const verdict = missingId !== undefined && !slot ? { status: 'not_checked' as const }
+    : decide(slot, slot && SLOT_TYPES[slot] ? await readDocumentText(c.env, bytes, kind.mime) : null, kind.mime.startsWith('image/'))
   if (verdict.status === 'mismatch') {
     await audit(c, 'file.rejected_wrong_document', uid, { requestId: id, slot, detected: verdict.detected })
     const want = slot ? (slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]) : null
@@ -641,8 +646,8 @@ authed.put('/requests/:id/files', async (c) => {
   await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
   const name = safeFileName(c.req.header('x-file-name') ? decodeURIComponent(c.req.header('x-file-name') as string) : null, kind.ext)
   try {
-    await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key,doc_slot,match_status,match_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey, slot, matchStatus, matchReason).run()
+    await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key,doc_slot,match_status,match_reason,missing_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey, slot, matchStatus, matchReason, missingId ?? null).run()
   } catch (e) { // two retries raced: the other one stored it; drop our copy and answer with theirs
     await c.env.DOCS.delete(key)
     const won = clientKey ? await c.env.DB.prepare('SELECT id,name,mime,size,sha256 FROM request_files WHERE request_id=? AND client_key=?').bind(id, clientKey).first<{ id: string; name: string; mime: string; size: number; sha256: string }>() : null
@@ -650,20 +655,7 @@ authed.put('/requests/:id/files', async (c) => {
     throw e
   }
   // A replacement completes the staff request only when it matched (or its slot is generic); unsure files wait for a person.
-  if (missingId && isUuid(missingId) && matchStatus !== 'review') {
-    const m = await c.env.DB.prepare('UPDATE missing_documents SET replacement_file_id=?, resolved_at=? WHERE id=? AND request_id=? AND resolved_at IS NULL').bind(fileId, Date.now(), missingId, id).run()
-    if (m.meta.changes) {
-      const left = await c.env.DB.prepare('SELECT COUNT(*) n FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(id).first<{ n: number }>()
-      const cur = await ownRequest(c, id)
-      if ((left?.n ?? 0) === 0 && cur?.status === 'needs_documents') { // all supplied: back to staff review
-        await recordTransition(c.env, { requestId: id, from: 'needs_documents', to: 'review', actor: { kind: 'customer', id: uid }, reason: 'customer sent the requested documents' }).catch(() => null)
-        await c.env.DB.batch([
-          c.env.DB.prepare("UPDATE requests SET status='review', version=version+1, updated_at=? WHERE id=?").bind(Date.now(), id),
-          c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أرسل العميل المستندات المطلوبة', 'Customer sent the requested documents', Date.now()),
-        ])
-      }
-    }
-  }
+  if (missingId && isUuid(missingId) && matchStatus !== 'review') await completeMissing(c.env, id, missingId, fileId, { kind: 'customer', id: uid })
   await audit(c, 'file.upload', uid, { fileId, slot, check: matchStatus })
   return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length, check: matchStatus, ...(matchReason ? { reason: matchReason,
     message: { ar: 'لم نتمكن من التأكد من المستند. سيراجعه فريقنا، وقد نطلب نسخة أوضح.', en: 'We could not confirm this document. Our team will review it and may ask for a clearer copy.' } } : {}) }, 201)

@@ -1,8 +1,15 @@
 // Tiny HTTPS-fronted bridge between the Worker and a ClamAV daemon (clamd). It never stores files.
 // POST /scan  (Authorization: Bearer <SCANNER_TOKEN>, body = file bytes)  ->  {"status":"clean"|"infected"|"error"}
+// POST /inspect (same auth, body = PDF/JPEG/PNG) -> {"text": "..."}: PDF text (pdftotext), else OCR (tesseract, Arabic + English).
+//   Runs here, on our own host: documents never go to a third party. Files live only in a private temp dir that is removed; text is never logged.
 import http from 'node:http'
 import net from 'node:net'
 import crypto from 'node:crypto'
+import { execFile } from 'node:child_process'
+import { mkdtemp, writeFile, rm, readdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
 
 const TOKEN = process.env.SCANNER_TOKEN ?? ''
 const CLAMD_HOST = process.env.CLAMD_HOST ?? '127.0.0.1'
@@ -30,14 +37,37 @@ export function scanWithClamd(bytes, host = CLAMD_HOST, port = CLAMD_PORT) {
   })
 }
 
+const run = promisify(execFile)
+const tool = (cmd, args) => run(cmd, args, { timeout: 25000, maxBuffer: 4 * 1024 * 1024 }).then((r) => r.stdout, () => '')
+/** Text inside a document: the PDF's own text layer first; scanned PDFs (little text) and images go through OCR. */
+export async function readText(bytes) {
+  const dir = await mkdtemp(join(tmpdir(), 'inspect-'))
+  try {
+    const isPdf = bytes.subarray(0, 5).toString('latin1') === '%PDF-'
+    const file = join(dir, isPdf ? 'in.pdf' : 'in.img')
+    await writeFile(file, bytes, { mode: 0o600 })
+    let text = ''
+    if (isPdf) {
+      text = await tool('pdftotext', ['-l', '2', '-layout', file, '-'])
+      if (text.replace(/\s/g, '').length < 40) { // scanned: render the first page and read it
+        await tool('pdftoppm', ['-r', '200', '-f', '1', '-l', '1', '-png', file, join(dir, 'page')])
+        const page = (await readdir(dir)).find((f) => f.startsWith('page') && f.endsWith('.png'))
+        if (page) text = await tool('tesseract', [join(dir, page), '-', '-l', 'ara+eng'])
+      }
+    } else text = await tool('tesseract', [file, '-', '-l', 'ara+eng'])
+    return text.slice(0, 20000)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+}
+
 export const server = http.createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)) }
   if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true })
-  if (req.method !== 'POST' || req.url !== '/scan') return send(404, { error: 'not_found' })
+  if (req.method !== 'POST' || (req.url !== '/scan' && req.url !== '/inspect')) return send(404, { error: 'not_found' })
   const auth = req.headers.authorization ?? ''
   if (!auth.startsWith('Bearer ') || !safeEq(auth.slice(7), TOKEN)) return send(401, { error: 'unauthorized' })
   const chunks = []; let size = 0
   for await (const c of req) { size += c.length; if (size > MAX) { req.destroy(); return } chunks.push(c) }
+  if (req.url === '/inspect') return send(200, { text: await readText(Buffer.concat(chunks)) })
   const status = await scanWithClamd(Buffer.concat(chunks))
   send(status === 'error' ? 502 : 200, { status })
 })

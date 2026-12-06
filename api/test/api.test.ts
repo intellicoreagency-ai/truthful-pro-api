@@ -402,6 +402,12 @@ describe('staff operations hub', () => {
     expect(d.request.status).toBe('needs_documents'); expect(d.missing).toHaveLength(1)
     const up = await hit('PUT', `/v1/requests/${id}/files?missingId=${d.missing[0]!.id}`, { token: cust, raw: pdf() })
     expect(up.status).toBe(201)
+    // No document reader in this environment: the passport cannot be confirmed, so it waits for a person.
+    const f = await up.json() as { id: string; check: string }
+    expect(f.check).toBe('review')
+    d = await (await hit('GET', `/v1/requests/${id}`, { token: cust })).json() as typeof d
+    expect(d.request.status).toBe('needs_documents'); expect(d.missing[0]!.resolved_at).toBeNull()
+    expect((await hit('POST', `/staff/v1/requests/${id}/files/${f.id}/accept`, { token: owner })).status).toBe(200)
     d = await (await hit('GET', `/v1/requests/${id}`, { token: cust })).json() as typeof d
     expect(d.request.status).toBe('review'); expect(d.missing[0]!.resolved_at).not.toBeNull()
   })
@@ -1312,7 +1318,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     // answering a missing-document request, retried: one file, the request moves back to review once
     await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, me)
     await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
-    await hit('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'إقامة', labelEn: 'Residence' }] }, owner)
+    await hit('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'شهادة', labelEn: 'Certificate' }] }, owner)
     const mid = ((await (await hit('GET', `/v1/requests/${id}`, undefined, me)).json()) as { missing: { id: string }[] }).missing[0]!.id
     expect((await up(pdf(), 'local-file-0003', `?missingId=${mid}`)).status).toBe(201)
     expect((await up(pdf(), 'local-file-0003', `?missingId=${mid}`)).status).toBe(200)
@@ -1602,7 +1608,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   })
   it('shortage cycle: staff names what is missing, the customer is told, replies, and the request returns to review; the authority can ask again against its reference', async () => {
     const id = await submit(); await toReview(id)
-    expect((await hit('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy', noteAr: 'أوضح', noteEn: 'clearer' }] }, owner)).status).toBe(200)
+    expect((await hit('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'شهادة', labelEn: 'Certificate', noteAr: 'أوضح', noteEn: 'clearer' }] }, owner)).status).toBe(200)
     let d = await sdet(id); expect(d.work).toMatchObject({ waitingOn: 'customer', next: { code: 'chase_customer' } })
     expect((await cwork(id)).stage).toMatchObject({ actionRequired: true, action: 'send_documents' })
     const missing = ((await (await hit('GET', `/v1/requests/${id}`, undefined, cust)).json()) as { missing: { id: string }[] }).missing[0]!.id
@@ -2027,5 +2033,70 @@ describe('email + password sign-in', () => {
       const { msg, code } = await text(l)
       expect(msg).toContain(word); expect(msg).toContain(code)
     }
+  })
+})
+
+describe('document slot content check (synthetic samples only)', () => {
+  const doc = (text: string) => new TextEncoder().encode('%PDF-1.4\n' + text + '\n%%EOF')
+  const jpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9])
+  const PASSPORT = 'PASSPORT\nPassport No X1234567\nPlace of birth TESTCITY\nDate of expiry 01 JAN 2031\nP<TSTSAMPLE<<TEST<<<<<<<<<<<<<<<<<<<<<<<<<<<'
+  const INVOICE = 'TAX INVOICE\nInvoice No 1001\nBill To Test Trading\nSubtotal 100\nVAT 5\nTotal due 105 AED'
+  const EID = 'RESIDENT IDENTITY CARD\nID Number 784-1990-1234567-1\nName Test Sample'
+  let token = '', reqId = ''
+  const put = (body: Uint8Array, headers: Record<string, string>, q = '', id = reqId) =>
+    call('PUT', `/v1/requests/${id}/files${q}`, { token, raw: body, headers: { 'x-file-name': encodeURIComponent('passport.pdf'), ...headers } })
+  const files = async (id = reqId) => (await env.DB.prepare('SELECT COUNT(*) n FROM request_files WHERE request_id=?').bind(id).first<{ n: number }>())!.n
+  beforeAll(async () => {
+    (env as any).INSPECT_MODE = 'fake-test'
+    token = (await login('+971521110091')).json.accessToken
+    reqId = (await (await call('POST', '/v1/requests', { token, body: { serviceId: 'residency-individuals', data: { actionId: 'issue-residency' } } })).json() as { id: string }).id
+  })
+  afterAll(() => { delete (env as any).INSPECT_MODE })
+
+  it('accepts the right document in its slot', async () => {
+    const r = await put(doc(PASSPORT), { 'x-doc-slot': 'passport' })
+    expect(r.status).toBe(201)
+    expect((await r.json() as { check: string }).check).toBe('match')
+  })
+  it('refuses an invoice PDF named passport.pdf, and stores nothing', async () => {
+    const before = await files()
+    const r = await put(doc(INVOICE), { 'x-doc-slot': 'passport' })
+    expect(r.status).toBe(422)
+    const j = await r.json() as { error: string; expected: { ar: string } }
+    expect(j.error).toBe('wrong_document'); expect(j.expected.ar).toContain('جواز')
+    expect(await files()).toBe(before)
+  })
+  it('refuses an Emirates ID in the passport slot', async () => {
+    expect((await put(doc(EID), { 'x-doc-slot': 'passport' })).status).toBe(422)
+  })
+  it('stores an unreadable image for review, without accepting it', async () => {
+    const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
+    expect(r.status).toBe(201)
+    expect((await r.json() as { check: string; reason: string })).toMatchObject({ check: 'review', reason: 'unreadable' })
+  })
+  it('takes a payment receipt on any request without a type check', async () => {
+    const r = await put(doc(INVOICE), { 'x-doc-slot': 'payment-proof' })
+    expect(r.status).toBe(201); expect((await r.json() as { check: string }).check).toBe('not_checked')
+  })
+  it('refuses a slot that is not one of this request\'s documents', async () => {
+    expect((await put(doc(PASSPORT), { 'x-doc-slot': 'core-licence' })).status).toBe(400)
+  })
+  it('applies the same rule to a replacement staff asked for, and completes it only on a match', async () => {
+    const mid = crypto.randomUUID()
+    await env.DB.prepare("INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at,doc_slot) VALUES (?,?,'صورة جواز السفر','Passport copy','','',?,NULL)").bind(mid, reqId, Date.now()).run()
+    const open = () => env.DB.prepare('SELECT resolved_at FROM missing_documents WHERE id=?').bind(mid).first<{ resolved_at: number | null }>()
+    expect((await put(doc(INVOICE), {}, `?missingId=${mid}`)).status).toBe(422) // slot inferred from the staff label
+    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(201)
+    expect((await open())!.resolved_at).toBeNull() // unsure: still open
+    expect((await put(doc(PASSPORT), { 'x-doc-slot': 'core-licence' }, `?missingId=${mid}`)).status).toBe(201) // the client's slot is ignored for replacements
+    expect((await open())!.resolved_at).not.toBeNull()
+  })
+  it('refuses a replacement slot that belongs to another request, before storing anything', async () => {
+    const other = (await (await call('POST', '/v1/requests', { token, body: { serviceId: 'residency-individuals' } })).json() as { id: string }).id
+    const mid = crypto.randomUUID()
+    await env.DB.prepare("INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at) VALUES (?,?,'جواز','Passport','','',?)").bind(mid, other, Date.now()).run()
+    const before = await files()
+    expect((await put(doc(PASSPORT), {}, `?missingId=${mid}`)).status).toBe(404)
+    expect(await files()).toBe(before)
   })
 })

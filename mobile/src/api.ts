@@ -117,7 +117,7 @@ function toServerData(r:ClientRequest){return{actionId:r.actionId,title:r.title,
 /** Uploads a local file's bytes; returns the server file id. */
 async function upload(requestRemoteId:string,f:ClientFile,bytes:Blob|Uint8Array,missingId?:string){
   // x-client-key = the local file id: if the connection drops after the server stored the file, the retry gets the same file back (no duplicate)
-  const r=await call('PUT',`/v1/requests/${requestRemoteId}/files${missingId?`?missingId=${missingId}`:''}`,{raw:bytes,headers:{'x-file-name':encodeURIComponent(f.name),'content-type':f.mime,'x-client-key':f.id}});
+  const r=await call('PUT',`/v1/requests/${requestRemoteId}/files${missingId?`?missingId=${missingId}`:''}`,{raw:bytes,headers:{'x-file-name':encodeURIComponent(f.name),'content-type':f.mime,'x-client-key':f.id,...(f.slot&&!missingId?{'x-doc-slot':f.slot}:{})}});
   return (await json<{id:string}>(r)).id;
 }
 
@@ -131,8 +131,13 @@ export async function pushRequest(r:ClientRequest,getBytes:(f:ClientFile)=>Promi
   }
   const files:ClientFile[]=[];
   for(const f of r.files){
-    if(f.remoteId||f.kind!=='source'||holdsUpload(r,f)){files.push(f);continue}
-    files.push({...f,remoteId:await upload(remoteId,f,await getBytes(f),missingIdFor(r,f.id))});
+    if(f.remoteId||f.rejected||f.kind!=='source'||holdsUpload(r,f)){files.push(f);continue}
+    try{files.push({...f,remoteId:await upload(remoteId,f,await getBytes(f),missingIdFor(r,f.id))})}
+    catch(e){
+      // The server read another document in this file (e.g. an invoice in the passport slot): keep it out, never retry it, carry on with the rest.
+      if(!(e instanceof ApiError&&e.status===422&&e.code==='wrong_document'))throw e;
+      files.push({...f,rejected:{ar:`هذا الملف لا يبدو ${f.label.ar}. ارفع ${f.label.ar} نفسه.`,en:`This file does not look like the ${f.label.en}. Please upload the ${f.label.en} itself.`}});
+    }
   }
   const next={...r,remoteId,files};
   const patch:Record<string,unknown>={data:toServerData(next)};
@@ -179,12 +184,12 @@ export async function deleteRemoteFile(remoteFileId:string){await call('DELETE',
 // ---- money (test copies; manual payments) ----
 /** Uploads the transfer proof, then reports the payment. The same clientKey makes a retry safe; it stays pending until the team verifies it. */
 export async function submitPayment(remoteRequestId:string,proof:ClientFile,bytes:Blob|Uint8Array,p:{amountFils:number;reference:string;clientKey:string}){
-  const proofFileId=await upload(remoteRequestId,proof,bytes);
+  const proofFileId=await upload(remoteRequestId,{...proof,slot:'payment-proof'},bytes);
   return json<{id:string;status:string}>(await call('POST',`/v1/requests/${remoteRequestId}/payments`,{body:{amountFils:p.amountFils,method:'bank_transfer',reference:p.reference,proofFileId,clientKey:p.clientKey}}));
 }
 /** The customer paid the government fee to the authority themselves (official link); this only reports it for verification. */
 export async function reportAuthorityPayment(remoteRequestId:string,proof:ClientFile|null,bytes:Blob|Uint8Array|null,p:{amountFils:number;reference:string;clientKey:string}){
-  const proofFileId=proof&&bytes?await upload(remoteRequestId,proof,bytes):undefined;
+  const proofFileId=proof&&bytes?await upload(remoteRequestId,{...proof,slot:'payment-proof'},bytes):undefined;
   return json<{id:string;status:string}>(await call('POST',`/v1/requests/${remoteRequestId}/authority-payments`,{body:{amountFils:p.amountFils,reference:p.reference,proofFileId,clientKey:p.clientKey}}));
 }
 /** The customer approves the exact quotation version they were shown; the server then issues the invoice. Safe to retry (a replay returns the same invoice). */

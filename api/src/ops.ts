@@ -138,3 +138,17 @@ export function liteWork(r: { status: string; assignee_id: string | null; follow
   const [w, ar, en] = m[r.status] ?? ['none', '', '']
   return { waitingOn: w, next: { ar, en }, followUpAt: r.follow_up_at, overdue: !['completed', 'rejected', 'cancelled'].includes(r.status) && !!r.follow_up_at && r.follow_up_at < now }
 }
+
+/** A replacement file answers a staff "missing document" request: mark it supplied, and when none are left the request goes back to review. */
+export async function completeMissing(env: Env, requestId: string, missingId: string, fileId: string, actor: { kind: 'customer' | 'staff'; id: string }) {
+  const m = await env.DB.prepare('UPDATE missing_documents SET replacement_file_id=?, resolved_at=? WHERE id=? AND request_id=? AND resolved_at IS NULL').bind(fileId, Date.now(), missingId, requestId).run()
+  if (!m.meta.changes) return
+  const left = await env.DB.prepare('SELECT COUNT(*) n FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(requestId).first<{ n: number }>()
+  const cur = await env.DB.prepare('SELECT status FROM requests WHERE id=?').bind(requestId).first<{ status: string }>()
+  if ((left?.n ?? 0) !== 0 || cur?.status !== 'needs_documents') return
+  await recordTransition(env, { requestId, from: 'needs_documents', to: 'review', actor, reason: 'customer sent the requested documents' }).catch(() => null)
+  await env.DB.batch([
+    env.DB.prepare("UPDATE requests SET status='review', version=version+1, updated_at=? WHERE id=?").bind(Date.now(), requestId),
+    env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), requestId, 'أرسل العميل المستندات المطلوبة', 'Customer sent the requested documents', Date.now()),
+  ])
+}

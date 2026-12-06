@@ -7,7 +7,7 @@ import { MAX_FILE_BYTES, isUuid, normalizePhone, safeFileName, sniffFile } from 
 import { allow, audit, clientIp, jsonBody, type C } from './security'
 import { RULES, passportValidity } from './rules'
 import { scanBytes, uploadsBlocked } from './scanner'
-import { activeSubmission, liteWork, openSubmission, recordTransition, scheduleReminders, workFor } from './ops'
+import { activeSubmission, completeMissing, liteWork, openSubmission, recordTransition, scheduleReminders, workFor } from './ops'
 import { allocateManually, approvePayment, creditFor, documentStatements, govFor, insertAuthorityPayment, insertPayment, isFils, refundable, reverseAllocation, parseGovUrl, parseItems, renderDocument, totalsFor, type DocRow } from './finance'
 import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
@@ -404,6 +404,18 @@ guarded.post('/requests/:id/status', roles(...OPS), async (c) => {
   if (typeof b?.note === 'string' && b.note.trim()) await addEvent(c, r.id, 'note', b.note.trim().slice(0, 500), b.note.trim().slice(0, 500), false)
   await audit(c, 'staff.status', null, { requestId: r.id, to, by: c.get('staffId') })
   return c.json({ ok: true, status: to, version: r.version + 1 })
+})
+
+// A file the content check could not confirm: a person looks at it and accepts it. If it answered a missing-document request, that request is completed.
+guarded.post('/requests/:id/files/:fid/accept', roles(...OPS), async (c) => {
+  const r = await loadRequest(c, c.req.param('id'))
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  const f = await c.env.DB.prepare("SELECT id,missing_id FROM request_files WHERE id=? AND request_id=? AND match_status='review' AND deleted_at IS NULL").bind(c.req.param('fid'), r.id).first<{ id: string; missing_id: string | null }>()
+  if (!f) return c.json({ error: 'not_found' }, 404)
+  await c.env.DB.prepare("UPDATE request_files SET match_status='match', match_reason='staff_accepted' WHERE id=?").bind(f.id).run()
+  if (f.missing_id) await completeMissing(c.env, r.id, f.missing_id, f.id, { kind: 'staff', id: c.get('staffId') })
+  await audit(c, 'file.accepted_by_staff', null, { requestId: r.id, fileId: f.id })
+  return c.json({ ok: true })
 })
 
 guarded.post('/requests/:id/missing', roles(...OPS), async (c) => {

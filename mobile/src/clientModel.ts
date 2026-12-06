@@ -2,7 +2,8 @@ import type {Bilingual} from './serviceDetails';
 // Kept import-free so the offline test can evaluate this file on its own (same rule as i18n.tr).
 const tr=(b:{ar:string;en:string}&Partial<Record<string,string>>|undefined,l:string)=>b?(b[l]??b.en):'';
 export type Status='draft'|'submitted'|'review'|'needs_documents'|'ready_for_authority'|'authority'|'decision'|'completed'|'cancelled'|'rejected';
-export type ClientFile={id:string;remoteId?:string;name:string;mime:string;size:number;kind:'source'|'final'|'invoice';label:Bilingual;createdAt:string};
+/** slot = the document this file was attached for (sent as x-doc-slot so the server checks the content). rejected = the server found another document in it. */
+export type ClientFile={id:string;remoteId?:string;name:string;mime:string;size:number;kind:'source'|'final'|'invoice';label:Bilingual;createdAt:string;slot?:string;rejected?:Bilingual};
 export type MissingDocument={id:string;label:Bilingual;note:Bilingual;previous?:string;replacement?:string};
 export type ClientGov={total:number;payUrl:string|null;verified:number;reported:number;remaining:number;state:string;entries:{id:string;amount:number;reference:string;status:'reported'|'verified'|'rejected';at:string;note?:string}[]};
 export type QuoteLine={kind:'government_fee'|'service_fee';ar:string;en:string;amount:number};
