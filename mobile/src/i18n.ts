@@ -18,7 +18,7 @@ export const LANG_INFO:Record<Lang,{native:string;short:string;locale:string}>={
   ru:{native:'Русский',short:'RU',locale:'ru-RU'},
   zh:{native:'简体中文',short:'中',locale:'zh-CN'},
   fr:{native:'Français',short:'FR',locale:'fr-FR'},
-  ur:{native:'اردو',short:'اردو',locale:'ur-PK'},
+  ur:{native:'Urdu',short:'UR',locale:'ur-PK'},
 };
 
 /** Bilingual record that may also carry the other languages. */

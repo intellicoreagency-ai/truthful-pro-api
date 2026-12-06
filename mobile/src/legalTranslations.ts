@@ -46,56 +46,56 @@ export const LEGAL_TR:Record<string,{ru:string;zh:string;fr:string;ur:string}>={
     zh:'您使用电话号码登录，并通过向公司号码发送预设的 WhatsApp 消息确认该号码归您所有。您有责任对验证码保密，并对账户内的活动负责。您必须是成年人，提供准确信息，并有权提交您上传的每份文件。',
     fr:'Vous vous connectez avec votre numéro de téléphone et confirmez qu’il vous appartient en envoyant un message WhatsApp prérédigé au numéro de la Société. Vous êtes responsable de la confidentialité du code et de l’activité de votre compte. Vous devez être majeur, fournir des informations exactes et avoir le droit de transmettre chaque document téléversé.',
     ur:'آپ اپنے فون نمبر سے سائن اِن کرتے ہیں اور کمپنی کے نمبر پر واٹس ایپ کا ایک تیار پیغام بھیج کر تصدیق کرتے ہیں کہ نمبر آپ کا ہے۔ کوڈ کو خفیہ رکھنا اور اپنے اکاؤنٹ کی سرگرمی کی ذمہ داری آپ کی ہے۔ آپ کا بالغ ہونا، درست معلومات دینا، اور جو دستاویز بھی اپ لوڈ کریں اسے جمع کرانے کا حق رکھنا ضروری ہے۔'},
-  '3a. Email':{
-    ru:'3a. Электронная почта',
-    zh:'3a. 电子邮件',
-    fr:'3a. E-mail',
-    ur:'3 مکرر۔ ای میل'},
+  '4. Email':{
+    ru:'4. Электронная почта',
+    zh:'4. 电子邮件',
+    fr:'4. E-mail',
+    ur:'4. ای میل'},
   'If you enter your email, we send a welcome message with a confirmation link and then the invoice for our fee when you start a transaction, through an email service provider. Invoices go only to an address you have confirmed and never contain your uploaded documents. (Draft: needs legal review.)':{
     ru:'Если вы укажете e-mail, мы через почтовый сервис отправим приветственное письмо со ссылкой для подтверждения, а при начале заявки — счёт за наши услуги. Счета направляются только на подтверждённый адрес и никогда не содержат загруженных вами документов. (Проект: требует юридической проверки.)',
     zh:'如您填写电子邮箱，我们会通过电子邮件服务商向您发送附确认链接的欢迎邮件，并在您发起事务时发送服务费发票。发票仅发送至您已确认的邮箱，且绝不包含您上传的文件。（草稿：需法律审阅。）',
     fr:'Si vous indiquez votre e-mail, nous vous envoyons, via un prestataire d’e-mail, un message de bienvenue avec un lien de confirmation, puis la facture de nos honoraires lorsque vous lancez une démarche. Les factures ne sont envoyées qu’à une adresse confirmée et ne contiennent jamais vos documents. (Projet : à faire valider juridiquement.)',
     ur:'اگر آپ اپنا ای میل درج کریں تو ہم اسے تصدیقی لنک کے ساتھ خوش آمدیدی پیغام بھیجتے ہیں، اور پھر جب آپ کارروائی شروع کرتے ہیں تو ای میل سروس فراہم کنندہ کے ذریعے اپنی فیس کی انوائس بھیجتے ہیں۔ انوائس صرف اس پتے پر جاتی ہے جس کی آپ نے تصدیق کی ہو اور اس میں آپ کی اپ لوڈ کردہ دستاویزات کبھی شامل نہیں ہوتیں۔ (مسودہ: قانونی جائزہ درکار ہے۔)'},
-  '4. Fees and payment':{
-    ru:'4. Сборы и оплата',
-    zh:'4. 费用与付款',
-    fr:'4. Frais et paiement',
-    ur:'4. فیس اور ادائیگی'},
-  '5. Acceptable use':{
-    ru:'5. Допустимое использование',
-    zh:'5. 可接受的使用',
-    fr:'5. Utilisation acceptable',
-    ur:'5. قابلِ قبول استعمال'},
+  '5. Fees and payment':{
+    ru:'5. Сборы и оплата',
+    zh:'5. 费用与付款',
+    fr:'5. Frais et paiement',
+    ur:'5. فیس اور ادائیگی'},
+  '8. Acceptable use':{
+    ru:'8. Допустимое использование',
+    zh:'8. 可接受的使用',
+    fr:'8. Utilisation acceptable',
+    ur:'8. قابلِ قبول استعمال'},
   'You must not upload forged documents or documents of others without authority, attack the app, disrupt its services, or access other people’s data. This is subject to the UAE law on combating rumours and cybercrimes; we may suspend the account and report to the competent authorities.':{
     ru:'Запрещается загружать поддельные документы или чужие документы без полномочий, атаковать приложение, нарушать его работу или получать доступ к данным других лиц. Это регулируется законом ОАЭ о борьбе со слухами и киберпреступлениями; мы можем заблокировать аккаунт и сообщить в компетентные органы.',
     zh:'您不得上传伪造文件或未经授权上传他人文件，不得攻击本应用、干扰其服务或访问他人数据。此类行为受阿联酋打击谣言和网络犯罪法律约束；我们可暂停账户并向主管部门报告。',
     fr:'Il est interdit de téléverser des documents falsifiés ou ceux d’autrui sans autorisation, d’attaquer l’application, de perturber ses services ou d’accéder aux données d’autres personnes. Ces faits relèvent de la loi émirienne sur la lutte contre les rumeurs et la cybercriminalité ; nous pouvons suspendre le compte et saisir les autorités compétentes.',
     ur:'آپ جعلی دستاویزات، یا دوسروں کی دستاویزات بغیر اختیار کے اپ لوڈ نہیں کر سکتے، نہ ایپ پر حملہ کر سکتے ہیں، نہ اس کی خدمات میں خلل ڈال سکتے ہیں، نہ دوسروں کے ڈیٹا تک رسائی حاصل کر سکتے ہیں۔ یہ امور یو اے ای کے افواہوں اور سائبر جرائم کے انسداد کے قانون کے تابع ہیں؛ ہم اکاؤنٹ معطل کر سکتے ہیں اور متعلقہ اداروں کو اطلاع دے سکتے ہیں۔'},
-  '6. Limits of liability':{
-    ru:'6. Ограничение ответственности',
-    zh:'6. 责任限制',
-    fr:'6. Limitation de responsabilité',
-    ur:'6. ذمہ داری کی حدود'},
+  '9. Limits of liability':{
+    ru:'9. Ограничение ответственности',
+    zh:'9. 责任限制',
+    fr:'9. Limitation de responsabilité',
+    ur:'9. ذمہ داری کی حدود'},
   'To the extent permitted by law, the Company is not liable for delay or refusal by government authorities or for indirect losses. Nothing excludes liability that cannot be excluded by law.':{
     ru:'В пределах, допускаемых законом, Компания не несёт ответственности за задержку или отказ государственных органов и за косвенные убытки. Ничто не исключает ответственности, которая не может быть исключена по закону.',
     zh:'在法律允许的范围内，公司对政府部门的延误或拒绝以及间接损失不承担责任。本条款不排除依法不得排除的责任。',
     fr:'Dans les limites permises par la loi, la Société n’est pas responsable des retards ou refus des autorités ni des pertes indirectes. Rien n’exclut une responsabilité qui ne peut l’être en vertu de la loi.',
     ur:'قانون کی اجازت کی حد تک، کمپنی سرکاری اداروں کی جانب سے تاخیر یا انکار، یا بالواسطہ نقصانات کی ذمہ دار نہیں۔ ایسی ذمہ داری کو خارج نہیں کیا جاتا جسے قانوناً خارج نہیں کیا جا سکتا۔'},
-  '7. Governing law':{
-    ru:'7. Применимое право',
-    zh:'7. 适用法律',
-    fr:'7. Droit applicable',
-    ur:'7. قابلِ اطلاق قانون'},
+  '10. Governing law':{
+    ru:'10. Применимое право',
+    zh:'10. 适用法律',
+    fr:'10. Droit applicable',
+    ur:'10. قابلِ اطلاق قانون'},
   'These terms are governed by the laws of the Emirate of Dubai and the federal laws applicable there; the Dubai courts have jurisdiction, without affecting your rights as a consumer.':{
     ru:'Настоящие условия регулируются законами эмирата Дубай и применимыми там федеральными законами; споры рассматривают суды Дубая без ущерба для ваших прав потребителя.',
     zh:'本条款受迪拜酋长国法律及在当地适用的联邦法律管辖；迪拜法院拥有管辖权，但不影响您作为消费者的权利。',
     fr:'Les présentes conditions sont régies par les lois de l’Émirat de Dubaï et les lois fédérales qui s’y appliquent ; les tribunaux de Dubaï sont compétents, sans préjudice de vos droits de consommateur.',
     ur:'یہ شرائط امارتِ دبئی کے قوانین اور وہاں لاگو وفاقی قوانین کے تابع ہیں؛ دبئی کی عدالتوں کو دائرہ اختیار حاصل ہے، اور اس سے بطور صارف آپ کے حقوق متاثر نہیں ہوتے۔'},
-  '8. Changes':{
-    ru:'8. Изменения',
-    zh:'8. 变更',
-    fr:'8. Modifications',
-    ur:'8. تبدیلیاں'},
+  '11. Changes':{
+    ru:'11. Изменения',
+    zh:'11. 变更',
+    fr:'11. Modifications',
+    ur:'11. تبدیلیاں'},
   'We may update these terms and will ask for your consent again for any material change.':{
     ru:'Мы можем обновлять эти условия и при любом существенном изменении снова запросим ваше согласие.',
     zh:'我们可能更新本条款，如有重大变更将再次征求您的同意。',
@@ -211,21 +211,21 @@ export const LEGAL_TR:Record<string,{ru:string;zh:string;fr:string;ur:string}>={
     zh:'我们的服务费列明于您的书面报价单中，须在开始办理前通过转账预先支付给公司。政府费用不由我们收取：您须通过我们发送的政府官方支付链接，按主管机构收取的金额直接向其支付。本版本不在应用内收款。我们服务费的退款依据您的报价单及本条款办理，并符合消费者保护法。',
     fr:'Nos honoraires figurent dans votre devis écrit et sont payés d’avance par virement à la Société avant le début du travail. Nous n’encaissons pas les frais gouvernementaux : vous les payez directement à l’autorité, au montant qu’elle fixe, via le lien de paiement gouvernemental officiel que nous vous envoyons. Aucun paiement n’est encaissé dans l’application dans cette version. Le remboursement de nos honoraires suit votre devis et la présente section, conformément au droit de la consommation.',
     ur:'ہماری سروس فیس آپ کی تحریری کوٹیشن میں درج ہوتی ہے اور کام شروع ہونے سے پہلے کمپنی کو ٹرانسفر کے ذریعے پیشگی ادا کی جاتی ہے۔ سرکاری فیس ہم وصول نہیں کرتے: آپ اسے متعلقہ ادارے کو براہِ راست، اسی رقم میں جو وہ طے کرے، ہمارے بھیجے ہوئے سرکاری ادائیگی کے لنک کے ذریعے ادا کرتے ہیں۔ اس ورژن میں ایپ کے اندر کوئی ادائیگی وصول نہیں کی جاتی۔ ہماری فیس کی واپسی آپ کی کوٹیشن اور اس شق کے مطابق ہوتی ہے، جو صارفین کے تحفظ کے قانون سے ہم آہنگ ہے۔'},
-  '4a. Quotation, advance fee and government payments':{
-    ru:'4а. Смета, предоплата и государственные платежи',
-    zh:'4a. 报价、预付费用及政府费用的支付',
-    fr:'4 bis. Devis, honoraires d’avance et paiements gouvernementaux',
-    ur:'4 مکرر (الف)۔ کوٹیشن، پیشگی فیس اور سرکاری ادائیگیاں'},
+  '6. Quotation, advance fee and government payments':{
+    ru:'6. Смета, предоплата и государственные платежи',
+    zh:'6. 报价、预付费用及政府费用的支付',
+    fr:'6. Devis, honoraires d’avance et paiements gouvernementaux',
+    ur:'6. کوٹیشن، پیشگی فیس اور سرکاری ادائیگیاں'},
   'A transaction may move through several stages, depending on its type. We start once you have approved the written quotation and our service fee has been received. Each time a stage needs a government payment, we send you the official government link and you pay the authority yourself, exactly as the authority charges it; we add nothing to it and take only our service fee. The Company does not pay government fees on your behalf. Our service fee, once paid, covers the clearance work carried out and is not refundable for work already done; if you withdraw or stop responding, we may pause the request. Government fees already paid to an authority are refundable only by that authority. This section does not limit rights you cannot waive under UAE consumer protection law.':{
     ru:'В зависимости от типа операция может проходить в несколько этапов. Мы начинаем после того, как вы одобрите письменную смету и мы получим нашу плату за услуги. Каждый раз, когда этапу требуется государственный платёж, мы направляем вам официальную государственную ссылку, и вы сами платите органу ровно ту сумму, которую он устанавливает; мы ничего к ней не добавляем и берём только нашу плату за услуги. Компания не оплачивает государственные сборы за вас. Наша плата за услуги, будучи оплаченной, покрывает выполненную работу по оформлению и не возвращается за уже выполненную работу; если вы откажетесь или перестанете отвечать, мы вправе приостановить запрос. Государственные сборы, уже уплаченные органу, может вернуть только этот орган. Настоящий раздел не ограничивает права, от которых вы не можете отказаться по законодательству ОАЭ о защите прав потребителей.',
     zh:'办理事务可能因类型不同而分为多个阶段。待您确认书面报价并且我们收到服务费后，我们才开始办理。每当某一阶段需要支付政府费用时，我们会向您发送政府官方链接，由您自行向主管机构支付，金额以该机构收取为准；我们不在其上加价，仅收取我们的服务费。公司不代您支付政府费用。我们的服务费一经支付，即对应已开展的办理工作，已完成的工作不予退还；若您撤回或不再回复，我们可暂停办理。已向主管机构支付的政府费用，仅能由该机构退还。本条不限制您依阿联酋消费者保护法不可放弃的权利。',
     fr:'Selon son type, une démarche peut se dérouler en plusieurs étapes. Nous commençons une fois que vous avez approuvé le devis écrit et que nos honoraires nous sont parvenus. Chaque fois qu’une étape exige un paiement gouvernemental, nous vous envoyons le lien gouvernemental officiel et vous payez vous-même l’autorité, exactement au montant qu’elle fixe ; nous n’y ajoutons rien et ne prenons que nos honoraires. La Société ne paie pas les frais gouvernementaux à votre place. Nos honoraires, une fois payés, couvrent le travail de formalités effectué et ne sont pas remboursables pour un travail déjà accompli ; si vous vous rétractez ou cessez de répondre, nous pouvons suspendre la demande. Les frais gouvernementaux déjà versés à une autorité ne peuvent être remboursés que par celle-ci. La présente section ne limite pas les droits auxquels vous ne pouvez pas renoncer en vertu du droit de la consommation des Émirats arabes unis.',
     ur:'معاملے کی نوعیت کے مطابق وہ کئی مراحل سے گزر سکتا ہے۔ ہم آپ کی تحریری کوٹیشن کی منظوری اور اپنی سروس فیس کی وصولی کے بعد کام شروع کرتے ہیں۔ جب بھی کسی مرحلے پر سرکاری ادائیگی درکار ہو تو ہم آپ کو سرکاری لنک بھیجتے ہیں اور آپ خود متعلقہ ادارے کو ٹھیک وہی رقم ادا کرتے ہیں جو وہ طے کرے؛ ہم اس میں کچھ اضافہ نہیں کرتے اور صرف اپنی سروس فیس لیتے ہیں۔ کمپنی آپ کی جانب سے سرکاری فیس ادا نہیں کرتی۔ ہماری سروس فیس ادا ہونے کے بعد انجام دیے گئے کلیئرنس کے کام کے عوض ہوتی ہے اور مکمل شدہ کام کی واپس نہیں ہوتی؛ اگر آپ دستبردار ہو جائیں یا جواب دینا بند کر دیں تو ہم درخواست روک سکتے ہیں۔ جو سرکاری فیس ادارے کو ادا ہو چکی ہو وہ صرف وہی ادارہ واپس کر سکتا ہے۔ یہ شق یو اے ای کے صارفین کے تحفظ کے قانون کے تحت آپ کے ان حقوق کو محدود نہیں کرتی جن سے دستبردار نہیں ہوا جا سکتا۔'},
-  '4b. Your files':{
-    ru:'4б. Ваши файлы',
-    zh:'4b. 您的文件',
-    fr:'4 ter. Vos fichiers',
-    ur:'4 مکرر (ب)۔ آپ کی فائلیں'},
+  '7. Your files':{
+    ru:'7. Ваши файлы',
+    zh:'7. 您的文件',
+    fr:'7. Vos fichiers',
+    ur:'7. آپ کی فائلیں'},
   'The documents you upload are used only for your transaction. We keep them while your request is being carried out, and afterwards for as long as needed to show the work we did and to meet legal record-keeping duties. If you delete your account, your files and data are deleted with it, except invoices and payment records that UAE law requires us to keep.':{
     ru:'Загруженные вами документы используются только для вашей операции. Мы храним их, пока выполняем ваш запрос, а затем столько, сколько нужно, чтобы подтвердить проделанную работу и выполнить юридические требования к хранению записей. Если вы удалите свою учётную запись, ваши файлы и данные будут удалены вместе с ней, за исключением счетов и платёжных записей, которые мы обязаны хранить по законодательству ОАЭ.',
     zh:'您上传的文件仅用于您的事务。我们在办理期间保存这些文件，此后在证明所做工作和履行法定记录保存义务所需的期限内保存。若您删除账户，您的文件和数据将一并删除，但阿联酋法律要求我们保存的发票和付款记录除外。',

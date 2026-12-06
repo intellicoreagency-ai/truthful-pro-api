@@ -21,6 +21,8 @@ export const space={xs:4,sm:8,md:12,lg:16,xl:20,xxl:24} as const;
 export const radius={control:12,card:20,pill:999} as const;
 /** HIG text styles (pt). Nothing a user must read goes below `caption`. */
 export const type={largeTitle:34,title:28,title2:22,headline:17,body:17,callout:16,subhead:15,footnote:13,caption:12,tabLabel:11} as const;
+/** Master action button: one two-tone gradient (sapphire → turquoise) for every primary action; text is white. */
+export const master={colors:['#17358F','#2BA8C4'] as const,text:'#FFFFFF',glow:'#2B6FD0'};
 export const layout={
   tabBar:49,                                   // HIG tab bar content height (excl. home-indicator inset)
   minTouch:Platform.OS==='android'?48:44,      // 48 dp on Android, 44 pt on iOS

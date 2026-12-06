@@ -97,7 +97,7 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  notes:[draftNote],contentStatus:'reference'
 },
 'residency-individuals':{
- sourcePages:[27,29],documents:[doc('passport','نسخة جواز السفر','Passport Copy'),doc('id','نسخة الهوية الإماراتية إن وجدت','Emirates ID Copy, if available',true),doc('photo','صورة شخصية حديثة','Recent Personal Photo'),doc('support','نسخة الكنسلة أو تأشيرة الزيارة','Cancellation copy or visit visa'),doc('amend-passport','جواز سفر المكفول','Sponsored Person Passport'),doc('establishment','بطاقة المنشأة للمستثمر أو الشريك حسب الحالة','Establishment Card for Investor or Partner, if applicable',true),doc('profession','خطاب تغيير المهنة إذا كان الكفيل جهة حكومية','Profession Change Letter for Government Sponsor, if applicable',true),doc('employment','عقد العمل أو بطاقة العمل إذا كان الكفيل من القطاع الخاص','Employment Contract or Labour Card for Private Sponsor, if applicable',true)],
+ sourcePages:[27,29],documents:[doc('passport','نسخة جواز السفر','Passport Copy'),doc('id','نسخة الهوية الإماراتية إن وجدت','Emirates ID Copy, if available',true),doc('photo','صورة شخصية حديثة','Recent Personal Photo'),doc('support-cancel','نسخة الكنسلة','Cancellation copy',true),doc('support-visit','نسخة تأشيرة الزيارة','Visit visa copy',true),doc('amend-passport','جواز سفر المكفول','Sponsored Person Passport'),doc('establishment','بطاقة المنشأة للمستثمر أو الشريك حسب الحالة','Establishment Card for Investor or Partner, if applicable',true),doc('profession','خطاب تغيير المهنة إذا كان الكفيل جهة حكومية','Profession Change Letter for Government Sponsor, if applicable',true),doc('employment','عقد العمل أو بطاقة العمل إذا كان الكفيل من القطاع الخاص','Employment Contract or Labour Card for Private Sponsor, if applicable',true)],
  notes:[draftNote],contentStatus:'reference'
 },
 'ejari-individuals':{
@@ -180,7 +180,7 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
 'emirates-id':{documents:[
  doc('passport','جواز السفر','Passport'),
  doc('photo','صورة شخصية حديثة وفق معايير الهيئة؛ مختلفة عن صورة البطاقة الحالية عند التجديد','Recent ICAO-compliant photo; different from the current card photo when renewing'),
- doc('residency','صورة إذن الدخول أو الإقامة أو الكنسلة حسب الحالة','Entry permit, residence or residence cancellation copy, according to case'),
+ doc('residency','صورة الإقامة','Residence copy'),doc('entry-permit','صورة إذن الدخول إن وجد','Entry permit copy, if available',true),
  doc('cancellation','صورة الكنسلة إذا كانت الإقامة ملغاة','Residence cancellation copy, if residence is cancelled',true),
 ]},
 'family-sponsorship':{documents:[
@@ -334,12 +334,12 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["translate-incorporation","ترجمة مستند تأسيس","Translate an Incorporation Document","source language"],
  ],
  'residency-individuals':[
-  ["issue-residency","إصدار إقامة","Issue Residency","passport photo support"],
-  ["renew-residency","تجديد الإقامة","Renew Residency","passport id photo support"],
+  ["issue-residency","إصدار إقامة","Issue Residency","passport photo support-cancel support-visit"],
+  ["renew-residency","تجديد الإقامة","Renew Residency","passport id photo support-cancel support-visit"],
   ["amend-residency","تعديل بيانات الإقامة","Update Residency Details","amend-passport photo establishment profession employment"],
  ],
  'emirates-id':[
-  ["issue-id","إصدار هوية إماراتية","Apply for an Emirates ID","passport photo residency"],
+  ["issue-id","إصدار هوية إماراتية","Apply for an Emirates ID","passport photo residency entry-permit"],
   ["renew-id","تجديد الهوية","Renew an Emirates ID","passport photo cancellation"],
   ["replace-id","بدل فاقد أو تالف للهوية","Replace a Lost or Damaged Emirates ID","passport photo"],
   ["amend-id","تحديث الهاتف والبريد والعنوان","Update Contact Details and Address",""],

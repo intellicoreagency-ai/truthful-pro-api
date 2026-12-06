@@ -6,8 +6,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {BackHandler,StyleSheet,View} from 'react-native';
 import {Icon} from '../Icons';
+import {ScalePressable} from '../ui/Premium';
 import {Txt,type Lang} from '../ui/Txt';
-import {CheckRow,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
+import {CheckRow,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
 import {colors,layout,radius,space,type} from '../theme';
 import {applicantAge,makeId,phoneDigits,type ClientFile,type ClientRequest} from '../clientModel';
 import {pickClientFile,previewFile} from '../clientStorage';
@@ -24,6 +25,16 @@ const digit=(n:number,lang:Lang)=>lang==='ar'?String(n).replace(/[0-9]/g,d=>'٠�
 
 /** Core documents every applicant can attach once, each in its own labelled slot (the label is the document type sent with the file). */
 const INDIVIDUAL_ONLY=new Set(['emirates-id','family-sponsorship','residency-fines']);
+/** Short tile names (a tile holds one short line). Other languages drop any bracketed detail from the full name. */
+const SHORT:Record<string,{ar:string;en:string}>={
+  'core-id':{ar:'الهوية الإماراتية',en:'Emirates ID'},'core-passport':{ar:'جواز السفر',en:'Passport'},'core-licence':{ar:'الرخصة التجارية',en:'Trade licence'},
+  'core-ejari':{ar:'إيجاري',en:'Ejari'},'core-moa':{ar:'عقد التأسيس',en:'MOA'},'core-moa-addenda':{ar:'ملحق عقد التأسيس',en:'MOA addendum'},
+  'core-poa':{ar:'الوكالات',en:'Powers of attorney'},'core-poa-notarial':{ar:'الوكالات العدلية',en:'Notarized POA'},'core-other':{ar:'مستندات أخرى',en:'Other documents'},
+};
+/** Tile order: ID, passport, photo, licence, founding contract, tenancy, power of attorney, then the rest; "other documents" always last. */
+const RANK:[RegExp,number][]=[[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
+const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
+const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim()};
 const CORE:{id:string;ar:string;en:string;alias:string[];biz:boolean|null}[]=[
   {id:'core-id',ar:'الهوية الإماراتية (الوجه والخلف)',en:'Emirates ID (front and back)',alias:['id','owner-id','signatory','sponsor-id','sponsored-id','owners'],biz:null},
   {id:'core-passport',ar:'صورة جواز السفر',en:'Passport copy',alias:['passport','amend-passport','sponsored-passport','sponsor-passport','partners'],biz:null},
@@ -115,8 +126,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     </GlassCard>}
 
     {step===2&&<>
-      {applicableDocs.some(d=>coreIds.has(d.id))&&<SectionTitle lang={lang}>{tx('المستندات الأساسية','Core documents')}</SectionTitle>}
-      {applicableDocs.map((d,i)=>{const f=files[d.id];const first=!coreIds.has(d.id)&&coreIds.size>0&&(i===0||coreIds.has(applicableDocs[i-1].id));return <React.Fragment key={d.id}>{first&&<SectionTitle lang={lang}>{tx('مستندات هذه المعاملة','Documents for this request')}</SectionTitle>}<GlassCard reduce={reduce}>
+    {applicableDocs.filter(d=>d.field).map(d=>{const f=files[d.id];return <View key={d.id} style={styles.full}><GlassCard reduce={reduce}>
         <View style={[styles.docHead,{flexDirection:row}]}>
           <Icon name={f||d.field&&fields[d.id]?.trim()?'check':'file'} size={20} color={f?colors.brand:colors.orange}/>
           <View style={g.flex1}><Txt lang={lang} bold style={styles.docTitle}>{tr(d,lang)}{d.optional?(/if applicable|حسب الحالة|إن وجد/i.test(tr(d,lang))?'':(coreIds.has(d.id)?tx(' (اختياري)',' (optional)'):tx(' (حسب الحالة)',' (if applicable)'))):' *'}</Txt></View>
@@ -135,7 +145,21 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
               :<Txt lang={lang} style={g.meta}>{tx('PDF أو JPG أو PNG • حتى ٥ ميغابايت','PDF, JPG or PNG • up to 5 MB')}</Txt>}
             <GlassButton lang={lang} icon="upload" busy={busy} label={f?tx('استبدال الملف','Replace file'):tx('رفع الملف','Upload file')} accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)}/>
           </>}
-      </GlassCard></React.Fragment>})}
+      </GlassCard></View>})}
+    {applicableDocs.some(d=>!d.field)&&<View style={styles.full}><SectionTitle lang={lang}>{tx('المستندات','Documents')}</SectionTitle></View>}
+    <View style={[styles.docGrid,{flexDirection:row}]}>
+      {applicableDocs.filter(d=>!d.field).map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d})=>{
+        const f=files[d.id],label=tileName(d,lang)+(d.optional?'':' *'),wide=d.id==='core-other';
+        return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
+          <Sheen soft/>
+          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{(f?'✓ ':'')+label}</Txt>
+          {!f&&<View pointerEvents="none" style={styles.chipArrow}><Icon name="upload" size={16} color={colors.brand}/></View>}
+          {f&&<View style={[styles.tileTools,{flexDirection:row}]}>
+            <IconButton icon="eye" label={tx('معاينة ','Preview ')+tr(d,lang)} onPress={()=>void previewFile(f).catch(()=>setMessage(tx('تعذرت المعاينة','Preview failed')))}/>
+            <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>setFiles(a=>{const n={...a};delete n[d.id];return n})}/>
+          </View>}
+        </ScalePressable>})}
+    </View>
       {!allDocs.length&&<Note lang={lang}>{tx('لا مستندات مطلوبة في هذه الخطوة.','No documents required at this step.')}</Note>}
     </>}
 
@@ -198,6 +222,15 @@ const styles=StyleSheet.create({
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},
   circleText:{fontSize:type.footnote,lineHeight:18,color:colors.muted,textAlign:'center'},
   stepText:{fontSize:type.caption,lineHeight:18,textAlign:'center',color:colors.muted},
+  docGrid:{flexWrap:'wrap',gap:space.sm,justifyContent:'flex-start'},
+  full:{width:'100%',marginBottom:space.sm},
+  chipTile:{width:'31.5%',minHeight:56,paddingVertical:space.sm,paddingLeft:space.xs,paddingRight:28,alignItems:'center',justifyContent:'center',borderRadius:26,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,255,255,0.95)',backgroundColor:'rgba(255,255,255,0.2)',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipArrow:{position:'absolute',right:10,top:0,bottom:0,justifyContent:'center'},
+  chipWide:{width:'100%',minHeight:60,borderRadius:30},
+  chipTileOn:{borderWidth:1.5,borderColor:colors.brand},
+  chipInner:{alignItems:'center',justifyContent:'center',gap:6},
+  chipTitle:{fontSize:type.footnote,lineHeight:16,textAlign:'center'},
+  tileTools:{gap:2},
   docHead:{alignItems:'center',gap:space.sm},
   docTitle:{fontSize:type.callout,lineHeight:24},
   fileChip:{alignItems:'center',gap:space.sm,paddingVertical:space.xs,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.7)'},
