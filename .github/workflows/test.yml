@@ -1,0 +1,33 @@
+# Type checks and tests on every push and pull request. Deploys nothing and needs no secrets.
+name: test
+
+on:
+  push:
+    branches-ignore: [deploy/staging]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [api, dashboard, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # api: `npm ci` fails on this lockfile, so install without saving.
+      - name: Install
+        run: if [ "${{ matrix.part }}" = api ]; then npm install --no-save --no-audit --no-fund; else npm ci --no-audit --no-fund; fi
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests
+        run: npm test

@@ -333,6 +333,16 @@ describe('staff operations hub', () => {
   }
   let owner = '', agentA = '', agentB = '', accountant = ''
 
+  it('with a setup key configured, WhatsApp alone cannot create the first owner', async () => {
+    const kenv = { ...senv(), OWNER_SETUP_KEY: 'owner-setup-key-0123456789' } as Env
+    const call = (path: string, body: unknown) => app.fetch(new Request('https://api.test' + path, { method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.3.1.${++ipCounter % 250}` }, body: JSON.stringify(body) }), kenv)
+    const s = await (await call('/staff/v1/auth/wa/start', { phone: OWNER })).json() as { challengeId: string; pollToken: string; code: string }
+    await deliver(OWNER.replace('+', ''), s.code)
+    const r = await call('/staff/v1/auth/wa/poll', { phone: OWNER, challengeId: s.challengeId, pollToken: s.pollToken })
+    expect(r.status).toBe(403)
+    expect(await env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()).toBeNull()
+  })
   it('denies a verified number that is not on the team, and bootstraps the owner', async () => {
     const stranger = await staffLogin('+971521140099')
     expect(stranger.status).toBe(403); expect(stranger.j.status).toBe('not_staff')

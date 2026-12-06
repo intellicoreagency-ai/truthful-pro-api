@@ -70,7 +70,9 @@ staff.post('/auth/wa/poll', async (c) => {
   if (!used.meta.changes) return c.json({ status: 'expired' })
 
   let member = await staffByPhone(c.env, phoneHash)
-  if (!member && c.env.OWNER_PHONE && phone === c.env.OWNER_PHONE) {
+  // With OWNER_SETUP_KEY configured, the first owner can only be created through the setup-key route (authenticator),
+  // so control of the owner's WhatsApp number alone is not enough before the first sign-in.
+  if (!member && c.env.OWNER_PHONE && phone === c.env.OWNER_PHONE && !c.env.OWNER_SETUP_KEY) {
     const any = await c.env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()
     if (!any) { // bootstrap: the very first sign-in by the configured owner number
       const sid = newId()
