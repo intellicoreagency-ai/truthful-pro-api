@@ -51,7 +51,7 @@ const read=(...parts)=>fs.readFileSync(path.join(__dirname,'..',...parts),'utf8'
 const app=read('App.tsx');
 // The catalogue and service-details UI live in their own screens; the shared glass kit owns row direction and the back button.
 const glass=read('src','ui','Glass.tsx'),catalogue=read('src','services','ServicesScreen.tsx'),serviceDetails=read('src','services','ServiceDetailsScreen.tsx');
-assert.ok(glass.includes("lang==='ar'?'row-reverse' as const:'row' as const"),'Arabic RTL and English LTR rows must be explicit');
+assert.ok(glass.includes("isRTL(lang)?'row-reverse' as const:'row' as const"),'Arabic RTL and English LTR rows must be explicit');
 assert.ok([catalogue,serviceDetails].every(src=>src.includes('rowFor(lang)')),'Screens must take row direction from the locale');
 assert.ok(serviceDetails.includes("ar?'back':'next'"),'Forward arrows must mirror by locale');
 assert.ok(glass.includes("ar?'next':'back'"),'Back arrows must mirror by locale');

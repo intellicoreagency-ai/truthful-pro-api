@@ -5,7 +5,6 @@
 import React,{useEffect,useState} from 'react';
 import {AccessibilityInfo,ActivityIndicator,Platform,StyleSheet,TextInput,View,type ScrollViewProps,type TextInputProps} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
-import {BlurView} from 'expo-blur';
 import Svg,{Defs,RadialGradient,Rect,Stop} from 'react-native-svg';
 import {Entrance,GoldText,LuxCard,ScalePressable} from './Premium';
 import {Icon,type IconName} from '../Icons';
@@ -23,20 +22,25 @@ import {tr} from '../i18n';
 export const ltr=(s:string)=>'⁦'+s+'⁩';
 export const rowFor=(lang:Lang)=>isRTL(lang)?'row-reverse' as const:'row' as const;
 
+// One app-wide subscription to "Reduce Transparency", shared by every glass element (a screen can hold a dozen).
+let reduceShared:boolean|null=null,reduceStarted=false;
+const reduceSubs=new Set<(v:boolean)=>void>();
+const setReduceShared=(v:boolean)=>{reduceShared=v;reduceSubs.forEach(f=>f(v))};
+function startReduceWatch(){
+  if(reduceStarted)return;reduceStarted=true;
+  // The setting exists on iOS (Android reports false). react-native-web has neither API.
+  if(typeof AccessibilityInfo?.isReduceTransparencyEnabled!=='function'){setReduceShared(false);return}
+  try{AccessibilityInfo.addEventListener('reduceTransparencyChanged',setReduceShared)}catch{}
+  AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(reduceShared===null)setReduceShared(v)}).catch(()=>{if(reduceShared===null)setReduceShared(false)});
+}
 /** "Reduce Transparency": opaque surfaces until the setting is known, so glass never flashes unreadable. */
 export function useReduceTransparency(){
-  const [reduce,setReduce]=useState(true);
-  useEffect(()=>{
-    let active=true,changed=false;
-    // The setting exists on iOS (Android reports false). react-native-web has neither API: use the blur there.
-    if(typeof AccessibilityInfo?.isReduceTransparencyEnabled!=='function'){setReduce(false);return}
-    let sub:{remove:()=>void}|undefined;
-    try{sub=AccessibilityInfo.addEventListener('reduceTransparencyChanged',v=>{changed=true;if(active)setReduce(v)})}catch{sub=undefined}
-    AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(active&&!changed)setReduce(v)}).catch(()=>{if(active&&!changed)setReduce(false)});
-    return()=>{active=false;sub?.remove()};
-  },[]);
+  const [reduce,setReduce]=useState(reduceShared??true);
+  useEffect(()=>{reduceSubs.add(setReduce);startReduceWatch();if(reduceShared!==null)setReduce(reduceShared);return()=>{reduceSubs.delete(setReduce)}},[]);
   return reduce;
 }
+/** iOS clips shadows of views with overflow:hidden, so glass keeps overflow visible there and rounds its own fill layers instead. */
+export const clipForShadow=Platform.OS==='ios'?'visible' as const:'hidden' as const;
 
 /** Frosted card. The shadow sits on an outer View so the inner rounded clip keeps the blur. */
 export function GlassCard({children,reduce,tone}:{children:React.ReactNode;reduce:boolean;tone?:'warning'|'success'}){
@@ -63,8 +67,8 @@ export function Note({lang,children,tone='neutral'}:{lang:Lang;children:React.Re
 }
 
 /** Glass highlight: a soft white sheen over the top half of a pressable, so every button reads as frosted glass. */
-export function Sheen({strong,soft}:{strong?:boolean;soft?:boolean}){
-  return <LinearGradient pointerEvents="none" colors={soft?['rgba(255,255,255,0.5)','rgba(255,255,255,0)']:[strong?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.85)','rgba(255,255,255,0.08)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={StyleSheet.absoluteFill}/>;
+export function Sheen({strong,soft,radius}:{strong?:boolean;soft?:boolean;radius?:number}){
+  return <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:radius}]} colors={soft?['rgba(255,255,255,0.5)','rgba(255,255,255,0)']:[strong?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.85)','rgba(255,255,255,0.08)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}}/>;
 }
 
 /**
@@ -72,12 +76,10 @@ export function Sheen({strong,soft}:{strong?:boolean;soft?:boolean}){
  * background blur on iOS/web, silver edge (bright top, cool bottom, see g.glass) and a soft navy shadow.
  * Put it first inside a pressable that has `overflow:'hidden'` and the g.glass style.
  */
-export function GlassFill(){
+export function GlassFill({radius}:{radius:number}){
   const reduce=useReduceTransparency();
-  return <>
-    {!reduce&&Platform.OS!=='android'&&<BlurView pointerEvents="none" tint="light" intensity={30} style={StyleSheet.absoluteFill}/>}
-    <LinearGradient pointerEvents="none" colors={reduce?['#FFFFFF','#F7F8FB']:['rgba(255,255,255,0.62)','rgba(255,255,255,0.32)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={StyleSheet.absoluteFill}/>
-  </>;
+  // Blur dropped on purpose: over the soft backdrop it is invisible, and a dozen blur layers per screen cost frames.
+  return <LinearGradient pointerEvents="none" colors={reduce?['#FFFFFF','#F7F8FB']:['rgba(255,255,255,0.62)','rgba(255,255,255,0.32)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:radius}]}/>;
 }
 
 /** Filled (primary) or tinted (secondary) button; 52 pt tall, ripple on Android, dims on iOS. */
@@ -89,8 +91,8 @@ export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,acces
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
     disabled={off} onPress={onPress} rippleColor={primary?'rgba(20,48,127,0.15)':undefined}
     style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,off&&g.disabled]}>
-    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>}
-    {primary?<Sheen strong/>:<GlassFill/>}
+    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:18}]}/>}
+    {primary?<Sheen strong radius={18}/>:<GlassFill radius={18}/>}
     <View pointerEvents="none" style={[g.buttonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
       {!!label&&<Txt lang={lang} bold style={{...g.buttonText,color:fg}}>{label}</Txt>}
@@ -102,7 +104,7 @@ export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,acces
 export function IconButton({icon,label,onPress,disabled}:{icon:IconName;label:string;onPress:()=>void;disabled?:boolean}){
   return <ScalePressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:!!disabled}} disabled={disabled}
     onPress={onPress} style={[g.iconButton,g.glass,disabled&&g.disabled]}>
-    <GlassFill/>
+    <GlassFill radius={radius.pill}/>
     <View pointerEvents="none"><Icon name={icon} size={20} color={colors.brand}/></View>
   </ScalePressable>;
 }
@@ -289,18 +291,18 @@ export const g=StyleSheet.create({
   noteSuccess:{backgroundColor:'#E5F2D9'},
   noteText:{fontSize:type.footnote+1,lineHeight:22,color:onGlass.soft},
 
-  button:{minHeight:52,borderRadius:18,borderCurve:'continuous',justifyContent:'center',overflow:'hidden'},
+  button:{minHeight:52,borderRadius:18,borderCurve:'continuous',justifyContent:'center',overflow:clipForShadow},
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
   primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
   secondary:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',
     shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
-  glass:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:'hidden',
+  glass:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
     shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
-    overflow:'hidden'},
+    overflow:clipForShadow},
 
   field:{gap:space.xs+2},
   fieldLabel:{fontSize:type.footnote+1,lineHeight:20,color:onGlass.soft},

@@ -10,7 +10,7 @@ import {Icon} from '../Icons';
 import {DocIcon,docKind} from '../ui/DocIcons';
 import {ScalePressable} from '../ui/Premium';
 import {Txt,type Lang} from '../ui/Txt';
-import {CheckRow,GlassFill,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
+import {CheckRow,clipForShadow,GlassFill,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
 import {colors,layout,radius,space,type} from '../theme';
 import {applicantAge,makeId,phoneDigits,type ClientFile,type ClientRequest} from '../clientModel';
 import {pickClientFile,previewFile} from '../clientStorage';
@@ -19,55 +19,12 @@ import {PREVIEW_TOOLS} from '../env';
 import {LEGAL_VERSION} from '../legal';
 import type {DocumentRequirement,ServiceAction} from '../serviceDetails';
 import {tr,isRTL} from '../i18n';
-import {SERVICES} from '../services';
+import {isBusiness,rank,tileName,withCoreDocs} from './coreDocs';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
 
 const digit=(n:number,lang:Lang)=>lang==='ar'?String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]):String(n);
 
-/** Core documents every applicant can attach once, each in its own labelled slot (the label is the document type sent with the file). */
-const INDIVIDUAL_ONLY=new Set(['emirates-id','family-sponsorship','residency-fines']);
-/** Short tile names (a tile holds one short line). Other languages drop any bracketed detail from the full name. */
-const SHORT:Record<string,{ar:string;en:string}>={
-  'core-id':{ar:'الهوية الإماراتية',en:'Emirates ID'},'core-passport':{ar:'جواز السفر',en:'Passport'},'core-licence':{ar:'الرخصة التجارية',en:'Trade licence'},
-  'core-ejari':{ar:'إيجاري',en:'Ejari'},'core-moa':{ar:'عقد التأسيس',en:'MOA'},'core-moa-addenda':{ar:'ملحق عقد التأسيس',en:'MOA addendum'},
-  'core-poa':{ar:'الوكالات',en:'Powers of attorney'},'core-residency':{ar:'الإقامة',en:'Residence visa'},'core-visa':{ar:'التأشيرة',en:'Visa'},
-  'core-photo':{ar:'صورة شخصية',en:'Personal photo'},'core-bank':{ar:'كشف حساب',en:'Bank statement'},'core-poa-notarial':{ar:'الوكالات العدلية',en:'Notarized POA'},'core-other':{ar:'مستندات أخرى',en:'Other documents'},
-};
-/** Tile order: ID, passport, photo, licence, founding contract, tenancy, power of attorney, then the rest; "other documents" always last. */
-const RANK:[RegExp,number][]=[[/residency|visa|visit|entry-permit/,2.5],[/bank/,7],[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
-const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
-/** Drops words the tile already implies: "copy", "recent", "Emirati" (owner, 6 Dec 2026). */
-/** Conditions ("if needed", "if available", "according to ...") stay in the full name; the tile shows the document itself. */
-const COND=/\s+(?:عند\s+(?:الحاجة|انطباقه|التعديل|الاقتضاء)|إن\s+(?:وجدت?|توفرت|طُلب)|إذا\s+.*|حسب\s+.*|لمن\s+.*|الخاصة\s+به)$|,?\s+(?:if|when|as|according|for applicants)\b.*$/i;
-const trim=(s:string)=>s.replace(COND,'').replace(COND,'').replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+حديثة/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').trim();
-const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
-/** Who the request is for: a company, a UAE resident (has Emirates ID), or a newcomer/visitor (passport and visa only). Owner, 6 Dec 2026. */
-type Applicant='biz'|'resident'|'visitor';
-const CORE:{id:string;ar:string;en:string;alias:string[];for:Applicant[]}[]=[
-  {id:'core-id',ar:'الهوية الإماراتية (الوجه والخلف)',en:'Emirates ID (front and back)',alias:['id','owner-id','signatory','sponsor-id','sponsored-id','owners'],for:['biz','resident']},
-  {id:'core-passport',ar:'صورة جواز السفر',en:'Passport copy',alias:['passport','amend-passport','sponsored-passport','sponsor-passport','partners'],for:['biz','resident','visitor']},
-  {id:'core-photo',ar:'صورة شخصية',en:'Personal photo',alias:['photo'],for:['visitor','biz']},
-  {id:'core-visa',ar:'التأشيرة',en:'Visa',alias:['visa','support-visit','entry-permit'],for:['visitor']},
-  {id:'core-residency',ar:'الإقامة',en:'Residence visa',alias:['residency'],for:['resident','biz']},
-  {id:'core-licence',ar:'الرخصة التجارية',en:'Trade licence',alias:['licence','trade'],for:['biz']},
-  {id:'core-ejari',ar:'عقد الإيجار / إيجاري (PDF)',en:'Tenancy / Ejari contract (PDF)',alias:['tenancy','contract'],for:['biz','resident']},
-  {id:'core-moa',ar:'عقد التأسيس',en:'Memorandum of Association',alias:['moa'],for:['biz']},
-  {id:'core-moa-addenda',ar:'ملحقات عقد التأسيس',en:'MOA addenda',alias:[],for:['biz']},
-  {id:'core-poa',ar:'الوكالات',en:'Powers of attorney',alias:['poa','authority','approval'],for:['resident']},
-  {id:'core-poa-notarial',ar:'الوكالات العدلية',en:'Notarized powers of attorney',alias:['poa','authority','approval'],for:['biz']},
-  {id:'core-bank',ar:'كشف الحساب البنكي',en:'Bank statement',alias:['bank'],for:['resident']},
-  {id:'core-other',ar:'مستندات أخرى',en:'Other documents',alias:['extra'],for:['biz','resident']},
-];
-/** A newcomer/visitor is asked only for passport, photo and visa (plus any document the transaction strictly requires). */
-const isBusiness=(serviceId:string)=>!!SERVICES.find(s=>s.id===serviceId)?.business&&!INDIVIDUAL_ONLY.has(serviceId);
-function withCoreDocs(action:ServiceAction,serviceId:string,status:'resident'|'visitor'){
-  const who:Applicant=isBusiness(serviceId)?'biz':status;
-  const own=action.documents.filter(d=>!(who==='visitor'&&d.optional));
-  const have=new Set(own.map(d=>d.id));
-  const core=CORE.filter(c=>c.for.includes(who)&&!c.alias.some(a=>have.has(a))).map((c):DocumentRequirement=>({id:c.id,ar:c.ar,en:c.en,optional:true}));
-  return {docs:[...core,...own],coreIds:new Set(core.map(c=>c.id))};
-}
 
 type Props={lang:Lang;action:ServiceAction;serviceId:string;create:(r:ClientRequest)=>boolean;onDone:()=>void;onBack:()=>void;
   defaults:{name:string;phone:string};initial?:ClientRequest;onKeep?:(r:ClientRequest)=>void;onLegal?:(k:'terms'|'privacy')=>void;
@@ -140,7 +97,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       {!business&&<>
         <Txt lang={lang} style={g.meta}>{tx('صفة مقدم الطلب','Applicant status')}</Txt>
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('صفة مقدم الطلب','Applicant status')} style={[styles.segment,{flexDirection:row}]}>
-          <GlassFill/>
+          <GlassFill radius={radius.control+4}/>
           {([['resident',tx('مقيم','Resident')],['visitor',tx('وافد جديد / زائر','Newcomer / visitor')]] as const).map(([v,label])=>{const on=status===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
             onPress={()=>setFields(a=>({...a,'applicant-status':v}))} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
@@ -181,7 +138,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       {applicableDocs.filter(d=>!d.field).map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d},i,all)=>{
         const f=files[d.id],label=tileName(d,lang)+(d.optional?'':'\u00A0*'),wide=all.length%2===1&&i===all.length-1;
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
-          <GlassFill/>
+          <GlassFill radius={22}/>
           <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
           <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
           {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
@@ -201,8 +158,9 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الاسم','Name')}</Txt><Txt lang={lang} bold style={g.valueText}>{name}</Txt></View>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الهاتف','Phone')}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{phone}</Txt></View>
         {applicableDocs.filter(d=>files[d.id]).map(d=><View key={d.id} style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tr(d,lang)}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{files[d.id].name}</Txt></View>)}
-        {Object.entries(fields).filter(([,value])=>value.trim()).map(([id,value])=><View key={id} style={styles.reviewRow}>
-          <Txt lang={lang} style={g.meta}>{id==='applicant-dob'?tx('تاريخ ميلاد المكفول','Sponsored person date of birth'):allDocs.find(d=>d.id===id)?.[lang]??id}</Txt>
+        {!business&&<View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('صفة مقدم الطلب','Applicant status')}</Txt><Txt lang={lang} bold style={g.valueText}>{status==='visitor'?tx('وافد جديد / زائر','Newcomer / visitor'):tx('مقيم','Resident')}</Txt></View>}
+        {Object.entries(fields).filter(([id,value])=>id!=='applicant-status'&&value.trim()).map(([id,value])=><View key={id} style={styles.reviewRow}>
+          <Txt lang={lang} style={g.meta}>{id==='applicant-dob'?tx('تاريخ ميلاد المكفول','Sponsored person date of birth'):id==='notes'?tx('ملاحظات','Notes'):tr(allDocs.find(d=>d.id===id)??{ar:id,en:id},lang)}</Txt>
           <Txt lang={lang} bold style={g.valueText}>{value}</Txt></View>)}
       </View>
       <CheckRow lang={lang} checked={accepted} onPress={()=>setAccepted(!accepted)}
@@ -254,13 +212,13 @@ const styles=StyleSheet.create({
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},
   circleText:{fontSize:type.footnote,lineHeight:18,color:colors.muted,textAlign:'center'},
   stepText:{fontSize:type.caption,lineHeight:18,textAlign:'center',color:colors.muted},
-  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:'hidden',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)'},
+  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:clipForShadow,borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)'},
   segmentItem:{flex:1,minHeight:layout.minTouch,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
   segmentOn:{backgroundColor:colors.white,...Platform.select({ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:6},shadowOpacity:0.1,shadowRadius:14},default:{elevation:2}})},
   segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',rowGap:space.sm,justifyContent:'space-between'},
   full:{width:'100%',marginBottom:space.sm},
-  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:'hidden',shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
   chipArrow:{position:'absolute',right:8,top:'50%',marginTop:-11,width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'},
   chipDone:{backgroundColor:colors.brand},
   chipKind:{position:'absolute',left:9,top:0,bottom:0,justifyContent:'center'},

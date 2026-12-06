@@ -203,7 +203,7 @@ export default function App() {
  const saveClientRecords=(records:ClientRequest[])=>{const ok=writeLocal(records);if(ok&&apiEnabled&&hasSession()){clearTimeout(syncTimer.current);syncTimer.current=setTimeout(()=>void syncNow(),600)}return ok};
  const wipeLocal=async()=>{writeLocal([]);try{await pruneOrphanFiles([])}catch{}try{saveAccount({...emptyAccount,language:lang});accountRef.current={...emptyAccount,language:lang};setAccount(accountRef.current)}catch{}};
  const createClientRequest=(r:ClientRequest)=>saveClientRecords([...clientRecords.filter(v=>v.id!==r.id),r]);
- const resumeClient=(serviceId:string,id:string,draftId?:string,renewalOf?:string)=>{const service=SERVICES.find(s=>s.id===serviceId);if(!service)return;setRequestOrigin('detail');
+ const resumeClient=(serviceId:string,id:string,draftId?:string,renewalOf?:string)=>{const service=SERVICES.find(s=>s.id===serviceId);if(!service)return;setRequestOrigin('detail');setVisitor(false);
    // A renewal is a new request linked to the source; the source record is never modified.
    const source=renewalOf?clientRecords.find(r=>r.id===renewalOf):undefined;const now=new Date().toISOString();
    setClientSeed(source?{id:makeId(),serviceId,actionId:id,title:source.title,createdAt:now,updatedAt:now,status:'draft',stage:1,name:source.name,phone:source.phone,fields:{},files:[],missing:[],events:[],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},renewalOf:source.id}:null);
@@ -317,7 +317,7 @@ export default function App() {
    const same=clientSeed&&clientSeed.serviceId===service.id&&clientSeed.actionId===a.id?clientSeed:null;
    const fields={...(same?.fields??{}),...(c.notes?{notes:c.notes}:{})};if(!c.notes)delete fields.notes;
    setClientSeed(same?{...same,name:c.name,phone:c.phone,fields}:{id:makeId(),serviceId:service.id,actionId:a.id,title:{ar:a.ar,en:a.en},createdAt:now,updatedAt:now,status:'draft',stage:1,name:c.name,phone:c.phone,fields,files:[],missing:[],events:[],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false}});
-   setRequestOrigin('newrequest');go('request');
+   setRequestOrigin('newrequest');setVisitor(false);go('request');
  };
  const title=(s:Service)=>serviceLabel(s,lang);
  const selectNav=(key:TabKey)=>key==='request'?(page==='detail'?(setClientDraft(null),startRequest()):page==='request'||page==='newrequest'?undefined:(setClientDraft(null),go('newrequest'))):key==='services'?openCatalogue():go(key);
