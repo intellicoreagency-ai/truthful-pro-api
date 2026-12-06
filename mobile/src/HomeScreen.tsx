@@ -22,7 +22,8 @@ import {LanguageButton} from './ui/LanguageButton';
 import {LiveHero} from './ui/LiveHero';
 import {pick,isRTL} from './i18n';
 
-type Props={lang:Lang;onLanguage:()=>void;onServices:(business:boolean)=>void;onSearch:(query:string)=>void;onNotifications:()=>void;alerts?:boolean};
+export type Audience='individual'|'business'|'visitor';
+type Props={lang:Lang;onLanguage:()=>void;onServices:(audience:Audience)=>void;onSearch:(query:string)=>void;onNotifications:()=>void;alerts?:boolean};
 const SUPPORT_WHATSAPP='https://wa.me/971585144005';
 const SUPPORT_PHONE='tel:+971525949522';
 const HERO=340;
@@ -33,7 +34,7 @@ const COPY={
     welcome:'مرحباً بك في تروثفل',heroTitle:'نقرّب لك الإجراءات',heroBody:'خدمات تخليص المعاملات للأفراد والشركات في دبي، بعناية واهتمام.',heroA11y:'مرسى دبي وأفق المدينة عند الغروب',
     search:'ابحث عن خدمة أو معاملة',searchGo:'بحث',services:'خدماتنا',
     individuals:'خدمات الأفراد',individualsBody:'الإقامات، الهوية، الأسرة، والمزيد لك ولعائلتك',
-    business:'خدمات الشركات',businessBody:'الرخص، التأسيس، العمالة، وخدمات منشأتك',
+    visitors:'خدمات الوافدين',visitorsBody:'التأشيرة والإقامة الأولى، الهوية، التصديق والترجمة للقادمين الجدد',business:'خدمات الشركات',businessBody:'الرخص، التأسيس، العمالة، وخدمات منشأتك',
     concierge:'مستشارك الخاص',help:'تحتاج مساعدة في اختيار الخدمة؟',helpBody:'تواصل مع أحد مستشارينا وفالك طيب.',whatsapp:'واتساب',call:'اتصال',
     contactError:'تعذّر فتح التطبيق. اتصل بنا على ‎+971 52 594 9522'},
   en:{brand:'TRUTHFUL PRO',tagline:'Document clearance services',languageA11y:'Switch to Arabic',
@@ -41,7 +42,7 @@ const COPY={
     welcome:'Welcome to TRUTHFUL',heroTitle:'Making procedures simpler',heroBody:'Document clearance for individuals and businesses in Dubai, handled with care.',heroA11y:'Dubai Marina and the city skyline at dusk',
     search:'Search for a service',searchGo:'Search',services:'Our services',
     individuals:'Individual Services',individualsBody:'Residency, Emirates ID, family and more for you and yours',
-    business:'Business Services',businessBody:'Licences, company setup, labour and services for your business',
+    visitors:'Newcomer Services',visitorsBody:'Visa and first residency, Emirates ID, attestation and translation for new arrivals',business:'Business Services',businessBody:'Licences, company setup, labour and services for your business',
     concierge:'Your personal adviser',help:'Need help choosing a service?',helpBody:'Speak to an adviser. We’re here to help.',whatsapp:'WhatsApp',call:'Call us',
     contactError:'Could not open the app. Call us on +971 52 594 9522.'},
   ru:{tagline:'Услуги по оформлению документов',languageA11y:'Сменить язык',
@@ -49,7 +50,7 @@ const COPY={
     welcome:'Добро пожаловать в TRUTHFUL',heroTitle:'Упрощаем процедуры',heroBody:'Оформление документов для частных лиц и компаний в Дубае — внимательно и надёжно.',heroA11y:'Дубай Марина и панорама города на закате',
     search:'Поиск услуги',searchGo:'Найти',services:'Наши услуги',
     individuals:'Услуги для частных лиц',individualsBody:'ВНЖ, Emirates ID, семья и многое другое для вас и ваших близких',
-    business:'Услуги для компаний',businessBody:'Лицензии, регистрация компании, персонал и другие услуги для бизнеса',
+    visitors:'Услуги для новоприбывших',visitorsBody:'Виза и первый ВНЖ, Emirates ID, легализация и перевод для новоприбывших',business:'Услуги для компаний',businessBody:'Лицензии, регистрация компании, персонал и другие услуги для бизнеса',
     concierge:'Ваш личный консультант',help:'Нужна помощь с выбором услуги?',helpBody:'Свяжитесь с консультантом — мы поможем.',whatsapp:'WhatsApp',call:'Позвонить',
     contactError:'Не удалось открыть приложение. Позвоните нам: +971 52 594 9522.'},
   zh:{tagline:'文件清关服务',languageA11y:'切换语言',
@@ -57,7 +58,7 @@ const COPY={
     welcome:'欢迎来到 TRUTHFUL',heroTitle:'让办事更简单',heroBody:'为迪拜的个人与企业提供细致可靠的文件清关服务。',heroA11y:'黄昏时分的迪拜码头与城市天际线',
     search:'搜索服务',searchGo:'搜索',services:'我们的服务',
     individuals:'个人服务',individualsBody:'居留、阿联酋身份证、家庭团聚等，为您和家人办理',
-    business:'企业服务',businessBody:'执照、公司注册、劳工及其他企业服务',
+    visitors:'新来者服务',visitorsBody:'签证与首次居留、阿联酋身份证、认证及翻译',business:'企业服务',businessBody:'执照、公司注册、劳工及其他企业服务',
     concierge:'您的专属顾问',help:'需要帮助选择服务吗？',helpBody:'联系我们的顾问，我们随时为您服务。',whatsapp:'WhatsApp',call:'致电我们',
     contactError:'无法打开应用。请致电 +971 52 594 9522。'},
   fr:{tagline:'Services de formalités administratives',languageA11y:'Changer de langue',
@@ -65,7 +66,7 @@ const COPY={
     welcome:'Bienvenue chez TRUTHFUL',heroTitle:'Des démarches simplifiées',heroBody:'Formalités administratives pour particuliers et entreprises à Dubaï, traitées avec soin.',heroA11y:'Dubai Marina et la ligne d’horizon au crépuscule',
     search:'Rechercher un service',searchGo:'Rechercher',services:'Nos services',
     individuals:'Services aux particuliers',individualsBody:'Résidence, Emirates ID, famille et plus pour vous et vos proches',
-    business:'Services aux entreprises',businessBody:'Licences, création de société, main-d’œuvre et services pour votre entreprise',
+    visitors:'Services aux nouveaux arrivants',visitorsBody:'Visa et première résidence, Emirates ID, légalisation et traduction pour les nouveaux arrivants',business:'Services aux entreprises',businessBody:'Licences, création de société, main-d’œuvre et services pour votre entreprise',
     concierge:'Votre conseiller personnel',help:'Besoin d’aide pour choisir un service ?',helpBody:'Parlez à un conseiller, nous sommes là pour vous aider.',whatsapp:'WhatsApp',call:'Nous appeler',
     contactError:'Impossible d’ouvrir l’application. Appelez-nous au +971 52 594 9522.'},
   ur:{tagline:'دستاویزات اور کلیئرنس کی خدمات',languageA11y:'زبان تبدیل کریں',
@@ -73,7 +74,7 @@ const COPY={
     welcome:'TRUTHFUL میں خوش آمدید',heroTitle:'آسان کارروائیاں',heroBody:'دبئی میں افراد اور کمپنیوں کے لیے دستاویزات کی کلیئرنس، پوری توجہ اور اعتماد کے ساتھ۔',heroA11y:'غروبِ آفتاب کے وقت دبئی مرینا اور شہر کا منظر',
     search:'سروس تلاش کریں',searchGo:'تلاش',services:'ہماری خدمات',
     individuals:'افراد کے لیے خدمات',individualsBody:'اقامہ، ایمریٹس آئی ڈی، فیملی اور بہت کچھ آپ اور آپ کے اہلِ خانہ کے لیے',
-    business:'کمپنیوں کے لیے خدمات',businessBody:'لائسنس، کمپنی کا قیام، عملہ اور آپ کے کاروبار کی خدمات',
+    visitors:'نئے آنے والوں کے لیے خدمات',visitorsBody:'ویزا اور پہلا اقامہ، ایمریٹس آئی ڈی، تصدیق اور ترجمہ نئے آنے والوں کے لیے',business:'کمپنیوں کے لیے خدمات',businessBody:'لائسنس، کمپنی کا قیام، عملہ اور آپ کے کاروبار کی خدمات',
     concierge:'آپ کا ذاتی مشیر',help:'سروس منتخب کرنے میں مدد چاہیے؟',helpBody:'ہمارے مشیر سے بات کریں۔ ہم آپ کی مدد کے لیے حاضر ہیں۔',whatsapp:'واٹس ایپ',call:'ہمیں کال کریں',
     contactError:'ایپ نہیں کھل سکی۔ براہِ کرم ہمیں +971 52 594 9522 پر کال کریں۔'},
 } as const;
@@ -159,10 +160,11 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
 
         {/* Services */}
         <Entrance index={2}><View accessibilityRole="header"><Txt lang={lang} bold style={styles.section}>{t.services}</Txt></View></Entrance>
-        {([false,true] as const).map((business,i)=>{
-          const title=business?t.business:t.individuals,body=business?t.businessBody:t.individualsBody;
-          return <Entrance key={String(business)} index={3+i}>
-            <ScalePressable accessibilityRole="button" accessibilityLabel={`${title}${ar?'، ':', '}${body}`} onPress={()=>onServices(business)} style={styles.servicePress}>
+        {(['individual','business','visitor'] as const).map((audience,i)=>{
+          const business=audience==='business';
+          const title=business?t.business:audience==='visitor'?t.visitors:t.individuals,body=business?t.businessBody:audience==='visitor'?t.visitorsBody:t.individualsBody;
+          return <Entrance key={audience} index={3+i}>
+            <ScalePressable accessibilityRole="button" accessibilityLabel={`${title}${ar?'، ':', '}${body}`} onPress={()=>onServices(audience)} style={styles.servicePress}>
               <LuxCard reduce={reduce} contentStyle={[styles.service,{flexDirection:row}]}>
                 <LinearGradient colors={lux.goldBadge} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.artFrame}>
                   <View style={styles.art}><ServiceGlyph business={business} size={58}/></View>
@@ -178,7 +180,7 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
         })}
 
         {/* Concierge */}
-        <Entrance index={5}>
+        <Entrance index={6}>
           <View style={styles.conciergeShadow}>
             <LinearGradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.conciergeBorder}>
               <LinearGradient colors={[lux.espressoSoft,lux.espresso]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.concierge}>

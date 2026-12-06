@@ -71,9 +71,11 @@ function withCoreDocs(action:ServiceAction,serviceId:string,status:'resident'|'v
 type Props={lang:Lang;action:ServiceAction;serviceId:string;create:(r:ClientRequest)=>boolean;onDone:()=>void;onBack:()=>void;
   defaults:{name:string;phone:string};initial?:ClientRequest;onKeep?:(r:ClientRequest)=>void;onLegal?:(k:'terms'|'privacy')=>void;
   /** Production guests: keep the request as a draft and go to sign-in (no on-device demo requests outside staging). */
-  onSignIn?:()=>void};
+  onSignIn?:()=>void;
+  /** Opened from Newcomer Services: the applicant starts as a newcomer/visitor. */
+  visitor?:boolean};
 
-export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaults,initial,onKeep,onLegal,onSignIn}:Props){
+export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaults,initial,onKeep,onLegal,onSignIn,visitor}:Props){
   const live=apiEnabled&&hasSession();
   const guest=!live&&!PREVIEW_TOOLS; // production guest: must sign in to send
   const real=live||guest;            // real terms (not the local-preview wording)
@@ -83,9 +85,9 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const idRef=useRef(initial?.id??makeId()),createdRef=useRef(initial?.createdAt??new Date().toISOString()),doneRef=useRef(false);
   const [step,setStep]=useState(1),[name,setName]=useState(initial?.name??defaults.name),[phone,setPhone]=useState(initial?.phone??defaults.phone),
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
-    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,initial?.fields?.['applicant-status']==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.label.ar===d.ar&&f.kind==='source');return f?[[d.id,f]]:[]}))),
+    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.label.ar===d.ar&&f.kind==='source');return f?[[d.id,f]]:[]}))),
     [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
-  const status=fields['applicant-status']==='visitor'?'visitor':'resident';
+  const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
   const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId,status);
   const age=applicantAge(fields['applicant-dob']??'');const hasAgeRule=allDocs.some(d=>d.minimumAge!==undefined);
   const applicableDocs=allDocs.filter(d=>d.minimumAge===undefined||age===null||age>=d.minimumAge);const required=applicableDocs.filter(d=>!d.optional);
@@ -104,7 +106,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const build=(status:'draft'|'submitted'):ClientRequest=>{const now=new Date().toISOString();
     // A submitted request carries only documents that apply (e.g. no medical certificate after the date of birth changed to under 18).
     const sent=status==='submitted'?applicableDocs.flatMap(d=>files[d.id]?[files[d.id]]:[]):Object.values(files);
-    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status,stage:1,name:name.trim(),phone:phone.trim(),fields,files:sent,missing:[],...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:status==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'تم إرسال الطلب':'تم إنشاء طلب تجريبي محلي'),en:status==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request sent':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
+    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status,stage:1,name:name.trim(),phone:phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:status==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'تم إرسال الطلب':'تم إنشاء طلب تجريبي محلي'),en:status==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request sent':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
   const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void pickClientFile({ar:d.ar,en:d.en}).then(f=>{if(f)setFiles(a=>({...a,[d.id]:f}))}).catch(()=>setMessage(tx('تعذر رفع الملف. تحقق من الصيغة والحجم وأعد المحاولة.','Upload failed. Check format and size, then retry.'))).finally(()=>setBusy(false))};
   const labels=[tx('البيانات','Details'),tx('المستندات','Documents'),tx('المراجعة','Review'),tx('الدفع','Payment'),tx('التأكيد','Confirm')];
 

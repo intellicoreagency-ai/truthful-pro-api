@@ -18,43 +18,44 @@ import {CategoryBanner,countLabel} from '../catalogue/CategoryBanner';
 import {Entrance} from '../ui/Premium';
 import {LanguageButton} from '../ui/LanguageButton';
 import {pick,tr,isRTL} from '../i18n';
+import type {Audience} from '../HomeScreen';
 
 const COPY={
   ar:{brand:'تروثفل برو',tagline:'خدمات تخليص المعاملات',languageA11y:'التبديل إلى الإنجليزية',profile:'حسابي',
     individual:'الأفراد',company:'الشركات',audience:'نوع الخدمات',search:'ابحث عن خدمة أو معاملة...',clear:'مسح البحث',
-    individualTitle:'خدمات الأفراد',companyTitle:'خدمات الشركات',choose:'اختر الخدمة',
+    visitorTitle:'خدمات الوافدين',visitor:'الوافدين',individualTitle:'خدمات الأفراد',companyTitle:'خدمات الشركات',choose:'اختر الخدمة',
     count:(n:number)=>n===1?'خدمة واحدة':n===2?'خدمتان':n<=10?`${n} خدمات`:`${n} خدمة`,allServices:'كل الخدمات',chooseBranch:'اختر الخدمة الفرعية',none:'لم نجد خدمة مطابقة.',noneHint:'جرّب كلمة أخرى أو انتقل إلى خدمات {other}.'},
   en:{brand:'TRUTHFUL PRO',tagline:'Document clearance services',languageA11y:'Switch to Arabic',profile:'My Account',
     individual:'Individuals',company:'Companies',audience:'Service type',search:'Search for a service...',clear:'Clear search',
-    individualTitle:'Individual Services',companyTitle:'Company Services',choose:'Choose service',
+    visitorTitle:'Newcomer Services',visitor:'Newcomers',individualTitle:'Individual Services',companyTitle:'Company Services',choose:'Choose service',
     count:(n:number)=>`${n} service${n===1?'':'s'}`,allServices:'All services',chooseBranch:'Choose a branch',none:'No matching services.',noneHint:'Try another word or switch to {other}.'},
   ru:{tagline:'Услуги по оформлению документов',languageA11y:'Сменить язык',profile:'Мой профиль',
     individual:'Частным лицам',company:'Компаниям',audience:'Тип услуг',search:'Поиск услуги...',clear:'Очистить поиск',
-    individualTitle:'Услуги для частных лиц',companyTitle:'Услуги для компаний',choose:'Выберите услугу',
+    visitorTitle:'Услуги для новоприбывших',visitor:'Новоприбывшим',individualTitle:'Услуги для частных лиц',companyTitle:'Услуги для компаний',choose:'Выберите услугу',
     count:(n:number)=>{const m=n%10,h=n%100;return `${n} ${m===1&&h!==11?'услуга':m>=2&&m<=4&&(h<12||h>14)?'услуги':'услуг'}`},allServices:'Все услуги',chooseBranch:'Выберите направление',none:'Подходящих услуг не найдено.',noneHint:'Попробуйте другое слово или перейдите в раздел «{other}».'},
   zh:{tagline:'文件清关服务',languageA11y:'切换语言',profile:'我的账户',
     individual:'个人',company:'企业',audience:'服务类型',search:'搜索服务...',clear:'清除搜索',
-    individualTitle:'个人服务',companyTitle:'企业服务',choose:'选择服务',
+    visitorTitle:'新来者服务',visitor:'新来者',individualTitle:'个人服务',companyTitle:'企业服务',choose:'选择服务',
     count:(n:number)=>`${n} 项服务`,allServices:'全部服务',chooseBranch:'选择子服务',none:'未找到匹配的服务。',noneHint:'请换个关键词，或切换到“{other}”。'},
   fr:{tagline:'Services de formalités administratives',languageA11y:'Changer de langue',profile:'Mon compte',
     individual:'Particuliers',company:'Entreprises',audience:'Type de services',search:'Rechercher un service...',clear:'Effacer la recherche',
-    individualTitle:'Services aux particuliers',companyTitle:'Services aux entreprises',choose:'Choisir un service',
+    visitorTitle:'Services aux nouveaux arrivants',visitor:'Nouveaux arrivants',individualTitle:'Services aux particuliers',companyTitle:'Services aux entreprises',choose:'Choisir un service',
     count:(n:number)=>`${n} service${n>1?'s':''}`,allServices:'Tous les services',chooseBranch:'Choisissez une rubrique',none:'Aucun service correspondant.',noneHint:'Essayez un autre mot ou passez à « {other} ».'},
   ur:{tagline:'دستاویزات اور کلیئرنس کی خدمات',languageA11y:'زبان تبدیل کریں',profile:'میرا اکاؤنٹ',
     individual:'افراد',company:'کمپنیاں',audience:'خدمات کی قسم',search:'سروس تلاش کریں...',clear:'تلاش صاف کریں',
-    individualTitle:'افراد کے لیے خدمات',companyTitle:'کمپنیوں کے لیے خدمات',choose:'سروس منتخب کریں',
+    visitorTitle:'نئے آنے والوں کے لیے خدمات',visitor:'نئے آنے والے',individualTitle:'افراد کے لیے خدمات',companyTitle:'کمپنیوں کے لیے خدمات',choose:'سروس منتخب کریں',
     count:(n:number)=>`${n} سروس${n===1?'':'ز'}`,allServices:'تمام خدمات',chooseBranch:'ایک آپشن منتخب کریں',none:'کوئی مطابق سروس نہیں ملی۔',noneHint:'کوئی اور لفظ آزمائیں یا «{other}» پر جائیں۔'},
 } as const;
 
 type Props={
-  lang:Lang;business:boolean;onAudience:(business:boolean)=>void;query:string;onQuery:(q:string)=>void;
+  lang:Lang;business:boolean;visitor:boolean;onAudience:(audience:Audience)=>void;query:string;onQuery:(q:string)=>void;
   services:Service[];choosing:boolean;onOpen:(s:Service)=>void;
   onLanguage:()=>void;onProfile:()=>void;
 };
 
 const actionsIn=(br:Branch)=>structureFor(br.serviceId)?.actions.length??0;
 
-export function ServicesScreen({lang,business,onAudience,query,onQuery,services,choosing,onOpen,onLanguage,onProfile}:Props){
+export function ServicesScreen({lang,business,visitor,onAudience,query,onQuery,services,choosing,onOpen,onLanguage,onProfile}:Props){
   const t=pick(COPY,lang),ar=isRTL(lang),row=rowFor(lang);
   const other=business?t.individual:t.company;
   // Main services whose branches survive the audience + search filter the app already applied to `services`.
@@ -109,9 +110,9 @@ export function ServicesScreen({lang,business,onAudience,query,onQuery,services,
 
     {/* Segmented control */}
     <View accessibilityRole="tablist" accessibilityLabel={t.audience} style={[styles.segment,{flexDirection:row}]}>
-      {([[false,t.individual],[true,t.company]] as const).map(([isBusiness,label])=>{const selected=business===isBusiness;
+      {([['individual',t.individual],['business',t.company],['visitor',t.visitor]] as const).map(([audience,label])=>{const selected=audience===(business?'business':visitor?'visitor':'individual');
         return <ScalePressable key={label} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected}} aria-selected={selected}
-          onPress={()=>onAudience(isBusiness)} style={[styles.segmentItem,selected&&styles.segmentOn]}>
+          onPress={()=>onAudience(audience)} style={[styles.segmentItem,selected&&styles.segmentOn]}>
           <Txt lang={lang} bold style={{...styles.segmentText,...(selected?{color:colors.ink}:null)}}>{label}</Txt>
         </ScalePressable>;})}
     </View>
@@ -127,7 +128,7 @@ export function ServicesScreen({lang,business,onAudience,query,onQuery,services,
     </View>
 
     <View style={[g.between,{flexDirection:row}]}>
-      <SectionTitle lang={lang}>{choosing?t.choose:business?t.companyTitle:t.individualTitle}</SectionTitle>
+      <SectionTitle lang={lang}>{choosing?t.choose:business?t.companyTitle:visitor?t.visitorTitle:t.individualTitle}</SectionTitle>
       <Txt lang={lang} style={g.meta}>{t.count(visible.length)}</Txt>
     </View>
 
