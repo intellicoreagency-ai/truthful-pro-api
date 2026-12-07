@@ -1,0 +1,1138 @@
+{
+ "attestation-individuals:attest-document": {
+  "fee": 1350,
+  "gov": null
+ },
+ "company-formation:issue-licence": {
+  "fee": 5000,
+  "gov": null
+ },
+ "courts-individuals:file-request": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "طلب في دعوى",
+     "en": "Case request",
+     "aed": 31.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلبات الدعاوى (تقديم ومتابعة حتى القرار)",
+     "en": "Case requests (submitted and followed until the decision)",
+     "aed": "31.50"
+    },
+    {
+     "ar": "طلبات العمال في الدعاوى العمالية (مطالبة دون 100,000)",
+     "en": "Worker requests in labour cases (claim under 100,000)",
+     "aed": "21"
+    },
+    {
+     "ar": "كشف الدعاوى",
+     "en": "Statement of cases",
+     "aed": "10.50"
+    }
+   ]
+  }
+ },
+ "courts-individuals:review-case": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "طلب في دعوى",
+     "en": "Case request",
+     "aed": 31.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلبات الدعاوى (تقديم ومتابعة حتى القرار)",
+     "en": "Case requests (submitted and followed until the decision)",
+     "aed": "31.50"
+    },
+    {
+     "ar": "طلبات العمال في الدعاوى العمالية (مطالبة دون 100,000)",
+     "en": "Worker requests in labour cases (claim under 100,000)",
+     "aed": "21"
+    },
+    {
+     "ar": "كشف الدعاوى",
+     "en": "Statement of cases",
+     "aed": "10.50"
+    }
+   ]
+  }
+ },
+ "courts-legal-companies:collect-claims": {
+  "fee": 10000,
+  "gov": null
+ },
+ "courts-legal-companies:enforce-judgment": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "تسجيل الدعوى أو التنفيذ",
+     "en": "Case or execution registration",
+     "aed": 262.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "تسجيل الدعاوى والتنفيذ",
+     "en": "Registration of cases and execution",
+     "aed": "262.50"
+    },
+    {
+     "ar": "تسجيل دعوى عمالية من العامل",
+     "en": "Labour claim registration by a worker",
+     "aed": "105"
+    },
+    {
+     "ar": "تسجيل حالات الأحوال الشخصية",
+     "en": "Personal status case registration",
+     "aed": "52.50"
+    }
+   ]
+  }
+ },
+ "courts-legal-companies:file-claim": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "تسجيل الدعوى أو التنفيذ",
+     "en": "Case or execution registration",
+     "aed": 262.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "تسجيل الدعاوى والتنفيذ",
+     "en": "Registration of cases and execution",
+     "aed": "262.50"
+    },
+    {
+     "ar": "تسجيل دعوى عمالية من العامل",
+     "en": "Labour claim registration by a worker",
+     "aed": "105"
+    },
+    {
+     "ar": "تسجيل حالات الأحوال الشخصية",
+     "en": "Personal status case registration",
+     "aed": "52.50"
+    }
+   ]
+  }
+ },
+ "courts-legal-companies:respond-notice": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف",
+     "en": "Per party",
+     "aed": 400
+    }
+   ],
+   "lines": [
+    {
+     "ar": "التصديق على الإنذار العدلي",
+     "en": "Attestation of a legal notice",
+     "aed": "200 + 200"
+    }
+   ]
+  }
+ },
+ "courts-legal-companies:review-cheque": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "تسجيل الدعوى أو التنفيذ",
+     "en": "Case or execution registration",
+     "aed": 262.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "تسجيل الدعاوى والتنفيذ",
+     "en": "Registration of cases and execution",
+     "aed": "262.50"
+    },
+    {
+     "ar": "تسجيل دعوى عمالية من العامل",
+     "en": "Labour claim registration by a worker",
+     "aed": "105"
+    },
+    {
+     "ar": "تسجيل حالات الأحوال الشخصية",
+     "en": "Personal status case registration",
+     "aed": "52.50"
+    }
+   ]
+  }
+ },
+ "customs:review-declaration": {
+  "fee": 500,
+  "gov": null
+ },
+ "family-sponsorship:issue-family": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 2891
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 1653
+    }
+   ],
+   "note": {
+    "ar": "أسعار تقديرية غير شاملة الضريبة وقابلة للتغيير. الفحص الطبي في أي مركز معتمد من الوزارة. قد يُطلب ضمان (5,061) أو رسوم إلغاء إقامة (188) أو لجنة غرامات (238) حسب الحالة.",
+    "en": "Estimates, VAT not included, subject to change. Medical test at any ministry-approved centre. A deposit (5,061), residency cancellation (188) or violations committee (238) may apply depending on the case."
+   },
+   "lines": [
+    {
+     "ar": "إذن دخول: داخل الدولة / خارجها",
+     "en": "Entry permit: inside / outside the country",
+     "aed": "1,038 / 438"
+    },
+    {
+     "ar": "تعديل وضع (داخل الدولة فقط)",
+     "en": "Change of status (inside the country only)",
+     "aed": "638"
+    },
+    {
+     "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
+     "en": "Medical fitness test (result in 24 hours)",
+     "aed": "320"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
+    },
+    {
+     "ar": "تثبيت الإقامة",
+     "en": "Visa stamping",
+     "aed": "510"
+    }
+   ]
+  }
+ },
+ "immigration-visas:issue-entry-visa": {
+  "fee": 1000,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار تقديرية غير شاملة الضريبة وقابلة للتغيير. الفحص الطبي في أي مركز معتمد من الوزارة.",
+    "en": "Estimates, VAT not included, subject to change. Medical test at any ministry-approved centre."
+   },
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 1125
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 475
+    }
+   ],
+   "lines": [
+    {
+     "ar": "إذن دخول عمل: داخل الدولة / خارجها",
+     "en": "Employment entry permit: inside / outside the country",
+     "aed": "1,125 / 475"
+    }
+   ]
+  }
+ },
+ "immigration-visas:issue-residency": {
+  "fee": 1000,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار تقديرية غير شاملة الضريبة وقابلة للتغيير. الفحص الطبي في أي مركز معتمد من الوزارة.",
+    "en": "Estimates, VAT not included, subject to change. Medical test at any ministry-approved centre."
+   },
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 3051
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 1726
+    }
+   ],
+   "lines": [
+    {
+     "ar": "إذن دخول: داخل الدولة / خارجها",
+     "en": "Entry permit: inside / outside the country",
+     "aed": "1,125 / 475"
+    },
+    {
+     "ar": "تعديل وضع (داخل الدولة فقط)",
+     "en": "Change of status (inside the country only)",
+     "aed": "675"
+    },
+    {
+     "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
+     "en": "Medical fitness test (result in 24 hours)",
+     "aed": "320"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
+    },
+    {
+     "ar": "تثبيت الإقامة",
+     "en": "Visa stamping",
+     "aed": "546"
+    }
+   ]
+  }
+ },
+ "labor-employment:cancel-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "عمولة المركز (حد أقصى)",
+     "en": "Centre commission (maximum)",
+     "aed": 72
+    }
+   ],
+   "lines": [
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى)، وأي غرامات تأخير إن وجدت",
+     "en": "Service-centre commission (maximum), plus any late fines",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "labor-employment:issue-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الفئة 1",
+     "en": "Category 1",
+     "aed": 300
+    },
+    {
+     "ar": "الفئة 2",
+     "en": "Category 2",
+     "aed": 1250
+    },
+    {
+     "ar": "الفئة 3",
+     "en": "Category 3",
+     "aed": 3500
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلب تصريح العمل (رسم اتحادي)",
+     "en": "Work permit application (federal fee)",
+     "aed": "50"
+    },
+    {
+     "ar": "تصريح العمل لسنتين: الفئة 1 / 2 / 3",
+     "en": "Two-year work permit: category 1 / 2 / 3",
+     "aed": "250 / 1,200 / 3,450"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى لكل خدمة)",
+     "en": "Service-centre commission (maximum per service)",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "labor-employment:manage-establishment": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "رسوم الوزارة",
+     "en": "Ministry fees",
+     "aed": 406
+    }
+   ],
+   "lines": [
+    {
+     "ar": "رسم تقييم",
+     "en": "Ta’qeem fee",
+     "aed": "406"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى)",
+     "en": "Service-centre commission (maximum)",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "labor-employment:transfer-worker": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الفئة 1",
+     "en": "Category 1",
+     "aed": 300
+    },
+    {
+     "ar": "الفئة 2",
+     "en": "Category 2",
+     "aed": 1250
+    },
+    {
+     "ar": "الفئة 3",
+     "en": "Category 3",
+     "aed": 3500
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلب تصريح العمل (رسم اتحادي)",
+     "en": "Work permit application (federal fee)",
+     "aed": "50"
+    },
+    {
+     "ar": "تصريح العمل لسنتين: الفئة 1 / 2 / 3",
+     "en": "Two-year work permit: category 1 / 2 / 3",
+     "aed": "250 / 1,200 / 3,450"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى لكل خدمة)",
+     "en": "Service-centre commission (maximum per service)",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "legal-translation-companies:translate-contract": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "totals": [
+    {
+     "ar": "للورقة الواحدة",
+     "en": "Per page",
+     "aed": 84
+    }
+   ],
+   "note": {
+    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
+    "en": "Arabic ↔ English, price per page."
+   },
+   "lines": [
+    {
+     "ar": "الترجمة القانونية (للورقة)",
+     "en": "Legal translation (per page)",
+     "aed": "84"
+    }
+   ]
+  }
+ },
+ "legal-translation-companies:translate-document": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "totals": [
+    {
+     "ar": "للورقة الواحدة",
+     "en": "Per page",
+     "aed": 84
+    }
+   ],
+   "note": {
+    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
+    "en": "Arabic ↔ English, price per page."
+   },
+   "lines": [
+    {
+     "ar": "الترجمة القانونية (للورقة)",
+     "en": "Legal translation (per page)",
+     "aed": "84"
+    }
+   ]
+  }
+ },
+ "legal-translation-companies:translate-incorporation": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "totals": [
+    {
+     "ar": "للورقة الواحدة",
+     "en": "Per page",
+     "aed": 84
+    }
+   ],
+   "note": {
+    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
+    "en": "Arabic ↔ English, price per page."
+   },
+   "lines": [
+    {
+     "ar": "الترجمة القانونية (للورقة)",
+     "en": "Legal translation (per page)",
+     "aed": "84"
+    }
+   ]
+  }
+ },
+ "legal-translation-individuals:translate-legal": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "totals": [
+    {
+     "ar": "للورقة الواحدة",
+     "en": "Per page",
+     "aed": 84
+    }
+   ],
+   "note": {
+    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
+    "en": "Arabic ↔ English, price per page."
+   },
+   "lines": [
+    {
+     "ar": "الترجمة القانونية (للورقة)",
+     "en": "Legal translation (per page)",
+     "aed": "84"
+    }
+   ]
+  }
+ },
+ "legal-translation-individuals:translate-official": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "totals": [
+    {
+     "ar": "للورقة الواحدة",
+     "en": "Per page",
+     "aed": 84
+    }
+   ],
+   "note": {
+    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
+    "en": "Arabic ↔ English, price per page."
+   },
+   "lines": [
+    {
+     "ar": "الترجمة القانونية (للورقة)",
+     "en": "Legal translation (per page)",
+     "aed": "84"
+    }
+   ]
+  }
+ },
+ "license-amendments:amend-activity": {
+  "fee": 1000,
+  "gov": null
+ },
+ "license-amendments:amend-details": {
+  "fee": 1500,
+  "gov": null
+ },
+ "license-amendments:amend-owners": {
+  "fee": 1000,
+  "gov": null
+ },
+ "license-renewal:renew-licence": {
+  "fee": 2500,
+  "gov": null
+ },
+ "moa-amendments:amend-activity": {
+  "fee": 1000,
+  "gov": null
+ },
+ "moa-amendments:amend-company": {
+  "fee": 1000,
+  "gov": null
+ },
+ "moa-amendments:amend-partners": {
+  "fee": 1000,
+  "gov": null
+ },
+ "mohre-company-registration:amend-company": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "رسوم الوزارة",
+     "en": "Ministry fees",
+     "aed": 406
+    }
+   ],
+   "lines": [
+    {
+     "ar": "رسم تقييم",
+     "en": "Ta’qeem fee",
+     "aed": "406"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى)",
+     "en": "Service-centre commission (maximum)",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "mohre-company-registration:register-company": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "رسوم الوزارة",
+     "en": "Ministry fees",
+     "aed": 406
+    }
+   ],
+   "lines": [
+    {
+     "ar": "رسم تقييم",
+     "en": "Ta’qeem fee",
+     "aed": "406"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى)",
+     "en": "Service-centre commission (maximum)",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "notary-companies:notarize-contract": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف، محرر حتى 100,000",
+     "en": "Per party, document up to 100,000",
+     "aed": 500
+    },
+    {
+     "ar": "لكل طرف، محرر غير محدد القيمة",
+     "en": "Per party, unspecified value",
+     "aed": 400
+    }
+   ],
+   "lines": [
+    {
+     "ar": "عقد أو إقرار لا تزيد قيمته عن 100,000 درهم",
+     "en": "Contract or declaration up to AED 100,000",
+     "aed": "300 + 200"
+    },
+    {
+     "ar": "عقد أو إقرار تزيد قيمته عن 100,000 درهم (0.5% بحد أقصى 15,000)",
+     "en": "Contract or declaration above AED 100,000 (0.5%, max 15,000)",
+     "aed": "0.5% + 200"
+    },
+    {
+     "ar": "محرر غير محدد القيمة",
+     "en": "Document of unspecified value",
+     "aed": "200 + 200"
+    }
+   ]
+  }
+ },
+ "notary-companies:notarize-poa": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف",
+     "en": "Per party",
+     "aed": 300
+    }
+   ],
+   "lines": [
+    {
+     "ar": "التصديق على الوكالة العامة أو الخاصة",
+     "en": "Attestation of a general or special power of attorney",
+     "aed": "100 + 200"
+    }
+   ]
+  }
+ },
+ "notary-companies:notarize-resolution": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف، محرر حتى 100,000",
+     "en": "Per party, document up to 100,000",
+     "aed": 500
+    },
+    {
+     "ar": "لكل طرف، محرر غير محدد القيمة",
+     "en": "Per party, unspecified value",
+     "aed": 400
+    }
+   ],
+   "lines": [
+    {
+     "ar": "عقد أو إقرار لا تزيد قيمته عن 100,000 درهم",
+     "en": "Contract or declaration up to AED 100,000",
+     "aed": "300 + 200"
+    },
+    {
+     "ar": "عقد أو إقرار تزيد قيمته عن 100,000 درهم (0.5% بحد أقصى 15,000)",
+     "en": "Contract or declaration above AED 100,000 (0.5%, max 15,000)",
+     "aed": "0.5% + 200"
+    },
+    {
+     "ar": "محرر غير محدد القيمة",
+     "en": "Document of unspecified value",
+     "aed": "200 + 200"
+    }
+   ]
+  }
+ },
+ "notary-individuals:notarize-declaration": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف، محرر حتى 100,000",
+     "en": "Per party, document up to 100,000",
+     "aed": 500
+    },
+    {
+     "ar": "لكل طرف، محرر غير محدد القيمة",
+     "en": "Per party, unspecified value",
+     "aed": 400
+    }
+   ],
+   "lines": [
+    {
+     "ar": "عقد أو إقرار لا تزيد قيمته عن 100,000 درهم",
+     "en": "Contract or declaration up to AED 100,000",
+     "aed": "300 + 200"
+    },
+    {
+     "ar": "عقد أو إقرار تزيد قيمته عن 100,000 درهم (0.5% بحد أقصى 15,000)",
+     "en": "Contract or declaration above AED 100,000 (0.5%, max 15,000)",
+     "aed": "0.5% + 200"
+    },
+    {
+     "ar": "محرر غير محدد القيمة",
+     "en": "Document of unspecified value",
+     "aed": "200 + 200"
+    }
+   ]
+  }
+ },
+ "notary-individuals:notarize-instrument": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف، محرر حتى 100,000",
+     "en": "Per party, document up to 100,000",
+     "aed": 500
+    },
+    {
+     "ar": "لكل طرف، محرر غير محدد القيمة",
+     "en": "Per party, unspecified value",
+     "aed": 400
+    }
+   ],
+   "lines": [
+    {
+     "ar": "عقد أو إقرار لا تزيد قيمته عن 100,000 درهم",
+     "en": "Contract or declaration up to AED 100,000",
+     "aed": "300 + 200"
+    },
+    {
+     "ar": "عقد أو إقرار تزيد قيمته عن 100,000 درهم (0.5% بحد أقصى 15,000)",
+     "en": "Contract or declaration above AED 100,000 (0.5%, max 15,000)",
+     "aed": "0.5% + 200"
+    },
+    {
+     "ar": "محرر غير محدد القيمة",
+     "en": "Document of unspecified value",
+     "aed": "200 + 200"
+    }
+   ]
+  }
+ },
+ "notary-individuals:notarize-poa": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم الكاتب العدل الخاص وأتعاب المركز (تُدفع للمركز)",
+    "en": "Private notary fees and centre fees (paid to the centre)"
+   },
+   "note": {
+    "ar": "لكل طرف يوقّع على المحرر. انتقال الكاتب العدل خارج مقره: 1,000 درهم أتعاب مركز.",
+    "en": "Per party signing the document. Notary travelling outside the office: AED 1,000 centre fee."
+   },
+   "totals": [
+    {
+     "ar": "لكل طرف",
+     "en": "Per party",
+     "aed": 300
+    }
+   ],
+   "lines": [
+    {
+     "ar": "التصديق على الوكالة العامة أو الخاصة",
+     "en": "Attestation of a general or special power of attorney",
+     "aed": "100 + 200"
+    }
+   ]
+  }
+ },
+ "residency-individuals:issue-residency": {
+  "fee": 1000,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار تقديرية غير شاملة الضريبة وقابلة للتغيير. الفحص الطبي في أي مركز معتمد من الوزارة.",
+    "en": "Estimates, VAT not included, subject to change. Medical test at any ministry-approved centre."
+   },
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 3051
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 1726
+    }
+   ],
+   "lines": [
+    {
+     "ar": "إذن دخول: داخل الدولة / خارجها",
+     "en": "Entry permit: inside / outside the country",
+     "aed": "1,125 / 475"
+    },
+    {
+     "ar": "تعديل وضع (داخل الدولة فقط)",
+     "en": "Change of status (inside the country only)",
+     "aed": "675"
+    },
+    {
+     "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
+     "en": "Medical fitness test (result in 24 hours)",
+     "aed": "320"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
+    },
+    {
+     "ar": "تثبيت الإقامة",
+     "en": "Visa stamping",
+     "aed": "546"
+    }
+   ]
+  }
+ },
+ "rta-companies:manage-fleet": {
+  "fee": 2500,
+  "gov": null
+ },
+ "rta-companies:register-vehicle": {
+  "fee": 1500,
+  "gov": null
+ },
+ "rta-companies:renew-vehicle": {
+  "fee": 1500,
+  "gov": null
+ },
+ "rta-individuals:renew-vehicle": {
+  "fee": 1500,
+  "gov": null
+ },
+ "trade-licenses:add-partner": {
+  "fee": 1000,
+  "gov": null
+ },
+ "trade-licenses:amend-activity": {
+  "fee": 1000,
+  "gov": null
+ },
+ "trade-licenses:amend-licence": {
+  "fee": 1500,
+  "gov": null
+ },
+ "trade-licenses:amend-trade-name": {
+  "fee": 1000,
+  "gov": null
+ },
+ "trade-licenses:cancel-licence": {
+  "fee": 2500,
+  "gov": null
+ },
+ "trade-licenses:remove-partner": {
+  "fee": 1000,
+  "gov": null
+ },
+ "trade-licenses:renew-licence": {
+  "fee": 2500,
+  "gov": null
+ },
+ "work-permits:cancel-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "عمولة المركز (حد أقصى)",
+     "en": "Centre commission (maximum)",
+     "aed": 72
+    }
+   ],
+   "lines": [
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى)، وأي غرامات تأخير إن وجدت",
+     "en": "Service-centre commission (maximum), plus any late fines",
+     "aed": "72"
+    }
+   ]
+  }
+ },
+ "work-permits:issue-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الفئة 1",
+     "en": "Category 1",
+     "aed": 300
+    },
+    {
+     "ar": "الفئة 2",
+     "en": "Category 2",
+     "aed": 1250
+    },
+    {
+     "ar": "الفئة 3",
+     "en": "Category 3",
+     "aed": 3500
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلب تصريح العمل (رسم اتحادي)",
+     "en": "Work permit application (federal fee)",
+     "aed": "50"
+    },
+    {
+     "ar": "تصريح العمل لسنتين: الفئة 1 / 2 / 3",
+     "en": "Two-year work permit: category 1 / 2 / 3",
+     "aed": "250 / 1,200 / 3,450"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى لكل خدمة)",
+     "en": "Service-centre commission (maximum per service)",
+     "aed": "72"
+    }
+   ]
+  }
+ }
+}

@@ -95,7 +95,7 @@ export function RequestDetail({ id, me, back }: { id: string; me: { id: string; 
             ))}
           </Card>
           <DeliveryCard d={d} act={act} openFile={openFile} />
-          <FinanceCard requestId={r.id} role={me.role} setPreview={setPreview} />
+          <FinanceCard requestId={r.id} role={me.role} setPreview={setPreview} priceKey={`${r.serviceId}:${(r.data as { actionId?: string }).actionId ?? ''}`} />
           {r.staff.authorityRef && <Card title={t('authorityAt')}><p dir="ltr" style={{ margin: 0, textAlign: lang === 'ar' ? 'right' : 'left' }}><b>{r.staff.authorityRef}</b></p></Card>}
           {d.missing.length > 0 && (
             <Card title={t('missingList')}>

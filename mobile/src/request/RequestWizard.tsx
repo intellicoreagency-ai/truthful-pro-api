@@ -187,9 +187,13 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           :<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('بعد إرسال طلبك يرسل لك الفريق مبلغ أتعاب الشركة لتوافق عليه وتدفعه مقدماً. لا يبدأ العمل قبل الدفع.','After you send your request, the team sends you our fee to approve and pay in advance. No work starts before payment.')}</Txt>}
         <Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: يصلك رابط الجهة الرسمي لتدفعها لها مباشرة، ثم ترفع الإيصال.','Government fees are separate: you get the authority\'s official link, pay them directly, then upload the receipt.')}</Txt>
         {gov&&<View style={styles.govBox}>
-          <Txt lang={lang} bold style={g.meta}>{tx('رسوم وزارة الموارد البشرية المنشورة (للعلم، تُدفع للوزارة)','MOHRE published fees (for information, paid to the Ministry)')}</Txt>
+          <Txt lang={lang} bold style={g.meta}>{tr(gov.title,lang)}</Txt>
           {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{'AED '+l.aed}</Txt></View>)}
-          <Txt lang={lang} style={g.meta}>{tx('لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.','Excludes tax and collection charges; set by the Ministry and may change.')}</Txt>
+          <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
+          <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{fee!==undefined?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
+          {gov.totals.map((t,i)=>{const sum=t.aed+(fee??0);return <View key={'t'+i} style={[styles.govRow,{flexDirection:row}]}>
+            <Txt lang={lang} style={{...g.meta,flex:1}}>{tr(t,lang)}{fee!==undefined?` (${t.aed.toLocaleString('en-US')} + ${fee.toLocaleString('en-US')})`:''}</Txt>
+            <Txt lang="en" bold style={g.meta}>{'AED '+sum.toLocaleString('en-US',{maximumFractionDigits:2})+'  '+usdHint(Math.round(sum*100))}</Txt></View>})}
         </View>}
       </View>
     </GlassCard>}

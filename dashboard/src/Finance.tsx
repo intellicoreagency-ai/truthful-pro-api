@@ -1,3 +1,4 @@
+import PRICING_JSON from './pricing.generated.json'
 import { useState } from 'react'
 import { ApiError, api, type FinDoc, type FinPayment, type QuoteLine, type Role } from './api'
 import { useI18n, type Key } from './i18n'
@@ -22,7 +23,10 @@ export function openDocument(setPreview: (p: { url: string; mime: string; name: 
   return api.docBlob(doc.id).then((b) => setPreview({ url: URL.createObjectURL(new Blob([b], { type: 'text/html' })), mime: 'text/html', name: doc.number }))
 }
 
-export function FinanceCard({ requestId, role, setPreview }: { requestId: string; role: Role; setPreview: (p: { url: string; mime: string; name: string }) => void }) {
+type Pricing = { fee: number | null; gov: { title: { ar: string; en: string }; note: { ar: string; en: string }; lines: { ar: string; en: string; aed: string }[]; totals: { ar: string; en: string; aed: number }[] } | null }
+const PRICING = PRICING_JSON as Record<string, Pricing>
+
+export function FinanceCard({ requestId, role, setPreview, priceKey }: { requestId: string; role: Role; setPreview: (p: { url: string; mime: string; name: string }) => void; priceKey?: string }) {
   const { t, lang, fmt } = useI18n()
   const { data: f, reload } = useAsync(() => api.finance(requestId), [requestId])
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -73,6 +77,7 @@ export function FinanceCard({ requestId, role, setPreview }: { requestId: string
       {(
         <div style={{ marginTop: 8 }}>
           <p className="muted small">{t(inv ? 'requoteNote' : 'quoteNote')}</p>
+          <PriceGuide p={priceKey ? PRICING[priceKey] : undefined} add={(l) => setLines([...lines.filter((x) => x.amount || x.ar), l])} />
           <b className="small">{t('quoteDraft')}{draft ? ` v${draft.version}` : ''}</b>
           {lines.map((l, i) => (
             <div key={i} className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 8, margin: '6px 0' }}>
@@ -228,5 +233,24 @@ export function PaymentsQueue({ go }: { go: (h: string) => void }) {
         </div>
       )}
     </>
+  )
+}
+
+/** Our fixed fee and the outside fees for this transaction, as the customer saw them; each total can become a quote line. */
+function PriceGuide({ p, add }: { p?: Pricing; add: (l: { kind: QuoteLine['kind']; ar: string; en: string; amount: string }) => void }) {
+  const { t, lang } = useI18n()
+  if (!p) return <p className="muted small">{t('noPriceGuide')}</p>
+  return (
+    <div className="msg" style={{ margin: '6px 0 10px' }}>
+      <b className="small">{t('priceGuide')}</b>
+      {p.fee !== null && <div className="row small" style={{ justifyContent: 'space-between' }}><span>{t('ourFixedFee')}: <b dir="ltr">AED {p.fee.toLocaleString('en-US')}</b></span>
+        <button className="btn sm" onClick={() => add({ kind: 'service_fee', ar: 'أتعاب الشركة', en: 'Company fee', amount: String(p.fee) })}>{t('addAsLine')}</button></div>}
+      {p.gov && <>
+        <div className="small muted">{p.gov.title[lang]}</div>
+        {p.gov.totals.map((x, i) => <div key={i} className="row small" style={{ justifyContent: 'space-between' }}><span>{x[lang]}: <b dir="ltr">AED {x.aed.toLocaleString('en-US')}</b></span>
+          <button className="btn sm" onClick={() => add({ kind: 'government_fee', ar: `${p.gov!.title.ar} — ${x.ar}`.slice(0, 200), en: `${p.gov!.title.en} — ${x.en}`.slice(0, 200), amount: String(x.aed) })}>{t('addAsLine')}</button></div>)}
+        <div className="small muted">{p.gov.note[lang]}</div>
+      </>}
+    </div>
   )
 }
