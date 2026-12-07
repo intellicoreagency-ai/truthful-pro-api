@@ -1,11 +1,71 @@
 {
  "attestation-individuals:attest-document": {
   "fee": 1350,
-  "gov": null
+  "gov": null,
+  "ours": []
+ },
+ "commercial-ejari:issue-ejari": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
+    "en": "Ejari: all-in lump sum (estimate)"
+   },
+   "note": {
+    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
+    "en": "Depends on the location; the team confirms it before work starts."
+   },
+   "lines": [
+    {
+     "ar": "إيجاري شامل",
+     "en": "Ejari, all in",
+     "aed": "5,000"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "المبلغ المقطوع (تقريبي)",
+     "en": "Lump sum (estimate)",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
+ },
+ "commercial-ejari:renew-ejari": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
+    "en": "Ejari: all-in lump sum (estimate)"
+   },
+   "note": {
+    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
+    "en": "Depends on the location; the team confirms it before work starts."
+   },
+   "lines": [
+    {
+     "ar": "إيجاري شامل",
+     "en": "Ejari, all in",
+     "aed": "5,000"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "المبلغ المقطوع (تقريبي)",
+     "en": "Lump sum (estimate)",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
  },
  "company-formation:issue-licence": {
   "fee": 5000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "courts-individuals:file-request": {
   "fee": null,
@@ -42,7 +102,10 @@
      "aed": "10.50"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "courts-individuals:review-case": {
   "fee": null,
@@ -79,11 +142,15 @@
      "aed": "10.50"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "courts-legal-companies:collect-claims": {
   "fee": 10000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "courts-legal-companies:enforce-judgment": {
   "fee": null,
@@ -120,7 +187,10 @@
      "aed": "52.50"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "courts-legal-companies:file-claim": {
   "fee": null,
@@ -157,7 +227,10 @@
      "aed": "52.50"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "courts-legal-companies:respond-notice": {
   "fee": null,
@@ -184,7 +257,10 @@
      "aed": "200 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "courts-legal-companies:review-cheque": {
   "fee": null,
@@ -221,11 +297,73 @@
      "aed": "52.50"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "customs:review-declaration": {
   "fee": 500,
-  "gov": null
+  "gov": null,
+  "ours": []
+ },
+ "ejari-companies:register-tenancy": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
+    "en": "Ejari: all-in lump sum (estimate)"
+   },
+   "note": {
+    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
+    "en": "Depends on the location; the team confirms it before work starts."
+   },
+   "lines": [
+    {
+     "ar": "إيجاري شامل",
+     "en": "Ejari, all in",
+     "aed": "5,000"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "المبلغ المقطوع (تقريبي)",
+     "en": "Lump sum (estimate)",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
+ },
+ "ejari-companies:renew-tenancy": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
+    "en": "Ejari: all-in lump sum (estimate)"
+   },
+   "note": {
+    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
+    "en": "Depends on the location; the team confirms it before work starts."
+   },
+   "lines": [
+    {
+     "ar": "إيجاري شامل",
+     "en": "Ejari, all in",
+     "aed": "5,000"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "المبلغ المقطوع (تقريبي)",
+     "en": "Lump sum (estimate)",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
  },
  "emirates-id:issue-id": {
   "fee": null,
@@ -262,7 +400,12 @@
      "aed": 1185
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   171,
+   296
+  ]
  },
  "emirates-id:renew-id": {
   "fee": null,
@@ -299,7 +442,12 @@
      "aed": 1185
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   171,
+   296
+  ]
  },
  "emirates-id:replace-id": {
   "fee": null,
@@ -326,7 +474,10 @@
      "aed": 485
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "family-sponsorship:cancel-family": {
   "fee": null,
@@ -358,7 +509,11 @@
      "aed": 288
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "family-sponsorship:issue-family": {
   "fee": null,
@@ -410,7 +565,11 @@
      "aed": "510"
     }
    ]
-  }
+  },
+  "ours": [
+   724,
+   414
+  ]
  },
  "family-sponsorship:issue-family-warranty": {
   "fee": null,
@@ -437,7 +596,10 @@
      "aed": 3499
     }
    ]
-  }
+  },
+  "ours": [
+   875
+  ]
  },
  "family-sponsorship:issue-golden-family": {
   "fee": null,
@@ -464,7 +626,10 @@
      "aed": 2710
     }
    ]
-  }
+  },
+  "ours": [
+   678
+  ]
  },
  "family-sponsorship:issue-newborn": {
   "fee": null,
@@ -496,7 +661,11 @@
      "aed": 1310
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   328
+  ]
  },
  "family-sponsorship:open-sponsor-file": {
   "fee": null,
@@ -523,7 +692,10 @@
      "aed": 253
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "family-sponsorship:renew-family": {
   "fee": null,
@@ -560,7 +732,11 @@
      "aed": 410
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "immigration-visas:amend-establishment-card": {
   "fee": null,
@@ -587,7 +763,10 @@
      "aed": 375
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:amend-residency": {
   "fee": null,
@@ -614,7 +793,10 @@
      "aed": 188
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:amend-status": {
   "fee": null,
@@ -641,7 +823,10 @@
      "aed": 675
     }
    ]
-  }
+  },
+  "ours": [
+   169
+  ]
  },
  "immigration-visas:cancel-establishment-card": {
   "fee": null,
@@ -668,7 +853,10 @@
      "aed": 255
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:cancel-pro-card": {
   "fee": null,
@@ -695,7 +883,10 @@
      "aed": 225
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:cancel-residency": {
   "fee": null,
@@ -727,7 +918,11 @@
      "aed": 325
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "immigration-visas:file-absconding": {
   "fee": null,
@@ -754,7 +949,10 @@
      "aed": 488
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:issue-entry-visa": {
   "fee": 1000,
@@ -786,7 +984,11 @@
      "aed": "1,125 / 475"
     }
    ]
-  }
+  },
+  "ours": [
+   1000,
+   1000
+  ]
  },
  "immigration-visas:issue-establishment-card": {
   "fee": null,
@@ -813,7 +1015,10 @@
      "aed": 475
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:issue-pro-card": {
   "fee": null,
@@ -845,7 +1050,11 @@
      "aed": 575
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "immigration-visas:issue-residency": {
   "fee": 1000,
@@ -897,7 +1106,11 @@
      "aed": "546"
     }
    ]
-  }
+  },
+  "ours": [
+   1000,
+   1000
+  ]
  },
  "immigration-visas:register-online-user": {
   "fee": null,
@@ -924,7 +1137,10 @@
      "aed": 2380
     }
    ]
-  }
+  },
+  "ours": [
+   595
+  ]
  },
  "immigration-visas:renew-establishment-card": {
   "fee": null,
@@ -956,7 +1172,11 @@
      "aed": 1575
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   394
+  ]
  },
  "immigration-visas:renew-pro-card": {
   "fee": null,
@@ -988,7 +1208,11 @@
      "aed": 575
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "immigration-visas:review-sponsor-report": {
   "fee": null,
@@ -1015,7 +1239,10 @@
      "aed": 255
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "immigration-visas:review-travel-report": {
   "fee": null,
@@ -1042,7 +1269,10 @@
      "aed": 235
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "labor-employment:cancel-permit": {
   "fee": null,
@@ -1069,7 +1299,10 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "labor-employment:issue-permit": {
   "fee": null,
@@ -1116,7 +1349,12 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   313,
+   875
+  ]
  },
  "labor-employment:manage-establishment": {
   "fee": null,
@@ -1148,7 +1386,10 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "labor-employment:transfer-worker": {
   "fee": null,
@@ -1195,7 +1436,12 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   313,
+   875
+  ]
  },
  "legal-translation-companies:translate-contract": {
   "fee": null,
@@ -1222,7 +1468,10 @@
      "aed": "84"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "legal-translation-companies:translate-document": {
   "fee": null,
@@ -1249,7 +1498,10 @@
      "aed": "84"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "legal-translation-companies:translate-incorporation": {
   "fee": null,
@@ -1276,7 +1528,10 @@
      "aed": "84"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "legal-translation-individuals:translate-legal": {
   "fee": null,
@@ -1303,7 +1558,10 @@
      "aed": "84"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "legal-translation-individuals:translate-official": {
   "fee": null,
@@ -1330,35 +1588,45 @@
      "aed": "84"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "license-amendments:amend-activity": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "license-amendments:amend-details": {
   "fee": 1500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "license-amendments:amend-owners": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "license-renewal:renew-licence": {
   "fee": 2500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "moa-amendments:amend-activity": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "moa-amendments:amend-company": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "moa-amendments:amend-partners": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "mohre-company-registration:amend-company": {
   "fee": null,
@@ -1390,7 +1658,10 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "mohre-company-registration:register-company": {
   "fee": null,
@@ -1422,7 +1693,10 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "notary-companies:notarize-contract": {
   "fee": null,
@@ -1464,7 +1738,11 @@
      "aed": "200 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "notary-companies:notarize-poa": {
   "fee": null,
@@ -1491,7 +1769,10 @@
      "aed": "100 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "notary-companies:notarize-resolution": {
   "fee": null,
@@ -1533,7 +1814,11 @@
      "aed": "200 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "notary-individuals:notarize-declaration": {
   "fee": null,
@@ -1575,7 +1860,11 @@
      "aed": "200 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "notary-individuals:notarize-instrument": {
   "fee": null,
@@ -1617,7 +1906,11 @@
      "aed": "200 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "notary-individuals:notarize-poa": {
   "fee": null,
@@ -1644,7 +1937,10 @@
      "aed": "100 + 200"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "residency-fines:file-violation": {
   "fee": null,
@@ -1671,7 +1967,10 @@
      "aed": 280
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "residency-fines:issue-outpass": {
   "fee": null,
@@ -1703,7 +2002,11 @@
      "aed": 525
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "residency-fines:remove-ban": {
   "fee": null,
@@ -1730,7 +2033,10 @@
      "aed": 275
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "residency-fines:review-options": {
   "fee": null,
@@ -1767,7 +2073,11 @@
      "aed": 425
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   150
+  ]
  },
  "residency-individuals:amend-nationality": {
   "fee": null,
@@ -1794,7 +2104,10 @@
      "aed": 256
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "residency-individuals:amend-residency": {
   "fee": null,
@@ -1821,7 +2134,10 @@
      "aed": 188
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "residency-individuals:amend-status": {
   "fee": null,
@@ -1848,7 +2164,10 @@
      "aed": 650
     }
    ]
-  }
+  },
+  "ours": [
+   163
+  ]
  },
  "residency-individuals:issue-golden-visa": {
   "fee": null,
@@ -1875,7 +2194,10 @@
      "aed": 2710
     }
    ]
-  }
+  },
+  "ours": [
+   678
+  ]
  },
  "residency-individuals:issue-medical": {
   "fee": null,
@@ -1917,7 +2239,12 @@
      "aed": 1070
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   188,
+   268
+  ]
  },
  "residency-individuals:issue-residency": {
   "fee": 1000,
@@ -1969,7 +2296,11 @@
      "aed": "546"
     }
    ]
-  }
+  },
+  "ours": [
+   1000,
+   1000
+  ]
  },
  "residency-individuals:issue-return-permit": {
   "fee": null,
@@ -1996,7 +2327,10 @@
      "aed": 238
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "residency-individuals:issue-visit-visa": {
   "fee": null,
@@ -2033,7 +2367,12 @@
      "aed": 1750
     }
    ]
-  }
+  },
+  "ours": [
+   370,
+   413,
+   438
+  ]
  },
  "residency-individuals:renew-entry-permit": {
   "fee": null,
@@ -2060,51 +2399,65 @@
      "aed": 845
     }
    ]
-  }
+  },
+  "ours": [
+   211
+  ]
  },
  "rta-companies:manage-fleet": {
   "fee": 2500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "rta-companies:register-vehicle": {
   "fee": 1500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "rta-companies:renew-vehicle": {
   "fee": 1500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "rta-individuals:renew-vehicle": {
   "fee": 1500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:add-partner": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:amend-activity": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:amend-licence": {
   "fee": 1500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:amend-trade-name": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:cancel-licence": {
   "fee": 2500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:remove-partner": {
   "fee": 1000,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "trade-licenses:renew-licence": {
   "fee": 2500,
-  "gov": null
+  "gov": null,
+  "ours": []
  },
  "work-permits:cancel-permit": {
   "fee": null,
@@ -2131,7 +2484,10 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150
+  ]
  },
  "work-permits:issue-permit": {
   "fee": null,
@@ -2178,6 +2534,11 @@
      "aed": "72"
     }
    ]
-  }
+  },
+  "ours": [
+   150,
+   313,
+   875
+  ]
  }
 }

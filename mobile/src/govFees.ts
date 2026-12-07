@@ -7,7 +7,8 @@
 type Line={ar:string;en:string;aed:string};
 /** totals: the outside fees added up per case (AED), so the customer sees outside fees + our fee as one estimate. */
 export type GovTotal={ar:string;en:string;aed:number};
-export type GovFees={title:{ar:string;en:string};note:{ar:string;en:string};lines:Line[];totals:GovTotal[]};
+/** lump: an all-in price (outside costs and our fee together), so no fee is added on top. */
+export type GovFees={title:{ar:string;en:string};note:{ar:string;en:string};lines:Line[];totals:GovTotal[];lump?:true};
 const T=(ar:string,en:string,aed:number):GovTotal=>({ar,en,aed});
 const L=(ar:string,en:string,aed:string):Line=>({ar,en,aed});
 const MOHRE={ar:'رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)',en:'MOHRE published fees (paid to the Ministry)'};
@@ -97,7 +98,11 @@ const NEW:Record<string,GovFees>={
   'residency-fines:issue-outpass':amer([['إذن خروج: عائلة / بدون دفع المخالفة','Out-pass: family / without paying the fine','425 / 525']],[T('عائلة','Family',425),T('بدون دفع المخالفة','Without paying the fine',525)]),
   'residency-fines:remove-ban':amer([['رفع حظر','Remove ban','275']],[T('رفع حظر','Remove ban',275)]),
 };
+// Owner, 7 Dec 2026: Ejari is about AED 5,000 as one lump sum, depending on the location.
+const ejari:GovFees={lump:true,title:{ar:'إيجاري: مبلغ مقطوع شامل (تقريبي)',en:'Ejari: all-in lump sum (estimate)'},note:{ar:'يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.',en:'Depends on the location; the team confirms it before work starts.'},
+  lines:[L('إيجاري شامل','Ejari, all in','5,000')],totals:[T('المبلغ المقطوع (تقريبي)','Lump sum (estimate)',5000)]};
 const BY:Record<string,GovFees>={
+  'commercial-ejari:issue-ejari':ejari,'commercial-ejari:renew-ejari':ejari,'ejari-companies:register-tenancy':ejari,'ejari-companies:renew-tenancy':ejari,
   ...NEW,
   'immigration-visas:cancel-residency':cancelRes,'immigration-visas:amend-residency':amendVisa,'residency-individuals:amend-residency':amendVisa,
   'family-sponsorship:cancel-family':cancelFam,'family-sponsorship:renew-family':renewFam,
