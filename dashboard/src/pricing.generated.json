@@ -67,6 +67,46 @@
   "gov": null,
   "ours": []
  },
+ "courts-individuals:file-evidence": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "طلب في دعوى",
+     "en": "Case request",
+     "aed": 31.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلبات الدعاوى (تقديم ومتابعة حتى القرار)",
+     "en": "Case requests (submitted and followed until the decision)",
+     "aed": "31.50"
+    },
+    {
+     "ar": "طلبات العمال في الدعاوى العمالية (مطالبة دون 100,000)",
+     "en": "Worker requests in labour cases (claim under 100,000)",
+     "aed": "21"
+    },
+    {
+     "ar": "كشف الدعاوى",
+     "en": "Statement of cases",
+     "aed": "10.50"
+    }
+   ]
+  },
+  "ours": [
+   150
+  ]
+ },
  "courts-individuals:file-request": {
   "fee": null,
   "gov": {
@@ -149,8 +189,43 @@
  },
  "courts-legal-companies:collect-claims": {
   "fee": 10000,
-  "gov": null,
-  "ours": []
+  "gov": {
+   "title": {
+    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
+    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
+   },
+   "note": {
+    "ar": "رسوم المحكمة نفسها تُحدد حسب الدعوى وتُدفع للمحكمة.",
+    "en": "The court’s own fees depend on the case and are paid to the court."
+   },
+   "totals": [
+    {
+     "ar": "تسجيل الدعوى أو التنفيذ",
+     "en": "Case or execution registration",
+     "aed": 262.5
+    }
+   ],
+   "lines": [
+    {
+     "ar": "تسجيل الدعاوى والتنفيذ",
+     "en": "Registration of cases and execution",
+     "aed": "262.50"
+    },
+    {
+     "ar": "تسجيل دعوى عمالية من العامل",
+     "en": "Labour claim registration by a worker",
+     "aed": "105"
+    },
+    {
+     "ar": "تسجيل حالات الأحوال الشخصية",
+     "en": "Personal status case registration",
+     "aed": "52.50"
+    }
+   ]
+  },
+  "ours": [
+   10000
+  ]
  },
  "courts-legal-companies:enforce-judgment": {
   "fee": null,
@@ -403,8 +478,8 @@
   },
   "ours": [
    150,
-   226,
-   391
+   206,
+   356
   ]
  },
  "emirates-id:renew-id": {
@@ -445,8 +520,8 @@
   },
   "ours": [
    150,
-   226,
-   391
+   206,
+   356
   ]
  },
  "emirates-id:replace-id": {
@@ -476,7 +551,7 @@
    ]
   },
   "ours": [
-   160
+   150
   ]
  },
  "family-sponsorship:cancel-family": {
@@ -567,8 +642,8 @@
    ]
   },
   "ours": [
-   955,
-   546
+   868,
+   497
   ]
  },
  "family-sponsorship:issue-family-warranty": {
@@ -598,7 +673,7 @@
    ]
   },
   "ours": [
-   1155
+   1050
   ]
  },
  "family-sponsorship:issue-golden-family": {
@@ -628,7 +703,7 @@
    ]
   },
   "ours": [
-   894
+   813
   ]
  },
  "family-sponsorship:issue-newborn": {
@@ -663,8 +738,8 @@
    ]
   },
   "ours": [
-   168,
-   432
+   153,
+   393
   ]
  },
  "family-sponsorship:open-sponsor-file": {
@@ -718,24 +793,34 @@
      "ar": "تجديد إقامة العائلة سنة واحدة",
      "en": "Renew family residency, 1 year",
      "aed": "410"
+    },
+    {
+     "ar": "الفحص الطبي (عادي)",
+     "en": "Medical fitness test (regular)",
+     "aed": "323"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
     }
    ],
    "totals": [
     {
-     "ar": "إقامة أو تجديد",
-     "en": "New or renewal",
-     "aed": 509
+     "ar": "تجديد",
+     "en": "Renewal",
+     "aed": 1217
     },
     {
      "ar": "تجديد سنة واحدة",
      "en": "1-year renewal",
-     "aed": 410
+     "aed": 1118
     }
    ]
   },
   "ours": [
-   168,
-   150
+   365,
+   335
   ]
  },
  "immigration-visas:amend-establishment-card": {
@@ -825,7 +910,7 @@
    ]
   },
   "ours": [
-   223
+   203
   ]
  },
  "immigration-visas:cancel-establishment-card": {
@@ -951,7 +1036,7 @@
    ]
   },
   "ours": [
-   161
+   150
   ]
  },
  "immigration-visas:issue-entry-visa": {
@@ -1017,7 +1102,7 @@
    ]
   },
   "ours": [
-   157
+   150
   ]
  },
  "immigration-visas:issue-pro-card": {
@@ -1052,8 +1137,8 @@
    ]
   },
   "ours": [
-   157,
-   190
+   150,
+   173
   ]
  },
  "immigration-visas:issue-residency": {
@@ -1139,7 +1224,7 @@
    ]
   },
   "ours": [
-   785
+   714
   ]
  },
  "immigration-visas:renew-establishment-card": {
@@ -1174,8 +1259,8 @@
    ]
   },
   "ours": [
-   190,
-   520
+   173,
+   473
   ]
  },
  "immigration-visas:renew-pro-card": {
@@ -1210,8 +1295,48 @@
    ]
   },
   "ours": [
-   157,
-   190
+   150,
+   173
+  ]
+ },
+ "immigration-visas:renew-residency": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تثبيت الإقامة",
+     "en": "Visa stamping",
+     "aed": "546"
+    },
+    {
+     "ar": "الفحص الطبي (عادي)",
+     "en": "Medical fitness test (regular)",
+     "aed": "323"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تجديد إقامة موظف",
+     "en": "Employee residency renewal",
+     "aed": 1254
+    }
+   ]
+  },
+  "ours": [
+   376
   ]
  },
  "immigration-visas:review-sponsor-report": {
@@ -1272,6 +1397,62 @@
   },
   "ours": [
    150
+  ]
+ },
+ "immigration-visas:transfer-residency": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار تقديرية غير شاملة الضريبة وقابلة للتغيير. الفحص الطبي في أي مركز معتمد من الوزارة.",
+    "en": "Estimates, VAT not included, subject to change. Medical test at any ministry-approved centre."
+   },
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 3054
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 1729
+    }
+   ],
+   "lines": [
+    {
+     "ar": "إذن دخول: داخل الدولة / خارجها",
+     "en": "Entry permit: inside / outside the country",
+     "aed": "1,125 / 475"
+    },
+    {
+     "ar": "تعديل وضع (داخل الدولة فقط)",
+     "en": "Change of status (inside the country only)",
+     "aed": "675"
+    },
+    {
+     "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
+     "en": "Medical fitness test (result in 24 hours)",
+     "aed": "323"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
+    },
+    {
+     "ar": "تثبيت الإقامة",
+     "en": "Visa stamping",
+     "aed": "546"
+    }
+   ]
+  },
+  "ours": [
+   916,
+   519
   ]
  },
  "labor-employment:cancel-permit": {
@@ -1352,8 +1533,8 @@
   },
   "ours": [
    150,
-   413,
-   1155
+   375,
+   1050
   ]
  },
  "labor-employment:manage-establishment": {
@@ -1389,6 +1570,58 @@
   },
   "ours": [
    150
+  ]
+ },
+ "labor-employment:renew-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الفئة 1",
+     "en": "Category 1",
+     "aed": 300
+    },
+    {
+     "ar": "الفئة 2",
+     "en": "Category 2",
+     "aed": 1250
+    },
+    {
+     "ar": "الفئة 3",
+     "en": "Category 3",
+     "aed": 3500
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلب تصريح العمل (رسم اتحادي)",
+     "en": "Work permit application (federal fee)",
+     "aed": "50"
+    },
+    {
+     "ar": "تصريح العمل لسنتين: الفئة 1 / 2 / 3",
+     "en": "Two-year work permit: category 1 / 2 / 3",
+     "aed": "250 / 1,200 / 3,450"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى لكل خدمة)",
+     "en": "Service-centre commission (maximum per service)",
+     "aed": "72"
+    }
+   ]
+  },
+  "ours": [
+   150,
+   375,
+   1050
   ]
  },
  "labor-employment:transfer-worker": {
@@ -1439,8 +1672,8 @@
   },
   "ours": [
    150,
-   413,
-   1155
+   375,
+   1050
   ]
  },
  "legal-translation-companies:translate-contract": {
@@ -1740,7 +1973,7 @@
    ]
   },
   "ours": [
-   165,
+   150,
    150
   ]
  },
@@ -1816,7 +2049,7 @@
    ]
   },
   "ours": [
-   165,
+   150,
    150
   ]
  },
@@ -1862,7 +2095,7 @@
    ]
   },
   "ours": [
-   165,
+   150,
    150
   ]
  },
@@ -1908,7 +2141,7 @@
    ]
   },
   "ours": [
-   165,
+   150,
    150
   ]
  },
@@ -2005,7 +2238,7 @@
   },
   "ours": [
    150,
-   173
+   158
   ]
  },
  "residency-fines:remove-ban": {
@@ -2166,7 +2399,7 @@
    ]
   },
   "ours": [
-   215
+   195
   ]
  },
  "residency-individuals:issue-golden-visa": {
@@ -2196,7 +2429,7 @@
    ]
   },
   "ours": [
-   894
+   813
   ]
  },
  "residency-individuals:issue-medical": {
@@ -2242,8 +2475,8 @@
   },
   "ours": [
    150,
-   248,
-   353
+   225,
+   321
   ]
  },
  "residency-individuals:issue-residency": {
@@ -2369,9 +2602,9 @@
    ]
   },
   "ours": [
-   488,
-   545,
-   578
+   444,
+   495,
+   525
   ]
  },
  "residency-individuals:renew-entry-permit": {
@@ -2401,7 +2634,58 @@
    ]
   },
   "ours": [
-   279
+   254
+  ]
+ },
+ "residency-individuals:renew-residency": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إقامة جديدة أو تجديد",
+     "en": "New or renewed residency",
+     "aed": "509"
+    },
+    {
+     "ar": "إقامة 5 سنوات",
+     "en": "Residence visa, 5 years",
+     "aed": "809"
+    },
+    {
+     "ar": "الفحص الطبي (عادي)",
+     "en": "Medical fitness test (regular)",
+     "aed": "323"
+    },
+    {
+     "ar": "الهوية الإماراتية (سنتان)",
+     "en": "Emirates ID (2 years)",
+     "aed": "385"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تجديد إقامة",
+     "en": "Residency renewal",
+     "aed": 1217
+    },
+    {
+     "ar": "إقامة 5 سنوات",
+     "en": "5-year residence visa",
+     "aed": 1517
+    }
+   ]
+  },
+  "ours": [
+   365,
+   455
   ]
  },
  "rta-companies:manage-fleet": {
@@ -2537,8 +2821,60 @@
   },
   "ours": [
    150,
-   413,
-   1155
+   375,
+   1050
+  ]
+ },
+ "work-permits:renew-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الفئة 1",
+     "en": "Category 1",
+     "aed": 300
+    },
+    {
+     "ar": "الفئة 2",
+     "en": "Category 2",
+     "aed": 1250
+    },
+    {
+     "ar": "الفئة 3",
+     "en": "Category 3",
+     "aed": 3500
+    }
+   ],
+   "lines": [
+    {
+     "ar": "طلب تصريح العمل (رسم اتحادي)",
+     "en": "Work permit application (federal fee)",
+     "aed": "50"
+    },
+    {
+     "ar": "تصريح العمل لسنتين: الفئة 1 / 2 / 3",
+     "en": "Two-year work permit: category 1 / 2 / 3",
+     "aed": "250 / 1,200 / 3,450"
+    },
+    {
+     "ar": "عمولة مراكز الخدمة (حد أقصى لكل خدمة)",
+     "en": "Service-centre commission (maximum per service)",
+     "aed": "72"
+    }
+   ]
+  },
+  "ours": [
+   150,
+   375,
+   1050
   ]
  }
 }

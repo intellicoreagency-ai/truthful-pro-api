@@ -34,8 +34,8 @@ export const SERVICE_PRICES:Record<string,number>={
 export const priceFor=(serviceId:string,actionId:string):number|undefined=>SERVICE_PRICES[serviceId+':'+actionId];
 /** The dirham is pegged to the US dollar at 3.6725; shown for information only (payment is in AED). */
 /** Where a transaction has no fixed fee, our estimated fee is this share of the outside fees, never below FEE_MIN_AED.
- *  Owner's decision, 7 Dec 2026: 33%, minimum AED 150. The team still confirms the quote. */
-export const FEE_RATE:number|null=0.33;
+ *  Owner's decision, 7 Dec 2026: 30%; under AED 500 of outside fees our fee is AED 150 (30% of 500 = 150, so this is the same as a 150 minimum). The team still confirms the quote. */
+export const FEE_RATE:number|null=0.3;
 export const FEE_MIN_AED=150;
 export const rateFee=(govAed:number):number|undefined=>FEE_RATE===null?undefined:Math.max(FEE_MIN_AED,Math.round(govAed*FEE_RATE));
 export const AED_PER_USD=3.6725;

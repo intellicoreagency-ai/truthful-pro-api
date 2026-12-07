@@ -65,7 +65,6 @@ const one=(lines:Line[],totals:GovTotal[]):GovFees=>({title:AMER,note:{ar:'أس�
 const cancelRes=one([L('إلغاء إقامة موظف: داخل الدولة / خارجها','Cancel employee residency: inside / outside','225 / 325')],[T('داخل الدولة','Inside the country',225),T('خارج الدولة','Outside the country',325)]);
 const cancelFam=one([L('إلغاء إقامة فرد من الأسرة: داخل الدولة / خارجها','Cancel family residency: inside / outside','188 / 288')],[T('داخل الدولة','Inside the country',188),T('خارج الدولة','Outside the country',288)]);
 const amendVisa=one([L('تعديل بيانات الإقامة','Modify visa','188')],[T('تعديل الإقامة','Visa amendment',188)]);
-const renewFam=one([L('إقامة جديدة أو تجديد (عائلة)','New / renew residency (family)','509'),L('تجديد إقامة العائلة سنة واحدة','Renew family residency, 1 year','410')],[T('إقامة أو تجديد','New or renewal',509),T('تجديد سنة واحدة','1-year renewal',410)]);
 const eid=one([L('هوية لسنتين / 5 سنوات / 10 سنوات (مقيم)','Resident ID: 2 / 5 / 10 years','385 / 685 / 1,185')],[T('سنتان','2 years',385),T('5 سنوات','5 years',685),T('10 سنوات','10 years',1185)]);
 const eidReplace=one([L('بدل فاقد أو تالف','Replace Emirates ID','485')],[T('بدل فاقد','Replacement',485)]);
 const fines=one([L('لجنة المخالفات','Violation committee','280 – 325'),L('إذن خروج (Out-pass)','Out-pass','425 – 525')],[T('لجنة المخالفات','Violation committee',280),T('إذن خروج','Out-pass',425)]);
@@ -101,11 +100,19 @@ const NEW:Record<string,GovFees>={
 // Owner, 7 Dec 2026: Ejari is about AED 5,000 as one lump sum, depending on the location.
 const ejari:GovFees={lump:true,title:{ar:'إيجاري: مبلغ مقطوع شامل (تقريبي)',en:'Ejari: all-in lump sum (estimate)'},note:{ar:'يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.',en:'Depends on the location; the team confirms it before work starts.'},
   lines:[L('إيجاري شامل','Ejari, all in','5,000')],totals:[T('المبلغ المقطوع (تقريبي)','Lump sum (estimate)',5000)]};
+// Renewals: residency fee plus the medical test and Emirates ID the renewal needs (Amer prices, 7 Dec 2026).
+const MED=L('الفحص الطبي (عادي)','Medical fitness test (regular)','323'),EID=L('الهوية الإماراتية (سنتان)','Emirates ID (2 years)','385');
+const renewWork=one([L('تثبيت الإقامة','Visa stamping','546'),MED,EID],[T('تجديد إقامة موظف','Employee residency renewal',546+323+385)]);
+const renewResident=one([L('إقامة جديدة أو تجديد','New or renewed residency','509'),L('إقامة 5 سنوات','Residence visa, 5 years','809'),MED,EID],[T('تجديد إقامة','Residency renewal',509+323+385),T('إقامة 5 سنوات','5-year residence visa',809+323+385)]);
+const renewFamily=one([L('إقامة جديدة أو تجديد (عائلة)','New / renew residency (family)','509'),L('تجديد إقامة العائلة سنة واحدة','Renew family residency, 1 year','410'),MED,EID],[T('تجديد','Renewal',509+323+385),T('تجديد سنة واحدة','1-year renewal',410+323+385)]);
 const BY:Record<string,GovFees>={
+  'immigration-visas:renew-residency':renewWork,'residency-individuals:renew-residency':renewResident,'family-sponsorship:renew-family':renewFamily,
+  'immigration-visas:transfer-residency':workVisa,'labor-employment:renew-permit':permit,'work-permits:renew-permit':permit,
+  'courts-legal-companies:collect-claims':caseFiling,'courts-individuals:file-evidence':caseRequests,
   'commercial-ejari:issue-ejari':ejari,'commercial-ejari:renew-ejari':ejari,'ejari-companies:register-tenancy':ejari,'ejari-companies:renew-tenancy':ejari,
   ...NEW,
   'immigration-visas:cancel-residency':cancelRes,'immigration-visas:amend-residency':amendVisa,'residency-individuals:amend-residency':amendVisa,
-  'family-sponsorship:cancel-family':cancelFam,'family-sponsorship:renew-family':renewFam,
+  'family-sponsorship:cancel-family':cancelFam,
   'emirates-id:issue-id':eid,'emirates-id:renew-id':eid,'emirates-id:replace-id':eidReplace,
   'residency-fines:review-options':fines,
   'labor-employment:issue-permit':permit,'labor-employment:transfer-worker':permit,'work-permits:issue-permit':permit,
