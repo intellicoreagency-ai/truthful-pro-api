@@ -39,4 +39,3 @@ export const FEE_RATE:number|null=null;
 export const rateFee=(govAed:number):number|undefined=>FEE_RATE===null?undefined:Math.round(govAed*FEE_RATE);
 export const AED_PER_USD=3.6725;
 /** "≈ $272.29" for an amount in fils: information only, the customer pays in AED. */
-export const usdHint=(fils:number)=>'≈ $'+(fils/100/AED_PER_USD).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

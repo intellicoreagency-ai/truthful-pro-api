@@ -20,7 +20,8 @@ import {LEGAL_VERSION} from '../legal';
 import type {DocumentRequirement,ServiceAction} from '../serviceDetails';
 import {tr,isRTL} from '../i18n';
 import {isBusiness,rank,tileName,withCoreDocs} from './coreDocs';
-import {FEE_RATE,priceFor,rateFee,usdHint} from '../servicePrices';
+import {FEE_RATE,priceFor,rateFee} from '../servicePrices';
+import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
@@ -47,7 +48,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
     [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.label.ar===d.ar&&f.kind==='source');return f?[[d.id,f]]:[]}))),
     [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
-  const fee=priceFor(serviceId,action.id),gov=govFeesFor(serviceId,action.id);
+  const fee=priceFor(serviceId,action.id),gov=govFeesFor(serviceId,action.id),cur=useCurrency();
   const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
   const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId,status);
   const age=applicantAge(fields['applicant-dob']??'');const hasAgeRule=allDocs.some(d=>d.minimumAge!==undefined);
@@ -180,20 +181,20 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     {step===4&&<GlassCard reduce={reduce}>
       <View style={styles.center}><View style={styles.bigIcon}><Icon name="pay" size={30} color={colors.brand}/></View>
         <Txt lang={lang} bold style={g.sectionTitle}>{tx('التكلفة والدفع','Cost and payment')}</Txt>
+        <CurrencyMenu lang={lang}/>
         {fee!==undefined
-          ?<><Txt lang="en" bold style={styles.feeAmount}>{'AED '+fee.toLocaleString('en-US')}</Txt>
-            <Txt lang="en" style={{...g.meta,textAlign:'center'}}>{usdHint(fee*100)}</Txt>
+          ?<><Txt lang="en" bold style={styles.feeAmount}>{estimateText(fee,cur)}</Txt>
             <Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('أتعاب الشركة لهذه المعاملة. تصدر فاتورتها عند إرسال الطلب وتُدفع مقدماً، ويبدأ العمل بعد التحقق من الدفع.','Our fee for this transaction. It is invoiced when you send the request and paid in advance; work starts once the payment is verified.')}</Txt></>
           :<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('بعد إرسال طلبك يرسل لك الفريق مبلغ أتعاب الشركة لتوافق عليه وتدفعه مقدماً. لا يبدأ العمل قبل الدفع.','After you send your request, the team sends you our fee to approve and pay in advance. No work starts before payment.')}</Txt>}
         <Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: يصلك رابط الجهة الرسمي لتدفعها لها مباشرة، ثم ترفع الإيصال.','Government fees are separate: you get the authority\'s official link, pay them directly, then upload the receipt.')}</Txt>
         {gov&&<View style={styles.govBox}>
           <Txt lang={lang} bold style={g.meta}>{tr(gov.title,lang)}</Txt>
-          {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{'AED '+l.aed}</Txt></View>)}
+          {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{priceLine(l.aed,cur)}</Txt></View>)}
           <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
           <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{fee!==undefined||FEE_RATE!==null?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
           {gov.totals.map((t,i)=>{const ours=fee??rateFee(t.aed),sum=t.aed+(ours??0);return <View key={'t'+i} style={[styles.govRow,{flexDirection:row}]}>
             <Txt lang={lang} style={{...g.meta,flex:1}}>{tr(t,lang)}{ours!==undefined?` (${t.aed.toLocaleString('en-US')} + ${ours.toLocaleString('en-US')})`:''}</Txt>
-            <Txt lang="en" bold style={g.meta}>{'AED '+sum.toLocaleString('en-US',{maximumFractionDigits:2})+'  '+usdHint(Math.round(sum*100))}</Txt></View>})}
+            <Txt lang="en" bold style={g.meta}>{estimateText(sum,cur)}</Txt></View>})}
         </View>}
       </View>
     </GlassCard>}

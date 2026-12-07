@@ -26,4 +26,8 @@ const L=require('./lib.cjs');
   await p.mouse.wheel(0,500);await p.waitForTimeout(600);
   await p.screenshot({path:'/tmp/shots/3-fees.png'});
   L.ok('visit-visa prices shown',await p.getByText(/1,480/).count()>0);
+  await p.getByRole('button',{name:/^العملة: /}).click();await p.waitForTimeout(400);
+  await p.getByRole('menuitem',{name:/دولار/}).click();await p.waitForTimeout(600);
+  await p.screenshot({path:'/tmp/shots/4-fees-usd.png'});
+  L.ok('USD replaces AED (no side-by-side calculation)',await p.getByText('$403.00').count()>0&&await p.getByText(/AED 1,480$/).count()===0&&await p.getByText(/≈/).count()===0);
   await b.close()})().catch(e=>{console.error(e);process.exit(1)});

@@ -10,7 +10,7 @@ import {makeId,type ClientFile,type ClientFinance,type ClientRequest,type Vat} f
 import {getBytes,openHtmlDocument,pickClientFile} from '../clientStorage';
 import {acceptQuote,declineQuote,fetchDocumentHtml,reportAuthorityPayment,submitPayment} from '../api';
 import {tr,isRTL} from '../i18n';
-import {usdHint} from '../servicePrices';
+import {CurrencyMenu,priceText,useCurrency} from '../ui/Currency';
 
 type Act=(fn:()=>Promise<void>|void)=>void;
 
@@ -18,12 +18,10 @@ export const aed=(fils:number)=>'AED '+String(Math.floor(Math.abs(fils)/100)).re
 /** "350.50" -> 35050 with integer arithmetic only. */
 export const aedToFils=(v:string)=>{const m=/^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(v.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)));if(!m)return null;const n=Number(m[1])*100+Number((m[2]??'').padEnd(2,'0'));return n>0?n:null};
 const bi=(t:[string,string]|undefined,lang:Lang)=>t?tr({ar:t[0],en:t[1]},lang):'';
-const money=(fils:number)=>ltr(aed(fils));
-/** A total, with its dollar equivalent for information (the dirham is pegged to the dollar). */
-const moneyUsd=(fils:number)=>ltr(aed(fils))+'  '+ltr(usdHint(fils));
 const refPattern=/^[A-Za-z0-9 ._/-]{4,60}$/;
 
 function GovSection({lang,r,gov,act,onChanged,setMessage}:{lang:Lang;r:ClientRequest;gov:NonNullable<ClientFinance['gov']>;act:Act;onChanged:()=>void;setMessage:(m:string)=>void}){
+  const cur=useCurrency(),show=(fils:number)=>ltr(priceText(fils,cur));
   const ar=isRTL(lang),tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
   const [open,setOpen]=useState(false);const [amount,setAmount]=useState('');const [reference,setReference]=useState('');const [proof,setProof]=useState<ClientFile|null>(null);
   const keyRef=useRef('gov-'+makeId()+makeId());
@@ -35,14 +33,14 @@ function GovSection({lang,r,gov,act,onChanged,setMessage}:{lang:Lang;r:ClientReq
     <Txt lang={lang} bold style={g.sectionTitle}>{tx('الرسوم الحكومية — تُدفع مباشرة للجهة','Government fees — paid directly to the authority')}</Txt>
     <Txt lang={lang} style={g.noteText}>{tx('تُسدَّد للجهة الحكومية عبر الرابط الرسمي وفق التعرفة الحكومية. لا تحصّلها الشركة، وتتقاضى الشركة أتعابها فقط.','Paid to the government authority through the official link at the official tariff. The Company does not collect them; it only charges its own fee.')}</Txt>
     <View>
-      <ValueRow lang={lang} label={tx('الرسوم الحكومية','Government fees')} value={money(gov.total)}/>
-      <ValueRow lang={lang} label={tx('تم التحقق منها','Verified')} value={money(gov.verified)}/>
-      <ValueRow lang={lang} label={tx('المتبقي','Remaining')} value={money(gov.remaining)} strong last/>
+      <ValueRow lang={lang} label={tx('الرسوم الحكومية','Government fees')} value={show(gov.total)}/>
+      <ValueRow lang={lang} label={tx('تم التحقق منها','Verified')} value={show(gov.verified)}/>
+      <ValueRow lang={lang} label={tx('المتبقي','Remaining')} value={show(gov.remaining)} strong last/>
     </View>
     {gov.payUrl
       ?<GlassButton lang={lang} primary icon="arrows" label={tx('فتح رابط الدفع الرسمي','Open the official payment link')} onPress={()=>{if(/^https:\/\//i.test(gov.payUrl!))void Linking.openURL(gov.payUrl!)}}/>
       :<Note lang={lang}>{tx('سيضيف الفريق رابط الدفع الرسمي قريباً','The team will add the official payment link shortly')}</Note>}
-    {gov.entries.map(e=><Txt key={e.id} lang={lang} style={g.noteText}>{money(e.amount)} · {ltr(e.reference)} · {bi(st[e.status],lang)}{e.note?' · '+e.note:''}</Txt>)}
+    {gov.entries.map(e=><Txt key={e.id} lang={lang} style={g.noteText}>{show(e.amount)} · {ltr(e.reference)} · {bi(st[e.status],lang)}{e.note?' · '+e.note:''}</Txt>)}
     {room>0&&!open&&<GlassButton lang={lang} icon="upload" label={tx('أبلغ بأنك دفعت للجهة','Report that you paid the authority')} onPress={()=>setOpen(true)}/>}
     {open&&<View style={{gap:12}}>
       <GlassField lang={lang} label={tx('المبلغ بالدرهم (حتى '+aed(room)+')','Amount in AED (up to '+aed(room)+')')} accessibilityLabel={tx('المبلغ','Amount')} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}/>
@@ -56,6 +54,7 @@ function GovSection({lang,r,gov,act,onChanged,setMessage}:{lang:Lang;r:ClientReq
 
 /** A quotation waiting for the customer: nothing is invoiced until they approve this exact version. */
 function QuoteApproval({lang,r,q,act,onChanged,setMessage}:{lang:Lang;r:ClientRequest;q:NonNullable<ClientFinance['pendingQuote']>;act:Act;onChanged:()=>void;setMessage:(m:string)=>void}){
+  const cur=useCurrency(),show=(fils:number)=>ltr(priceText(fils,cur));
   const tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
   const [declining,setDeclining]=useState(false);const [reason,setReason]=useState('');
   const fees=q.items.filter(i=>i.kind==='service_fee'),gov=q.items.filter(i=>i.kind==='government_fee');
@@ -67,13 +66,13 @@ function QuoteApproval({lang,r,q,act,onChanged,setMessage}:{lang:Lang;r:ClientRe
     <Txt lang={lang} style={g.noteText}>{tx('لن تصدر الفاتورة إلا بعد موافقتك على هذا العرض.','No invoice is issued until you approve this quotation.')}</Txt>
     <Txt lang={lang} style={g.noteText}>{tx('تُحوَّل أتعابنا مسبقاً قبل بدء العمل، وتُدفع الرسوم الحكومية للجهة مباشرة عبر الرابط الذي نرسله لك.','Our fee is transferred in advance before work starts; government fees are paid to the authority directly through the link we send you.')}</Txt>
     <View>
-      {fees.map((i,k)=><ValueRow key={k} lang={lang} label={tr(i,lang)} value={money(i.amount)}/>)}
-      {q.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${q.vat.rateBp/100}%`} value={money(q.vat.amount)}/>}
-      <ValueRow lang={lang} strong last label={tx('إجمالي أتعاب الشركة','Company fee total')} value={moneyUsd(q.total)}/>
+      {fees.map((i,k)=><ValueRow key={k} lang={lang} label={tr(i,lang)} value={show(i.amount)}/>)}
+      {q.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${q.vat.rateBp/100}%`} value={show(q.vat.amount)}/>}
+      <ValueRow lang={lang} strong last label={tx('إجمالي أتعاب الشركة','Company fee total')} value={show(q.total)}/>
       <TaxNote lang={lang} vat={q.vat}/>
     </View>
     {gov.length>0&&<View>
-      {gov.map((i,k)=><ValueRow key={k} lang={lang} label={`${tr(i,lang)} — ${tx('تُدفع للجهة مباشرة','paid to the authority directly')}`} value={money(i.amount)} last={k===gov.length-1}/>)}
+      {gov.map((i,k)=><ValueRow key={k} lang={lang} label={`${tr(i,lang)} — ${tx('تُدفع للجهة مباشرة','paid to the authority directly')}`} value={show(i.amount)} last={k===gov.length-1}/>)}
     </View>}
     {q.documentId&&<GlassButton lang={lang} compact label={tx('عرض عرض السعر','View the quotation')} onPress={()=>act(async()=>{await openHtmlDocument(q.number??'quotation',await fetchDocumentHtml(q.documentId!))})}/>}
     {!declining&&<GlassButton lang={lang} primary icon="check" label={tx('أوافق على عرض السعر','I approve the quotation')} onPress={accept}/>}
@@ -87,6 +86,7 @@ function QuoteApproval({lang,r,q,act,onChanged,setMessage}:{lang:Lang;r:ClientRe
 }
 
 export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:ClientRequest;act:Act;onChanged:()=>void;setMessage:(m:string)=>void}){
+  const cur=useCurrency(),show=(fils:number)=>ltr(priceText(fils,cur));
   const ar=isRTL(lang),row=rowFor(lang),tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
   const reduce=useReduceTransparency();
   const f=r.finance!;const [open,setOpen]=useState(false);const [amount,setAmount]=useState('');const [reference,setReference]=useState('');const [proof,setProof]=useState<ClientFile|null>(null);
@@ -101,20 +101,21 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
   const totalsRows:[string,number][]=[[tx('الإجمالي','Total'),f.totals.total],[tx('المدفوع','Paid'),f.totals.paid],[tx('بانتظار التحقق','Awaiting verification'),f.totals.pending],[tx('المسترد','Refunded'),f.totals.refunded],[tx('المتبقي','Remaining'),f.totals.remaining]];
   return <GlassCard reduce={reduce}>
     <SectionTitle lang={lang}>{tx('الفاتورة والدفع','Invoice & payment')}</SectionTitle>
+    <CurrencyMenu lang={lang}/>
     <Note lang={lang} tone="danger">{tx('نسخة تجريبية — لا قيمة مالية لهذه المستندات','TEST COPY — these documents have no financial value')}</Note>
     {f.pendingQuote&&<QuoteApproval lang={lang} r={r} q={f.pendingQuote} act={act} onChanged={onChanged} setMessage={setMessage}/>}
     {f.quote?<View>
-      {f.quote.items.filter(i=>i.kind==='service_fee').map((i,k)=><ValueRow key={k} lang={lang} label={`${bi(kind[i.kind],lang)}: ${tr(i,lang)}`} value={money(i.amount)}/>)}
-      {f.quote.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${f.quote.vat.rateBp/100}%`} value={money(f.quote.vat.amount)}/>}
-      <ValueRow lang={lang} strong last label={`${tx('إجمالي أتعاب الشركة','Company fee total')}${f.invoice?.number?' ('+ltr(f.invoice.number)+')':''}`} value={moneyUsd(f.quote.total)}/>
+      {f.quote.items.filter(i=>i.kind==='service_fee').map((i,k)=><ValueRow key={k} lang={lang} label={`${bi(kind[i.kind],lang)}: ${tr(i,lang)}`} value={show(i.amount)}/>)}
+      {f.quote.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${f.quote.vat.rateBp/100}%`} value={show(f.quote.vat.amount)}/>}
+      <ValueRow lang={lang} strong last label={`${tx('إجمالي أتعاب الشركة','Company fee total')}${f.invoice?.number?' ('+ltr(f.invoice.number)+')':''}`} value={show(f.quote.total)}/>
       <TaxNote lang={lang} vat={f.quote.vat}/>
     </View>:f.pendingQuote?null:<Note lang={lang}>{tx('سيُسعّر الفريق طلبك ويرسل لك عرض سعر لتوافق عليه قبل أي فاتورة','The team will price your request and send you a quotation to approve before any invoice')}</Note>}
-    {(f.credit??0)>0&&<Note lang={lang} tone="success">{tx('رصيدك الدائن لدينا (مبلغ زائد لم يُخصص لمعاملة): ','Your credit with us (excess not allocated to a transaction): ')}{money(f.credit!)}</Note>}
+    {(f.credit??0)>0&&<Note lang={lang} tone="success">{tx('رصيدك الدائن لدينا (مبلغ زائد لم يُخصص لمعاملة): ','Your credit with us (excess not allocated to a transaction): ')}{show(f.credit!)}</Note>}
     {f.gov&&f.invoice&&<View style={g.note}>
       <Txt lang={lang} bold>{tx('التكلفة الكاملة لمعاملتك','Full cost of your transaction')}</Txt>
-      <ValueRow lang={lang} label={tx('أتعاب الشركة','Company fee')} value={money(f.totals.total)}/>
-      <ValueRow lang={lang} label={tx('الرسوم الحكومية (للجهة مباشرة)','Government fees (to the authority)')} value={money(f.gov.total)}/>
-      <ValueRow lang={lang} strong last label={tx('الإجمالي','Total')} value={money(f.totals.total+f.gov.total)}/>
+      <ValueRow lang={lang} label={tx('أتعاب الشركة','Company fee')} value={show(f.totals.total)}/>
+      <ValueRow lang={lang} label={tx('الرسوم الحكومية (للجهة مباشرة)','Government fees (to the authority)')} value={show(f.gov.total)}/>
+      <ValueRow lang={lang} strong last label={tx('الإجمالي','Total')} value={show(f.totals.total+f.gov.total)}/>
     </View>}
     {f.gov&&<GovSection lang={lang} r={r} gov={f.gov} act={act} onChanged={onChanged} setMessage={setMessage}/>}
     {f.invoice&&<View style={{gap:12}}>
@@ -122,8 +123,8 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
         <Txt lang={lang} bold style={g.sectionTitle}>{tx('حالة الدفع','Payment status')}</Txt>
         <View style={{backgroundColor:'#E8EDFB',borderRadius:999,borderCurve:'continuous',paddingHorizontal:12,paddingVertical:4}}><Txt lang={lang} bold style={{fontSize:13,color:'#1D3A9E'}}>{bi(state[f.totals.state],lang)}</Txt></View>
       </View>
-      <View>{totalsRows.map(([l,v],i)=><ValueRow key={l} lang={lang} label={l} value={money(v)} strong={i===totalsRows.length-1} last={i===totalsRows.length-1}/>)}</View>
-      {f.payments.map(p=><Txt key={p.id} lang={lang} style={g.noteText}>{p.kind==='refund'?tx('استرداد','Refund'):tx('دفعة','Payment')} {money(p.amount)} · {bi(pst[p.status],lang)}{p.note?' · '+p.note:''}</Txt>)}
+      <View>{totalsRows.map(([l,v],i)=><ValueRow key={l} lang={lang} label={l} value={show(v)} strong={i===totalsRows.length-1} last={i===totalsRows.length-1}/>)}</View>
+      {f.payments.map(p=><Txt key={p.id} lang={lang} style={g.noteText}>{p.kind==='refund'?tx('استرداد','Refund'):tx('دفعة','Payment')} {show(p.amount)} · {bi(pst[p.status],lang)}{p.note?' · '+p.note:''}</Txt>)}
       {room>0&&!open&&<GlassButton lang={lang} icon="upload" label={tx('إبلاغ عن دفعة (تحويل بنكي)','Report a payment (bank transfer)')} onPress={()=>setOpen(true)}/>}
       {open&&<View style={{gap:12}}>
         <GlassField lang={lang} label={tx('المبلغ بالدرهم (حتى '+aed(room)+')','Amount in AED (up to '+aed(room)+')')} accessibilityLabel={tx('المبلغ','Amount')} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}/>
