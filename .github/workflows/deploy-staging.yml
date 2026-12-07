@@ -3,9 +3,8 @@
 # It never deploys the default (production) Worker: every wrangler command below uses --env staging.
 #
 # Runs only when someone pushes to the branch "deploy/staging" (or starts it by hand).
-# Repository secrets it needs (Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN     account token (Workers, D1, R2, Pages)
-#   STAGING_WORKER_SECRETS   KEY=value lines: PEPPER, DATA_KEY, OWNER_PHONE, OWNER_SETUP_KEY, STAGING_TESTER_PHONES
+# GitHub Actions needs CLOUDFLARE_API_TOKEN (Workers, D1, R2, Pages).
+# The required Worker secrets are provisioned in Cloudflare before this workflow runs.
 # Nothing here sends WhatsApp messages, emails or payments (see docs/STAGING.md).
 name: Deploy staging
 
@@ -27,6 +26,7 @@ env:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/deploy/staging'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +34,31 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check secrets are present
+      - name: Check existing staging Worker secrets
+        shell: bash
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN secret is missing"; exit 1; }
-          [ "${{ secrets.STAGING_WORKER_SECRETS != '' }}" = "true" ] || { echo "::error::STAGING_WORKER_SECRETS secret is missing"; exit 1; }
+
+          if ! secret_names=$(curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER/secrets" \
+            | jq -r 'if .success == true and (.result | type) == "array" then .result[].name else error("Unexpected Cloudflare secrets response") end'); then
+            echo "::error::Could not verify secrets for the staging Worker"
+            exit 1
+          fi
+
+          for name in PEPPER DATA_KEY OWNER_PHONE OWNER_SETUP_KEY STAGING_TESTER_PHONES; do
+            if ! grep -Fxq "$name" <<< "$secret_names"; then
+              echo "::error::Required staging Worker secret is missing: $name"
+              exit 1
+            fi
+          done
+
+          for name in WA_TOKEN WA_OTP_TEMPLATE EMAIL_MODE BREVO_API_KEY TWILIO_TOKEN DEV_OTP_ECHO INSPECT_MODE; do
+            if grep -Fxq "$name" <<< "$secret_names"; then
+              echo "::error::Unexpected staging Worker secret: $name"
+              exit 1
+            fi
+          done
 
       - name: Install
         run: |
@@ -65,26 +86,8 @@ jobs:
 
       - name: Deploy the staging Worker
         working-directory: api
+        # Wrangler preserves existing Worker secrets during deploy.
         run: npx wrangler deploy --env staging --var "PUBLIC_BASE_URL:$API_URL" --var "ALLOWED_ORIGINS:$APP_URL"
-
-      - name: Worker secrets
-        working-directory: api
-        env:
-          SECRETS: ${{ secrets.STAGING_WORKER_SECRETS }}
-        run: |
-          printf '%s\n' "$SECRETS" | node -e '
-            const lines = require("fs").readFileSync(0, "utf8").split(/\r?\n/);
-            const out = {};
-            for (const l of lines) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m) out[m[1]] = m[2]; }
-            const need = ["PEPPER", "DATA_KEY", "OWNER_PHONE", "OWNER_SETUP_KEY", "STAGING_TESTER_PHONES"];
-            const missing = need.filter((k) => !out[k]);
-            if (missing.length) { console.error("missing in STAGING_WORKER_SECRETS: " + missing.join(", ")); process.exit(1); }
-            const forbidden = ["WA_TOKEN", "WA_OTP_TEMPLATE", "EMAIL_MODE", "BREVO_API_KEY", "TWILIO_TOKEN", "DEV_OTP_ECHO"].filter((k) => k in out);
-            if (forbidden.length) { console.error("refusing: staging must not have " + forbidden.join(", ")); process.exit(1); }
-            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/s.json", JSON.stringify(out));
-            console.log("secret names: " + Object.keys(out).join(", "));'
-          npx wrangler secret bulk "$RUNNER_TEMP/s.json" --env staging
-          rm -f "$RUNNER_TEMP/s.json"
 
       - name: Deploy the customer-app web preview
         working-directory: api
