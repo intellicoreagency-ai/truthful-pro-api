@@ -4,6 +4,12 @@
  * Order of each entry: [ru, zh, fr, ur]. Translations are informational; authority requirements prevail.
  */
 export const PHRASES:Record<string,[string,string,string,string]>={
+"Federal fee":["Федеральный сбор","联邦费用","Frais fédéraux","وفاقی فیس"],
+"Service-centre commission when used (maximum)":["Комиссия при обращении в сервисный центр (максимум)","使用服务中心时的佣金（上限）","Commission en cas de recours à un centre de services (maximum)","سروس سینٹر استعمال کرنے پر کمیشن (زیادہ سے زیادہ)"],
+"Ejari: fixed all-in price":["Ejari: фиксированная цена со всеми сборами","Ejari：固定全包价","Ejari : prix forfaitaire tout compris","ایجاری: مقررہ مجموعی قیمت"],
+"Includes the transaction fees and our fee.":["Включает сборы за операцию и нашу плату.","包含交易费用和我们的服务费。","Comprend les frais de la démarche et nos honoraires.","اس میں معاملے کی فیس اور ہماری فیس شامل ہیں۔"],
+"All-in total":["Итого со всеми сборами","全包总额","Total tout compris","تمام فیس سمیت کل رقم"],
+"The lump sum includes our fee":["В фиксированную сумму входит наша плата","固定总额包含我们的服务费","Le forfait comprend nos honoraires","مقررہ مجموعی رقم میں ہماری فیس شامل ہے"],
 "Family Residence Renewal":["Продление семейного ВНЖ","家庭居留续签","Renouvellement de la résidence familiale","فیملی اقامہ کی تجدید"],
 "Emirates ID Renewal":["Продление Emirates ID","阿联酋身份证续签","Renouvellement de l’Emirates ID","ایمریٹس آئی ڈی کی تجدید"],
 "Current residence copy":["Копия действующего ВНЖ","现有居留复印件","Copie de la résidence en cours","موجودہ اقامہ کی کاپی"],

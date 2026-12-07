@@ -43,6 +43,12 @@ export function withCoreDocs(action:ServiceAction,serviceId:string,status:'resid
   const who:Applicant=isBusiness(serviceId)?'biz':status;
   const own=action.documents.filter(d=>!(who==='visitor'&&d.optional));
   const have=new Set(own.map(d=>d.id));
-  const core=CORE.filter(c=>c.for.includes(who)&&!c.alias.some(a=>have.has(a))).map((c):DocumentRequirement=>({id:c.id,ar:c.ar,en:c.en,optional:true}));
-  return {docs:[...core,...own],coreIds:new Set(core.map(c=>c.id))};
+  const core=CORE.filter(c=>c.for.includes(who)&&!have.has(c.id)&&!c.alias.some(a=>have.has(a))).map((c):DocumentRequirement=>({id:c.id,ar:c.ar,en:c.en,optional:true}));
+  const legacy=action.legacyDocuments??[];
+  return {docs:[...core,...own,...legacy],coreIds:new Set([...core,...legacy].map(d=>d.id))};
+}
+
+/** Hide unused generic tiles while keeping files already attached to a draft visible and editable. */
+export function visibleUploadDocs(docs:DocumentRequirement[],coreIds:ReadonlySet<string>,files:Readonly<Record<string,unknown>>){
+  return docs.filter(d=>!d.field&&(!coreIds.has(d.id)||d.id==='core-other'||!!files[d.id]));
 }

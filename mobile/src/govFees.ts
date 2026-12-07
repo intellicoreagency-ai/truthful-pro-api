@@ -27,6 +27,11 @@ const permit:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('الفئة 1','Cate
 ]};
 const establishment:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('رسوم الوزارة','Ministry fees',406)],lines:[L('رسم تقييم','Ta’qeem fee','406'),L('عمولة مراكز الخدمة (حد أقصى)','Service-centre commission (maximum)','72')]};
 const cancelPermit:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('عمولة المركز (حد أقصى)','Centre commission (maximum)',72)],lines:[L('عمولة مراكز الخدمة (حد أقصى)، وأي غرامات تأخير إن وجدت','Service-centre commission (maximum), plus any late fines','72')]};
+// MOHRE, verified 7 Dec 2026: https://mohre.gov.ae/en/services/modification-of-work-permits-employment-contracts-2022
+const amendPermit:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('الرسم الاتحادي','Federal fee',50)],lines:[
+  L('الرسم الاتحادي','Federal fee','50'),
+  L('عمولة مركز الخدمة عند استخدامه (حد أقصى)','Service-centre commission when used (maximum)','72'),
+]};
 const workVisa:GovFees={title:AMER,note:AMER_NOTE,totals:[T('داخل الدولة','Inside the country',3054),T('خارج الدولة','Outside the country',1729)],lines:[
   L('إذن دخول: داخل الدولة / خارجها','Entry permit: inside / outside the country','1,125 / 475'),
   L('تعديل وضع (داخل الدولة فقط)','Change of status (inside the country only)','675'),
@@ -97,9 +102,9 @@ const NEW:Record<string,GovFees>={
   'residency-fines:issue-outpass':amer([['إذن خروج: عائلة / بدون دفع المخالفة','Out-pass: family / without paying the fine','425 / 525']],[T('عائلة','Family',425),T('بدون دفع المخالفة','Without paying the fine',525)]),
   'residency-fines:remove-ban':amer([['رفع حظر','Remove ban','275']],[T('رفع حظر','Remove ban',275)]),
 };
-// Owner, 7 Dec 2026: Ejari is about AED 5,000 as one lump sum, depending on the location.
-const ejari:GovFees={lump:true,title:{ar:'إيجاري: مبلغ مقطوع شامل (تقريبي)',en:'Ejari: all-in lump sum (estimate)'},note:{ar:'يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.',en:'Depends on the location; the team confirms it before work starts.'},
-  lines:[L('إيجاري شامل','Ejari, all in','5,000')],totals:[T('المبلغ المقطوع (تقريبي)','Lump sum (estimate)',5000)]};
+// Owner approval, 7 Dec 2026: AED 5,000 all in for registration and renewal, including individuals.
+const ejari:GovFees={lump:true,title:{ar:'إيجاري: مبلغ ثابت شامل',en:'Ejari: fixed all-in price'},note:{ar:'يشمل رسوم المعاملة وأتعابنا.',en:'Includes the transaction fees and our fee.'},
+  lines:[],totals:[T('المبلغ الشامل','All-in total',5000)]};
 // Renewals: residency fee plus the medical test and Emirates ID the renewal needs (Amer prices, 7 Dec 2026).
 const MED=L('الفحص الطبي (عادي)','Medical fitness test (regular)','323'),EID=L('الهوية الإماراتية (سنتان)','Emirates ID (2 years)','385');
 const renewWork=one([L('تثبيت الإقامة','Visa stamping','546'),MED,EID],[T('تجديد إقامة موظف','Employee residency renewal',546+323+385)]);
@@ -110,6 +115,7 @@ const BY:Record<string,GovFees>={
   'immigration-visas:transfer-residency':workVisa,'labor-employment:renew-permit':permit,'work-permits:renew-permit':permit,
   'courts-legal-companies:collect-claims':caseFiling,'courts-individuals:file-evidence':caseRequests,
   'commercial-ejari:issue-ejari':ejari,'commercial-ejari:renew-ejari':ejari,'ejari-companies:register-tenancy':ejari,'ejari-companies:renew-tenancy':ejari,
+  'ejari-individuals:register-tenancy':ejari,'ejari-individuals:renew-tenancy':ejari,
   ...NEW,
   'immigration-visas:cancel-residency':cancelRes,'immigration-visas:amend-residency':amendVisa,'residency-individuals:amend-residency':amendVisa,
   'family-sponsorship:cancel-family':cancelFam,
@@ -117,6 +123,7 @@ const BY:Record<string,GovFees>={
   'residency-fines:review-options':fines,
   'labor-employment:issue-permit':permit,'labor-employment:transfer-worker':permit,'work-permits:issue-permit':permit,
   'labor-employment:cancel-permit':cancelPermit,'work-permits:cancel-permit':cancelPermit,
+  'labor-employment:amend-permit':amendPermit,'work-permits:amend-permit':amendPermit,
   'mohre-company-registration:register-company':establishment,'mohre-company-registration:amend-company':establishment,'labor-employment:manage-establishment':establishment,
   'immigration-visas:issue-residency':workVisa,'residency-individuals:issue-residency':workVisa,'immigration-visas:issue-entry-visa':entryPermit,
   'family-sponsorship:issue-family':familyVisa,

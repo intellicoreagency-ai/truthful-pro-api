@@ -908,18 +908,22 @@
      "permit"
     ],
     "amend-permit": [
+     "certificate",
      "core-ejari",
      "core-id",
      "core-licence",
      "core-moa",
      "core-moa-addenda",
      "core-other",
+     "core-passport",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
+     "employment-contract",
      "offer",
      "passport",
-     "permit"
+     "permit",
+     "pro-licence"
     ],
     "cancel-permit": [
      "cancel-form",
@@ -1623,6 +1627,7 @@
      "core-ejari",
      "core-id",
      "core-other",
+     "core-photo",
      "core-poa",
      "core-residency",
      "core-visa",
@@ -1964,18 +1969,22 @@
      "permit"
     ],
     "amend-permit": [
+     "certificate",
      "core-ejari",
      "core-id",
      "core-licence",
      "core-moa",
      "core-moa-addenda",
      "core-other",
+     "core-passport",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
+     "employment-contract",
      "offer",
      "passport",
-     "permit"
+     "permit",
+     "pro-licence"
     ],
     "cancel-permit": [
      "cancel-form",
@@ -2445,6 +2454,11 @@
   "permit": {
    "ar": "تصريح العمل الحالي",
    "en": "Current Work Permit",
+   "required": true
+  },
+  "employment-contract": {
+   "ar": "عقد العمل المعتمد من الوزارة موقّعاً من الطرفين",
+   "en": "MOHRE Employment Contract, Signed by Both Parties",
    "required": true
   },
   "cancel-form": {

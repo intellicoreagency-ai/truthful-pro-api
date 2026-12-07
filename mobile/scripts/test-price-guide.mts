@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {catalogueServices} from '../src/services.ts';
 import {PRICE_GUIDE,formatRange} from '../src/priceGuide.ts';
+import {govFeesFor} from '../src/govFees.ts';
+import {priceFor,rateFee} from '../src/servicePrices.ts';
 
 for(const [id,g] of Object.entries(PRICE_GUIDE)){
   assert.ok(catalogueServices.some(s=>s.id===id),`${id}: not a real service`);
@@ -12,4 +14,17 @@ for(const [id,g] of Object.entries(PRICE_GUIDE)){
 }
 assert.equal(formatRange([300,1200]),'300 – 1,200');
 assert.equal(formatRange([500,500]),'500');
+for(const service of ['labor-employment','work-permits']){
+  const fee=govFeesFor(service,'amend-permit')!;
+  assert.deepEqual(fee.totals.map(t=>t.aed),[50]);
+  assert.equal(priceFor(service,'amend-permit')??rateFee(fee.totals[0].aed),150);
+}
+for(const action of ['register-tenancy','renew-tenancy']){
+  const fee=govFeesFor('ejari-individuals',action)!;
+  assert.equal(fee.lump,true);
+  assert.deepEqual(fee.totals.map(t=>t.aed),[5000]);
+  assert.equal(priceFor('ejari-individuals',action),undefined,'the all-in amount is not invoiced as an additional company fee');
+}
+assert.equal(govFeesFor('ejari-individuals','cancel-tenancy'),undefined);
+assert.equal(govFeesFor('legal-translation-individuals','translate-legal')?.totals[0].aed,84);
 console.log(`PASS: price guide (${Object.keys(PRICE_GUIDE).length} owner-approved ranges; none shown otherwise).`);

@@ -6,4 +6,4 @@
 - `owner-pricing-2026.xlsx`: the owner's own fixed fees and commissions (already in `mobile/src/servicePrices.ts`).
 - Online: https://ameralthaki.ae/services and https://mohre.gov.ae/en/services/services-directory
 
-Everything in these sheets is already entered in `mobile/src/govFees.ts`. The interactive price list (`prices/submission`) has not been submitted by the owner yet.
+Outside fees from the sheets are recorded in `mobile/src/govFees.ts`. The owner's own approved fixed service fees are in `mobile/src/servicePrices.ts`. The team prices transactions without a verified amount by hand.

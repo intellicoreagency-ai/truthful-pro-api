@@ -47,7 +47,7 @@ Staging: customer app https://truthful-pro-app-staging.pages.dev, manager app ht
 1. **Price the remaining transactions** that have no outside fee yet, from the sources above only. To list them, read `dashboard/src/pricing.generated.json` against `api/src/slots.generated.json` (about 90 left: trade licences, company formation, MOA, bank account, RTA, customs, corporate tax, Ejari individuals, attestation, WPS). If no source has a price, leave it: the team prices it by hand. Do not guess.
 2. **Ask the owner** whether to remove the general optional upload tiles («الوكالات», «مستندات أخرى», etc. in `mobile/src/request/coreDocs.ts`), so the upload step shows only what the transaction needs. Do not remove them before he answers.
 3. **Legal translation** (AED 84 per page): ask the owner whether the AED 150 minimum is per transaction or per page.
-4. When the owner submits the interactive price list (artifact DB `prices/submission`), load it into `SERVICE_PRICES`, run the export, test, deploy to staging.
+4. Closed by the owner on 7 Dec 2026. Phase A uses the approved references in `docs/price-sources/`, MOHRE and Amer. Leave transactions without a verified price with the team for manual pricing.
 5. Later (needs the owner): card payment gateway (he must open an account); document OCR on the server (needs approval).
 
 ## Before every commit
@@ -71,7 +71,7 @@ Work through the phases in order. One phase = one or more commits starting with 
 ## Phase A: prices and documents complete
 - A1. Outside fees for every transaction that a source covers (see open task 1). Each new price carries its source and date in a comment in `govFees.ts`.
 - A2. Check the required documents of every one of the 30 services against the same sources (MOHRE, Amer, Al Adheed). Fix wrong or missing documents; mark optional ones `optional`. List every change in the summary.
-- A3. Load the owner's interactive price list when he submits it (open task 4).
+- A3. Closed by the owner. Phase A pricing uses the approved sources above.
 - Done when: every transaction shows either a source price + our fee, or «يُسعّرها الفريق»; `npm test` passes; the owner has the list of transactions still without a price.
 
 ## Phase B: customer app finish (`mobile/`)

@@ -49,8 +49,11 @@ node -e "require('fs').writeFileSync('$WORK/photo.jpg',Buffer.from('/9j/4AAQSkZJ
 FAILED=0
 for s in "${SCRIPTS[@]}"; do
   echo; echo "########## $s"; start_api
-  ( cd "$WORK" && node "$ROOT/scripts/$s" ) 2>&1 | tee "$LOG/$s.log" || true
-  if grep -qE '^FAIL' "$LOG/$s.log"; then echo "=> $s: FAILED"; FAILED=1; else echo "=> $s: passed"; fi
+  if ( cd "$WORK" && node "$ROOT/scripts/$s" ) 2>&1 | tee "$LOG/$s.log" && ! grep -qE '^FAIL' "$LOG/$s.log"; then
+    echo "=> $s: passed"
+  else
+    echo "=> $s: FAILED"; FAILED=1
+  fi
 done
 echo; [ $FAILED -eq 0 ] && echo "ALL BROWSER SCRIPTS PASSED" || echo "SOME BROWSER SCRIPTS FAILED (logs: $LOG)"
 exit $FAILED

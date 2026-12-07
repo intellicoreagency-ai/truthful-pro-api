@@ -8,7 +8,7 @@ import {SERVICES, type Service} from './services';
  */
 export type Bilingual = import('./i18n').Bi;
 export type DocumentRequirement = Bilingual & {id:string; optional?:boolean; field?:'text'; minimumAge?:number};
-export type ServiceAction = Bilingual & {id:string; icon:string; documents:DocumentRequirement[]};
+export type ServiceAction = Bilingual & {id:string; icon:string; documents:DocumentRequirement[];legacyDocuments?:DocumentRequirement[]};
 export type ServiceStructure = {
   id:string;
   about:Bilingual;
@@ -33,6 +33,7 @@ const MOHRE_DOCS=[
   doc('home-id','الهوية الوطنية لبلد العامل (باكستان، أفغانستان، العراق، إيران)','Home-Country National ID (Pakistan, Afghanistan, Iraq, Iran)',true),
   doc('permit','نسخة تصريح العمل الحالي','Current Work Permit'),
   doc('contract','عقد العمل المعتمد من الوزارة موقّعاً من الطرفين','MOHRE Employment Contract, Signed by Both Parties'),
+  doc('employment-contract','عقد العمل المعتمد من الوزارة موقّعاً من الطرفين','MOHRE Employment Contract, Signed by Both Parties'),
   doc('cancel-form','نموذج طلب الإلغاء من الوزارة موقّعاً','MOHRE Cancellation Form, Signed'),
   doc('cancel-proof','مستند حسب نوع الإلغاء (بيانات الإقامة، شهادة الوفاة، نموذج اللياقة)','Document for the Cancellation Type (residence details, death certificate, fitness form)',true),
   doc('icp-card','بطاقة المنشأة من الهيئة الاتحادية للهوية والجنسية','Establishment Card from ICP'),
@@ -197,6 +198,7 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
 ]},
 'emirates-id':{documents:[
  doc('passport','جواز السفر','Passport'),
+ doc('core-id','نسخة الهوية الإماراتية إن وجدت','Emirates ID Copy, if available',true),
  doc('photo','صورة شخصية حديثة وفق معايير الهيئة؛ مختلفة عن صورة البطاقة الحالية عند التجديد','Recent ICAO-compliant photo; different from the current card photo when renewing'),
  doc('residency','صورة الإقامة','Residence copy'),doc('entry-permit','صورة إذن الدخول إن وجد','Entry permit copy, if available',true),
  doc('cancellation','صورة الكنسلة إذا كانت الإقامة ملغاة','Residence cancellation copy, if residence is cancelled',true),
@@ -230,7 +232,7 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
 ]},
 };
 
-type ActionSpec = readonly [id:string, ar:string, en:string, documentIds:string];
+type ActionSpec = readonly [id:string, ar:string, en:string, documentIds:string, legacyDocumentIds?:string];
 const actionSpecs:Record<string,readonly ActionSpec[]>={
  'complete-business':[
   ["notarize","توثيق عقود الشركات","Notarize Company Contracts","licence owner-id"],
@@ -321,7 +323,8 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
  'labor-employment':[
   ["issue-permit","إصدار تصريح عمل","Issue a Work Permit","licence photo passport offer certificate pro-licence home-id"],
   ["renew-permit","تجديد تصريح العمل","Renew a Work Permit","passport permit contract"],
-  ["amend-permit","تعديل بيانات تصريح العمل","Amend Work Permit Details","passport permit offer"],
+  // MOHRE, verified 7 Dec 2026: https://mohre.gov.ae/en/services/modification-of-work-permits-employment-contracts-2022
+  ["amend-permit","تعديل بيانات تصريح العمل","Amend Work Permit Details","employment-contract certificate pro-licence","passport permit offer"],
   ["cancel-permit","إلغاء تصريح العمل","Cancel a Work Permit","cancel-form permit cancel-proof"],
   ["amend-worker","تعديل بيانات العامل","Update Worker Details","passport extra"],
   ["transfer-worker","نقل العامل","Transfer a Worker","licence photo passport offer certificate pro-licence home-id"],
@@ -388,7 +391,8 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
  'emirates-id':[
   ["issue-id","إصدار هوية إماراتية","Apply for an Emirates ID","passport photo residency entry-permit"],
   ["renew-id","تجديد الهوية","Renew an Emirates ID","passport photo cancellation"],
-  ["replace-id","بدل فاقد أو تالف للهوية","Replace a Lost or Damaged Emirates ID","passport photo"],
+  // Amer, verified 7 Dec 2026: https://ameralthaki.ae/services
+  ["replace-id","بدل فاقد أو تالف للهوية","Replace a Lost or Damaged Emirates ID","passport core-id","photo"],
   ["amend-id","تحديث الهاتف والبريد والعنوان","Update Contact Details and Address",""],
  ],
  'ejari-individuals':[
@@ -431,7 +435,7 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
  'work-permits':[
   ["issue-permit","إصدار تصريح عمل","Issue a Work Permit","licence photo passport offer certificate pro-licence home-id"],
   ["renew-permit","تجديد تصريح العمل","Renew a Work Permit","passport permit contract"],
-  ["amend-permit","تعديل بيانات التصريح","Amend Work Permit Details","passport permit offer"],
+  ["amend-permit","تعديل بيانات التصريح","Amend Work Permit Details","employment-contract certificate pro-licence","passport permit offer"],
   ["cancel-permit","إلغاء تصريح العمل","Cancel a Work Permit","cancel-form permit cancel-proof"],
  ],
  'wage-protection':[
@@ -470,15 +474,19 @@ export const SERVICE_STRUCTURES:Record<string,ServiceStructure>=Object.fromEntri
   const ref=definitions[service.id];
   const documents=ref.documents??[];
   const documentsById=new Map(documents.map(item=>[item.id,item]));
-  const actions=actionSpecs[service.id].map(([id,ar,en,documentIds]):ServiceAction=>({
-    id, ar, en,
-    icon:actionIcons[id.split('-')[0]]??'▤',
-    documents:documentIds.split(' ').filter(Boolean).map(documentId=>{
+  const actions=actionSpecs[service.id].map(([id,ar,en,documentIds,legacyDocumentIds]):ServiceAction=>{
+    const resolve=(ids:string)=>ids.split(' ').filter(Boolean).map(documentId=>{
       const item=documentsById.get(documentId);
       if(!item) throw Error('Unknown document '+service.id+'/'+id+'/'+documentId);
       return item;
-    }),
-  }));
+    });
+    return {
+      id, ar, en,
+      icon:actionIcons[id.split('-')[0]]??'▤',
+      documents:resolve(documentIds),
+      ...(legacyDocumentIds?{legacyDocuments:resolve(legacyDocumentIds).map(d=>({...d,optional:true}))}:{}),
+    };
+  });
   return [service.id,{
     id:service.id,
     about:ref.about??bi(service.descAr,service.descEn),

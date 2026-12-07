@@ -9,24 +9,18 @@
   "gov": {
    "lump": true,
    "title": {
-    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
-    "en": "Ejari: all-in lump sum (estimate)"
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
    },
    "note": {
-    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
-    "en": "Depends on the location; the team confirms it before work starts."
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
    },
-   "lines": [
-    {
-     "ar": "إيجاري شامل",
-     "en": "Ejari, all in",
-     "aed": "5,000"
-    }
-   ],
+   "lines": [],
    "totals": [
     {
-     "ar": "المبلغ المقطوع (تقريبي)",
-     "en": "Lump sum (estimate)",
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
      "aed": 5000
     }
    ]
@@ -38,24 +32,18 @@
   "gov": {
    "lump": true,
    "title": {
-    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
-    "en": "Ejari: all-in lump sum (estimate)"
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
    },
    "note": {
-    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
-    "en": "Depends on the location; the team confirms it before work starts."
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
    },
-   "lines": [
-    {
-     "ar": "إيجاري شامل",
-     "en": "Ejari, all in",
-     "aed": "5,000"
-    }
-   ],
+   "lines": [],
    "totals": [
     {
-     "ar": "المبلغ المقطوع (تقريبي)",
-     "en": "Lump sum (estimate)",
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
      "aed": 5000
     }
    ]
@@ -387,24 +375,18 @@
   "gov": {
    "lump": true,
    "title": {
-    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
-    "en": "Ejari: all-in lump sum (estimate)"
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
    },
    "note": {
-    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
-    "en": "Depends on the location; the team confirms it before work starts."
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
    },
-   "lines": [
-    {
-     "ar": "إيجاري شامل",
-     "en": "Ejari, all in",
-     "aed": "5,000"
-    }
-   ],
+   "lines": [],
    "totals": [
     {
-     "ar": "المبلغ المقطوع (تقريبي)",
-     "en": "Lump sum (estimate)",
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
      "aed": 5000
     }
    ]
@@ -416,24 +398,64 @@
   "gov": {
    "lump": true,
    "title": {
-    "ar": "إيجاري: مبلغ مقطوع شامل (تقريبي)",
-    "en": "Ejari: all-in lump sum (estimate)"
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
    },
    "note": {
-    "ar": "يختلف المبلغ حسب الموقع، ويؤكده الفريق قبل البدء.",
-    "en": "Depends on the location; the team confirms it before work starts."
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
    },
-   "lines": [
-    {
-     "ar": "إيجاري شامل",
-     "en": "Ejari, all in",
-     "aed": "5,000"
-    }
-   ],
+   "lines": [],
    "totals": [
     {
-     "ar": "المبلغ المقطوع (تقريبي)",
-     "en": "Lump sum (estimate)",
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
+ },
+ "ejari-individuals:register-tenancy": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
+   },
+   "note": {
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
+ },
+ "ejari-individuals:renew-tenancy": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
+   },
+   "note": {
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
      "aed": 5000
     }
    ]
@@ -1453,6 +1475,41 @@
   "ours": [
    916,
    519
+  ]
+ },
+ "labor-employment:amend-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الرسم الاتحادي",
+     "en": "Federal fee",
+     "aed": 50
+    }
+   ],
+   "lines": [
+    {
+     "ar": "الرسم الاتحادي",
+     "en": "Federal fee",
+     "aed": "50"
+    },
+    {
+     "ar": "عمولة مركز الخدمة عند استخدامه (حد أقصى)",
+     "en": "Service-centre commission when used (maximum)",
+     "aed": "72"
+    }
+   ]
+  },
+  "ours": [
+   150
   ]
  },
  "labor-employment:cancel-permit": {
@@ -2742,6 +2799,41 @@
   "fee": 2500,
   "gov": null,
   "ours": []
+ },
+ "work-permits:amend-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
+    "en": "MOHRE published fees (paid to the Ministry)"
+   },
+   "note": {
+    "ar": "لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.",
+    "en": "Excludes tax and collection charges; set by the Ministry and may change."
+   },
+   "totals": [
+    {
+     "ar": "الرسم الاتحادي",
+     "en": "Federal fee",
+     "aed": 50
+    }
+   ],
+   "lines": [
+    {
+     "ar": "الرسم الاتحادي",
+     "en": "Federal fee",
+     "aed": "50"
+    },
+    {
+     "ar": "عمولة مركز الخدمة عند استخدامه (حد أقصى)",
+     "en": "Service-centre commission when used (maximum)",
+     "aed": "72"
+    }
+   ]
+  },
+  "ours": [
+   150
+  ]
  },
  "work-permits:cancel-permit": {
   "fee": null,

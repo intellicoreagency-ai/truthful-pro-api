@@ -112,3 +112,11 @@ Design approved by the owner in writing ("ابدا 3") from Figma frame "Back of
 - `FEE_RATE` in `mobile/src/servicePrices.ts`: our estimated fee as a share of outside fees where no fixed fee exists. `null` until the owner sets it.
 - Required documents are listed with small per-type icons (`mobile/src/ui/DocIcons.tsx`), replacing one repeated file icon.
 - Browser tests updated for the payment gate: moving an unpaid request needs an owner reason (dashboard) or stays in "New" (board).
+
+## 13. Phase A — owner-approved pricing and upload changes (7 Dec 2026)
+
+- **Work permit amendments:** both catalogue entry points show AED 50 in federal fees and list the centre commission separately (up to AED 72 if the centre is used). The existing AED 150 minimum applies where there is no fixed company fee. [MOHRE service fees](https://mohre.gov.ae/en/services/modification-of-work-permits-employment-contracts-2022)
+- **Ejari:** registration and renewal for individuals now show the same AED 5,000 all-in amount as the approved business transactions. The dashboard displays the total for reference. Legal translation stays at its current price and fee treatment.
+- **Request uploads:** each transaction keeps its own document requirements. «مستندات أخرى (اختياري)» is the single general optional tile where eligible. Older drafts keep their existing attachments visible, and the server still accepts the existing slot IDs.
+- **Document review:** work-permit amendments request the signed MOHRE contract and offer academic and professional evidence where applicable. Emirates ID replacement requests the passport and allows an ID copy if available, including loss cases where that copy cannot be provided. Previous upload slots remain valid for existing drafts. [MOHRE requirements](https://mohre.gov.ae/en/services/modification-of-work-permits-employment-contracts-2022) · [Amer catalogue](https://ameralthaki.ae/services)
+- **Source limits:** 85 catalogue transactions lack a recorded outside fee and stay with team pricing. The reference sheets are in [price sources](price-sources/README.md). Where the approved price sheets and service pages do not establish an exact document requirement, the team confirms the existing reference checklist before submission.

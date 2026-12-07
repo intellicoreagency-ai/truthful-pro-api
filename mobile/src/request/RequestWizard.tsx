@@ -19,7 +19,7 @@ import {PREVIEW_TOOLS} from '../env';
 import {LEGAL_VERSION} from '../legal';
 import type {DocumentRequirement,ServiceAction} from '../serviceDetails';
 import {tr,isRTL} from '../i18n';
-import {isBusiness,rank,tileName,withCoreDocs} from './coreDocs';
+import {isBusiness,rank,tileName,visibleUploadDocs,withCoreDocs} from './coreDocs';
 import {FEE_RATE,priceFor,rateFee} from '../servicePrices';
 import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
@@ -46,13 +46,15 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const idRef=useRef(initial?.id??makeId()),createdRef=useRef(initial?.createdAt??new Date().toISOString()),doneRef=useRef(false);
   const [step,setStep]=useState(1),[name,setName]=useState(initial?.name??defaults.name),[phone,setPhone]=useState(initial?.phone??defaults.phone),
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
-    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.label.ar===d.ar&&f.kind==='source');return f?[[d.id,f]]:[]}))),
+    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}))),
     [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
-  const fee=priceFor(serviceId,action.id),gov=govFeesFor(serviceId,action.id),cur=useCurrency();
+  const fee=priceFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
+  const gov=publishedGov?.lump&&fee!==undefined?undefined:publishedGov;
   const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
   const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId,status);
   const age=applicantAge(fields['applicant-dob']??'');const hasAgeRule=allDocs.some(d=>d.minimumAge!==undefined);
   const applicableDocs=allDocs.filter(d=>d.minimumAge===undefined||age===null||age>=d.minimumAge);const required=applicableDocs.filter(d=>!d.optional);
+  const uploadDocs=visibleUploadDocs(applicableDocs,coreIds,files);
   const tradeNames=['trade-name-1','trade-name-2','trade-name-3'].filter(id=>applicableDocs.some(d=>d.id===id)).map(id=>(fields[id]??'').trim().toLocaleLowerCase()).filter(Boolean);
   const namesDistinct=new Set(tradeNames).size===tradeNames.length;
   const valid=step===1?!!name.trim()&&phoneDigits(phone).length>=7&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id])&&namesDistinct:step===3?accepted:true;
@@ -138,11 +140,11 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
             <GlassButton lang={lang} icon="upload" busy={busy} label={f?tx('استبدال الملف','Replace file'):tx('رفع الملف','Upload file')} accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)}/>
           </>}
       </GlassCard></View>})}
-    {applicableDocs.some(d=>!d.field)&&<View style={styles.full}><SectionTitle lang={lang}>{tx('المستندات','Documents')}</SectionTitle></View>}
+    {uploadDocs.length>0&&<View style={styles.full}><SectionTitle lang={lang}>{tx('المستندات','Documents')}</SectionTitle></View>}
     <View style={[styles.docGrid,{flexDirection:row}]}>
-      {applicableDocs.filter(d=>!d.field).map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d},i,all)=>{
-        const f=files[d.id],label=tileName(d,lang)+(d.optional?'':'\u00A0*'),wide=all.length%2===1&&i===all.length-1;
-        return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
+      {uploadDocs.map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d},i,all)=>{
+        const f=files[d.id],optional=d.id==='core-other'?tx(' (اختياري)',' (optional)'):'',label=tileName(d,lang)+(d.optional?optional:'\u00A0*'),wide=all.length%2===1&&i===all.length-1;
+        return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)+optional} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
           <GlassFill radius={22}/>
           <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
           <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
@@ -154,7 +156,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           </View>}
         </ScalePressable>})}
     </View>
-      {!allDocs.length&&<Note lang={lang}>{tx('لا مستندات مطلوبة في هذه الخطوة.','No documents required at this step.')}</Note>}
+      {!uploadDocs.length&&!applicableDocs.some(d=>d.field)&&<Note lang={lang}>{tx('لا مستندات مطلوبة في هذه الخطوة.','No documents required at this step.')}</Note>}
     </>}
 
     {step===3&&<GlassCard reduce={reduce}>
@@ -182,11 +184,11 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       <View style={styles.center}><View style={styles.bigIcon}><Icon name="pay" size={30} color={colors.brand}/></View>
         <Txt lang={lang} bold style={g.sectionTitle}>{tx('التكلفة والدفع','Cost and payment')}</Txt>
         <CurrencyMenu lang={lang}/>
-        {fee!==undefined
+        {!gov?.lump&&<>{fee!==undefined
           ?<><Txt lang="en" bold style={styles.feeAmount}>{estimateText(fee,cur)}</Txt>
             <Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('أتعاب الشركة لهذه المعاملة. تصدر فاتورتها عند إرسال الطلب وتُدفع مقدماً، ويبدأ العمل بعد التحقق من الدفع.','Our fee for this transaction. It is invoiced when you send the request and paid in advance; work starts once the payment is verified.')}</Txt></>
           :<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('بعد إرسال طلبك يرسل لك الفريق مبلغ أتعاب الشركة لتوافق عليه وتدفعه مقدماً. لا يبدأ العمل قبل الدفع.','After you send your request, the team sends you our fee to approve and pay in advance. No work starts before payment.')}</Txt>}
-        <Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: يصلك رابط الجهة الرسمي لتدفعها لها مباشرة، ثم ترفع الإيصال.','Government fees are separate: you get the authority\'s official link, pay them directly, then upload the receipt.')}</Txt>
+        <Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: يصلك رابط الجهة الرسمي لتدفعها لها مباشرة، ثم ترفع الإيصال.','Government fees are separate: you get the authority\'s official link, pay them directly, then upload the receipt.')}</Txt></>}
         {gov&&<View style={styles.govBox}>
           <Txt lang={lang} bold style={g.meta}>{tr(gov.title,lang)}</Txt>
           {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{priceLine(l.aed,cur)}</Txt></View>)}
