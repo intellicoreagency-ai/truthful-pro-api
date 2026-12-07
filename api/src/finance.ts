@@ -3,11 +3,26 @@ import { enqueueInvoiceEmail } from './mail'
 import { LOGO_DATA_URI } from './logo'
 import { sha256Hex } from './crypto'
 
-// Money: integer fils (1 AED = 100 fils). No floating point, no tax. Tax is NOT configured: it is never treated as zero.
+// Money: integer fils (1 AED = 100 fils). No floating point. VAT only when the owner has set a TRN (tax_settings); otherwise
+// documents say "not registered for VAT" and no tax is charged, never "0%".
 export const MAX_FILS = 100_000_000
 export type ItemKind = 'government_fee' | 'service_fee' // 'extra' no longer exists: the company only charges its own fee
 export type Item = { kind: ItemKind; ar: string; en: string; amount: number }
 export type DocType = 'quote' | 'invoice' | 'receipt' | 'credit_note'
+
+/** VAT setting. `trn` null = the company is not registered for VAT: no VAT is charged and documents say so (never "0%"). */
+export type TaxSetting = { trn: string | null; rateBp: number }
+export const isTrn = (v: unknown): v is string => typeof v === 'string' && /^\d{15}$/.test(v)
+export async function taxSetting(env: Env): Promise<TaxSetting> {
+  const r = await env.DB.prepare('SELECT trn, rate_bp FROM tax_settings WHERE id=1').first<{ trn: string | null; rate_bp: number }>()
+  return { trn: r?.trn ?? null, rateBp: r?.rate_bp ?? 500 }
+}
+/** VAT on the company's own fees (government fees are not ours and carry none), in whole fils, half rounded up. */
+export const vatOf = (fils: number, rateBp: number) => Math.floor((fils * rateBp + 5000) / 10000)
+/** What a quote or invoice says about tax, frozen into its snapshot. */
+export type TaxSnap = { registered: false } | { registered: true; trn: string; rateBp: number; subtotal: number; vat: number }
+export const taxSnap = (q: { total_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null }, trn = q.vat_trn): TaxSnap =>
+  trn && q.vat_rate_bp !== null ? { registered: true, trn, rateBp: q.vat_rate_bp, subtotal: q.total_fils - q.vat_fils, vat: q.vat_fils } : { registered: false }
 
 export const isFils = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n <= MAX_FILS
 
@@ -111,7 +126,8 @@ const KIND: Record<ItemKind, [string, string]> = { government_fee: ['رسوم ح
 export type DocRow = { doc_type: DocType; number: string; status: string; void_reason: string | null; created_at: number; total_fils: number; snapshot: string }
 export function renderDocument(env: Env, row: DocRow): string {
   let s: any = {}; try { s = JSON.parse(row.snapshot) } catch { /* */ }
-  const [tAr, tEn] = TITLES[row.doc_type]
+  const tax = (s.tax ?? { registered: false }) as TaxSnap
+  const [tAr, tEn] = row.doc_type === 'invoice' && tax.registered ? ['فاتورة ضريبية (نسخة تجريبية)', 'Tax invoice (test copy)'] : TITLES[row.doc_type]
   const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dubai' }).format(new Date(row.created_at))
   const all = (s.lines ?? []) as { kind: ItemKind; ar: string; en: string; amount: number }[]
   const lines = all.filter((l) => l.kind === 'service_fee'), govLines = all.filter((l) => l.kind === 'government_fee')
@@ -145,9 +161,11 @@ tr.strong td{font-weight:800;background:#fff0d6}.meta td{border:0;padding:2px 8p
 <div class="banner">نسخة تجريبية — غير صالحة للاستخدام المالي · <span dir="ltr">TEST COPY — NOT VALID FOR FINANCIAL USE</span></div>
 <table class="meta"><tr><td>${esc(co[0])}<br><small dir="ltr">${esc(co[1])}</small><br><small>بيانات المنشأة (الرخصة، العنوان) غير معتمدة بعد · Company details not yet approved</small></td><td>العميل · Customer<br><b>${esc(s.customerName || '—')}</b><br><small>${esc(s.requestTitle?.ar ?? '')} · <span dir="ltr">${esc(s.requestTitle?.en ?? '')}</span></small><br><small dir="ltr">Request #${esc(s.requestRef ?? '')}</small></td></tr>${meta.map((m) => `<tr><td>${esc(m[0])} · <span dir="ltr">${esc(m[1])}</span></td><td dir="ltr">${esc(m[2])}</td></tr>`).join('')}</table>
 ${rows ? `<table><tr><td colspan="3"><b>أتعاب الشركة (هي وحدها المطلوبة منك للشركة) · <span dir="ltr">Company fees (the only amount payable to the Company)</span></b></td></tr><tr><td><b>النوع · Type</b></td><td><b>الوصف · Description</b></td><td class="n"><b>المبلغ · Amount</b></td></tr>${rows}</table>` : ''}
-<table>${trow('الإجمالي', 'Total', t.total, true)}${trow('المدفوع', 'Paid', t.paid)}${trow('المسترد', 'Refunded', t.refunded)}${trow('المتبقي', 'Remaining', t.remaining, true)}${t.amount !== undefined ? trow('مبلغ هذا المستند', 'Amount of this document', t.amount, true) : ''}</table>
+<table>${tax.registered ? trow('المجموع قبل الضريبة', 'Subtotal before VAT', tax.subtotal) + trow(`ضريبة القيمة المضافة ${tax.rateBp / 100}%`, `VAT ${tax.rateBp / 100}%`, tax.vat) : ''}${trow('الإجمالي', 'Total', t.total, true)}${trow('المدفوع', 'Paid', t.paid)}${trow('المسترد', 'Refunded', t.refunded)}${trow('المتبقي', 'Remaining', t.remaining, true)}${t.amount !== undefined ? trow('مبلغ هذا المستند', 'Amount of this document', t.amount, true) : ''}</table>
 ${govRows ? `<table><tr><td colspan="2"><b>الرسوم الحكومية حسب التعرفة الرسمية — تُدفع مباشرة إلى الجهة الحكومية ولا تُحصّلها الشركة ولا تدخل في هذا المستند · <span dir="ltr">Official government fees — paid by you directly to the authority; not collected by the Company and not included in this document</span></b></td></tr>${govRows}<tr class="strong"><td>الإجمالي الحكومي · Government total</td><td class="n" dir="ltr">${esc(fmtAed(s.govTotal ?? 0))}</td></tr></table>` : ''}
-<div class="tax">الضريبة غير مهيأة في هذه المرحلة ولم تُحتسب، وهذا المستند ليس فاتورة ضريبية.<br><span dir="ltr">Tax is not configured and has not been calculated. This is not a tax invoice.</span></div>
+<div class="tax">${tax.registered
+  ? `رقم التسجيل الضريبي للشركة · <span dir="ltr">Company TRN: <b>${esc(tax.trn)}</b></span><br>ضريبة القيمة المضافة على أتعاب الشركة فقط، ولا ضريبة على الرسوم الحكومية. · <span dir="ltr">VAT applies to the Company fees only, not to government fees.</span>`
+  : `الشركة غير مسجلة ضريبياً، ولم تُحتسب أي ضريبة على هذا المستند. · <span dir="ltr">The Company is not registered for VAT; no VAT is charged on this document.</span>`}</div>
 </div></body></html>`
 }
 
@@ -254,8 +272,8 @@ export async function insertAuthorityPayment(env: Env, p: { id: string; requestI
  */
 export type AcceptResult = { ok: true; invoiceId: string; replay: boolean } | { ok: false; error: 'not_found' | 'not_pending' | 'stale_quote' | 'pending_payments' | 'open_refund' | 'conflict' }
 export async function acceptQuote(env: Env, p: { requestId: string; quoteId: string; version: unknown; userId: string; now: number }): Promise<AcceptResult> {
-  const q = await env.DB.prepare('SELECT q.id,q.version,q.status,q.total_fils,q.gov_fils,q.document_id FROM quotes q JOIN requests r ON r.id=q.request_id WHERE q.id=? AND q.request_id=? AND r.user_id=? AND r.deleted_at IS NULL')
-    .bind(p.quoteId, p.requestId, p.userId).first<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; document_id: string | null }>()
+  const q = await env.DB.prepare('SELECT q.id,q.version,q.status,q.total_fils,q.gov_fils,q.document_id,q.vat_fils,q.vat_rate_bp,q.vat_trn FROM quotes q JOIN requests r ON r.id=q.request_id WHERE q.id=? AND q.request_id=? AND r.user_id=? AND r.deleted_at IS NULL')
+    .bind(p.quoteId, p.requestId, p.userId).first<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; document_id: string | null; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null }>()
   if (!q) return { ok: false, error: 'not_found' }
   if (q.status === 'accepted' && q.document_id) return { ok: true, invoiceId: q.document_id, replay: true }
   if (q.status !== 'issued') return { ok: false, error: 'not_pending' }
@@ -273,7 +291,7 @@ export async function acceptQuote(env: Env, p: { requestId: string; quoteId: str
   const now = p.now, invId = crypto.randomUUID()
   const carried = old ? (await env.DB.prepare('SELECT payment_id, SUM(amount_fils) net FROM allocations WHERE invoice_id=? GROUP BY payment_id HAVING SUM(amount_fils)>0 ORDER BY MIN(created_at)').bind(old.id).all<{ payment_id: string; net: number }>()).results : []
   const paidBefore = carried.reduce((a, x) => a + x.net, 0)
-  const snapshot = { ...meta, lines: items.map((i) => ({ kind: i.kind, ar: i.description_ar, en: i.description_en, amount: i.amount_fils })), totals: { total: q.total_fils, paid: Math.min(paidBefore, q.total_fils), refunded: 0, remaining: Math.max(0, q.total_fils - paidBefore) }, govTotal: q.gov_fils, extra: { version: q.version, acceptedByCustomer: true, ...(old ? { originalNumber: old.number } : {}) } }
+  const snapshot = { ...meta, lines: items.map((i) => ({ kind: i.kind, ar: i.description_ar, en: i.description_en, amount: i.amount_fils })), tax: taxSnap(q), totals: { total: q.total_fils, paid: Math.min(paidBefore, q.total_fils), refunded: 0, remaining: Math.max(0, q.total_fils - paidBefore) }, govTotal: q.gov_fils, extra: { version: q.version, acceptedByCustomer: true, ...(old ? { originalNumber: old.number } : {}) } }
   const stmts = [
     env.DB.prepare("UPDATE quotes SET status='superseded' WHERE request_id=? AND status='accepted'").bind(p.requestId),
     env.DB.prepare("UPDATE quotes SET status='accepted', accepted_at=?, accepted_by=?, document_id=? WHERE id=? AND status='issued'").bind(now, p.userId, invId, q.id),

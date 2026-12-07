@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel }
 import { readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
-import { acceptQuote, creditFor, declineQuote, govFor, insertAuthorityPayment, insertPayment, isFils, renderDocument, totalsFor, type DocRow } from './finance'
+import { acceptQuote, creditFor, declineQuote, govFor, insertAuthorityPayment, insertPayment, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
 const REFRESH_TTL = 30 * 24 * 3600 * 1000
@@ -475,13 +475,13 @@ authed.delete('/requests/:id', async (c) => {
 
 /** What a customer may see of the money side: issued quotes, the active invoice, their payments and documents. Never drafts or staff identities. */
 async function customerFinance(c: C, requestId: string) {
-  const qs = await c.env.DB.prepare("SELECT id,version,status,total_fils,gov_fils,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? AND status!='draft' ORDER BY version").bind(requestId).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
+  const qs = await c.env.DB.prepare("SELECT id,version,status,total_fils,gov_fils,vat_fils,vat_rate_bp,vat_trn,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? AND status!='draft' ORDER BY version").bind(requestId).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
   const quotes = []
   for (const q of qs.results) {
     const items = await c.env.DB.prepare('SELECT kind,description_ar,description_en,amount_fils FROM quote_items WHERE quote_id=? ORDER BY position').bind(q.id).all()
     const docId = q.quote_document_id ?? q.document_id
     const n = docId ? await c.env.DB.prepare('SELECT number FROM fin_documents WHERE id=?').bind(docId).first<{ number: string }>() : null
-    quotes.push({ id: q.id, version: q.version, status: q.status, number: n?.number ?? null, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: items.results })
+    quotes.push({ tax: taxSnap(q), id: q.id, version: q.version, status: q.status, number: n?.number ?? null, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: items.results })
   }
   const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,status,created_at,decided_at,decision_note,receipt_id FROM payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,total_fils,created_at FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(requestId).all()
@@ -489,7 +489,7 @@ async function customerFinance(c: C, requestId: string) {
   const pending = quotes.find((q) => q.status === 'issued') ?? null // the quote waiting for the customer's approval, if any
   return { quotes, pendingQuote: pending, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, requestId), gov: await govFor(c.env, requestId), authorityPayments: authority.results,
     credit: await creditFor(c.env, (await c.env.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(requestId).first<{ user_id: string }>())?.user_id ?? ''),
-    refundRequests: (await c.env.DB.prepare("SELECT id,amount_fils,resolution,status,requested_at,executed_at FROM refund_requests WHERE request_id=? ORDER BY requested_at").bind(requestId).all()).results, tax: { configured: false }, test: true }
+    refundRequests: (await c.env.DB.prepare("SELECT id,amount_fils,resolution,status,requested_at,executed_at FROM refund_requests WHERE request_id=? ORDER BY requested_at").bind(requestId).all()).results, test: true }
 }
 
 // The customer approves the quote they were shown (exact version). This is what issues the invoice: nothing is invoiced without it.

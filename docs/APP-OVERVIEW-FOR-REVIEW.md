@@ -88,3 +88,13 @@ Design approved by the owner in writing ("ابدا 3") from Figma frame "Back of
 - **Look**: the approved identity (pearl backdrop, frosted glass with silver edge, Cairo) on every signed-in page.
 - **Not in this phase**: period switch (day/week/month) and the "issue quote" button from the design (quotes are phase 4); upcoming renewals (no expiry data yet).
 - Tests: API 139/139; browser `scripts/e2e-overview.cjs` (new), `e2e-dashboard`, `e2e-dashboard-rich`, `e2e-biometric` pass.
+
+## 10. Back office phase 4 — quotes, invoices, VAT (7 Dec 2026, branch `feat/backoffice-phase2`)
+- **State machine unchanged**: `draft → issued → accepted / superseded`; a decline is recorded as `superseded` + `declined_at` + `decline_reason` (migration 0016). An issued quote is frozen (triggers); a change is a new version.
+- **VAT setting** (migration `0020_tax.sql`, `tax_settings` single row): `GET/PUT /staff/v1/settings/tax`. Only the owner may change it; TRN must be 15 digits (or empty = not registered); rate 0–25 % (default 5 %). Each change is audited with `before` and `after`. Dashboard page «الضريبة».
+- **When it applies**: VAT is computed when a quote is *sent* (`vat_fils`, `vat_rate_bp`, `vat_trn` on the quote; `total_fils` then includes VAT), only on the company's own fees, never on government fees; half-fils rounded up. The customer approves that exact total; the invoice copies it.
+- **Documents**: registered → «فاتورة ضريبية», subtotal, VAT line and the company TRN. Not registered → «فاتورة» and the sentence «الشركة غير مسجلة ضريبياً، ولم تُحتسب أي ضريبة» — never "0%". The app shows the same (VAT row + TRN, or the not-registered sentence).
+- **Wrong invoice** (e.g. wrong TRN): cancel (void + credit note, existing) then `POST /staff/v1/invoices/:id/reissue` — a new invoice with a new number from the accepted quote and today's TRN. The amount cannot change there: if today's setting gives a different VAT, the answer is `409 amount_changed` and a new quote is needed.
+- **Idempotent invoice**: accepting the same quote again returns the same invoice (`replay`), covered by a test.
+- **e2e harness fixed** (customer registration, document tiles, stale preview server) — this exposed and fixed an app bug: every request was saved with `applicant-status` "draft"/"submitted".
+- Tests: API 140/140 (new: VAT/TRN/reissue/replay); browser: `e2e-tax.cjs` (new), `e2e-finance`, `e2e-customer-cycle` pass again.

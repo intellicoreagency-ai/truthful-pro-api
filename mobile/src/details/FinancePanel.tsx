@@ -6,7 +6,7 @@ import React,{useRef,useState} from 'react';
 import {Linking,View} from 'react-native';
 import {Txt,type Lang} from '../ui/Txt';
 import {GlassButton,GlassCard,GlassField,Note,SectionTitle,ValueRow,g,ltr,rowFor,useReduceTransparency} from '../ui/Glass';
-import {makeId,type ClientFile,type ClientFinance,type ClientRequest} from '../clientModel';
+import {makeId,type ClientFile,type ClientFinance,type ClientRequest,type Vat} from '../clientModel';
 import {getBytes,openHtmlDocument,pickClientFile} from '../clientStorage';
 import {acceptQuote,declineQuote,fetchDocumentHtml,reportAuthorityPayment,submitPayment} from '../api';
 import {tr,isRTL} from '../i18n';
@@ -65,7 +65,9 @@ function QuoteApproval({lang,r,q,act,onChanged,setMessage}:{lang:Lang;r:ClientRe
     <Txt lang={lang} style={g.noteText}>{tx('تُحوَّل أتعابنا مسبقاً قبل بدء العمل، وتُدفع الرسوم الحكومية للجهة مباشرة عبر الرابط الذي نرسله لك.','Our fee is transferred in advance before work starts; government fees are paid to the authority directly through the link we send you.')}</Txt>
     <View>
       {fees.map((i,k)=><ValueRow key={k} lang={lang} label={tr(i,lang)} value={money(i.amount)}/>)}
+      {q.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${q.vat.rateBp/100}%`} value={money(q.vat.amount)}/>}
       <ValueRow lang={lang} strong last label={tx('إجمالي أتعاب الشركة','Company fee total')} value={money(q.total)}/>
+      <TaxNote lang={lang} vat={q.vat}/>
     </View>
     {gov.length>0&&<View>
       {gov.map((i,k)=><ValueRow key={k} lang={lang} label={`${tr(i,lang)} — ${tx('تُدفع للجهة مباشرة','paid to the authority directly')}`} value={money(i.amount)} last={k===gov.length-1}/>)}
@@ -100,8 +102,9 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
     {f.pendingQuote&&<QuoteApproval lang={lang} r={r} q={f.pendingQuote} act={act} onChanged={onChanged} setMessage={setMessage}/>}
     {f.quote?<View>
       {f.quote.items.filter(i=>i.kind==='service_fee').map((i,k)=><ValueRow key={k} lang={lang} label={`${bi(kind[i.kind],lang)}: ${tr(i,lang)}`} value={money(i.amount)}/>)}
+      {f.quote.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${f.quote.vat.rateBp/100}%`} value={money(f.quote.vat.amount)}/>}
       <ValueRow lang={lang} strong last label={`${tx('إجمالي أتعاب الشركة','Company fee total')}${f.invoice?.number?' ('+ltr(f.invoice.number)+')':''}`} value={money(f.quote.total)}/>
-      <Txt lang={lang} style={g.noteText}>{tx('الضريبة غير مهيأة ولم تُحتسب. هذه المستندات ليست فواتير ضريبية.','Tax is not configured and was not calculated. These are not tax invoices.')}</Txt>
+      <TaxNote lang={lang} vat={f.quote.vat}/>
     </View>:f.pendingQuote?null:<Note lang={lang}>{tx('سيُسعّر الفريق طلبك ويرسل لك عرض سعر لتوافق عليه قبل أي فاتورة','The team will price your request and send you a quotation to approve before any invoice')}</Note>}
     {(f.credit??0)>0&&<Note lang={lang} tone="success">{tx('رصيدك الدائن لدينا (مبلغ زائد لم يُخصص لمعاملة): ','Your credit with us (excess not allocated to a transaction): ')}{money(f.credit!)}</Note>}
     {f.gov&&f.invoice&&<View style={g.note}>
@@ -135,4 +138,12 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
       </View>)}
     </View>}
   </GlassCard>;
+}
+
+/** What the customer is told about tax: the VAT rate and the company's TRN, or that the company is not registered (never "0%"). */
+function TaxNote({lang,vat}:{lang:Lang;vat?:Vat}){
+  const tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
+  return <Txt lang={lang} style={g.noteText}>{vat
+    ?`${tx('تشمل ضريبة القيمة المضافة على أتعاب الشركة فقط. رقم التسجيل الضريبي للشركة:','Includes VAT on the company fee only. Company TRN:')} ${ltr(vat.trn)}`
+    :tx('الشركة غير مسجلة ضريبياً، ولم تُحتسب أي ضريبة.','The company is not registered for VAT; no VAT is charged.')}</Txt>;
 }

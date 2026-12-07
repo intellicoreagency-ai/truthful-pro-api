@@ -47,7 +47,7 @@ const ok=(l,c)=>{console.log((c?'PASS ':'FAIL ')+l);if(!c)process.exitCode=1};
  await refresh(cp);await cp.getByText('تفاصيل الطلب',{exact:true}).first().click();await cp.waitForTimeout(1500);
  ct=await cp.locator('body').innerText();
  ok('customer sees invoice panel, lines and total',ct.includes('الفاتورة والدفع')&&ct.includes('AED 650.50')&&ct.includes('تُدفع مباشرة للجهة')&&ct.includes('AED 350.00')&&ct.includes('فتح رابط الدفع الرسمي'));
- ok('customer sees "tax not configured" (never zero tax)',ct.includes('الضريبة غير مهيأة')||ct.includes('غير مهيأة'));
+ ok('customer sees "not registered for VAT" (never zero tax)',ct.includes('غير مسجلة ضريبياً')&&!/[^\d.]0\s*%/.test(ct));
  await cp.screenshot({path:'m1.png',fullPage:true});
  await sp.reload();await sp.waitForTimeout(1500);
  ok('the quotation the customer approved is kept as its own document',(await J('GET',`/staff/v1/requests/${rid}/finance`,undefined,owner)).j.documents.some(d=>d.doc_type==='quote'));

@@ -15,7 +15,7 @@ export const fmtFils = (f: number) => `AED ${String(Math.floor(Math.abs(f) / 100
 
 const errKey = (e: unknown): Key => {
   const c = e instanceof ApiError ? e.code : ''
-  return c === 'scan_pending' ? 'e_scan' : c === 'second_approver_required' ? 'e_second' : c === 'exceeds_balance' || c === 'exceeds_paid' ? 'e_exceeds' : c === 'reference_used' ? 'e_refref' : c === 'invalid_request' || c === 'invalid_items' ? 'e_bad' : 'failed'
+  return c === 'amount_changed' ? 'e_amount_changed' : c === 'scan_pending' ? 'e_scan' : c === 'second_approver_required' ? 'e_second' : c === 'exceeds_balance' || c === 'exceeds_paid' ? 'e_exceeds' : c === 'reference_used' ? 'e_refref' : c === 'invalid_request' || c === 'invalid_items' ? 'e_bad' : 'failed'
 }
 
 export function openDocument(setPreview: (p: { url: string; mime: string; name: string }) => void, doc: FinDoc) {
@@ -47,12 +47,15 @@ export function FinanceCard({ requestId, role, setPreview }: { requestId: string
   const parsed = lines.map((l) => ({ ...l, fils: aedToFils(l.amount) }))
   const valid = parsed.length > 0 && parsed.every((l) => l.fils && l.ar.trim() && l.en.trim())
   const inv = f.documents.find((d) => d.doc_type === 'invoice' && d.status === 'issued')
+  // the last cancelled invoice of the accepted quote can be issued again (never edited)
+  const accepted = f.quotes.find((q) => q.status === 'accepted')
+  const voided = !inv && accepted ? f.documents.filter((d) => d.doc_type === 'invoice' && d.status === 'void' && d.related_id === accepted.id).pop() : undefined
   const paymentsOnly = f.payments.filter((p) => p.kind === 'payment')
 
   return (
     <Card title={t('finance')}>
       <div className="msg bad">{t('finTest')}</div>
-      <p className="muted small">{t('finTax')}</p>
+      <p className="muted small">{f.tax.trn ? `${t('taxReg')} · TRN ${f.tax.trn} · ${f.tax.rateBp / 100}%` : t('taxNotReg')}</p>
       {msg && <div className={`msg ${msg.ok ? 'ok' : ''}`} role="status">{msg.text}</div>}
       <dl className="kv">
         <dt>{t('total')}</dt><dd dir="ltr" style={{ textAlign: lang === 'ar' ? 'right' : 'left' }}><b>{fmtFils(f.totals.total)}</b> <span className="tag">{t(stateLabel[f.totals.state] ?? 'stUnpriced')}</span></dd>
@@ -118,6 +121,7 @@ export function FinanceCard({ requestId, role, setPreview }: { requestId: string
         </>
       )}
       {canFin && inv && <button className="btn sm danger" style={{ marginTop: 8 }} onClick={() => { const r = window.prompt(t('cancelReason'))?.trim(); if (r && r.length >= 10) void run(() => api.cancelInvoice(inv.id, r)) }}>{t('cancelInvoice')}</button>}
+      {canFin && voided && <p className="small"><button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => void run(() => api.reissueInvoice(voided.id))}>{t('reissue')}</button> <span className="muted">{t('reissueHint')}</span></p>}
 
       {inv && (
         <>

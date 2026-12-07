@@ -51,6 +51,9 @@ const dict = {
     m_match: 'مطابق', m_review: 'يحتاج مراجعة', m_not_checked: 'لم يُفحص', m_staff_accepted: 'اعتمده الفريق',
     r_inspector_unavailable: 'لا يوجد قارئ مستندات بعد', r_unreadable: 'غير مقروء', r_fields_not_found: 'لم تُقرأ الحقول', r_photo_not_machine_checked: 'الصورة الشخصية لا تُفحص آلياً', r_no_slot: 'نوع المستند غير محدد', r_other: 'لم يتأكد الفحص',
     fieldOther: 'حقل إضافي', stAwaitingApproval: 'بانتظار موافقة العميل', dl_none: 'لا يوجد', dl_draft: 'مسودة', dl_received: 'استلمه العميل',
+    taxTitle: 'الضريبة', taxNotReg: 'الشركة غير مسجلة ضريبياً: لا تُحتسب ضريبة، وتقول المستندات ذلك صراحة.', taxReg: 'مسجلة ضريبياً', trnLbl: 'رقم التسجيل الضريبي (TRN)', trnHint: '15 رقماً. اتركه فارغاً إن لم تكن الشركة مسجلة.',
+    vatRate: 'نسبة ضريبة القيمة المضافة (%)', taxOwnerOnly: 'المالك وحده يغيّر هذا الإعداد، ويُسجَّل كل تغيير بالقيمة قبله وبعده.', taxApplies: 'تُطبَّق على عروض السعر التي تُرسل بعد الحفظ فقط. العروض المرسلة سابقاً لا تتغير.',
+    e_trn: 'رقم التسجيل الضريبي يجب أن يكون 15 رقماً.', e_rate: 'النسبة بين 0 و25، برقمين عشريين على الأكثر.', vatLine: 'ضريبة القيمة المضافة', reissue: 'إعادة إصدار الفاتورة', reissueHint: 'تصدر فاتورة جديدة برقم جديد من عرض السعر المقبول، بالمبلغ نفسه.', e_amount_changed: 'إعداد الضريبة تغيّر فتغيّر المبلغ: أرسل عرض سعر جديداً ليوافق عليه العميل.',
   },
   en: {
     brand: 'TRUTHFUL PRO', team: 'Team dashboard', overview: 'Overview', requests: 'Requests', members: 'Team', logout: 'Sign out',
@@ -100,6 +103,9 @@ const dict = {
     m_match: 'Matches', m_review: 'Needs review', m_not_checked: 'Not checked', m_staff_accepted: 'Accepted by team',
     r_inspector_unavailable: 'No document reader yet', r_unreadable: 'Unreadable', r_fields_not_found: 'Fields not found', r_photo_not_machine_checked: 'Photos are not machine-checked', r_no_slot: 'Document type not set', r_other: 'Not confirmed',
     fieldOther: 'Additional field', stAwaitingApproval: 'Awaiting customer approval', dl_none: 'None', dl_draft: 'Draft', dl_received: 'Received by customer',
+    taxTitle: 'Tax', taxNotReg: 'The company is not registered for VAT: no VAT is charged, and documents say so.', taxReg: 'Registered for VAT', trnLbl: 'Tax registration number (TRN)', trnHint: '15 digits. Leave empty if the company is not registered.',
+    vatRate: 'VAT rate (%)', taxOwnerOnly: 'Only the owner changes this; every change is recorded with the value before and after.', taxApplies: 'Applies to quotations sent after saving. Quotations already sent do not change.',
+    e_trn: 'The TRN must be 15 digits.', e_rate: 'Rate between 0 and 25, at most two decimals.', vatLine: 'VAT', reissue: 'Re-issue the invoice', reissueHint: 'A new invoice with a new number, from the accepted quotation, for the same amount.', e_amount_changed: 'The VAT setting changed the amount: send a new quotation for the customer to approve.',
   },
 } as const
 export type Key = keyof typeof dict.ar

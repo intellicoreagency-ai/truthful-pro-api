@@ -8,7 +8,7 @@ import { allow, audit, clientIp, jsonBody, type C } from './security'
 import { RULES, passportValidity } from './rules'
 import { scanBytes, uploadsBlocked } from './scanner'
 import { activeSubmission, completeMissing, liteWork, openSubmission, recordTransition, scheduleReminders, workFor } from './ops'
-import { allocateManually, approvePayment, creditFor, documentStatements, govFor, insertAuthorityPayment, insertPayment, isFils, refundable, reverseAllocation, parseGovUrl, parseItems, renderDocument, totalsFor, type DocRow } from './finance'
+import { allocateManually, approvePayment, creditFor, documentStatements, govFor, insertAuthorityPayment, insertPayment, isFils, isTrn, refundable, reverseAllocation, parseGovUrl, parseItems, renderDocument, taxSetting, taxSnap, totalsFor, vatOf, type DocRow } from './finance'
 import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { b64, unb64, otpCode } from './crypto'
@@ -1004,13 +1004,13 @@ const numberOf = async (c: C, docId: string | null) => docId ? (await c.env.DB.p
 guarded.get('/requests/:id/finance', roles(...FIN_VIEW), async (c) => {
   const r = await finRequest(c, c.req.param('id'))
   if (!r) return c.json({ error: 'not_found' }, 404)
-  const qs = await c.env.DB.prepare('SELECT id,version,status,total_fils,gov_fils,gov_pay_url,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? ORDER BY version').bind(r.id).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; gov_pay_url: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
+  const qs = await c.env.DB.prepare('SELECT id,version,status,total_fils,gov_fils,vat_fils,vat_rate_bp,vat_trn,gov_pay_url,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? ORDER BY version').bind(r.id).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; gov_pay_url: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
   const quotes = []
   for (const q of qs.results) quotes.push({ ...q, number: await numberOf(c, q.quote_document_id ?? q.document_id), invoiceNumber: await numberOf(c, q.document_id), items: await itemsOf(c, q.id) })
   const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,reference,status,created_by_kind,created_at,decided_at,decision_note,reason,receipt_id,proof_file_id,refund_of FROM payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,void_reason,total_fils,created_at,related_id FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(r.id).all()
   const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,reported_by_kind,created_at,verified_at,note,proof_file_id FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
-  return c.json({ quotes, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, r.id), gov: await govFor(c.env, r.id), authorityPayments: authority.results, credit: await creditFor(c.env, r.user_id), refundRequests: (await c.env.DB.prepare('SELECT id,amount_fils,resolution,reason,status,requested_by,requested_at,decided_by,executed_at,execution_ref FROM refund_requests WHERE request_id=? ORDER BY requested_at').bind(r.id).all()).results, tax: { configured: false }, test: true })
+  return c.json({ quotes, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, r.id), gov: await govFor(c.env, r.id), authorityPayments: authority.results, credit: await creditFor(c.env, r.user_id), refundRequests: (await c.env.DB.prepare('SELECT id,amount_fils,resolution,reason,status,requested_by,requested_at,decided_by,executed_at,execution_ref FROM refund_requests WHERE request_id=? ORDER BY requested_at').bind(r.id).all()).results, tax: await taxSetting(c.env), test: true })
 })
 
 // Draft a quote (manual pricing: nothing is pre-priced). Replaces the open draft or starts the next version.
@@ -1060,12 +1060,16 @@ guarded.post('/quotes/:qid/issue', roles(...FIN), async (c) => {
   const g0 = await govFor(c.env, r.id) // once the customer has paid/reported the official fee, it is fixed: differences go through adjustments
   if (q.gov_fils > 0 && g0.total > 0 && g0.verified + g0.reported > 0) return c.json({ error: 'government_fee_set' }, 409)
   const now = Date.now(), docId = newId()
-  const snapshot = { ...reqMeta(r), lines: items.map((i) => ({ kind: i.kind, ar: i.description_ar, en: i.description_en, amount: i.amount_fils })), totals: { total: q.total_fils }, govTotal: q.gov_fils, extra: { version: q.version, awaitingCustomerApproval: true } }
+  // VAT is fixed now, from the owner's setting: the customer approves this exact total and the invoice copies it.
+  const tax = await taxSetting(c.env)
+  const vat = tax.trn ? vatOf(q.total_fils, tax.rateBp) : 0, total = q.total_fils + vat
+  const snapshot = { ...reqMeta(r), lines: items.map((i) => ({ kind: i.kind, ar: i.description_ar, en: i.description_en, amount: i.amount_fils })), tax: taxSnap({ total_fils: total, vat_fils: vat, vat_rate_bp: tax.trn ? tax.rateBp : null, vat_trn: tax.trn }), totals: { total }, govTotal: q.gov_fils, extra: { version: q.version, awaitingCustomerApproval: true } }
   try {
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE quotes SET status='superseded' WHERE request_id=? AND status='issued'").bind(r.id), // an older version still waiting is replaced
-      c.env.DB.prepare("UPDATE quotes SET status='issued', issued_at=?, issued_by=?, quote_document_id=? WHERE id=? AND status='draft'").bind(now, c.get('staffId'), docId, q.id),
-      ...(await documentStatements(c.env, { id: docId, requestId: r.id, type: 'quote', relatedId: q.id, totalFils: q.total_fils, snapshot, createdBy: c.get('staffId'), now })),
+      c.env.DB.prepare("UPDATE quotes SET status='issued', issued_at=?, issued_by=?, quote_document_id=?, total_fils=?, vat_fils=?, vat_rate_bp=?, vat_trn=? WHERE id=? AND status='draft'")
+        .bind(now, c.get('staffId'), docId, total, vat, tax.trn ? tax.rateBp : null, tax.trn, q.id),
+      ...(await documentStatements(c.env, { id: docId, requestId: r.id, type: 'quote', relatedId: q.id, totalFils: total, snapshot, createdBy: c.get('staffId'), now })),
     ])
   } catch { return c.json({ error: 'conflict' }, 409) }
   await visibleEvent(c, r.id, `عرض سعر بانتظار موافقتك (الإصدار ${q.version})`, `A quotation is waiting for your approval (version ${q.version})`)
@@ -1129,6 +1133,50 @@ guarded.post('/invoices/:docId/cancel', roles(...FIN), async (c) => {
   await visibleEvent(c, r.id, 'أُلغيت الفاتورة وصدر إشعار دائن', 'The invoice was cancelled and a credit note issued')
   await audit(c, 'finance.invoice_cancel', null, { requestId: r.id, by: c.get('staffId'), reason })
   return c.json({ ok: true, creditNoteId: cn, number: await numberOf(c, cn) })
+})
+
+// A cancelled invoice is re-issued (never edited) from the quote the customer accepted, e.g. after a wrong TRN was corrected.
+// The amount the customer accepted cannot change here: if today's VAT setting gives a different amount, send a new quote.
+guarded.post('/invoices/:docId/reissue', roles(...FIN), async (c) => {
+  const did = c.req.param('docId')
+  const d = isUuid(did) ? await c.env.DB.prepare("SELECT id,request_id,number,status,related_id FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(did).first<{ id: string; request_id: string; number: string; status: string; related_id: string | null }>() : null
+  const r = d ? await finRequest(c, d.request_id) : null
+  if (!d || !r) return c.json({ error: 'not_found' }, 404)
+  if (d.status !== 'void') return c.json({ error: 'cancel_first' }, 409)
+  const q = await c.env.DB.prepare("SELECT id,version,status,total_fils,gov_fils,vat_fils,vat_rate_bp,vat_trn,document_id,quote_document_id FROM quotes WHERE id=? AND request_id=?").bind(d.related_id, r.id)
+    .first<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; document_id: string | null; quote_document_id: string | null }>()
+  if (!q || q.status !== 'accepted' || q.document_id !== d.id) return c.json({ error: 'not_latest' }, 409) // only the invoice of the accepted quote
+  const active = await c.env.DB.prepare("SELECT 1 x FROM fin_documents WHERE request_id=? AND doc_type='invoice' AND status='issued'").bind(r.id).first()
+  if (active) return c.json({ error: 'invoice_exists' }, 409)
+  const tax = await taxSetting(c.env)
+  const vat = tax.trn ? vatOf(q.total_fils - q.vat_fils, tax.rateBp) : 0
+  if (vat !== q.vat_fils || (tax.trn ? tax.rateBp : null) !== q.vat_rate_bp) return c.json({ error: 'amount_changed' }, 409) // needs the customer's approval again
+  const items = await itemsOf(c, q.id)
+  const now = Date.now(), invId = newId()
+  const snapshot = { ...reqMeta(r), lines: items.map((i) => ({ kind: i.kind, ar: i.description_ar, en: i.description_en, amount: i.amount_fils })), tax: taxSnap(q, tax.trn), totals: { total: q.total_fils, paid: 0, refunded: 0, remaining: q.total_fils }, govTotal: q.gov_fils, extra: { quoteNumber: await numberOf(c, q.quote_document_id), originalNumber: d.number } }
+  try {
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE quotes SET document_id=?, vat_trn=? WHERE id=? AND document_id=?').bind(invId, tax.trn, q.id, d.id),
+      ...(await documentStatements(c.env, { id: invId, requestId: r.id, type: 'invoice', relatedId: q.id, totalFils: q.total_fils, snapshot, createdBy: c.get('staffId'), now })),
+    ])
+  } catch { return c.json({ error: 'conflict' }, 409) }
+  await visibleEvent(c, r.id, 'صدرت فاتورة مصححة بدل الفاتورة الملغاة', 'A corrected invoice replaced the cancelled one')
+  await audit(c, 'finance.invoice_reissue', null, { requestId: r.id, cancelled: d.number, by: c.get('staffId') })
+  return c.json({ ok: true, invoiceId: invId, number: await numberOf(c, invId) }, 201)
+})
+
+// ---------- VAT setting: the owner alone changes it; every change is audited with the value before and after ----------
+guarded.get('/settings/tax', roles('owner', 'manager', 'accountant'), async (c) => c.json(await taxSetting(c.env)))
+guarded.put('/settings/tax', roles('owner'), async (c) => {
+  const b = await jsonBody(c)
+  const trn = b?.trn === null || b?.trn === '' ? null : b?.trn
+  if (trn !== null && !isTrn(trn)) return c.json({ error: 'invalid_trn' }, 400) // 15 digits
+  const pct = b?.ratePercent
+  if (typeof pct !== 'number' || !Number.isFinite(pct) || pct < 0 || pct > 25 || Math.round(pct * 100) !== pct * 100) return c.json({ error: 'invalid_rate' }, 400)
+  const before = await taxSetting(c.env), after = { trn, rateBp: Math.round(pct * 100) }
+  await c.env.DB.prepare('UPDATE tax_settings SET trn=?, rate_bp=?, updated_by=?, updated_at=? WHERE id=1').bind(after.trn, after.rateBp, c.get('staffId'), Date.now()).run()
+  await audit(c, 'settings.tax', null, { before, after, by: c.get('staffId') })
+  return c.json(after)
 })
 
 // Manual payments recorded by staff (e.g. cash at the counter). Always pending until verified.

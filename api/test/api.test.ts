@@ -1141,7 +1141,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     { kind: 'service_fee', descriptionAr: 'أتعاب الترجمة', descriptionEn: 'Translation fee', amountFils: 30000 },
   ] // company fee AED 1,000.00; government AED 350.00 is paid by the customer to the authority and is NOT in the total
   const draftQuote = (id: string, items: unknown = ITEMS, token = owner) => hit('POST', `/staff/v1/requests/${id}/quotes`, { items }, token)
-  const fin = async (id: string) => (await (await hit('GET', `/staff/v1/requests/${id}/finance`, undefined, owner)).json()) as { quotes: { id: string; version: number; status: string; number: string | null; total_fils: number }[]; payments: { id: string; kind: string; status: string; amount_fils: number; receipt_id: string | null; refund_of: string | null }[]; documents: { id: string; doc_type: string; number: string; status: string; related_id: string | null }[]; totals: { total: number; paid: number; refunded: number; net: number; pending: number; remaining: number; state: string }; tax: { configured: boolean }; test: boolean }
+  const fin = async (id: string) => (await (await hit('GET', `/staff/v1/requests/${id}/finance`, undefined, owner)).json()) as { quotes: { id: string; version: number; status: string; number: string | null; total_fils: number }[]; payments: { id: string; kind: string; status: string; amount_fils: number; receipt_id: string | null; refund_of: string | null }[]; documents: { id: string; doc_type: string; number: string; status: string; related_id: string | null }[]; totals: { total: number; paid: number; refunded: number; net: number; pending: number; remaining: number; state: string }; tax: { trn: string | null; rateBp: number }; test: boolean }
   // manual pricing per request: staff drafts and SENDS the quote; the invoice exists only once the CUSTOMER accepts that exact version
   const sendQuote = async (id: string, items: unknown = ITEMS, token = owner) => { const q = (await (await draftQuote(id, items)).json()) as { id: string; version: number }; const r = await hit('POST', `/staff/v1/quotes/${q.id}/issue`, {}, token); return { q, r } }
   const acceptQuote = (id: string, q: { id: string; version: number }, token = cust) => hit('POST', `/v1/requests/${id}/quotes/${q.id}/accept`, { version: q.version }, token)
@@ -1771,7 +1771,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const { inv } = await priced(id)
     expect(inv.number).toMatch(/^T-INV-\d{4}-\d{6}$/)
     const f = await fin(id)
-    expect(f.tax.configured).toBe(false); expect(f.test).toBe(true)
+    expect(f.tax.trn).toBeNull(); expect(f.test).toBe(true)
     expect('tax' in f.totals).toBe(false) // no tax figure exists anywhere
     const doc = f.documents.find((d) => d.doc_type === 'invoice')!
     expect(env.DB.prepare('UPDATE fin_documents SET snapshot=? WHERE id=?').bind('{}', doc.id).run()).rejects.toThrow()
@@ -1781,7 +1781,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(env.DB.prepare("INSERT INTO fin_documents (id,request_id,doc_type,number,total_fils,snapshot,snapshot_hash,is_test,created_by,created_at) VALUES ('z',?,'invoice','LIVE-1',1,'{}','h',0,'x',1)").bind(id).run()).rejects.toThrow() // a live document cannot exist yet
     const html = await (await hit('GET', `/staff/v1/documents/${doc.id}`, undefined, owner)).text()
     expect(html).toContain('TEST COPY — NOT VALID FOR FINANCIAL USE'); expect(html).toContain('نسخة تجريبية — غير صالحة للاستخدام المالي')
-    expect(html).toContain('Tax is not configured'); expect(html).toContain('الضريبة غير مهيأة')
+    expect(html).toContain('not registered for VAT'); expect(html).toContain('غير مسجلة ضريبياً')
     expect(html).toContain('AED 1,000.00'); expect(html).toContain('data:image/png;base64,')
     expect(html).not.toMatch(/<h1>[^<]*Tax Invoice/i); expect(html).not.toMatch(/VAT\s*\(?\d|5\s*%/)
     expect(html).not.toContain('<script>alert(1)</script>'); expect(html).toContain('&lt;script&gt;')
@@ -1980,6 +1980,53 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(ok.status).toBe(200); expect(ok.headers.get('access-control-allow-origin')).toBe('https://app.example')
     expect((await call('https://evil.example', withCors)).headers.get('access-control-allow-origin')).toBeNull()
     expect((await call('https://app.example', wenv())).headers.get('access-control-allow-origin')).toBeNull() // closed by default
+  })
+  it('phase 4: VAT setting (owner only, 15-digit TRN, audited), VAT fixed on the quote, invoice cancelled and re-issued, never edited', async () => {
+    const put = (body: unknown, token = owner) => hit('PUT', '/staff/v1/settings/tax', body, token)
+    expect((await hit('GET', '/staff/v1/settings/tax', undefined, owner)).status).toBe(200)
+    expect((await put({ trn: '10012345678900', ratePercent: 5 })).status).toBe(400)   // 14 digits
+    expect((await put({ trn: '1001234567890AB', ratePercent: 5 })).status).toBe(400)  // letters
+    expect((await put({ trn: '100123456789003', ratePercent: 5.123 })).status).toBe(400)
+    expect((await put({ trn: '100123456789003', ratePercent: 5 }, cust)).status).toBe(401)
+    // not registered: the document says so, with no VAT line and no "0%"
+    const plain = await submit()
+    const { inv: inv0 } = await priced(plain)
+    const html0 = await (await hit('GET', `/staff/v1/documents/${inv0.documentId}`, undefined, owner)).text()
+    expect(html0).toContain('غير مسجلة ضريبياً'); expect(html0).not.toMatch(/[^\d.]0\s*%/); expect(html0).not.toContain('فاتورة ضريبية')
+    // registered with a WRONG TRN by mistake
+    expect((await put({ trn: '100000000000001', ratePercent: 5 })).status).toBe(200)
+    const a = await env.DB.prepare("SELECT detail FROM audit_events WHERE action='settings.tax' ORDER BY created_at DESC LIMIT 1").first<{ detail: string }>()
+    expect(JSON.parse(a!.detail)).toMatchObject({ before: { trn: null, rateBp: 500 }, after: { trn: '100000000000001', rateBp: 500 } })
+    const id = await submit()
+    const { q, r: sent } = await sendQuote(id) // company fee AED 1,000.00 -> VAT 50.00
+    expect(sent.status).toBe(201)
+    let f = await fin(id)
+    expect(f.quotes.find((x) => x.id === q.id)!.total_fils).toBe(105000)
+    const first = await acceptQuote(id, q); expect(first.status).toBe(201)
+    const again = await acceptQuote(id, q) // a retry (lost response) never issues a second invoice
+    expect((await again.json() as { documentId: string }).documentId).toBe((await first.clone().json() as { documentId: string }).documentId)
+    f = await fin(id)
+    const invs = f.documents.filter((d) => d.doc_type === 'invoice'); expect(invs).toHaveLength(1)
+    const html = await (await hit('GET', `/staff/v1/documents/${invs[0]!.id}`, undefined, owner)).text()
+    expect(html).toContain('فاتورة ضريبية'); expect(html).toContain('100000000000001'); expect(html).toContain('AED 50.00'); expect(html).toContain('AED 1,050.00')
+    // the TRN is corrected; the wrong invoice is cancelled (credit note) and re-issued, never edited
+    expect((await put({ trn: '100123456789003', ratePercent: 5 })).status).toBe(200)
+    expect((await hit('POST', `/staff/v1/invoices/${invs[0]!.id}/reissue`, {}, owner)).status).toBe(409) // cancel first
+    expect((await hit('POST', `/staff/v1/invoices/${invs[0]!.id}/cancel`, { reason: 'Wrong TRN on the invoice' }, owner)).status).toBe(200)
+    const re = await hit('POST', `/staff/v1/invoices/${invs[0]!.id}/reissue`, {}, owner)
+    expect(re.status).toBe(201)
+    const newId = (await re.json() as { invoiceId: string }).invoiceId
+    expect((await hit('POST', `/staff/v1/invoices/${invs[0]!.id}/reissue`, {}, owner)).status).toBe(409) // only once
+    const html2 = await (await hit('GET', `/staff/v1/documents/${newId}`, undefined, owner)).text()
+    expect(html2).toContain('100123456789003'); expect(html2).toContain('AED 1,050.00')
+    f = await fin(id)
+    expect(f.documents.filter((d) => d.doc_type === 'invoice').map((d) => d.status).sort()).toEqual(['issued', 'void'])
+    expect(f.documents.some((d) => d.doc_type === 'credit_note')).toBe(true)
+    // a different VAT amount needs the customer's approval again: no silent change on re-issue
+    expect((await hit('POST', `/staff/v1/invoices/${newId}/cancel`, { reason: 'Rate change test only' }, owner)).status).toBe(200)
+    expect((await put({ trn: '100123456789003', ratePercent: 10 })).status).toBe(200)
+    expect((await hit('POST', `/staff/v1/invoices/${newId}/reissue`, {}, owner)).status).toBe(409)
+    expect((await put({ trn: null, ratePercent: 5 })).status).toBe(200) // back to not registered for the other tests
   })
 })
 

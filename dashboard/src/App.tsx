@@ -6,6 +6,7 @@ import { RequestDetail } from './RequestDetail'
 import { Requests } from './Requests'
 import { Team } from './Team'
 import { Fees } from './Fees'
+import { Tax } from './Tax'
 import { Reconciliation } from './Reconciliation'
 import { Security } from './Security'
 import { PaymentsQueue } from './Finance'
@@ -66,6 +67,7 @@ export default function App() {
           {canFin && link('payments', '#/payments', 'card', t('paymentsQueue'))}
           {canFin && link('reconciliation', '#/reconciliation', 'scale', t('recTitle'))}
           {canFin && link('fees', '#/fees', 'tag', t('feesTitle'))}
+          {canFin && link('tax', '#/tax', 'scale', t('taxTitle'))}
           {canTeam && link('team', '#/team', 'team', t('members'))}
           {link('security', '#/security', 'shield', t('security'))}
         </nav>
@@ -90,6 +92,7 @@ export default function App() {
           : section === 'requests' ? <Requests params={params} go={go} role={me.role} />
           : section === 'reconciliation' && canFin ? <Reconciliation />
           : section === 'fees' && canFin ? <Fees canEdit={canTeam} />
+          : section === 'tax' && canFin ? <Tax canEdit={me.role === 'owner'} />
           : section === 'team' && canTeam ? <Team meId={me.id} />
           : section === 'payments' && canFin ? <PaymentsQueue go={go} />
           : section === 'security' ? <Security />
