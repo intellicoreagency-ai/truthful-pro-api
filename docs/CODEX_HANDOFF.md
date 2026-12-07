@@ -61,3 +61,47 @@ cd .. && CHROME_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome NODE_P
 ```
 
 Kill any leftover `python3 -m http.server 8767` before browser tests. Take screenshots of changed screens and send them to the owner. Then commit with a clear message, push to `feat/backoffice-phase2` and `deploy/staging`, wait for the GitHub Actions run to pass, and give the owner a short Arabic summary: what changed, what needs his decision, risks.
+
+---
+
+# Full work plan for the next quota (after the open tasks above)
+
+Work through the phases in order. One phase = one or more commits starting with `phase: <letter>`. At the end of each phase: run the checks in «Before every commit», take screenshots, deploy to staging, update `docs/APP-OVERVIEW-FOR-REVIEW.md`, and send the owner an Arabic summary (what changed, decisions he must take, risks). Stop and ask the owner whenever a step needs a business decision, a price, a legal text or a design change to an existing screen.
+
+## Phase A: prices and documents complete
+- A1. Outside fees for every transaction that a source covers (see open task 1). Each new price carries its source and date in a comment in `govFees.ts`.
+- A2. Check the required documents of every one of the 30 services against the same sources (MOHRE, Amer, Al Adheed). Fix wrong or missing documents; mark optional ones `optional`. List every change in the summary.
+- A3. Load the owner's interactive price list when he submits it (open task 4).
+- Done when: every transaction shows either a source price + our fee, or «يُسعّرها الفريق»; `npm test` passes; the owner has the list of transactions still without a price.
+
+## Phase B: customer app finish (`mobile/`)
+Follow `.claude/skills/apple-design/SKILL.md` and the identity colours. Improve existing screens only; do not touch `mobile/src/auth/*`.
+- B1. Items left from `docs/HANDOFF-2026-12-07-AR.md` «معلّق»: the two opaque white cards in «بدء معاملة» (glass, after a Figma reference and owner approval); confirm the server stores `applicant-status` and staff see it; documents in «حسابي» need an API endpoint.
+- B2. Every closable screen handles the Android back button; every touch target is at least 44×44; contrast 4.5:1; screen-reader labels on icon buttons.
+- B3. Empty, loading and error states on every list and form (no blank screens, no raw error codes).
+- B4. Status notifications to the customer when a request changes state, a quote is sent, or a document is missing (use what the app already has; ask the owner before adding a new push provider).
+- B5. The six languages: check every new label in Arabic, English, Russian, Chinese, French, Urdu; right-to-left layout in Arabic and Urdu.
+- Done when: the customer can go from sign-in to a paid, completed request on staging without help, in Arabic and English, on a phone-size screen.
+
+## Phase C: manager app finish (`dashboard/`)
+- C1. Kanban drawer: when the payment gate holds a card, show the owner the override field directly (reason of at least 10 characters), not only a message.
+- C2. Reports: monthly finance (fees, VAT, paid, outstanding) and sales by service, with CSV export. Owner and manager only.
+- C3. Staff: add, disable, change role; every change audited.
+- C4. Request detail: one clear timeline (status changes, payments, documents, messages).
+- Done when: a manager can take a new request from «جديد» to «مكتمل» (quote, payment check, documents, delivery) only in the dashboard, and the owner can read the month's numbers.
+
+## Phase D: quality and security
+- D1. Run `/ponytail-audit` (or `anthropic-skills:plain-code-review`) on the whole repo; fix every «Must fix»; list the rest for the owner.
+- D2. Check: rate limits on sign-in and OTP; files are private (R2 signed links only); no document data in logs; staff routes reject customers; money is integer fils everywhere.
+- D3. Backups: follow `docs/BACKUP_RESTORE.md`; test a restore of the staging D1.
+- Done when: audit report in `docs/` and all «Must fix» items closed.
+
+## Phase E: store and production readiness (owner approval at every step)
+- E1. Close the list in `docs/APP_STORE_COMPLIANCE.md` «Must be done before submitting»: review account, final terms (lawyer), Apple account in the company's name, privacy label, production WhatsApp, virus scanner.
+- E2. Store listing drafts in Arabic and English: description, keywords, screenshots from staging (iPhone 6.7", Android phone), privacy policy URL.
+- E3. Production plan in `docs/DEPLOY.md`: which migrations, in what order, the rollback, and a checklist. **Do not run it.** The owner approves; then he or Claude runs it.
+- E4. App builds (EAS) only after the owner writes «ابنِ».
+- Done when: the owner has one checklist where every remaining item is his decision or an outside account.
+
+## Phase F: marketing (after launch)
+- Follow `docs/MARKETING_INTEGRATIONS_PLAN.md` in its order. Use the `marketing-team` skill in `.claude/skills/marketing-team/`. Nothing is published or sent to customers without the owner's approval.
