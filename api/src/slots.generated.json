@@ -74,6 +74,7 @@
      "core-poa-notarial",
      "core-residency",
      "employment",
+     "mb-number",
      "passport",
      "photo",
      "signatory",
@@ -98,6 +99,7 @@
      "core-other",
      "core-photo",
      "core-poa-notarial",
+     "employee-id",
      "passport",
      "residency",
      "signatory",
@@ -135,6 +137,7 @@
      "core-other",
      "core-poa-notarial",
      "core-residency",
+     "mb-number",
      "passport",
      "photo",
      "signatory",
@@ -1801,15 +1804,18 @@
   "family-sponsorship": {
    "actions": {
     "issue-family": [
+     "birth",
      "core-bank",
      "core-ejari",
      "core-other",
      "core-poa",
      "core-residency",
      "core-visa",
+     "marriage",
      "medical",
      "passport",
      "photo",
+     "sponsor-contract",
      "sponsor-id",
      "sponsor-passport",
      "sponsor-residency"
@@ -1825,6 +1831,7 @@
      "passport",
      "photo",
      "renewal",
+     "sponsor-contract",
      "sponsor-id",
      "sponsor-passport",
      "sponsor-residency",
@@ -1971,9 +1978,19 @@
    "en": "Personal Photo",
    "required": true
   },
+  "mb-number": {
+   "ar": "رقم تصريح العمل من وزارة الموارد البشرية",
+   "en": "MOHRE Work Permit Number",
+   "required": true
+  },
   "residency": {
    "ar": "الإقامة الحالية",
    "en": "Current Residency",
+   "required": true
+  },
+  "employee-id": {
+   "ar": "الهوية الأصلية للموظف",
+   "en": "Employee Original Emirates ID",
    "required": true
   },
   "owners": {
@@ -2255,6 +2272,21 @@
    "ar": "هوية الكفيل",
    "en": "Sponsor Emirates ID",
    "required": true
+  },
+  "sponsor-contract": {
+   "ar": "عقد عمل الكفيل",
+   "en": "Sponsor Labour Contract",
+   "required": true
+  },
+  "birth": {
+   "ar": "شهادة الميلاد",
+   "en": "Birth Certificate",
+   "required": false
+  },
+  "marriage": {
+   "ar": "عقد الزواج",
+   "en": "Marriage Certificate",
+   "required": false
   },
   "renewal": {
    "ar": "الإقامة الحالية للمكفول",

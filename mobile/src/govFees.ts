@@ -26,17 +26,17 @@ const permit:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('الفئة 1','Cate
 ]};
 const establishment:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('رسوم الوزارة','Ministry fees',406)],lines:[L('رسم تقييم','Ta’qeem fee','406'),L('عمولة مراكز الخدمة (حد أقصى)','Service-centre commission (maximum)','72')]};
 const cancelPermit:GovFees={title:MOHRE,note:MOHRE_NOTE,totals:[T('عمولة المركز (حد أقصى)','Centre commission (maximum)',72)],lines:[L('عمولة مراكز الخدمة (حد أقصى)، وأي غرامات تأخير إن وجدت','Service-centre commission (maximum), plus any late fines','72')]};
-const workVisa:GovFees={title:AMER,note:AMER_NOTE,totals:[T('داخل الدولة','Inside the country',3051),T('خارج الدولة','Outside the country',1726)],lines:[
+const workVisa:GovFees={title:AMER,note:AMER_NOTE,totals:[T('داخل الدولة','Inside the country',3054),T('خارج الدولة','Outside the country',1729)],lines:[
   L('إذن دخول: داخل الدولة / خارجها','Entry permit: inside / outside the country','1,125 / 475'),
   L('تعديل وضع (داخل الدولة فقط)','Change of status (inside the country only)','675'),
-  L('الفحص الطبي (النتيجة خلال 24 ساعة)','Medical fitness test (result in 24 hours)','320'),
+  L('الفحص الطبي (النتيجة خلال 24 ساعة)','Medical fitness test (result in 24 hours)','323'),
   L('الهوية الإماراتية (سنتان)','Emirates ID (2 years)','385'),
   L('تثبيت الإقامة','Visa stamping','546'),
 ]};
-const familyVisa:GovFees={title:AMER,totals:[T('داخل الدولة','Inside the country',2891),T('خارج الدولة','Outside the country',1653)],note:{ar:AMER_NOTE.ar+' قد يُطلب ضمان (5,061) أو رسوم إلغاء إقامة (188) أو لجنة غرامات (238) حسب الحالة.',en:AMER_NOTE.en+' A deposit (5,061), residency cancellation (188) or violations committee (238) may apply depending on the case.'},lines:[
+const familyVisa:GovFees={title:AMER,totals:[T('داخل الدولة','Inside the country',2894),T('خارج الدولة','Outside the country',1656)],note:{ar:AMER_NOTE.ar+' قد يُطلب ضمان (5,061) أو رسوم إلغاء إقامة (188) أو لجنة غرامات (238) حسب الحالة.',en:AMER_NOTE.en+' A deposit (5,061), residency cancellation (188) or violations committee (238) may apply depending on the case.'},lines:[
   L('إذن دخول: داخل الدولة / خارجها','Entry permit: inside / outside the country','1,038 / 438'),
   L('تعديل وضع (داخل الدولة فقط)','Change of status (inside the country only)','638'),
-  L('الفحص الطبي (النتيجة خلال 24 ساعة)','Medical fitness test (result in 24 hours)','320'),
+  L('الفحص الطبي (النتيجة خلال 24 ساعة)','Medical fitness test (result in 24 hours)','323'),
   L('الهوية الإماراتية (سنتان)','Emirates ID (2 years)','385'),
   L('تثبيت الإقامة','Visa stamping','510'),
 ]};
@@ -60,7 +60,19 @@ const caseRequests:GovFees={title:COURTS,note:COURTS_NOTE,totals:[T('طلب في
 ]};
 const translation:GovFees={title:COURTS,totals:[T('للورقة الواحدة','Per page',84)],note:{ar:'عربي ↔ إنجليزي، السعر للورقة الواحدة.',en:'Arabic ↔ English, price per page.'},lines:[L('الترجمة القانونية (للورقة)','Legal translation (per page)','84')]};
 
+const one=(lines:Line[],totals:GovTotal[]):GovFees=>({title:AMER,note:{ar:'أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.',en:'Published Amer centre prices (ameralthaki.ae); may change.'},lines,totals});
+const cancelRes=one([L('إلغاء إقامة موظف: داخل الدولة / خارجها','Cancel employee residency: inside / outside','225 / 325')],[T('داخل الدولة','Inside the country',225),T('خارج الدولة','Outside the country',325)]);
+const cancelFam=one([L('إلغاء إقامة فرد من الأسرة: داخل الدولة / خارجها','Cancel family residency: inside / outside','188 / 288')],[T('داخل الدولة','Inside the country',188),T('خارج الدولة','Outside the country',288)]);
+const amendVisa=one([L('تعديل بيانات الإقامة','Modify visa','188')],[T('تعديل الإقامة','Visa amendment',188)]);
+const renewFam=one([L('إقامة جديدة أو تجديد (عائلة)','New / renew residency (family)','509'),L('تجديد إقامة العائلة سنة واحدة','Renew family residency, 1 year','410')],[T('إقامة أو تجديد','New or renewal',509),T('تجديد سنة واحدة','1-year renewal',410)]);
+const eid=one([L('هوية لسنتين / 5 سنوات / 10 سنوات (مقيم)','Resident ID: 2 / 5 / 10 years','385 / 685 / 1,185')],[T('سنتان','2 years',385),T('5 سنوات','5 years',685),T('10 سنوات','10 years',1185)]);
+const eidReplace=one([L('بدل فاقد أو تالف','Replace Emirates ID','485')],[T('بدل فاقد','Replacement',485)]);
+const fines=one([L('لجنة المخالفات','Violation committee','280 – 325'),L('إذن خروج (Out-pass)','Out-pass','425 – 525')],[T('لجنة المخالفات','Violation committee',280),T('إذن خروج','Out-pass',425)]);
 const BY:Record<string,GovFees>={
+  'immigration-visas:cancel-residency':cancelRes,'immigration-visas:amend-residency':amendVisa,'residency-individuals:amend-residency':amendVisa,
+  'family-sponsorship:cancel-family':cancelFam,'family-sponsorship:renew-family':renewFam,
+  'emirates-id:issue-id':eid,'emirates-id:renew-id':eid,'emirates-id:replace-id':eidReplace,
+  'residency-fines:review-options':fines,
   'labor-employment:issue-permit':permit,'labor-employment:transfer-worker':permit,'work-permits:issue-permit':permit,
   'labor-employment:cancel-permit':cancelPermit,'work-permits:cancel-permit':cancelPermit,
   'mohre-company-registration:register-company':establishment,'mohre-company-registration:amend-company':establishment,'labor-employment:manage-establishment':establishment,

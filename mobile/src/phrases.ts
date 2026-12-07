@@ -504,4 +504,9 @@ export const PHRASES:Record<string,[string,string,string,string]>={
 "Send to the team":["Отправить команде","发送给团队","Envoyer à l’équipe","ٹیم کو بھیجیں"],
 "The team will price your request and send you a quotation to approve before any invoice":["Команда оценит заявку и пришлёт предложение на одобрение до выставления счёта","团队将为您的申请报价，并在开具任何发票前请您确认报价","L’équipe chiffrera votre demande et vous enverra un devis à accepter avant toute facture","ٹیم آپ کی درخواست کی قیمت طے کرے گی اور کسی بھی انوائس سے پہلے آپ کو منظوری کے لیے کوٹیشن بھیجے گی"],
 "Notes (optional)":["Комментарий (необязательно)","备注（选填）","Remarques (facultatif)","نوٹس (اختیاری)"],
+"MOHRE Work Permit Number (MB)":["Номер разрешения на работу MOHRE (MB)","人力资源部工作许可编号（MB）","Numéro de permis de travail MOHRE (MB)","وزارت افرادی قوت کا ورک پرمٹ نمبر (MB)"],
+"Employee Original Emirates ID":["Оригинал Emirates ID сотрудника","员工阿联酋身份证原件","Emirates ID original de l’employé","ملازم کی اصل ایمریٹس آئی ڈی"],
+"Sponsor Labour Contract":["Трудовой договор спонсора","担保人劳动合同","Contrat de travail du garant","اسپانسر کا لیبر کنٹریکٹ"],
+"Birth Certificate (for children)":["Свидетельство о рождении (для детей)","出生证明（子女）","Acte de naissance (pour les enfants)","پیدائش کا سرٹیفکیٹ (بچوں کے لیے)"],
+"Marriage Certificate (for a spouse)":["Свидетельство о браке (для супруги)","结婚证（配偶）","Acte de mariage (pour le conjoint)","نکاح نامہ (شریک حیات کے لیے)"],
 };

@@ -227,6 +227,139 @@
   "fee": 500,
   "gov": null
  },
+ "emirates-id:issue-id": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "هوية لسنتين / 5 سنوات / 10 سنوات (مقيم)",
+     "en": "Resident ID: 2 / 5 / 10 years",
+     "aed": "385 / 685 / 1,185"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "سنتان",
+     "en": "2 years",
+     "aed": 385
+    },
+    {
+     "ar": "5 سنوات",
+     "en": "5 years",
+     "aed": 685
+    },
+    {
+     "ar": "10 سنوات",
+     "en": "10 years",
+     "aed": 1185
+    }
+   ]
+  }
+ },
+ "emirates-id:renew-id": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "هوية لسنتين / 5 سنوات / 10 سنوات (مقيم)",
+     "en": "Resident ID: 2 / 5 / 10 years",
+     "aed": "385 / 685 / 1,185"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "سنتان",
+     "en": "2 years",
+     "aed": 385
+    },
+    {
+     "ar": "5 سنوات",
+     "en": "5 years",
+     "aed": 685
+    },
+    {
+     "ar": "10 سنوات",
+     "en": "10 years",
+     "aed": 1185
+    }
+   ]
+  }
+ },
+ "emirates-id:replace-id": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "بدل فاقد أو تالف",
+     "en": "Replace Emirates ID",
+     "aed": "485"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "بدل فاقد",
+     "en": "Replacement",
+     "aed": 485
+    }
+   ]
+  }
+ },
+ "family-sponsorship:cancel-family": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إلغاء إقامة فرد من الأسرة: داخل الدولة / خارجها",
+     "en": "Cancel family residency: inside / outside",
+     "aed": "188 / 288"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 188
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 288
+    }
+   ]
+  }
+ },
  "family-sponsorship:issue-family": {
   "fee": null,
   "gov": {
@@ -238,12 +371,12 @@
     {
      "ar": "داخل الدولة",
      "en": "Inside the country",
-     "aed": 2891
+     "aed": 2894
     },
     {
      "ar": "خارج الدولة",
      "en": "Outside the country",
-     "aed": 1653
+     "aed": 1656
     }
    ],
    "note": {
@@ -264,7 +397,7 @@
     {
      "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
      "en": "Medical fitness test (result in 24 hours)",
-     "aed": "320"
+     "aed": "323"
     },
     {
      "ar": "الهوية الإماراتية (سنتان)",
@@ -275,6 +408,102 @@
      "ar": "تثبيت الإقامة",
      "en": "Visa stamping",
      "aed": "510"
+    }
+   ]
+  }
+ },
+ "family-sponsorship:renew-family": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إقامة جديدة أو تجديد (عائلة)",
+     "en": "New / renew residency (family)",
+     "aed": "509"
+    },
+    {
+     "ar": "تجديد إقامة العائلة سنة واحدة",
+     "en": "Renew family residency, 1 year",
+     "aed": "410"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "إقامة أو تجديد",
+     "en": "New or renewal",
+     "aed": 509
+    },
+    {
+     "ar": "تجديد سنة واحدة",
+     "en": "1-year renewal",
+     "aed": 410
+    }
+   ]
+  }
+ },
+ "immigration-visas:amend-residency": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تعديل بيانات الإقامة",
+     "en": "Modify visa",
+     "aed": "188"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تعديل الإقامة",
+     "en": "Visa amendment",
+     "aed": 188
+    }
+   ]
+  }
+ },
+ "immigration-visas:cancel-residency": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إلغاء إقامة موظف: داخل الدولة / خارجها",
+     "en": "Cancel employee residency: inside / outside",
+     "aed": "225 / 325"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "داخل الدولة",
+     "en": "Inside the country",
+     "aed": 225
+    },
+    {
+     "ar": "خارج الدولة",
+     "en": "Outside the country",
+     "aed": 325
     }
    ]
   }
@@ -326,12 +555,12 @@
     {
      "ar": "داخل الدولة",
      "en": "Inside the country",
-     "aed": 3051
+     "aed": 3054
     },
     {
      "ar": "خارج الدولة",
      "en": "Outside the country",
-     "aed": 1726
+     "aed": 1729
     }
    ],
    "lines": [
@@ -348,7 +577,7 @@
     {
      "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
      "en": "Medical fitness test (result in 24 hours)",
-     "aed": "320"
+     "aed": "323"
     },
     {
      "ar": "الهوية الإماراتية (سنتان)",
@@ -965,6 +1194,70 @@
    ]
   }
  },
+ "residency-fines:review-options": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "لجنة المخالفات",
+     "en": "Violation committee",
+     "aed": "280 – 325"
+    },
+    {
+     "ar": "إذن خروج (Out-pass)",
+     "en": "Out-pass",
+     "aed": "425 – 525"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "لجنة المخالفات",
+     "en": "Violation committee",
+     "aed": 280
+    },
+    {
+     "ar": "إذن خروج",
+     "en": "Out-pass",
+     "aed": 425
+    }
+   ]
+  }
+ },
+ "residency-individuals:amend-residency": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تعديل بيانات الإقامة",
+     "en": "Modify visa",
+     "aed": "188"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تعديل الإقامة",
+     "en": "Visa amendment",
+     "aed": 188
+    }
+   ]
+  }
+ },
  "residency-individuals:issue-residency": {
   "fee": 1000,
   "gov": {
@@ -980,12 +1273,12 @@
     {
      "ar": "داخل الدولة",
      "en": "Inside the country",
-     "aed": 3051
+     "aed": 3054
     },
     {
      "ar": "خارج الدولة",
      "en": "Outside the country",
-     "aed": 1726
+     "aed": 1729
     }
    ],
    "lines": [
@@ -1002,7 +1295,7 @@
     {
      "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
      "en": "Medical fitness test (result in 24 hours)",
-     "aed": "320"
+     "aed": "323"
     },
     {
      "ar": "الهوية الإماراتية (سنتان)",
