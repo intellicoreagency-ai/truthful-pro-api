@@ -99,8 +99,9 @@ const ok=(l,c)=>{console.log((c?'PASS ':'FAIL ')+l);if(!c)process.exitCode=1};
  await sp.goto(B+'/#/requests/'+rid);await sp.waitForTimeout(1500);
  await sp.getByPlaceholder('100').fill('150');await sp.getByRole('button',{name:'طلب استرداد'}).click();await sp.waitForTimeout(1500);
  ok('refund request created, no money moved yet',(await J('GET',`/staff/v1/requests/${rid}/finance`,undefined,owner)).j.totals.refunded===0);
- await sp.getByRole('button',{name:'اعتماد'}).first().click();await sp.waitForTimeout(1200);
- await sp.getByRole('button',{name:'تنفيذ'}).first().click();await sp.waitForTimeout(1500);
+ const finCard=sp.locator('section.card',{has:sp.getByRole('heading',{name:'المالية'})}); // documents on this page also have "اعتماد"
+ await finCard.getByRole('button',{name:'اعتماد',exact:true}).first().click();await sp.waitForTimeout(1200);
+ await finCard.getByRole('button',{name:'تنفيذ',exact:true}).first().click();await sp.waitForTimeout(1500);
  fin=(await J('GET',`/staff/v1/requests/${rid}/finance`,undefined,owner)).j;
  ok('refund executed after approval: net 250, credit note issued',fin.totals.refunded===15000&&fin.totals.net===25000&&fin.documents.some(d=>d.doc_type==='credit_note'));
  await sp.screenshot({path:'s1.png',fullPage:true});

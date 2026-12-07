@@ -41,10 +41,9 @@ exports.login=async(p,phone='0501234567',intl='971501234567',name='مستخدم 
   await p.getByPlaceholder('name@example.com').fill('u'+intl+'@example.test');
   await p.getByPlaceholder('٨ أحرف على الأقل، فيها حرف ورقم').fill(exports.PASSWORD);
   await p.getByPlaceholder('5X XXX XXXX').fill(phone);
-  await p.getByRole('checkbox',{name:/هذا الرقم عليه واتساب/}).first().click();await p.waitForTimeout(2000);
-  await exports.webhook(intl,start.v.code);await p.waitForTimeout(4000); // the box turns into "number confirmed"
-  for(const n of [/أوافق على شروط/,/أوافق على سياسة/,/معالجة/])await p.getByRole('checkbox',{name:n}).first().click();
-  await p.getByRole('button',{name:'إنشاء الحساب'}).first().click();await p.waitForTimeout(4000)};
+  await p.getByText('تأكيد الرقم عبر واتساب',{exact:true}).first().click();await p.waitForTimeout(2000);
+  await exports.webhook(intl,start.v.code);await p.waitForTimeout(4000); // shows "number confirmed"; consents are recorded on create (regNotice)
+  await p.getByText('إنشاء الحساب',{exact:true}).last().click();await p.waitForTimeout(4000)};
 /** Signs an EXISTING customer in with email + password (registered by login() above). */
 exports.signIn=async(p,phone,intl)=>{
   await p.goto(APP+'/');await p.waitForTimeout(2500);
@@ -65,7 +64,12 @@ exports.typeInto=async(loc,text)=>{await loc.fill('');await loc.pressSequentiall
 /** The shared request flow: details → documents (uploads) → review & consent → payment (info) → confirm. */
 exports.wizardSubmit=async(p,files=['doc.pdf','photo.jpg'])=>{
   await p.getByRole('button',{name:'التالي'}).first().click();await p.waitForTimeout(900);
-  for(const f of files){const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.getByText('رفع الملف',{exact:true}).first().click()]);await fc.setFiles(f);await p.waitForTimeout(900)}
+  // Documents are oval tiles; required ones end with "*". Photos get an image, the rest a PDF.
+  const tiles=p.getByRole('button',{name:/^رفع /});await tiles.first().waitFor();const req=[];
+  for(let i=0;i<await tiles.count();i++){const t=((await tiles.nth(i).textContent())??'').trim();if(t.includes('*'))req.push(await tiles.nth(i).getAttribute('aria-label'))}
+  if(process.env.E2E_DEBUG)console.log('required tiles',req);
+  for(const name of req){const f=/صورة شخصية/.test(name)?(files.find(x=>/\.jpe?g$/.test(x))??files[0]):(files.find(x=>/\.pdf$/.test(x))??files[0]);
+    const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.getByRole('button',{name,exact:true}).first().click()]);await fc.setFiles(f);await p.waitForTimeout(900)}
   await p.getByRole('button',{name:'التالي'}).first().click();await p.waitForTimeout(900);await p.getByRole('checkbox').last().click();
   await p.getByRole('button',{name:'التالي'}).first().click();await p.waitForTimeout(600);await p.getByRole('button',{name:'التالي'}).first().click();await p.waitForTimeout(600);
   await p.getByText('تأكيد الطلب',{exact:true}).click();await p.waitForTimeout(3500)};

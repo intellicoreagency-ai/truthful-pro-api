@@ -24,8 +24,13 @@ const fs=require('fs');const {launch,ok,J,owner,login,newRequestUI,wizardSubmit,
  t=await p.locator('body').innerText();ok('the missing-documents screen shows the team request and note',t.includes('صورة الإقامة الحالية')&&t.includes('الصورة غير واضحة'));
  const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.getByText('اضغط لرفع الملف').first().click()]);await fc.setFiles('photo.jpg');await p.waitForTimeout(1200);
  await p.getByText('إرسال المستندات للاستكمال').first().click();await p.waitForTimeout(4500);
- const after=(await J('GET',`/staff/v1/requests/${rid}`,undefined,own)).j;
- ok('the customer reply returns the request to review and resolves the item',after.request.status==='review'&&after.missing.every(m=>m.resolved_at)&&after.files.length===3);
+ let after=(await J('GET',`/staff/v1/requests/${rid}`,undefined,own)).j;
+ // no document reader in local runs: the replacement waits for a person, who accepts it
+ const waiting=after.files.filter(f=>f.match_status==='review').pop(); // the newest one is the reply
+ ok('the customer reply is stored and waits for the team to confirm it',after.request.status==='needs_documents'&&!!waiting&&after.files.length===3);
+ await J('POST',`/staff/v1/requests/${rid}/files/${waiting.id}/accept`,{},own);
+ after=(await J('GET',`/staff/v1/requests/${rid}`,undefined,own)).j;
+ ok('accepting it returns the request to review and resolves the item',after.request.status==='review'&&after.missing.every(m=>m.resolved_at));
  // ---- the team prices it; the customer approves the quotation in the app ----
  const q=(await J('POST',`/staff/v1/requests/${rid}/quotes`,{items:[{kind:'service_fee',descriptionAr:'أتعاب الشركة',descriptionEn:'Company fee',amountFils:50000}]},own)).j;
  const sent=await J('POST',`/staff/v1/quotes/${q.id}/issue`,{},own);
