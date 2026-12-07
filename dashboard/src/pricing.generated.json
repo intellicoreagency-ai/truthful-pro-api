@@ -403,8 +403,8 @@
   },
   "ours": [
    150,
-   171,
-   296
+   226,
+   391
   ]
  },
  "emirates-id:renew-id": {
@@ -445,8 +445,8 @@
   },
   "ours": [
    150,
-   171,
-   296
+   226,
+   391
   ]
  },
  "emirates-id:replace-id": {
@@ -476,7 +476,7 @@
    ]
   },
   "ours": [
-   150
+   160
   ]
  },
  "family-sponsorship:cancel-family": {
@@ -567,8 +567,8 @@
    ]
   },
   "ours": [
-   724,
-   414
+   955,
+   546
   ]
  },
  "family-sponsorship:issue-family-warranty": {
@@ -598,7 +598,7 @@
    ]
   },
   "ours": [
-   875
+   1155
   ]
  },
  "family-sponsorship:issue-golden-family": {
@@ -628,7 +628,7 @@
    ]
   },
   "ours": [
-   678
+   894
   ]
  },
  "family-sponsorship:issue-newborn": {
@@ -663,8 +663,8 @@
    ]
   },
   "ours": [
-   150,
-   328
+   168,
+   432
   ]
  },
  "family-sponsorship:open-sponsor-file": {
@@ -734,7 +734,7 @@
    ]
   },
   "ours": [
-   150,
+   168,
    150
   ]
  },
@@ -825,7 +825,7 @@
    ]
   },
   "ours": [
-   169
+   223
   ]
  },
  "immigration-visas:cancel-establishment-card": {
@@ -951,7 +951,7 @@
    ]
   },
   "ours": [
-   150
+   161
   ]
  },
  "immigration-visas:issue-entry-visa": {
@@ -1017,7 +1017,7 @@
    ]
   },
   "ours": [
-   150
+   157
   ]
  },
  "immigration-visas:issue-pro-card": {
@@ -1052,8 +1052,8 @@
    ]
   },
   "ours": [
-   150,
-   150
+   157,
+   190
   ]
  },
  "immigration-visas:issue-residency": {
@@ -1139,7 +1139,7 @@
    ]
   },
   "ours": [
-   595
+   785
   ]
  },
  "immigration-visas:renew-establishment-card": {
@@ -1174,8 +1174,8 @@
    ]
   },
   "ours": [
-   150,
-   394
+   190,
+   520
   ]
  },
  "immigration-visas:renew-pro-card": {
@@ -1210,8 +1210,8 @@
    ]
   },
   "ours": [
-   150,
-   150
+   157,
+   190
   ]
  },
  "immigration-visas:review-sponsor-report": {
@@ -1352,8 +1352,8 @@
   },
   "ours": [
    150,
-   313,
-   875
+   413,
+   1155
   ]
  },
  "labor-employment:manage-establishment": {
@@ -1439,8 +1439,8 @@
   },
   "ours": [
    150,
-   313,
-   875
+   413,
+   1155
   ]
  },
  "legal-translation-companies:translate-contract": {
@@ -1740,7 +1740,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -1816,7 +1816,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -1862,7 +1862,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -1908,7 +1908,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -2005,7 +2005,7 @@
   },
   "ours": [
    150,
-   150
+   173
   ]
  },
  "residency-fines:remove-ban": {
@@ -2166,7 +2166,7 @@
    ]
   },
   "ours": [
-   163
+   215
   ]
  },
  "residency-individuals:issue-golden-visa": {
@@ -2196,7 +2196,7 @@
    ]
   },
   "ours": [
-   678
+   894
   ]
  },
  "residency-individuals:issue-medical": {
@@ -2242,8 +2242,8 @@
   },
   "ours": [
    150,
-   188,
-   268
+   248,
+   353
   ]
  },
  "residency-individuals:issue-residency": {
@@ -2369,9 +2369,9 @@
    ]
   },
   "ours": [
-   370,
-   413,
-   438
+   488,
+   545,
+   578
   ]
  },
  "residency-individuals:renew-entry-permit": {
@@ -2401,7 +2401,7 @@
    ]
   },
   "ours": [
-   211
+   279
   ]
  },
  "rta-companies:manage-fleet": {
@@ -2537,8 +2537,8 @@
   },
   "ours": [
    150,
-   313,
-   875
+   413,
+   1155
   ]
  }
 }
