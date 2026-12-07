@@ -10,6 +10,7 @@ import {makeId,type ClientFile,type ClientFinance,type ClientRequest,type Vat} f
 import {getBytes,openHtmlDocument,pickClientFile} from '../clientStorage';
 import {acceptQuote,declineQuote,fetchDocumentHtml,reportAuthorityPayment,submitPayment} from '../api';
 import {tr,isRTL} from '../i18n';
+import {usdHint} from '../servicePrices';
 
 type Act=(fn:()=>Promise<void>|void)=>void;
 
@@ -18,6 +19,8 @@ export const aed=(fils:number)=>'AED '+String(Math.floor(Math.abs(fils)/100)).re
 export const aedToFils=(v:string)=>{const m=/^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(v.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)));if(!m)return null;const n=Number(m[1])*100+Number((m[2]??'').padEnd(2,'0'));return n>0?n:null};
 const bi=(t:[string,string]|undefined,lang:Lang)=>t?tr({ar:t[0],en:t[1]},lang):'';
 const money=(fils:number)=>ltr(aed(fils));
+/** A total, with its dollar equivalent for information (the dirham is pegged to the dollar). */
+const moneyUsd=(fils:number)=>ltr(aed(fils))+'  '+ltr(usdHint(fils));
 const refPattern=/^[A-Za-z0-9 ._/-]{4,60}$/;
 
 function GovSection({lang,r,gov,act,onChanged,setMessage}:{lang:Lang;r:ClientRequest;gov:NonNullable<ClientFinance['gov']>;act:Act;onChanged:()=>void;setMessage:(m:string)=>void}){
@@ -66,7 +69,7 @@ function QuoteApproval({lang,r,q,act,onChanged,setMessage}:{lang:Lang;r:ClientRe
     <View>
       {fees.map((i,k)=><ValueRow key={k} lang={lang} label={tr(i,lang)} value={money(i.amount)}/>)}
       {q.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${q.vat.rateBp/100}%`} value={money(q.vat.amount)}/>}
-      <ValueRow lang={lang} strong last label={tx('إجمالي أتعاب الشركة','Company fee total')} value={money(q.total)}/>
+      <ValueRow lang={lang} strong last label={tx('إجمالي أتعاب الشركة','Company fee total')} value={moneyUsd(q.total)}/>
       <TaxNote lang={lang} vat={q.vat}/>
     </View>
     {gov.length>0&&<View>
@@ -103,7 +106,7 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
     {f.quote?<View>
       {f.quote.items.filter(i=>i.kind==='service_fee').map((i,k)=><ValueRow key={k} lang={lang} label={`${bi(kind[i.kind],lang)}: ${tr(i,lang)}`} value={money(i.amount)}/>)}
       {f.quote.vat&&<ValueRow lang={lang} label={`${tx('ضريبة القيمة المضافة','VAT')} ${f.quote.vat.rateBp/100}%`} value={money(f.quote.vat.amount)}/>}
-      <ValueRow lang={lang} strong last label={`${tx('إجمالي أتعاب الشركة','Company fee total')}${f.invoice?.number?' ('+ltr(f.invoice.number)+')':''}`} value={money(f.quote.total)}/>
+      <ValueRow lang={lang} strong last label={`${tx('إجمالي أتعاب الشركة','Company fee total')}${f.invoice?.number?' ('+ltr(f.invoice.number)+')':''}`} value={moneyUsd(f.quote.total)}/>
       <TaxNote lang={lang} vat={f.quote.vat}/>
     </View>:f.pendingQuote?null:<Note lang={lang}>{tx('سيُسعّر الفريق طلبك ويرسل لك عرض سعر لتوافق عليه قبل أي فاتورة','The team will price your request and send you a quotation to approve before any invoice')}</Note>}
     {(f.credit??0)>0&&<Note lang={lang} tone="success">{tx('رصيدك الدائن لدينا (مبلغ زائد لم يُخصص لمعاملة): ','Your credit with us (excess not allocated to a transaction): ')}{money(f.credit!)}</Note>}

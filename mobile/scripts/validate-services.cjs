@@ -82,8 +82,9 @@ for(const action of records['work-permits'].actions){
 }
 const permit=records['work-permits'].actions;
 const docsFor=(actions,id)=>actions.find(action=>action.id===id).documents.map(doc=>doc.id);
-assert.deepEqual(docsFor(permit,'issue-permit'),['licence','passport','offer']);
-assert.deepEqual(docsFor(permit,'renew-permit'),['licence','passport','permit']);
+// documents follow the MOHRE services directory (7 Dec 2026)
+assert.deepEqual(docsFor(permit,'issue-permit'),['licence','photo','passport','offer','certificate','pro-licence','home-id']);
+assert.deepEqual(docsFor(permit,'renew-permit'),['passport','permit','contract']);
 assert.ok(records['legal-translation-individuals'].actions.every(action=>action.documents.some(doc=>doc.field==='text')));
 assert.ok(records['wage-protection'].actions.every(action=>!action.id.includes('permit')));
 assert.deepEqual(docsFor(records['family-sponsorship'].actions,'review-eligibility'),[]);

@@ -82,7 +82,11 @@ export async function workFor(env: Env, r: Req, now = Date.now()): Promise<Work>
   let waitingOn: Work['waitingOn'] = 'staff'
   let next = T('none', 'لا إجراء مطلوب', 'No action needed', 'none')
   const s = r.status
-  if (s === 'submitted') next = r.assignee_id ? T('start_review', 'ابدأ مراجعة المستفيد والبيانات والملفات', 'Start reviewing the beneficiary, data and files') : T('assign', 'عيّن موظفاً مسؤولاً ثم ابدأ المراجعة', 'Assign an owner, then start the review', 'manager')
+  if (s === 'submitted' && tot.pending > 0) next = T('verify_payment', 'تحقق من دفعة العميل المعلّقة', 'Verify the customer\'s pending payment', 'finance')
+  else if (s === 'submitted' && pendingQuote && !tot.invoice) { waitingOn = 'customer'; next = T('await_quote_approval', 'بانتظار موافقة العميل على عرض السعر', 'Waiting for the customer to approve the quotation', 'none') }
+  else if (s === 'submitted' && !tot.invoice) next = T('price_request', 'سعّر الطلب وأرسل المبلغ للعميل؛ لا عمل قبل الدفع', 'Price the request and send it to the customer; no work before payment', 'finance')
+  else if (s === 'submitted' && tot.remaining > 0) { waitingOn = 'customer'; next = T('await_payment', 'بانتظار دفع العميل أتعاب الشركة مقدماً', 'Waiting for the customer to pay the Company fee in advance', 'none') }
+  else if (s === 'submitted') next = r.assignee_id ? T('start_review', 'ابدأ مراجعة المستفيد والبيانات والملفات', 'Start reviewing the beneficiary, data and files') : T('assign', 'عيّن موظفاً مسؤولاً ثم ابدأ المراجعة', 'Assign an owner, then start the review', 'manager')
   else if (s === 'review') next = (del?.unscanned ?? 0) > 0 ? T('await_scan', 'بانتظار فحص الملفات الأمني', 'Waiting for the security scan', 'none') : pendingQuote && !tot.invoice ? T('await_quote_approval', 'بانتظار موافقة العميل على عرض السعر', 'Waiting for the customer to approve the quotation', 'none') : !tot.invoice ? T('send_quote', 'سعّر الطلب وأرسل عرض السعر للعميل للموافقة', 'Price the request and send the quotation for the customer\'s approval', 'finance') : T('finish_review', 'أكمل مراجعة الملفات: اعتمدها أو اطلب الاستكمال', 'Finish reviewing the files: accept them or request what is missing')
   else if (s === 'needs_documents') { waitingOn = 'customer'; next = T('chase_customer', 'تابع العميل لاستكمال النواقص', 'Follow up with the customer for the missing items') }
   else if (s === 'ready_for_authority') {

@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel }
 import { readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
-import { acceptQuote, creditFor, declineQuote, govFor, insertAuthorityPayment, insertPayment, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
+import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
 const REFRESH_TTL = 30 * 24 * 3600 * 1000
@@ -434,6 +434,13 @@ authed.patch('/requests/:id', async (c) => {
     const [ar, en] = status === 'submitted' ? ['تم إرسال الطلب', 'Request submitted'] : ['أُلغي الطلب', 'Request cancelled']
     await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, ar, en, Date.now()).run()
     await recordTransition(c.env, { requestId: id, from: cur.status, to: status, actor: { kind: 'customer', id: c.get('userId') }, reason: typeof b?.reason === 'string' ? b.reason.trim().slice(0, 300) : null }).catch(() => null)
+    if (status === 'submitted') {
+      // Fixed-price transaction: the Company fee is invoiced now and paid in advance; work starts once it is paid.
+      const row = await c.env.DB.prepare('SELECT service_id,data FROM requests WHERE id=?').bind(id).first<{ service_id: string; data: string }>()
+      let d: any = {}; try { d = JSON.parse(row?.data ?? '{}') } catch { /* */ }
+      const fee = row ? fixedFee(row.service_id, d.actionId) : undefined
+      if (fee) await invoiceFixedFee(c.env, { requestId: id, userId: c.get('userId'), feeFils: fee, title: d.title ?? null, now: Date.now() })
+    }
   }
   return c.json({ ok: true, applied: true, status: status ?? cur.status })
 })

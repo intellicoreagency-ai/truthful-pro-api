@@ -383,7 +383,7 @@ describe('staff operations hub', () => {
     const cust = await customerLogin('+971521140012')
     const id = await submitted(cust)
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body: { status: 'completed' } })).status).toBe(409)
-    expect((await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body: { status: 'review', expectedAt: '2026-12-01' } })).status).toBe(200)
+    expect((await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body: { status: 'review', overrideReason: 'test: fee paid at the counter', expectedAt: '2026-12-01' } })).status).toBe(200)
     await hit('POST', `/staff/v1/requests/${id}/notes`, { token: owner, body: { text: 'SECRET internal note' } })
     const d = await (await hit('GET', `/v1/requests/${id}`, { token: cust })).json() as { request: { status: string; staff_data: string }; events: { text_en: string }[] }
     expect(d.request.status).toBe('review')
@@ -410,7 +410,7 @@ describe('staff operations hub', () => {
     expect((await list('resident')).map((x) => x.id)).toContain(rs)
     expect((await list('unset')).map((x) => x.id)).toEqual(expect.arrayContaining([un]))
     // an unconfirmed upload appears in the owner's review list
-    await hit('POST', `/staff/v1/requests/${v}/status`, { token: owner, body: { status: 'review' } })
+    await hit('POST', `/staff/v1/requests/${v}/status`, { token: owner, body: { status: 'review', overrideReason: 'test: fee paid at the counter' } })
     await hit('POST', `/staff/v1/requests/${v}/missing`, { token: owner, body: { items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy' }] } })
     const mid = ((await (await hit('GET', `/v1/requests/${v}`, { token: cust })).json()) as { missing: { id: string }[] }).missing[0]!.id
     const f = await (await hit('PUT', `/v1/requests/${v}/files?missingId=${mid}`, { token: cust, raw: pdf() })).json() as { id: string }
@@ -429,7 +429,7 @@ describe('staff operations hub', () => {
   it('asks for missing documents and returns to review when the customer supplies them', async () => {
     const cust = await customerLogin('+971521140013')
     const id = await submitted(cust)
-    await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body: { status: 'review' } })
+    await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body: { status: 'review', overrideReason: 'test: fee paid at the counter' } })
     expect((await hit('POST', `/staff/v1/requests/${id}/missing`, { token: owner, body: { items: [] } })).status).toBe(400)
     expect((await hit('POST', `/staff/v1/requests/${id}/missing`, { token: owner, body: { items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy', noteEn: 'Unclear' }] } })).status).toBe(200)
     let d = await (await hit('GET', `/v1/requests/${id}`, { token: cust })).json() as { request: { status: string }; missing: { id: string; resolved_at: number | null }[] }
@@ -464,7 +464,7 @@ describe('staff operations hub', () => {
     expect((await hit('GET', '/health')).headers.get('x-frame-options')).toBe('DENY')
     // publish (only once the authority has finished)
     expect((await hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, { token: owner, body: {} })).status).toBe(409)
-    for (const body of [{ status: 'review' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'REF-PUB-1', overrideReason: 'test: fees settled offline' }, { status: 'decision' }]) await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body })
+    for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'REF-PUB-1', overrideReason: 'test: fees settled offline' }, { status: 'decision' }]) await hit('POST', `/staff/v1/requests/${id}/status`, { token: owner, body })
     expect((await hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, { token: owner, body: {} })).status).toBe(201)
     const dl = await hit('GET', `/v1/files/${f.id}`, { token: cust })
     expect(dl.status).toBe(200); expect(new Uint8Array(await dl.arrayBuffer())).toEqual(pdf())
@@ -688,7 +688,7 @@ describe('override, overview and customers', () => {
     expect((await env.DB.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='staff.override'").first<{ n: number }>())!.n).toBe(1)
   })
   it('can reopen a completed request, clearing its completion date', async () => {
-    expect((await hit('POST', `/staff/v1/requests/${rid}/override`, { status: 'review', reason: 'Customer reported a mistake' }, owner)).status).toBe(200)
+    expect((await hit('POST', `/staff/v1/requests/${rid}/override`, { status: 'review', overrideReason: 'test: fee paid at the counter', reason: 'Customer reported a mistake' }, owner)).status).toBe(200)
     const det = await (await hit('GET', `/staff/v1/requests/${rid}`, undefined, owner)).json() as { request: { status: string; staff: { completedAt?: string } } }
     expect(det.request.status).toBe('review'); expect(det.request.staff.completedAt).toBeUndefined()
     expect((await hit('POST', `/staff/v1/requests/${rid}/override`, { customerName: 'Layla Ahmed', expectedAt: '2026-12-15', reason: 'Name spelling' }, owner)).status).toBe(200)
@@ -854,7 +854,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   it('rejects a stale expectedVersion instead of overwriting, and customers bump the version too', async () => {
     const id = await submit()
     const v0 = (await detail(id)).request.version
-    expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review', expectedVersion: v0 }, owner)).status).toBe(200)
+    expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review', overrideReason: 'test: fee paid at the counter', expectedVersion: v0 }, owner)).status).toBe(200)
     const stale = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'needs_documents', expectedVersion: v0 }, owner)
     expect(stale.status).toBe(409); expect((await stale.json() as { error: string }).error).toBe('version_conflict')
     expect((await hit('POST', `/staff/v1/requests/${id}/assign`, { staffId: null, expectedVersion: v0 }, owner)).status).toBe(409)
@@ -867,7 +867,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   })
   it('needs "ready to submit" first, then a submission reference for "with authority", and a reason to reject', async () => {
     const id = await submit()
-    await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
+    await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review', overrideReason: 'test: fee paid at the counter' }, owner)
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'authority', reference: 'AUTH-1', overrideReason: 'test: fees settled offline' }, owner)).status).toBe(409) // cannot skip ready_for_authority
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'ready_for_authority' }, owner)).status).toBe(200)
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'authority', overrideReason: 'test: fees settled offline' }, owner)).status).toBe(400)
@@ -881,12 +881,12 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(d.request.status).toBe('rejected'); expect(JSON.parse(d.request.staff_data).issue).toBe('Expired passport')
   })
   const toCompleted = async (id: string) => {
-    for (const body of [{ status: 'review' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'REF-123', overrideReason: 'test: fees settled offline' }, { status: 'decision' }, { status: 'completed' }])
+    for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'REF-123', overrideReason: 'test: fees settled offline' }, { status: 'decision' }, { status: 'completed' }])
       expect((await hit('POST', `/staff/v1/requests/${id}/status`, body, owner)).status).toBe(200)
   }
   const stage = (id: string, name: string) => hit('PUT', `/staff/v1/requests/${id}/files?kind=final`, undefined, owner, { 'x-file-name': name }, pdf())
   // the request has to be with / past the authority before a delivery can be published (fees are overridden by the owner in these tests)
-  const advance = async (id: string) => { for (const body of [{ status: 'review' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'REF-ADV-1', overrideReason: 'test: fees settled offline' }, { status: 'decision' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner) }
+  const advance = async (id: string) => { for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'REF-ADV-1', overrideReason: 'test: fees settled offline' }, { status: 'decision' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner) }
   const publish = async (id: string) => { await advance(id); return hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, {}, owner) }
   it('records receipt acknowledgement once per PUBLISHED delivery version; viewing never acknowledges; each version needs its own', async () => {
     const id = await submit()
@@ -956,7 +956,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await env.DB.prepare('INSERT INTO staff_sessions (id,staff_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at,created_at) VALUES (?,?,?,?,?,?,?)').bind(newId(), sid, await sha256Hex(tok), await sha256Hex(tok + 'r'), now + 3600_000, now + 7200_000, now).run()
     return tok
   }
-  const toReview = async (id: string) => { await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner) }
+  const toReview = async (id: string) => { await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review', overrideReason: 'test: fee paid at the counter' }, owner) }
   const checksOf = async (id: string) => (await detail2(id)).checks
   const detail2 = async (id: string) => (await (await hit('GET', `/staff/v1/requests/${id}`, undefined, owner)).json()) as { blocked: { fileId: string; ruleCode: string }[]; checks: { id: string; file_id: string; rule_code: string; rule_version: string; outcome: string; superseded_at: number | null; override_reason: string | null }[]; events: { text_en: string; visible: number }[] }
 
@@ -1213,7 +1213,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   })
   it('submission to the authority needs the verified company fee (paid in advance) and the verified government fee; only owner/manager can override, with a reason', async () => {
     const id = await submit()
-    for (const body of [{ status: 'review' }, { status: 'ready_for_authority' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner)
+    for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner)
     const go = (extra: object = {}, token = owner) => hit('POST', `/staff/v1/requests/${id}/status`, { status: 'authority', reference: 'AUTH-PAY-1', ...extra }, token)
     expect((await (await go()).json() as { unmet: string[] }).unmet).toEqual(['company_fee']) // not priced at all
     expect((await go({ overrideReason: 'short' })).status).toBe(409) // reason too short
@@ -1351,7 +1351,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await env.DB.prepare("SELECT COUNT(*) n FROM request_files WHERE request_id=? AND client_key='local-file-0002'").bind(id).first<{ n: number }>())!.n).toBe(1)
     // answering a missing-document request, retried: one file, the request moves back to review once
     await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, me)
-    await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
+    await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review', overrideReason: 'test: fee paid at the counter' }, owner)
     await hit('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'شهادة', labelEn: 'Certificate' }] }, owner)
     const mid = ((await (await hit('GET', `/v1/requests/${id}`, undefined, me)).json()) as { missing: { id: string }[] }).missing[0]!.id
     expect((await up(pdf(), 'local-file-0003', `?missingId=${mid}`)).status).toBe(201)
@@ -1537,7 +1537,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   })
   it('payment policy per service: required before the authority step by default, before delivery when configured, never when "none"; the customer cannot mark anything paid', async () => {
     const id = await submit(); await issueQuote(id, [ITEMS[1], ITEMS[2]])
-    for (const body of [{ status: 'review' }, { status: 'ready_for_authority' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner)
+    for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner)
     await hit('PUT', '/staff/v1/policies/emirates-id', { payGate: 'authority', retainPct: 0 }, owner)
     expect((await hit('PUT', '/staff/v1/policies/emirates-id', { payGate: 'authority', retainPct: 0 }, await staffToken('manager'))).status).toBe(403) // owner only
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'authority', reference: 'POL-1' }, owner)).status).toBe(409)
@@ -1586,14 +1586,14 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   it('full successful cycle: next action and waiting party at every step; payment, status and delivery are independent; all moves logged; renewal reminders', async () => {
     const id = await submit() // 3: server received it and numbered it; nothing is invoiced yet
     let d = await sdet(id)
-    expect(d.work).toMatchObject({ waitingOn: 'staff', next: { code: 'assign' } }) // 4: someone must own it
+    expect(d.work).toMatchObject({ waitingOn: 'staff', next: { code: 'price_request' } }) // 4: our fee comes first: price it, no work before payment
     // 5: the team prices this request; the customer approves the quotation; that issues the invoice
     const { q: fq } = await sendQuote(id, [{ kind: 'service_fee', descriptionAr: 'أتعاب الشركة', descriptionEn: 'Company fee', amountFils: 25000 }])
     expect((await cwork(id)).stage.action).toBe('approve_quote')
     expect((await acceptQuote(id, fq)).status).toBe(201)
     expect((await cwork(id)).stage.action).toBe('pay_company_fee') // the customer is told what is needed from them
     const mgr = await staffToken('manager')
-    await st(id, { status: 'review' }); d = await sdet(id)
+    await st(id, { status: 'review', overrideReason: 'test: fee paid at the counter' }); d = await sdet(id)
     expect(['finish_review', 'await_scan']).toContain(d.work.next.code); expect(d.work.followUpAt).toBeGreaterThan(Date.now())
     // 7: pay (verified payment) -> the payment state moves on its own; the transaction status does not
     const p = (await (await pay(id, 25000)).json() as { id: string }).id
@@ -1655,7 +1655,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await st(id, { status: 'needs_documents', reason: 'Authority asked for a signed power of attorney' })).status).toBe(200)
     d = await sdet(id); expect(d.submissions).toHaveLength(1); expect(d.submissions[0]).toMatchObject({ state: 'returned', returned_reason: 'Authority asked for a signed power of attorney', reference: 'AUTH-A-1' })
     expect((await cwork(id)).stage.action).toBe('send_documents')
-    for (const body of [{ status: 'review' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'AUTH-A-2', overrideReason: 'test: fees settled offline' }]) await st(id, body)
+    for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }, { status: 'authority', reference: 'AUTH-A-2', overrideReason: 'test: fees settled offline' }]) await st(id, body)
     d = await sdet(id); expect(d.submissions.map((x) => [x.number, x.reference, x.state])).toEqual([[1, 'AUTH-A-1', 'returned'], [2, 'AUTH-A-2', 'active']])
   })
   it('rejection, cancellation and delay have reasons, follow-up and a money path; nothing is deleted', async () => {
@@ -1980,6 +1980,27 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(ok.status).toBe(200); expect(ok.headers.get('access-control-allow-origin')).toBe('https://app.example')
     expect((await call('https://evil.example', withCors)).headers.get('access-control-allow-origin')).toBeNull()
     expect((await call('https://app.example', wenv())).headers.get('access-control-allow-origin')).toBeNull() // closed by default
+  })
+  it('fixed price: our fee is invoiced at submission and paid before any work starts; unpriced requests wait for a quote and payment too', async () => {
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'residency-individuals', data: { name: 'Z', actionId: 'issue-residency', title: { ar: 'إصدار إقامة', en: 'Issue residency' } } }, cust)).json()) as { id: string }).id
+    expect((await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust)).status).toBe(200)
+    await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust) // a retried submit never invoices twice
+    let f = await fin(id)
+    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(100000)
+    expect(f.documents.filter((d) => d.doc_type === 'invoice')).toHaveLength(1)
+    expect(f.totals.remaining).toBe(100000)
+    // no work before payment: refused, and only the owner or a manager may override with a reason
+    const blocked = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
+    expect(blocked.status).toBe(409); expect(await blocked.json()).toMatchObject({ error: 'payment_required', unmet: ['company_fee'] })
+    const pid = ((await (await pay(id, 100000)).json()) as { id: string }).id
+    expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)).status).toBe(409) // pending verification is not paid
+    await approve(pid)
+    f = await fin(id); expect(f.totals.remaining).toBe(0)
+    expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)).status).toBe(200)
+    // a transaction without a fixed price: nothing is invoiced at submission, and work still waits for the paid quote
+    const other = await submit()
+    expect((await fin(other)).quotes).toHaveLength(0)
+    expect((await hit('POST', `/staff/v1/requests/${other}/status`, { status: 'review' }, owner)).status).toBe(409)
   })
   it('phase 4: VAT setting (owner only, 15-digit TRN, audited), VAT fixed on the quote, invoice cancelled and re-issued, never edited', async () => {
     const put = (body: unknown, token = owner) => hit('PUT', '/staff/v1/settings/tax', body, token)

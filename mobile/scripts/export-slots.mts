@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {SERVICES} from '../src/services.ts';
 import {structureFor} from '../src/serviceDetails.ts';
 import {withCoreDocs,tileName} from '../src/request/coreDocs.ts';
+import {SERVICE_PRICES} from '../src/servicePrices.ts';
 
 type Slot={ar:string;en:string;required:boolean};
 const out:{services:Record<string,{actions:Record<string,string[]>}>;slots:Record<string,Slot>}={services:{},slots:{}};
@@ -27,6 +28,8 @@ for(const s of SERVICES){
 }
 const files:[URL,string][]=[
   [new URL('../../api/src/slots.generated.json',import.meta.url),JSON.stringify(out,null,1)+'\n'],
+  // fixed fees in fils, keyed "service:action"; every key must name a real transaction of the catalogue
+  [new URL('../../api/src/prices.generated.json',import.meta.url),JSON.stringify(Object.fromEntries(Object.entries(SERVICE_PRICES).map(([k,v])=>{const [sid,aid]=k.split(':');if(!out.services[sid]?.actions[aid])throw new Error('unknown price key '+k);return [k,Math.round(v*100)]}).sort(([a],[b])=>a.localeCompare(b))),null,1)+'\n'],
   [new URL('../../dashboard/src/fieldLabels.generated.json',import.meta.url),JSON.stringify(Object.fromEntries(Object.entries(fields).sort(([a],[b])=>a.localeCompare(b))),null,1)+'\n'],
 ];
 if(process.argv.includes('--check')){

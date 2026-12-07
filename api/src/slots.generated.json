@@ -566,27 +566,31 @@
    "actions": {
     "register-company": [
      "core-ejari",
+     "core-moa",
      "core-moa-addenda",
-     "core-passport",
+     "core-other",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "extra",
-     "id",
+     "icp-card",
+     "lease",
      "licence",
-     "moa"
+     "owner-id",
+     "partners"
     ],
     "amend-company": [
      "core-ejari",
      "core-moa",
      "core-moa-addenda",
-     "core-passport",
+     "core-other",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "extra",
-     "id",
-     "licence"
+     "icp-card",
+     "lease",
+     "licence",
+     "owner-id",
+     "partners"
     ],
     "add-delegate": [
      "core-ejari",
@@ -597,8 +601,8 @@
      "core-poa-notarial",
      "core-residency",
      "extra",
-     "id",
-     "licence"
+     "licence",
+     "owner-id"
     ],
     "cancel-company-file": [
      "core-ejari",
@@ -609,8 +613,8 @@
      "core-poa-notarial",
      "core-residency",
      "extra",
-     "id",
-     "licence"
+     "licence",
+     "owner-id"
     ],
     "manage-permissions": [
      "core-ejari",
@@ -621,8 +625,8 @@
      "core-poa-notarial",
      "core-residency",
      "extra",
-     "id",
-     "licence"
+     "licence",
+     "owner-id"
     ],
     "link-company": [
      "core-ejari",
@@ -633,8 +637,8 @@
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "id",
-     "licence"
+     "licence",
+     "owner-id"
     ]
    }
   },
@@ -719,28 +723,31 @@
   "labor-employment": {
    "actions": {
     "issue-permit": [
-     "core-ejari",
-     "core-moa",
-     "core-moa-addenda",
-     "core-photo",
-     "core-poa-notarial",
-     "core-residency",
-     "extra",
-     "licence",
-     "offer",
-     "owner-id",
-     "passport"
-    ],
-    "renew-permit": [
+     "certificate",
      "core-ejari",
      "core-id",
      "core-moa",
      "core-moa-addenda",
+     "core-other",
+     "core-poa-notarial",
+     "core-residency",
+     "home-id",
+     "licence",
+     "offer",
+     "passport",
+     "photo",
+     "pro-licence"
+    ],
+    "renew-permit": [
+     "contract",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "extra",
-     "licence",
      "passport",
      "permit"
     ],
@@ -759,16 +766,18 @@
      "permit"
     ],
     "cancel-permit": [
+     "cancel-form",
+     "cancel-proof",
      "core-ejari",
+     "core-id",
      "core-licence",
      "core-moa",
      "core-moa-addenda",
+     "core-other",
+     "core-passport",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "extra",
-     "owner-id",
-     "passport",
      "permit"
     ],
     "amend-worker": [
@@ -784,16 +793,20 @@
      "passport"
     ],
     "transfer-worker": [
+     "certificate",
      "core-ejari",
      "core-id",
      "core-moa",
      "core-moa-addenda",
-     "core-photo",
+     "core-other",
      "core-poa-notarial",
      "core-residency",
-     "extra",
+     "home-id",
      "licence",
-     "passport"
+     "offer",
+     "passport",
+     "photo",
+     "pro-licence"
     ],
     "manage-establishment": [
      "core-ejari",
@@ -804,6 +817,7 @@
      "core-poa-notarial",
      "core-residency",
      "extra",
+     "icp-card",
      "licence",
      "owner-id"
     ],
@@ -820,15 +834,15 @@
      "owner-id"
     ],
     "issue-contract": [
-     "core-ejari",
+     "contract",
      "core-id",
+     "core-licence",
      "core-moa",
      "core-moa-addenda",
+     "core-other",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "extra",
-     "licence",
      "passport"
     ]
    }
@@ -1682,28 +1696,31 @@
   "work-permits": {
    "actions": {
     "issue-permit": [
+     "certificate",
      "core-ejari",
      "core-id",
      "core-moa",
      "core-moa-addenda",
      "core-other",
-     "core-photo",
      "core-poa-notarial",
      "core-residency",
+     "home-id",
      "licence",
      "offer",
-     "passport"
+     "passport",
+     "photo",
+     "pro-licence"
     ],
     "renew-permit": [
-     "core-ejari",
+     "contract",
      "core-id",
+     "core-licence",
      "core-moa",
      "core-moa-addenda",
      "core-other",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "licence",
      "passport",
      "permit"
     ],
@@ -1722,16 +1739,18 @@
      "permit"
     ],
     "cancel-permit": [
+     "cancel-form",
+     "cancel-proof",
      "core-ejari",
      "core-id",
      "core-licence",
      "core-moa",
      "core-moa-addenda",
      "core-other",
+     "core-passport",
      "core-photo",
      "core-poa-notarial",
      "core-residency",
-     "passport",
      "permit"
     ]
    }
@@ -2017,9 +2036,24 @@
    "en": "Court Notice",
    "required": false
   },
+  "icp-card": {
+   "ar": "بطاقة المنشأة من الهيئة الاتحادية للهوية والجنسية",
+   "en": "Establishment Card from ICP",
+   "required": true
+  },
+  "partners": {
+   "ar": "ملحق الشركاء إن لم تُذكر أسماؤهم في الرخصة",
+   "en": "Partners Addendum",
+   "required": true
+  },
+  "lease": {
+   "ar": "عقد الإيجار المعتمد",
+   "en": "Approved Tenancy Contract",
+   "required": false
+  },
   "extra": {
    "ar": "مستندات إضافية",
-   "en": "Additional Establishment Documents",
+   "en": "Additional Case Documents",
    "required": false
   },
   "owner": {
@@ -2028,8 +2062,23 @@
    "required": false
   },
   "offer": {
-   "ar": "عرض العمل أو العقد",
-   "en": "Job Offer or Employment Contract",
+   "ar": "عرض العمل الرسمي من الوزارة موقّعاً من الطرفين",
+   "en": "MOHRE Job Offer, Signed by Both Parties",
+   "required": true
+  },
+  "certificate": {
+   "ar": "الشهادة الدراسية",
+   "en": "Academic Certificate",
+   "required": false
+  },
+  "pro-licence": {
+   "ar": "الترخيص المهني للمهن المنظمة",
+   "en": "Professional Licence for Regulated Professions",
+   "required": false
+  },
+  "home-id": {
+   "ar": "الهوية الوطنية لبلد العامل",
+   "en": "Home-Country National ID",
    "required": false
   },
   "permit": {
@@ -2037,10 +2086,15 @@
    "en": "Current Work Permit",
    "required": true
   },
-  "partners": {
-   "ar": "جوازات الشركاء",
-   "en": "Partners’ Passport Copies",
+  "cancel-form": {
+   "ar": "نموذج طلب الإلغاء من الوزارة موقّعاً",
+   "en": "MOHRE Cancellation Form, Signed",
    "required": true
+  },
+  "cancel-proof": {
+   "ar": "مستند",
+   "en": "Document for the Cancellation Type",
+   "required": false
   },
   "tenancy": {
    "ar": "عقد إيجار أو إيجاري",
@@ -2175,11 +2229,6 @@
   "support": {
    "ar": "المستندات الداعمة",
    "en": "Supporting Documents",
-   "required": false
-  },
-  "certificate": {
-   "ar": "شهادة التصديق السابقة",
-   "en": "Previous Attestation",
    "required": false
   },
   "payroll": {

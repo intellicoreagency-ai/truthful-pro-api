@@ -278,13 +278,17 @@ guarded.get('/requests', roles(...OPS), async (c) => {
 })
 
 /** Payment is its own state, independent of the request status; WHEN it is required is a per-service policy (default: before submission to the authority). */
-async function payGate(c: C, r: { id: string; service_id: string }, stage: 'authority' | 'delivery', b: any): Promise<Response | null> {
-  const pol = await c.env.DB.prepare('SELECT pay_gate FROM service_policies WHERE service_id=?').bind(r.service_id).first<{ pay_gate: string }>()
-  if ((pol?.pay_gate ?? 'authority') !== stage) return null
+// 'start': the Company fee is always paid in advance, before work starts (owner's rule, 7 Dec 2026); the government fee
+// comes later, through the authority's link, and is checked at the per-service stage ('authority' by default).
+async function payGate(c: C, r: { id: string; service_id: string }, stage: 'start' | 'authority' | 'delivery', b: any): Promise<Response | null> {
+  if (stage !== 'start') {
+    const pol = await c.env.DB.prepare('SELECT pay_gate FROM service_policies WHERE service_id=?').bind(r.service_id).first<{ pay_gate: string }>()
+    if ((pol?.pay_gate ?? 'authority') !== stage) return null
+  }
   const [tot, gov] = [await totalsFor(c.env, r.id), await govFor(c.env, r.id)]
   const unmet: string[] = []
   if (!tot.invoice || tot.remaining > 0 || tot.pending > 0) unmet.push('company_fee')
-  if (gov.total > 0 && gov.state !== 'paid') unmet.push('government_fee')
+  if (stage !== 'start' && gov.total > 0 && gov.state !== 'paid') unmet.push('government_fee')
   if (!unmet.length) return null
   const why = typeof b?.overrideReason === 'string' ? b.overrideReason.trim() : ''
   if (!(c.get('staffRole') === 'owner' || c.get('staffRole') === 'manager')) return c.json({ error: 'payment_required', unmet }, 409)
@@ -373,6 +377,7 @@ guarded.post('/requests/:id/status', roles(...OPS), async (c) => {
     const unscanned = await c.env.DB.prepare("SELECT id FROM request_files WHERE request_id=? AND kind='source' AND deleted_at IS NULL AND scan_status!='clean'").bind(r.id).all<{ id: string }>()
     if (unscanned.results.length) return c.json({ error: 'scan_pending', files: unscanned.results.map((x) => x.id) }, 409)
   }
+  if (r.status === 'submitted' && to === 'review') { const blocked = await payGate(c, r, 'start', b); if (blocked) return blocked } // owner's rule: our fee first, then the work
   if (to === 'authority') { const blocked = await payGate(c, r, 'authority', b); if (blocked) return blocked }
   // "With authority" is a fact that needs evidence of the actual submission; a rejection needs an understandable reason.
   if (to === 'authority') {

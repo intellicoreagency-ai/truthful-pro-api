@@ -1,3 +1,4 @@
+import PRICES from './prices.generated.json'
 import type { Env } from './types'
 import { enqueueInvoiceEmail } from './mail'
 import { LOGO_DATA_URI } from './logo'
@@ -78,7 +79,7 @@ export const dubaiYear = (ms: number) => new Date(ms + 4 * 3600_000).getUTCFullY
 export async function documentStatements(env: Env, p: { id: string; requestId: string; type: DocType; relatedId: string | null; totalFils: number; snapshot: object; createdBy: string; now: number }) {
   const year = dubaiYear(p.now)
   // the establishment's details are frozen into the document as they were when it was issued
-  const snap = JSON.stringify({ ...p.snapshot, company: { nameAr: env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', nameEn: env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC', taxConfigured: false } })
+  const snap = JSON.stringify({ ...p.snapshot, company: { nameAr: env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', nameEn: env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC' } })
   return [
     env.DB.prepare('INSERT OR IGNORE INTO doc_counters (doc_type,year,next) VALUES (?,?,0)').bind(p.type, year),
     env.DB.prepare('UPDATE doc_counters SET next=next+1 WHERE doc_type=? AND year=?').bind(p.type, year),
@@ -317,6 +318,39 @@ export async function acceptQuote(env: Env, p: { requestId: string; quoteId: str
   }
   await enqueueInvoiceEmail(env, p.userId, invId).catch(() => null) // emailed once the customer's address is confirmed
   return { ok: true, invoiceId: invId, replay: false }
+}
+
+/** Fixed Company fees (fils) by "service:action", exported from the app's price list (mobile/src/servicePrices.ts). */
+export const fixedFee = (serviceId: string, actionId: unknown): number | undefined =>
+  typeof actionId === 'string' ? (PRICES as Record<string, number>)[serviceId + ':' + actionId] : undefined
+
+/**
+ * A request for a transaction with a fixed price is invoiced the moment it is submitted: the Company's fee is paid in
+ * advance and no work starts before it is paid. The published price is the quotation the customer accepts by submitting,
+ * so it is recorded as an issued quote (with VAT if the owner has set a TRN) and accepted through acceptQuote, which
+ * issues the invoice. Nothing happens if the request already has a quote (e.g. a retried submit).
+ */
+export async function invoiceFixedFee(env: Env, p: { requestId: string; userId: string; feeFils: number; title: { ar: string; en: string } | null; now: number }) {
+  const any = await env.DB.prepare('SELECT 1 x FROM quotes WHERE request_id=?').bind(p.requestId).first()
+  if (any) return null
+  const tax = await taxSetting(env)
+  const vat = tax.trn ? vatOf(p.feeFils, tax.rateBp) : 0, total = p.feeFils + vat
+  const qid = crypto.randomUUID(), docId = crypto.randomUUID()
+  const ar = p.title?.ar ? `أتعاب الشركة: ${p.title.ar}` : 'أتعاب الشركة', en = p.title?.en ? `Company fee: ${p.title.en}` : 'Company fee'
+  const r = await env.DB.prepare("SELECT r.data,u.display_name FROM requests r JOIN users u ON u.id=r.user_id WHERE r.id=?").bind(p.requestId).first<{ data: string; display_name: string | null }>()
+  let d: any = {}; try { d = JSON.parse(r?.data ?? '{}') } catch { /* */ }
+  const snapshot = { customerName: d.name || r?.display_name || '', requestTitle: d.title ?? null, requestRef: p.requestId.slice(0, 8), lines: [{ kind: 'service_fee', ar, en, amount: p.feeFils }],
+    tax: taxSnap({ total_fils: total, vat_fils: vat, vat_rate_bp: tax.trn ? tax.rateBp : null, vat_trn: tax.trn }), totals: { total }, govTotal: 0, extra: { version: 1, fixedPrice: true } }
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO quotes (id,request_id,version,status,total_fils,gov_fils,created_by,created_at,issued_at,issued_by,quote_document_id,vat_fils,vat_rate_bp,vat_trn) VALUES (?,?,1,'draft',?,0,'system',?,NULL,NULL,NULL,?,?,?)")
+        .bind(qid, p.requestId, total, p.now, vat, tax.trn ? tax.rateBp : null, tax.trn),
+      env.DB.prepare("INSERT INTO quote_items (id,quote_id,kind,description_ar,description_en,amount_fils,position) VALUES (?,?,'service_fee',?,?,?,0)").bind(crypto.randomUUID(), qid, ar, en, p.feeFils),
+      env.DB.prepare("UPDATE quotes SET status='issued', issued_at=?, issued_by='system', quote_document_id=? WHERE id=?").bind(p.now, docId, qid),
+      ...(await documentStatements(env, { id: docId, requestId: p.requestId, type: 'quote', relatedId: qid, totalFils: total, snapshot, createdBy: 'system', now: p.now })),
+    ])
+  } catch { return null } // a concurrent submit already priced it
+  return acceptQuote(env, { requestId: p.requestId, quoteId: qid, version: 1, userId: p.userId, now: p.now })
 }
 
 /** The customer declines the quote waiting for them, with an optional reason. The team can then send a new version. */

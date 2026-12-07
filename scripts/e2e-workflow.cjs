@@ -24,7 +24,7 @@ const ok=(label,cond)=>{console.log((cond?'PASS ':'FAIL ')+label);if(!cond)proce
  await p.getByRole('link',{name:'الطلبات',exact:true}).click();await p.waitForTimeout(800);
  await p.locator('button.item').first().click();await p.waitForTimeout(1200);
  // 1. conflict between two staff members
- await J('POST',`/staff/v1/requests/${rid}/status`,{status:'review'},owner); // "colleague" changes it after this page loaded
+ await J('POST',`/staff/v1/requests/${rid}/status`,{status:'review',overrideReason:'test: fee paid at the counter'},owner); // "colleague" changes it after this page loaded
  await p.getByRole('button',{name:/الخطوة التالية/}).click();await p.waitForTimeout(1200);
  const msg=await p.locator('.msg').first().innerText().catch(()=>'');
  ok('conflict shown in the dashboard UI',msg.includes('عدّل شخص آخر'));

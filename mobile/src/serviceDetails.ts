@@ -22,6 +22,25 @@ export type ServiceStructure = {
 const bi=(ar:string,en:string):Bilingual=>({ar,en});
 const doc=(id:string,ar:string,en:string,optional=false):DocumentRequirement=>({id,ar,en,optional});
 const draftNote=bi('تختلف المتطلبات والمستندات حسب نوع المعاملة وحالة العميل؛ يلزم تأكيدها قبل التقديم.','Requirements and documents depend on the transaction and applicant; confirm them before submission.');
+const MOHRE_DOCS=[
+  doc('licence','الرخصة التجارية السارية','Valid Trade Licence'),
+  doc('owner-id','هوية صاحب المنشأة أو المفوض بالتوقيع','Owner or Authorized Signatory Emirates ID'),
+  doc('photo','صورة شخصية ملونة بخلفية بيضاء','Colour Photo, White Background'),
+  doc('passport','جواز سفر العامل (صالح 6 أشهر على الأقل)','Worker Passport (valid 6+ months)'),
+  doc('offer','عرض العمل الرسمي من الوزارة موقّعاً من الطرفين','MOHRE Job Offer, Signed by Both Parties'),
+  doc('certificate','الشهادة الدراسية (للمستويات المهارية 1 إلى 5)','Academic Certificate (skill levels 1–5)',true),
+  doc('pro-licence','الترخيص المهني للمهن المنظمة (طبيب، ممرض، معلم…)','Professional Licence for Regulated Professions',true),
+  doc('home-id','الهوية الوطنية لبلد العامل (باكستان، أفغانستان، العراق، إيران)','Home-Country National ID (Pakistan, Afghanistan, Iraq, Iran)',true),
+  doc('permit','نسخة تصريح العمل الحالي','Current Work Permit'),
+  doc('contract','عقد العمل المعتمد من الوزارة موقّعاً من الطرفين','MOHRE Employment Contract, Signed by Both Parties'),
+  doc('cancel-form','نموذج طلب الإلغاء من الوزارة موقّعاً','MOHRE Cancellation Form, Signed'),
+  doc('cancel-proof','مستند حسب نوع الإلغاء (بيانات الإقامة، شهادة الوفاة، نموذج اللياقة)','Document for the Cancellation Type (residence details, death certificate, fitness form)',true),
+  doc('icp-card','بطاقة المنشأة من الهيئة الاتحادية للهوية والجنسية','Establishment Card from ICP'),
+  doc('partners','ملحق الشركاء إن لم تُذكر أسماؤهم في الرخصة','Partners Addendum, if names are not on the licence',true),
+  doc('lease','عقد الإيجار المعتمد (عدا الرخص الفورية والافتراضية)','Approved Tenancy Contract (not for instant / virtual licences)',true),
+  doc('extra','مستندات إضافية حسب نوع المعاملة','Additional Case Documents',true),
+];
+const MOHRE_NOTE=bi('المستندات مطابقة لدليل خدمات وزارة الموارد البشرية والتوطين (mohre.gov.ae)، ويُدفع رسم الوزارة للجهة مباشرة.','Documents follow the MOHRE services directory (mohre.gov.ae); the Ministry fee is paid to the Ministry directly.');
 const govFeeNote=bi('الرسوم والمدة لا تُعرض كأرقام إلا بعد التحقق من الجهة الرسمية.','Exact fees and timelines are not displayed until verified with the authority.');
 const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
 'complete-business':{
@@ -67,24 +86,19 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  notes:[govFeeNote,draftNote],contentStatus:'reference'
 },
 'mohre-company-registration':{
- sourcePages:[10],documents:[doc('licence','الرخصة التجارية','Trade Licence'),doc('id','هوية المالك أو المفوض','Owner / Authorized Person ID'),doc('moa','عقد التأسيس إن طُلب','MOA, if requested',true),doc('extra','مستندات إضافية حسب نوع المنشأة','Additional Establishment Documents',true)],
- notes:[draftNote],contentStatus:'reference'
+ sourcePages:[10],documents:MOHRE_DOCS,
+ notes:[MOHRE_NOTE,draftNote],contentStatus:'reference'
 },
+
 'commercial-ejari':{
  sourcePages:[11],documents:[doc('licence','الرخصة التجارية','Trade Licence'),doc('id','هوية صاحب المنشأة','Establishment Owner ID'),doc('contract','عقد الإيجار الموقّع','Signed Tenancy Agreement'),doc('owner','مستندات مالك العقار عند الحاجة','Landlord Documents, if required',true)],
  notes:[draftNote],contentStatus:'reference'
 },
 'labor-employment':{
- sourcePages:[12,19],documents:[
-  doc('licence','الرخصة التجارية السارية','Valid Trade Licence'),
-  doc('owner-id','هوية صاحب المنشأة','Owner Emirates ID'),
-  doc('passport','جواز سفر العامل وصورة شخصية','Worker Passport and Personal Photo'),
-  doc('permit','نسخة تصريح العمل الحالي','Current Work Permit'),
-  doc('offer','عرض العمل أو العقد إن وجد','Job Offer or Employment Contract, if available',true),
-  doc('extra','مستندات إضافية حسب نوع المعاملة','Additional Case Documents',true),
- ],
- notes:[bi('قد تختلف الوثائق بحسب نوع التصريح ووضع العامل والمنشأة.','Documents vary by permit type and worker / company circumstances.'),draftNote],contentStatus:'reference'
+ sourcePages:[12,19],documents:MOHRE_DOCS,
+ notes:[bi('قد تختلف الوثائق بحسب نوع التصريح ووضع العامل والمنشأة.','Documents vary by permit type and worker / company circumstances.'),MOHRE_NOTE,draftNote],contentStatus:'reference'
 },
+
 'company-formation':{
  sourcePages:[22],about:bi(
   'مسار تأسيس شركة جديدة في البر الرئيسي لدبي، من اختيار النشاط والشكل القانوني إلى إصدار الرخصة الأولى.',
@@ -154,12 +168,7 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  doc('activity','مستندات النشاط الجديد إن توفرت','New Activity Documents, if available',true),
  doc('resolution','قرار الشركاء عند الحاجة','Shareholders’ Resolution, if applicable',true),
 ]},
-'work-permits':{documents:[
- doc('licence','الرخصة التجارية','Trade Licence'),
- doc('passport','جواز سفر العامل','Worker Passport'),
- doc('permit','نسخة تصريح العمل الحالي','Current Work Permit'),
- doc('offer','عرض العمل أو العقد إن وجد','Job Offer or Employment Contract, if available',true),
-]},
+'work-permits':{documents:MOHRE_DOCS},
 'wage-protection':{documents:[
  doc('licence','الرخصة التجارية','Trade Licence'),
  doc('payroll','المستندات المتعلقة بالأجور','Relevant Payroll Documents',true),
@@ -263,12 +272,12 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["amend-tax","تعديل بيانات التسجيل","Amend Tax Registration","licence id authority"],
  ],
  'mohre-company-registration':[
-  ["register-company","تسجيل منشأة جديدة","Register an Establishment","licence id moa extra"],
-  ["amend-company","تحديث بيانات المنشأة","Update Establishment Details","licence id extra"],
-  ["add-delegate","إضافة مفوض","Add an Authorized User","licence id extra"],
-  ["cancel-company-file","إلغاء أو إيقاف ملف المنشأة","Cancel or Suspend Establishment File","licence id extra"],
-  ["manage-permissions","إدارة صلاحيات المنشأة","Manage Establishment Permissions","licence id extra"],
-  ["link-company","ربط المنشأة بالنظام","Link Establishment to the System","licence id"],
+  ["register-company","تسجيل منشأة جديدة","Register an Establishment","licence owner-id icp-card partners lease"],
+  ["amend-company","تحديث بيانات المنشأة","Update Establishment Details","licence owner-id icp-card partners lease"],
+  ["add-delegate","إضافة مفوض","Add an Authorized User","licence owner-id extra"],
+  ["cancel-company-file","إلغاء أو إيقاف ملف المنشأة","Cancel or Suspend Establishment File","licence owner-id extra"],
+  ["manage-permissions","إدارة صلاحيات المنشأة","Manage Establishment Permissions","licence owner-id extra"],
+  ["link-company","ربط المنشأة بالنظام","Link Establishment to the System","licence owner-id"],
  ],
  'commercial-ejari':[
   ["issue-ejari","إصدار إيجاري تجاري","Issue Commercial Ejari","licence id contract owner"],
@@ -279,15 +288,15 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["issue-copy","إصدار نسخة معتمدة","Request a Certified Copy","id contract"],
  ],
  'labor-employment':[
-  ["issue-permit","إصدار تصريح عمل","Issue a Work Permit","licence owner-id passport offer extra"],
-  ["renew-permit","تجديد تصريح العمل","Renew a Work Permit","licence passport permit extra"],
+  ["issue-permit","إصدار تصريح عمل","Issue a Work Permit","licence photo passport offer certificate pro-licence home-id"],
+  ["renew-permit","تجديد تصريح العمل","Renew a Work Permit","passport permit contract"],
   ["amend-permit","تعديل بيانات تصريح العمل","Amend Work Permit Details","passport permit offer"],
-  ["cancel-permit","إلغاء تصريح العمل","Cancel a Work Permit","owner-id passport permit extra"],
+  ["cancel-permit","إلغاء تصريح العمل","Cancel a Work Permit","cancel-form permit cancel-proof"],
   ["amend-worker","تعديل بيانات العامل","Update Worker Details","passport extra"],
-  ["transfer-worker","نقل العامل","Transfer a Worker","licence passport extra"],
-  ["manage-establishment","إصدار أو تجديد تصريح منشأة","Issue or Renew an Establishment Permit","licence owner-id extra"],
+  ["transfer-worker","نقل العامل","Transfer a Worker","licence photo passport offer certificate pro-licence home-id"],
+  ["manage-establishment","إصدار أو تجديد تصريح منشأة","Issue or Renew an Establishment Permit","licence owner-id icp-card extra"],
   ["register-wps","التسجيل في نظام حماية الأجور","Register for WPS","licence owner-id extra"],
-  ["issue-contract","إصدار عقد عمل","Issue an Employment Contract","licence passport extra"],
+  ["issue-contract","إصدار عقد عمل","Issue an Employment Contract","contract passport"],
  ],
  'company-formation':[
   ['form-company','تأسيس شركة جديدة','Form a New Company','trade-name-1 trade-name-2 trade-name-3 partners id approval moa'],
@@ -382,10 +391,10 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["amend-owners","تعديل بيانات الشركاء","Update Shareholder Details","licence id resolution"],
  ],
  'work-permits':[
-  ["issue-permit","إصدار تصريح عمل","Issue a Work Permit","licence passport offer"],
-  ["renew-permit","تجديد تصريح العمل","Renew a Work Permit","licence passport permit"],
+  ["issue-permit","إصدار تصريح عمل","Issue a Work Permit","licence photo passport offer certificate pro-licence home-id"],
+  ["renew-permit","تجديد تصريح العمل","Renew a Work Permit","passport permit contract"],
   ["amend-permit","تعديل بيانات التصريح","Amend Work Permit Details","passport permit offer"],
-  ["cancel-permit","إلغاء تصريح العمل","Cancel a Work Permit","passport permit"],
+  ["cancel-permit","إلغاء تصريح العمل","Cancel a Work Permit","cancel-form permit cancel-proof"],
  ],
  'wage-protection':[
   ["register-wps","التسجيل في نظام حماية الأجور","Register for WPS","licence"],

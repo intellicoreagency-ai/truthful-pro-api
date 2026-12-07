@@ -16,7 +16,7 @@ const fs=require('fs');const {launch,ok,J,owner,login,newRequestUI,wizardSubmit,
  const det0=(await J('GET',`/staff/v1/requests/${rid}`,undefined,own)).j;
  ok('the request carries the notes and both uploaded files',JSON.stringify(det0.request.data??'').includes('ملاحظة من شاشة الطلب الجديد')&&det0.files.length===2);
  // ---- the team reviews and asks for a document ----
- await J('POST',`/staff/v1/requests/${rid}/status`,{status:'review',expectedAt:'2026-12-10'},own);
+ await J('POST',`/staff/v1/requests/${rid}/status`,{status:'review',expectedAt:'2026-12-10',overrideReason:'test: fee paid at the counter'},own);
  await J('POST',`/staff/v1/requests/${rid}/missing`,{items:[{labelAr:'صورة الإقامة الحالية',labelEn:'Current residence copy',noteAr:'الصورة غير واضحة',noteEn:'Unclear'}]},own);
  await myRequests(p);
  let t=await p.locator('body').innerText();ok('the customer sees that action is needed',t.includes('مطلوب منك')||t.includes('تحتاج إجراء')||t.includes('إرسال المستندات'));

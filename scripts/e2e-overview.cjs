@@ -17,7 +17,7 @@ async function customer(n,status){
  ok('server refuses an unknown applicant status',(await J('POST','/v1/requests',{serviceId:'emirates-id',data:{fields:{'applicant-status':'tourist'}}},v.tok)).s===400);
  const o=await owner();
  // the owner asks the newcomer for a passport copy; the upload cannot be confirmed automatically (no reader here) -> review
- await J('POST',`/staff/v1/requests/${v.rq}/status`,{status:'review'},o.token);
+ await J('POST',`/staff/v1/requests/${v.rq}/status`,{status:'review',overrideReason:'test: fee paid at the counter'},o.token);
  await J('POST',`/staff/v1/requests/${v.rq}/missing`,{items:[{labelAr:'صورة الجواز',labelEn:'Passport copy'}]},o.token);
  const mid=(await J('GET',`/v1/requests/${v.rq}`,undefined,v.tok)).j.missing[0].id;
  const up=await fetch(`${B}/v1/requests/${v.rq}/files?missingId=${mid}`,{method:'PUT',headers:{authorization:'Bearer '+v.tok,'x-file-name':encodeURIComponent('passport.pdf')},body:fs.readFileSync('doc.pdf')}).then(x=>x.json());

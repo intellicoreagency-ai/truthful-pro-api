@@ -38,7 +38,7 @@ const people = [
     ids.push(r.j.id)
   }
   const staff = await login('/staff/v1', vars.OWNER_PHONE || '+971501234567')
-  for (const id of ids.slice(3)) await req('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, staff)
+  for (const id of ids.slice(3)) await req('POST', `/staff/v1/requests/${id}/status`, { status: 'review', overrideReason: 'seed: fee paid at the counter' }, staff)
   for (const id of ids.slice(6)) await req('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'صورة الإقامة', labelEn: 'Residence copy' }] }, staff)
   console.log(`Added ${ids.length} sample requests (New: 3, In progress: ${Math.max(0, ids.length - 5)}, Pending client: 2).`)
 })().catch((e) => { console.error(e.message, '\nIs `npx wrangler dev --port 8788` running in api/?'); process.exit(1) })
