@@ -68,7 +68,37 @@ const renewFam=one([L('إقامة جديدة أو تجديد (عائلة)','New 
 const eid=one([L('هوية لسنتين / 5 سنوات / 10 سنوات (مقيم)','Resident ID: 2 / 5 / 10 years','385 / 685 / 1,185')],[T('سنتان','2 years',385),T('5 سنوات','5 years',685),T('10 سنوات','10 years',1185)]);
 const eidReplace=one([L('بدل فاقد أو تالف','Replace Emirates ID','485')],[T('بدل فاقد','Replacement',485)]);
 const fines=one([L('لجنة المخالفات','Violation committee','280 – 325'),L('إذن خروج (Out-pass)','Out-pass','425 – 525')],[T('لجنة المخالفات','Violation committee',280),T('إذن خروج','Out-pass',425)]);
+const amer=(rows:[string,string,string][],totals:GovTotal[]):GovFees=>one(rows.map(([ar,en,aed])=>L(ar,en,aed)),totals);
+const NEW:Record<string,GovFees>={
+  'immigration-visas:amend-status':amer([['تعديل وضع (شركة)','Change status (company)','675']],[T('تعديل وضع','Change of status',675)]),
+  'immigration-visas:issue-establishment-card':amer([['تسجيل منشأة جديدة','Register a new establishment','475']],[T('بطاقة منشأة','Establishment card',475)]),
+  'immigration-visas:renew-establishment-card':amer([['تجديد المنشأة / مع مستخدم إلكتروني','Renew establishment / with online user','575 / 1,575']],[T('تجديد','Renewal',575),T('مع مستخدم إلكتروني','With online user',1575)]),
+  'immigration-visas:amend-establishment-card':amer([['تعديل بطاقة المنشأة','Modify establishment card','375']],[T('تعديل','Modification',375)]),
+  'immigration-visas:cancel-establishment-card':amer([['إلغاء بطاقة المنشأة','Cancel establishment card','255']],[T('إلغاء','Cancellation',255)]),
+  'immigration-visas:issue-pro-card':amer([['بطاقة مندوب: سنة / سنتان','PRO card: 1 / 2 years','475 / 575']],[T('سنة','1 year',475),T('سنتان','2 years',575)]),
+  'immigration-visas:renew-pro-card':amer([['تجديد بطاقة المندوب: سنة / سنتان','Renew PRO card: 1 / 2 years','475 / 575']],[T('سنة','1 year',475),T('سنتان','2 years',575)]),
+  'immigration-visas:cancel-pro-card':amer([['إلغاء بطاقة المندوب','Cancel PRO card','225']],[T('إلغاء','Cancellation',225)]),
+  'immigration-visas:register-online-user':amer([['مستخدم إلكتروني جديد','New online user','2,380']],[T('مستخدم جديد','New user',2380)]),
+  'immigration-visas:review-travel-report':amer([['تقرير سفر','Travel report','235']],[T('تقرير','Report',235)]),
+  'immigration-visas:review-sponsor-report':amer([['تقرير الكفيل والمكفولين','Sponsor and sponsored report','255']],[T('تقرير','Report',255)]),
+  'immigration-visas:file-absconding':amer([['إغلاق مؤقت مع بلاغ انقطاع','Temporary closure with absconding','488']],[T('بلاغ','Report',488)]),
+  'residency-individuals:issue-visit-visa':amer([['زيارة سياحية: 30 / 60 / 90 يوماً','Tourist visit: 30 / 60 / 90 days','1,480 / 1,650 / 1,750']],[T('30 يوماً','30 days',1480),T('60 يوماً','60 days',1650),T('90 يوماً','90 days',1750)]),
+  'residency-individuals:issue-golden-visa':amer([['إقامة ذهبية جديدة','New golden visa','2,710']],[T('إقامة ذهبية','Golden visa',2710)]),
+  'residency-individuals:amend-status':amer([['تعديل وضع من تأشيرة زيارة','Change status from visit visa','650']],[T('تعديل وضع','Change of status',650)]),
+  'residency-individuals:renew-entry-permit':amer([['تمديد إذن الدخول','Extend entry permit','845']],[T('تمديد','Extension',845)]),
+  'residency-individuals:issue-return-permit':amer([['إذن عودة، ويضاف 100 عن كل شهر بعد الستة','Return permit, plus 100 for each month after six','238 + 100/month']],[T('أول 6 أشهر','First 6 months',238)]),
+  'residency-individuals:amend-nationality':amer([['تحديث الجنسية','Update nationality','256']],[T('تحديث','Update',256)]),
+  'residency-individuals:issue-medical':amer([['عادي (24 ساعة) / فحص الإناث','Regular (24 h) / female examination','323 / 370'],['VIP خلال 6 ساعات أو 30 دقيقة / خلال ساعتين','VIP in 6 h or 30 min / in 2 h','750 / 1,070']],[T('عادي','Regular',323),T('VIP','VIP',750),T('VIP ساعتان','VIP 2 hours',1070)]),
+  'family-sponsorship:issue-newborn':amer([['إقامة مولود جديد / إقامة ذهبية للمولود','Newborn residency / newborn golden visa','510 / 1,310']],[T('إقامة','Residency',510),T('ذهبية','Golden',1310)]),
+  'family-sponsorship:issue-golden-family':amer([['إقامة ذهبية للعائلة (10 سنوات)','Family golden visa (10 years)','2,710']],[T('إقامة ذهبية','Golden visa',2710)]),
+  'family-sponsorship:issue-family-warranty':amer([['إذن دخول للعائلة مع ضمان (خارج الدولة)','Family entry permit with guarantee (outside)','3,499']],[T('مع الضمان','With guarantee',3499)]),
+  'family-sponsorship:open-sponsor-file':amer([['فتح ملف كفالة','Open sponsorship file','253']],[T('فتح ملف','Open file',253)]),
+  'residency-fines:file-violation':amer([['لجنة المخالفات','Violations committee','280 – 325']],[T('من','From',280)]),
+  'residency-fines:issue-outpass':amer([['إذن خروج: عائلة / بدون دفع المخالفة','Out-pass: family / without paying the fine','425 / 525']],[T('عائلة','Family',425),T('بدون دفع المخالفة','Without paying the fine',525)]),
+  'residency-fines:remove-ban':amer([['رفع حظر','Remove ban','275']],[T('رفع حظر','Remove ban',275)]),
+};
 const BY:Record<string,GovFees>={
+  ...NEW,
   'immigration-visas:cancel-residency':cancelRes,'immigration-visas:amend-residency':amendVisa,'residency-individuals:amend-residency':amendVisa,
   'family-sponsorship:cancel-family':cancelFam,'family-sponsorship:renew-family':renewFam,
   'emirates-id:issue-id':eid,'emirates-id:renew-id':eid,'emirates-id:replace-id':eidReplace,

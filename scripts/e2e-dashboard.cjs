@@ -27,7 +27,9 @@ const fs=require('fs');const {launch,ok,J,webhook,B,owner}=require('./lib.cjs');
  ok('the request is listed with the customer name',(await p.locator('button.item').first().innerText()).includes('خالد الأحمد'));
  await p.locator('button.item').first().click();await p.waitForTimeout(1500);
  await p.getByRole('button',{name:'إسناد إليّ'}).first().click();await p.waitForTimeout(900);
- await p.getByLabel('الحالة الجديدة').selectOption('review');await p.getByRole('button',{name:'تطبيق'}).click();await p.waitForTimeout(1200);
+ await p.getByLabel('الحالة الجديدة').selectOption('review');
+ p.once('dialog',d=>d.accept('test: fee paid at the counter')); // fee is unpaid in this test: the owner records a reason (payment gate)
+ await p.getByRole('button',{name:'تطبيق'}).click();await p.waitForTimeout(1200);
  ok('status moved to review in the UI',(await p.locator('body').innerText()).includes('قيد المراجعة'));
  // ask for a missing document
  await p.getByLabel('اسم المستند (عربي)').fill('صورة الإقامة');await p.getByLabel('اسم المستند (إنجليزي)').fill('Residence copy');

@@ -142,6 +142,159 @@
      "photo",
      "signatory",
      "trade"
+    ],
+    "amend-status": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "employee-id",
+     "passport"
+    ],
+    "issue-establishment-card": [
+     "bank-statement",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "signatory",
+     "trade"
+    ],
+    "renew-establishment-card": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "signatory",
+     "trade"
+    ],
+    "amend-establishment-card": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "signatory",
+     "trade"
+    ],
+    "cancel-establishment-card": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "signatory",
+     "trade"
+    ],
+    "issue-pro-card": [
+     "company-noc",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-poa-notarial",
+     "core-residency",
+     "establishment-card",
+     "passport",
+     "photo",
+     "police-clearance",
+     "signatory",
+     "trade"
+    ],
+    "renew-pro-card": [
+     "company-noc",
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-poa-notarial",
+     "core-residency",
+     "establishment-card",
+     "passport",
+     "photo",
+     "police-clearance",
+     "signatory",
+     "trade"
+    ],
+    "cancel-pro-card": [
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "signatory"
+    ],
+    "register-online-user": [
+     "core-ejari",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "signatory",
+     "trade"
+    ],
+    "review-travel-report": [
+     "core-ejari",
+     "core-id",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "employee-id",
+     "passport"
+    ],
+    "review-sponsor-report": [
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "signatory"
+    ],
+    "file-absconding": [
+     "core-ejari",
+     "core-licence",
+     "core-moa",
+     "core-moa-addenda",
+     "core-other",
+     "core-photo",
+     "core-poa-notarial",
+     "core-residency",
+     "passport",
+     "signatory"
     ]
    }
   },
@@ -1353,6 +1506,89 @@
      "establishment",
      "photo",
      "profession"
+    ],
+    "issue-visit-visa": [
+     "birth",
+     "core-bank",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "ejari",
+     "marriage",
+     "passport",
+     "photo",
+     "sponsor-contract",
+     "sponsor-id"
+    ],
+    "issue-golden-visa": [
+     "birth",
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "degree",
+     "id",
+     "marriage",
+     "passport",
+     "photo"
+    ],
+    "amend-status": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "passport"
+    ],
+    "renew-entry-permit": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "visa"
+    ],
+    "issue-return-permit": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "id",
+     "passport"
+    ],
+    "amend-nationality": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "passport",
+     "sponsor-id"
+    ],
+    "issue-medical": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "id",
+     "passport",
+     "photo",
+     "visa"
     ]
    }
   },
@@ -1850,6 +2086,59 @@
      "core-residency",
      "core-visa"
     ],
+    "issue-newborn": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "newborn-birth",
+     "passport",
+     "photo",
+     "sponsor-contract",
+     "sponsor-id"
+    ],
+    "issue-golden-family": [
+     "birth",
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "marriage",
+     "passport",
+     "photo",
+     "sponsor-contract",
+     "sponsor-id",
+     "sponsor-passport"
+    ],
+    "issue-family-warranty": [
+     "birth",
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "marriage",
+     "passport",
+     "photo",
+     "sponsor-contract",
+     "sponsor-id"
+    ],
+    "open-sponsor-file": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "sponsor-id",
+     "sponsor-passport"
+    ],
     "review-eligibility": [
      "core-bank",
      "core-ejari",
@@ -1888,6 +2177,41 @@
      "notice",
      "passport",
      "residency"
+    ],
+    "file-violation": [
+     "core-bank",
+     "core-ejari",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "fine-letter",
+     "passport",
+     "sponsor-id"
+    ],
+    "issue-outpass": [
+     "core-bank",
+     "core-ejari",
+     "core-id",
+     "core-other",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "passport",
+     "ticket"
+    ],
+    "remove-ban": [
+     "bank-statement",
+     "core-other",
+     "core-passport",
+     "core-photo",
+     "core-poa",
+     "core-residency",
+     "core-visa",
+     "ejari",
+     "id"
     ]
    }
   }
@@ -1991,6 +2315,26 @@
   "employee-id": {
    "ar": "الهوية الأصلية للموظف",
    "en": "Employee Original Emirates ID",
+   "required": true
+  },
+  "bank-statement": {
+   "ar": "كشف حساب بنكي شخصي",
+   "en": "Personal Bank Statement",
+   "required": true
+  },
+  "police-clearance": {
+   "ar": "شهادة حسن السيرة والسلوك",
+   "en": "Police Clearance Certificate",
+   "required": true
+  },
+  "company-noc": {
+   "ar": "رسالة عدم ممانعة من الشركة",
+   "en": "Company NOC Letter",
+   "required": true
+  },
+  "establishment-card": {
+   "ar": "بطاقة المنشأة",
+   "en": "Establishment Card",
    "required": true
   },
   "owners": {
@@ -2218,6 +2562,41 @@
    "en": "Profession Change Letter for Government Sponsor",
    "required": false
   },
+  "sponsor-id": {
+   "ar": "هوية الكفيل",
+   "en": "Sponsor Emirates ID",
+   "required": true
+  },
+  "sponsor-contract": {
+   "ar": "عقد عمل الكفيل",
+   "en": "Sponsor Labour Contract",
+   "required": true
+  },
+  "birth": {
+   "ar": "شهادة الميلاد",
+   "en": "Birth Certificate",
+   "required": false
+  },
+  "marriage": {
+   "ar": "عقد الزواج",
+   "en": "Marriage Certificate",
+   "required": false
+  },
+  "ejari": {
+   "ar": "عقد الإيجار",
+   "en": "Tenancy Contract",
+   "required": true
+  },
+  "degree": {
+   "ar": "الشهادة الدراسية أو إثبات الأهلية للإقامة الذهبية",
+   "en": "Degree or Golden Visa Eligibility Proof",
+   "required": false
+  },
+  "visa": {
+   "ar": "التأشيرة أو إذن الدخول",
+   "en": "Visa or Entry Permit",
+   "required": true
+  },
   "entry-permit": {
    "ar": "إذن الدخول",
    "en": "Entry permit",
@@ -2268,26 +2647,6 @@
    "en": "Sponsor Residence",
    "required": true
   },
-  "sponsor-id": {
-   "ar": "هوية الكفيل",
-   "en": "Sponsor Emirates ID",
-   "required": true
-  },
-  "sponsor-contract": {
-   "ar": "عقد عمل الكفيل",
-   "en": "Sponsor Labour Contract",
-   "required": true
-  },
-  "birth": {
-   "ar": "شهادة الميلاد",
-   "en": "Birth Certificate",
-   "required": false
-  },
-  "marriage": {
-   "ar": "عقد الزواج",
-   "en": "Marriage Certificate",
-   "required": false
-  },
   "renewal": {
    "ar": "الإقامة الحالية للمكفول",
    "en": "Sponsored Person Current Residence",
@@ -2306,6 +2665,21 @@
   "cancel-sponsored-passport": {
    "ar": "جواز سفر المكفول",
    "en": "Sponsored Person Passport",
+   "required": true
+  },
+  "newborn-birth": {
+   "ar": "شهادة ميلاد المولود",
+   "en": "Newborn Birth Certificate",
+   "required": true
+  },
+  "fine-letter": {
+   "ar": "خطاب سبب المخالفة",
+   "en": "Reason of Fine Letter",
+   "required": true
+  },
+  "ticket": {
+   "ar": "تذكرة السفر",
+   "en": "Flight Ticket",
    "required": true
   }
  }

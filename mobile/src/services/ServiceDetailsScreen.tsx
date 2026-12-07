@@ -7,6 +7,7 @@ import React from 'react';
 import {StyleSheet,View} from 'react-native';
 import {ScalePressable} from '../ui/Premium';
 import {Icon,transactionIcon,type IconName} from '../Icons';
+import {DocIcon,docKind} from '../ui/DocIcons';
 import {Txt,type Lang} from '../ui/Txt';
 import {GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
 import {ScrollView} from '../navigation/TabBarLayout';
@@ -120,7 +121,7 @@ export function ServiceDetailsScreen(p:Props){
           {d.field==='text'
             ?<GlassField lang={lang} label={label} placeholder={label} value={p.fields[d.id]??''} onChangeText={v=>p.onField(d.id,v)}/>
             :<View style={[styles.docLine,{flexDirection:row}]}>
-              <Icon name={file?'check':'file'} size={20} color={file?colors.brand:colors.orange}/>
+              {file?<Icon name="check" size={20} color={colors.brand}/>:<DocIcon kind={docKind(d.id)} size={22} color={colors.brand}/>}
               <View style={g.flex1}>
                 <Txt lang={lang} bold style={styles.docTitle}>{label}{d.optional?'':' *'}</Txt>
                 {file&&<Txt lang="en" style={g.meta} numberOfLines={1}>{file.name}</Txt>}

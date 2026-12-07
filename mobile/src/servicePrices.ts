@@ -33,6 +33,10 @@ export const SERVICE_PRICES:Record<string,number>={
 /** Fixed fee in AED for this service and transaction, or undefined when the team prices it. */
 export const priceFor=(serviceId:string,actionId:string):number|undefined=>SERVICE_PRICES[serviceId+':'+actionId];
 /** The dirham is pegged to the US dollar at 3.6725; shown for information only (payment is in AED). */
+/** Where a transaction has no fixed fee, our estimated fee is this share of the outside fees (0.2 = 20%).
+ *  null until the owner sets it; then the customer sees fees + our fee as one estimate. The team still confirms the quote. */
+export const FEE_RATE:number|null=null;
+export const rateFee=(govAed:number):number|undefined=>FEE_RATE===null?undefined:Math.round(govAed*FEE_RATE);
 export const AED_PER_USD=3.6725;
 /** "≈ $272.29" for an amount in fils: information only, the customer pays in AED. */
 export const usdHint=(fils:number)=>'≈ $'+(fils/100/AED_PER_USD).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

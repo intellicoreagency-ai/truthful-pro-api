@@ -27,7 +27,9 @@ async function customer(phone,name,titles){const intl=phone.slice(1);
  for(let i=1;i<=12;i++){await p.mouse.move(cb.x+cb.width/2+(pb.x+pb.width/2-cb.x-cb.width/2)*i/12,cb.y+cb.height/2+(pb.y+80-cb.y-cb.height/2)*i/12);await p.waitForTimeout(25)}
  await p.mouse.up();await p.waitForTimeout(2000);
  const statuses=(await J('GET','/staff/v1/requests',undefined,token)).j.requests.map(r=>r.status);
- ok('dragging a card to "In progress" moves that request to review on the server',statuses.filter(s=>s==='review').length===1&&await progCol.locator('.kb-card').count()===1);
+ // our fee is not paid yet, so the payment gate keeps it in "New" and opens the card's drawer (owner can then override with a reason)
+ ok('dragging an unpaid card to "In progress" is held by the payment gate (stays new, drawer opens)',statuses.filter(s=>s==='review').length===0&&await p.locator('.kb-drawer').count()===1);
+ await p.keyboard.press('Escape');await p.waitForTimeout(500);
  // card drawer
  await newCol.locator('.kb-card').first().click();await p.waitForTimeout(1200);
  ok('a card opens the request drawer',await p.locator('.kb-drawer').count()===1);

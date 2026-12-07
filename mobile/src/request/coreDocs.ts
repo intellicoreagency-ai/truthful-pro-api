@@ -29,12 +29,12 @@ const CORE:{id:string;ar:string;en:string;alias:string[];for:Applicant[]}[]=[
   {id:'core-visa',ar:'التأشيرة',en:'Visa',alias:['visa','support-visit','entry-permit'],for:['visitor']},
   {id:'core-residency',ar:'الإقامة',en:'Residence visa',alias:['residency'],for:['resident','biz']},
   {id:'core-licence',ar:'الرخصة التجارية',en:'Trade licence',alias:['licence','trade'],for:['biz']},
-  {id:'core-ejari',ar:'عقد الإيجار / إيجاري (PDF)',en:'Tenancy / Ejari contract (PDF)',alias:['tenancy','contract'],for:['biz','resident']},
+  {id:'core-ejari',ar:'عقد الإيجار / إيجاري (PDF)',en:'Tenancy / Ejari contract (PDF)',alias:['tenancy','contract','ejari'],for:['biz','resident']},
   {id:'core-moa',ar:'عقد التأسيس',en:'Memorandum of Association',alias:['moa'],for:['biz']},
   {id:'core-moa-addenda',ar:'ملحقات عقد التأسيس',en:'MOA addenda',alias:[],for:['biz']},
   {id:'core-poa',ar:'الوكالات',en:'Powers of attorney',alias:['poa','authority','approval'],for:['resident']},
   {id:'core-poa-notarial',ar:'الوكالات العدلية',en:'Notarized powers of attorney',alias:['poa','authority','approval'],for:['biz']},
-  {id:'core-bank',ar:'كشف الحساب البنكي',en:'Bank statement',alias:['bank'],for:['resident']},
+  {id:'core-bank',ar:'كشف الحساب البنكي',en:'Bank statement',alias:['bank','bank-statement'],for:['resident']},
   {id:'core-other',ar:'مستندات أخرى',en:'Other documents',alias:['extra'],for:['biz','resident']},
 ];
 /** A newcomer/visitor is asked only for passport, photo and visa (plus any document the transaction strictly requires). */

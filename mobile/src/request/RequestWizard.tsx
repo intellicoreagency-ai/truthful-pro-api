@@ -20,7 +20,7 @@ import {LEGAL_VERSION} from '../legal';
 import type {DocumentRequirement,ServiceAction} from '../serviceDetails';
 import {tr,isRTL} from '../i18n';
 import {isBusiness,rank,tileName,withCoreDocs} from './coreDocs';
-import {priceFor,usdHint} from '../servicePrices';
+import {FEE_RATE,priceFor,rateFee,usdHint} from '../servicePrices';
 import {govFeesFor} from '../govFees';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
@@ -190,9 +190,9 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           <Txt lang={lang} bold style={g.meta}>{tr(gov.title,lang)}</Txt>
           {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{'AED '+l.aed}</Txt></View>)}
           <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
-          <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{fee!==undefined?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
-          {gov.totals.map((t,i)=>{const sum=t.aed+(fee??0);return <View key={'t'+i} style={[styles.govRow,{flexDirection:row}]}>
-            <Txt lang={lang} style={{...g.meta,flex:1}}>{tr(t,lang)}{fee!==undefined?` (${t.aed.toLocaleString('en-US')} + ${fee.toLocaleString('en-US')})`:''}</Txt>
+          <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{fee!==undefined||FEE_RATE!==null?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
+          {gov.totals.map((t,i)=>{const ours=fee??rateFee(t.aed),sum=t.aed+(ours??0);return <View key={'t'+i} style={[styles.govRow,{flexDirection:row}]}>
+            <Txt lang={lang} style={{...g.meta,flex:1}}>{tr(t,lang)}{ours!==undefined?` (${t.aed.toLocaleString('en-US')} + ${ours.toLocaleString('en-US')})`:''}</Txt>
             <Txt lang="en" bold style={g.meta}>{'AED '+sum.toLocaleString('en-US',{maximumFractionDigits:2})+'  '+usdHint(Math.round(sum*100))}</Txt></View>})}
         </View>}
       </View>

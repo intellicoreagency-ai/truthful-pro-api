@@ -412,6 +412,119 @@
    ]
   }
  },
+ "family-sponsorship:issue-family-warranty": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إذن دخول للعائلة مع ضمان (خارج الدولة)",
+     "en": "Family entry permit with guarantee (outside)",
+     "aed": "3,499"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "مع الضمان",
+     "en": "With guarantee",
+     "aed": 3499
+    }
+   ]
+  }
+ },
+ "family-sponsorship:issue-golden-family": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إقامة ذهبية للعائلة (10 سنوات)",
+     "en": "Family golden visa (10 years)",
+     "aed": "2,710"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "إقامة ذهبية",
+     "en": "Golden visa",
+     "aed": 2710
+    }
+   ]
+  }
+ },
+ "family-sponsorship:issue-newborn": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إقامة مولود جديد / إقامة ذهبية للمولود",
+     "en": "Newborn residency / newborn golden visa",
+     "aed": "510 / 1,310"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "إقامة",
+     "en": "Residency",
+     "aed": 510
+    },
+    {
+     "ar": "ذهبية",
+     "en": "Golden",
+     "aed": 1310
+    }
+   ]
+  }
+ },
+ "family-sponsorship:open-sponsor-file": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "فتح ملف كفالة",
+     "en": "Open sponsorship file",
+     "aed": "253"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "فتح ملف",
+     "en": "Open file",
+     "aed": 253
+    }
+   ]
+  }
+ },
  "family-sponsorship:renew-family": {
   "fee": null,
   "gov": {
@@ -449,6 +562,33 @@
    ]
   }
  },
+ "immigration-visas:amend-establishment-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تعديل بطاقة المنشأة",
+     "en": "Modify establishment card",
+     "aed": "375"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تعديل",
+     "en": "Modification",
+     "aed": 375
+    }
+   ]
+  }
+ },
  "immigration-visas:amend-residency": {
   "fee": null,
   "gov": {
@@ -472,6 +612,87 @@
      "ar": "تعديل الإقامة",
      "en": "Visa amendment",
      "aed": 188
+    }
+   ]
+  }
+ },
+ "immigration-visas:amend-status": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تعديل وضع (شركة)",
+     "en": "Change status (company)",
+     "aed": "675"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تعديل وضع",
+     "en": "Change of status",
+     "aed": 675
+    }
+   ]
+  }
+ },
+ "immigration-visas:cancel-establishment-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إلغاء بطاقة المنشأة",
+     "en": "Cancel establishment card",
+     "aed": "255"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "إلغاء",
+     "en": "Cancellation",
+     "aed": 255
+    }
+   ]
+  }
+ },
+ "immigration-visas:cancel-pro-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إلغاء بطاقة المندوب",
+     "en": "Cancel PRO card",
+     "aed": "225"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "إلغاء",
+     "en": "Cancellation",
+     "aed": 225
     }
    ]
   }
@@ -508,6 +729,33 @@
    ]
   }
  },
+ "immigration-visas:file-absconding": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إغلاق مؤقت مع بلاغ انقطاع",
+     "en": "Temporary closure with absconding",
+     "aed": "488"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "بلاغ",
+     "en": "Report",
+     "aed": 488
+    }
+   ]
+  }
+ },
  "immigration-visas:issue-entry-visa": {
   "fee": 1000,
   "gov": {
@@ -536,6 +784,65 @@
      "ar": "إذن دخول عمل: داخل الدولة / خارجها",
      "en": "Employment entry permit: inside / outside the country",
      "aed": "1,125 / 475"
+    }
+   ]
+  }
+ },
+ "immigration-visas:issue-establishment-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تسجيل منشأة جديدة",
+     "en": "Register a new establishment",
+     "aed": "475"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "بطاقة منشأة",
+     "en": "Establishment card",
+     "aed": 475
+    }
+   ]
+  }
+ },
+ "immigration-visas:issue-pro-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "بطاقة مندوب: سنة / سنتان",
+     "en": "PRO card: 1 / 2 years",
+     "aed": "475 / 575"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "سنة",
+     "en": "1 year",
+     "aed": 475
+    },
+    {
+     "ar": "سنتان",
+     "en": "2 years",
+     "aed": 575
     }
    ]
   }
@@ -588,6 +895,151 @@
      "ar": "تثبيت الإقامة",
      "en": "Visa stamping",
      "aed": "546"
+    }
+   ]
+  }
+ },
+ "immigration-visas:register-online-user": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "مستخدم إلكتروني جديد",
+     "en": "New online user",
+     "aed": "2,380"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "مستخدم جديد",
+     "en": "New user",
+     "aed": 2380
+    }
+   ]
+  }
+ },
+ "immigration-visas:renew-establishment-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تجديد المنشأة / مع مستخدم إلكتروني",
+     "en": "Renew establishment / with online user",
+     "aed": "575 / 1,575"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تجديد",
+     "en": "Renewal",
+     "aed": 575
+    },
+    {
+     "ar": "مع مستخدم إلكتروني",
+     "en": "With online user",
+     "aed": 1575
+    }
+   ]
+  }
+ },
+ "immigration-visas:renew-pro-card": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تجديد بطاقة المندوب: سنة / سنتان",
+     "en": "Renew PRO card: 1 / 2 years",
+     "aed": "475 / 575"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "سنة",
+     "en": "1 year",
+     "aed": 475
+    },
+    {
+     "ar": "سنتان",
+     "en": "2 years",
+     "aed": 575
+    }
+   ]
+  }
+ },
+ "immigration-visas:review-sponsor-report": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تقرير الكفيل والمكفولين",
+     "en": "Sponsor and sponsored report",
+     "aed": "255"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تقرير",
+     "en": "Report",
+     "aed": 255
+    }
+   ]
+  }
+ },
+ "immigration-visas:review-travel-report": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تقرير سفر",
+     "en": "Travel report",
+     "aed": "235"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تقرير",
+     "en": "Report",
+     "aed": 235
     }
    ]
   }
@@ -1194,6 +1646,92 @@
    ]
   }
  },
+ "residency-fines:file-violation": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "لجنة المخالفات",
+     "en": "Violations committee",
+     "aed": "280 – 325"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "من",
+     "en": "From",
+     "aed": 280
+    }
+   ]
+  }
+ },
+ "residency-fines:issue-outpass": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إذن خروج: عائلة / بدون دفع المخالفة",
+     "en": "Out-pass: family / without paying the fine",
+     "aed": "425 / 525"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "عائلة",
+     "en": "Family",
+     "aed": 425
+    },
+    {
+     "ar": "بدون دفع المخالفة",
+     "en": "Without paying the fine",
+     "aed": 525
+    }
+   ]
+  }
+ },
+ "residency-fines:remove-ban": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "رفع حظر",
+     "en": "Remove ban",
+     "aed": "275"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "رفع حظر",
+     "en": "Remove ban",
+     "aed": 275
+    }
+   ]
+  }
+ },
  "residency-fines:review-options": {
   "fee": null,
   "gov": {
@@ -1231,6 +1769,33 @@
    ]
   }
  },
+ "residency-individuals:amend-nationality": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تحديث الجنسية",
+     "en": "Update nationality",
+     "aed": "256"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تحديث",
+     "en": "Update",
+     "aed": 256
+    }
+   ]
+  }
+ },
  "residency-individuals:amend-residency": {
   "fee": null,
   "gov": {
@@ -1254,6 +1819,102 @@
      "ar": "تعديل الإقامة",
      "en": "Visa amendment",
      "aed": 188
+    }
+   ]
+  }
+ },
+ "residency-individuals:amend-status": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تعديل وضع من تأشيرة زيارة",
+     "en": "Change status from visit visa",
+     "aed": "650"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تعديل وضع",
+     "en": "Change of status",
+     "aed": 650
+    }
+   ]
+  }
+ },
+ "residency-individuals:issue-golden-visa": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إقامة ذهبية جديدة",
+     "en": "New golden visa",
+     "aed": "2,710"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "إقامة ذهبية",
+     "en": "Golden visa",
+     "aed": 2710
+    }
+   ]
+  }
+ },
+ "residency-individuals:issue-medical": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "عادي (24 ساعة) / فحص الإناث",
+     "en": "Regular (24 h) / female examination",
+     "aed": "323 / 370"
+    },
+    {
+     "ar": "VIP خلال 6 ساعات أو 30 دقيقة / خلال ساعتين",
+     "en": "VIP in 6 h or 30 min / in 2 h",
+     "aed": "750 / 1,070"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "عادي",
+     "en": "Regular",
+     "aed": 323
+    },
+    {
+     "ar": "VIP",
+     "en": "VIP",
+     "aed": 750
+    },
+    {
+     "ar": "VIP ساعتان",
+     "en": "VIP 2 hours",
+     "aed": 1070
     }
    ]
   }
@@ -1306,6 +1967,97 @@
      "ar": "تثبيت الإقامة",
      "en": "Visa stamping",
      "aed": "546"
+    }
+   ]
+  }
+ },
+ "residency-individuals:issue-return-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "إذن عودة، ويضاف 100 عن كل شهر بعد الستة",
+     "en": "Return permit, plus 100 for each month after six",
+     "aed": "238 + 100/month"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "أول 6 أشهر",
+     "en": "First 6 months",
+     "aed": 238
+    }
+   ]
+  }
+ },
+ "residency-individuals:issue-visit-visa": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "زيارة سياحية: 30 / 60 / 90 يوماً",
+     "en": "Tourist visit: 30 / 60 / 90 days",
+     "aed": "1,480 / 1,650 / 1,750"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "30 يوماً",
+     "en": "30 days",
+     "aed": 1480
+    },
+    {
+     "ar": "60 يوماً",
+     "en": "60 days",
+     "aed": 1650
+    },
+    {
+     "ar": "90 يوماً",
+     "en": "90 days",
+     "aed": 1750
+    }
+   ]
+  }
+ },
+ "residency-individuals:renew-entry-permit": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
+    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+   },
+   "note": {
+    "ar": "أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.",
+    "en": "Published Amer centre prices (ameralthaki.ae); may change."
+   },
+   "lines": [
+    {
+     "ar": "تمديد إذن الدخول",
+     "en": "Extend entry permit",
+     "aed": "845"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تمديد",
+     "en": "Extension",
+     "aed": 845
     }
    ]
   }

@@ -60,6 +60,10 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
   doc('residency','نسخة الإقامة الحالية عند الحاجة','Current Residency Copy, if applicable',true),
   doc('mb-number','رقم تصريح العمل (MB) من وزارة الموارد البشرية','MOHRE Work Permit Number (MB)'),
   doc('employee-id','الهوية الإماراتية الأصلية للموظف','Employee Original Emirates ID'),
+  doc('establishment-card','بطاقة المنشأة','Establishment Card'),
+  doc('bank-statement','كشف حساب بنكي شخصي','Personal Bank Statement'),
+  doc('police-clearance','شهادة حسن السيرة والسلوك','Police Clearance Certificate'),
+  doc('company-noc','رسالة عدم ممانعة من الشركة','Company NOC Letter'),
  ],
  notes:[draftNote],contentStatus:'reference'
 },
@@ -113,7 +117,10 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  notes:[draftNote],contentStatus:'reference'
 },
 'residency-individuals':{
- sourcePages:[27,29],documents:[doc('passport','نسخة جواز السفر','Passport Copy'),doc('id','نسخة الهوية الإماراتية إن وجدت','Emirates ID Copy, if available',true),doc('photo','صورة شخصية حديثة','Recent Personal Photo'),doc('support-cancel','نسخة الكنسلة','Cancellation copy',true),doc('support-visit','نسخة تأشيرة الزيارة','Visit visa copy',true),doc('amend-passport','جواز سفر المكفول','Sponsored Person Passport'),doc('establishment','بطاقة المنشأة للمستثمر أو الشريك حسب الحالة','Establishment Card for Investor or Partner, if applicable',true),doc('profession','خطاب تغيير المهنة إذا كان الكفيل جهة حكومية','Profession Change Letter for Government Sponsor, if applicable',true),doc('employment','عقد العمل أو بطاقة العمل إذا كان الكفيل من القطاع الخاص','Employment Contract or Labour Card for Private Sponsor, if applicable',true)],
+ sourcePages:[27,29],documents:[doc('passport','نسخة جواز السفر','Passport Copy'),doc('id','نسخة الهوية الإماراتية إن وجدت','Emirates ID Copy, if available',true),doc('photo','صورة شخصية حديثة','Recent Personal Photo'),doc('support-cancel','نسخة الكنسلة','Cancellation copy',true),doc('support-visit','نسخة تأشيرة الزيارة','Visit visa copy',true),doc('amend-passport','جواز سفر المكفول','Sponsored Person Passport'),doc('establishment','بطاقة المنشأة للمستثمر أو الشريك حسب الحالة','Establishment Card for Investor or Partner, if applicable',true),doc('profession','خطاب تغيير المهنة إذا كان الكفيل جهة حكومية','Profession Change Letter for Government Sponsor, if applicable',true),doc('employment','عقد العمل أو بطاقة العمل إذا كان الكفيل من القطاع الخاص','Employment Contract or Labour Card for Private Sponsor, if applicable',true),
+  doc('visa','نسخة التأشيرة أو إذن الدخول','Visa or Entry Permit Copy'),doc('sponsor-id','صورة هوية الكفيل','Sponsor Emirates ID Copy'),doc('sponsor-contract','عقد عمل الكفيل','Sponsor Labour Contract'),
+  doc('birth','شهادة الميلاد (للأبناء)','Birth Certificate (for children)',true),doc('marriage','عقد الزواج (للزوجة)','Marriage Certificate (for a spouse)',true),
+  doc('ejari','عقد الإيجار (إيجاري)','Tenancy Contract (Ejari)'),doc('degree','الشهادة الدراسية أو إثبات الأهلية للإقامة الذهبية','Degree or Golden Visa Eligibility Proof',true)],
  notes:[draftNote],contentStatus:'reference'
 },
 'ejari-individuals':{
@@ -204,6 +211,7 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  doc('sponsor-contract','عقد عمل الكفيل','Sponsor Labour Contract'),
  doc('birth','شهادة الميلاد (للأبناء)','Birth Certificate (for children)',true),
  doc('marriage','عقد الزواج (للزوجة)','Marriage Certificate (for a spouse)',true),
+ doc('newborn-birth','شهادة ميلاد المولود','Newborn Birth Certificate'),
  doc('renewal','صورة الإقامة الحالية للمكفول','Sponsored Person Current Residence Copy'),
  doc('sponsored-id','صورة الهوية الحالية للمكفول','Sponsored Person Current Emirates ID Copy'),
  doc('cancel-sponsor-passport','جواز سفر الكفيل','Sponsor Passport'),
@@ -213,6 +221,12 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  doc('passport','نسخة جواز السفر','Passport Copy'),
  doc('notice','إشعار المخالفة إن وجد','Fine Notice, if available',true),
  doc('residency','نسخة التأشيرة أو الإقامة إن وجدت','Visa or Residency Copy, if available',true),
+ doc('id','الهوية الإماراتية','Emirates ID'),
+ doc('fine-letter','خطاب سبب المخالفة','Reason of Fine Letter'),
+ doc('sponsor-id','صورة هوية الكفيل','Sponsor Emirates ID Copy'),
+ doc('ticket','تذكرة السفر','Flight Ticket'),
+ doc('ejari','عقد الإيجار (إيجاري)','Tenancy Contract (Ejari)'),
+ doc('bank-statement','كشف حساب بنكي','Bank Statement'),
 ]},
 };
 
@@ -232,6 +246,18 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["transfer-residency","نقل الإقامة (تغيير جهة العمل)","Residency Transfer (Change of Employer)","signatory trade employment passport residency"],
   ["amend-residency","تعديل بيانات الإقامة","Update Residency Details","passport residency"],
   ["issue-entry-visa","إصدار تأشيرة دخول","Entry Visa Issuance","signatory trade passport photo mb-number"],
+  ["amend-status","تعديل وضع موظف من داخل الدولة","Change Status of an Employee Inside the UAE","passport employee-id"],
+  ["issue-establishment-card","إصدار بطاقة منشأة","New Establishment Card","passport signatory trade bank-statement"],
+  ["renew-establishment-card","تجديد بطاقة المنشأة","Renew Establishment Card","passport signatory trade"],
+  ["amend-establishment-card","تعديل بطاقة المنشأة","Modify Establishment Card","trade signatory"],
+  ["cancel-establishment-card","إلغاء بطاقة المنشأة","Cancel Establishment Card","signatory trade"],
+  ["issue-pro-card","إصدار بطاقة مندوب (PRO)","New PRO Card","passport signatory police-clearance photo company-noc trade establishment-card"],
+  ["renew-pro-card","تجديد بطاقة المندوب","Renew PRO Card","passport signatory police-clearance photo company-noc trade establishment-card"],
+  ["cancel-pro-card","إلغاء بطاقة المندوب","Cancel PRO Card","passport signatory"],
+  ["register-online-user","تسجيل مستخدم إلكتروني للمنشأة","Register an Online User for the Establishment","passport signatory trade"],
+  ["review-travel-report","تقرير سفر موظف","Employee Travel Report","passport employee-id"],
+  ["review-sponsor-report","تقرير الكفيل والمكفولين","Sponsor and Sponsored Report","signatory"],
+  ["file-absconding","إغلاق مؤقت مع بلاغ انقطاع عن العمل","Temporary Closure with an Absconding Report","passport signatory"],
  ],
  'moa-amendments':[
   ["prepare-moa","إعداد عقد التأسيس","Prepare MOA","owners licence authority"],
@@ -351,6 +377,13 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["issue-residency","إصدار إقامة","Issue Residency","passport photo support-cancel support-visit"],
   ["renew-residency","تجديد الإقامة","Renew Residency","passport id photo support-cancel support-visit"],
   ["amend-residency","تعديل بيانات الإقامة","Update Residency Details","amend-passport photo establishment profession employment"],
+  ["issue-visit-visa","تأشيرة زيارة سياحية (30 / 60 / 90 يوماً)","Tourist Visit Visa (30 / 60 / 90 days)","passport photo sponsor-id sponsor-contract birth marriage ejari"],
+  ["issue-golden-visa","الإقامة الذهبية (10 سنوات)","Golden Visa (10 years)","passport id photo degree birth marriage"],
+  ["amend-status","تعديل وضع من تأشيرة زيارة","Change Status from a Visit Visa","passport id"],
+  ["renew-entry-permit","تمديد إذن الدخول","Extend an Entry Permit","visa"],
+  ["issue-return-permit","إذن عودة بعد غياب أكثر من 6 أشهر","Return Permit after 6 Months Abroad","passport id"],
+  ["amend-nationality","تحديث الجنسية","Update Nationality","passport sponsor-id"],
+  ["issue-medical","فحص اللياقة الطبية للإقامة","Medical Fitness Test for Residency","passport visa photo id"],
  ],
  'emirates-id':[
   ["issue-id","إصدار هوية إماراتية","Apply for an Emirates ID","passport photo residency entry-permit"],
@@ -410,11 +443,18 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
   ["issue-family","إصدار إقامة لفرد من العائلة","Sponsor a Family Member","passport photo medical sponsor-passport sponsor-residency sponsor-id sponsor-contract birth marriage"],
   ["renew-family","تجديد إقامة العائلة","Renew Family Residency","passport photo medical sponsor-passport sponsor-residency sponsor-id sponsor-contract renewal sponsored-id"],
   ["cancel-family","إلغاء إقامة فرد من الأسرة","Cancel Family Residence","cancel-sponsor-passport cancel-sponsored-passport"],
+  ["issue-newborn","إقامة مولود جديد","Residency for a Newborn","passport photo sponsor-id sponsor-contract newborn-birth"],
+  ["issue-golden-family","الإقامة الذهبية للعائلة","Golden Visa for the Family","passport photo sponsor-passport sponsor-id sponsor-contract birth marriage"],
+  ["issue-family-warranty","إذن دخول للعائلة مع ضمان بنكي","Family Entry Permit with a Bank Guarantee","passport photo sponsor-id sponsor-contract birth marriage"],
+  ["open-sponsor-file","فتح ملف كفالة","Open a Sponsorship File","sponsor-passport sponsor-id"],
   ["review-eligibility","استفسار عن كفالة العائلة","Family Sponsorship Enquiry",""],
  ],
  'residency-fines':[
   ["review-fine","الاستعلام عن مخالفة إقامة","Check a Residency Fine","passport notice"],
   ["review-options","مراجعة خيارات تسوية المخالفة","Review Residency Fine Options","passport notice residency"],
+  ["file-violation","تقديم طلب إلى لجنة المخالفات","Apply to the Violations Committee","passport fine-letter sponsor-id"],
+  ["issue-outpass","إذن خروج (Out-pass)","Out-pass","passport ticket"],
+  ["remove-ban","رفع حظر","Remove a Ban","id ejari bank-statement"],
  ],
 };
 

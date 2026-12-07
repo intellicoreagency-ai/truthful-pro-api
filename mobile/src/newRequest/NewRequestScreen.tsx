@@ -1,3 +1,4 @@
+import {DocIcon,docKind} from '../ui/DocIcons';
 import React,{useMemo,useState} from 'react';
 import {KeyboardAvoidingView,Platform,StyleSheet,TextInput,View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -166,7 +167,7 @@ export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props)
       {action?<Group lang={lang} title={t.docs} index={3}>
         <View style={s.docs}>
           {action.documents.length===0?<Txt lang={lang} style={s.docLine}>{t.noDocs}</Txt>:action.documents.map(d=><View key={d.id} style={[s.docRow,{flexDirection:ar?'row-reverse':'row'}]}>
-            {d.optional?<View style={s.optionalDot}><Icon name="info" size={16} color={colors.muted}/></View>:<GoldBadge icon="file" size={30}/>}
+            <DocIcon kind={docKind(d.id)} size={22} color={d.optional?colors.muted:colors.brand}/>
             <Txt lang={lang} style={s.docLine}>{tr(d,lang)}{d.optional&&!/if applicable|حسب الحالة|إن وجد/i.test(tr(d,lang))?` (${t.optional})`:''}</Txt>
           </View>)}
           <Txt lang={lang} style={s.docNote}>{t.docsNote}</Txt>
@@ -222,7 +223,6 @@ const s=StyleSheet.create({
   sub:{fontSize:type.body,lineHeight:type.body*1.5,color:colors.muted},
   groupWrap:{gap:space.sm},groupTitle:{fontSize:type.subhead,color:colors.brand,paddingHorizontal:space.xs},
   rowLine:{borderBottomWidth:1,borderColor:'rgba(217,188,126,0.3)'},
-  optionalDot:{width:30,height:30,borderRadius:15,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'rgba(91,100,117,0.1)'},
   pickRow:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+14,paddingHorizontal:space.lg,paddingVertical:space.md},
   pickText:{flex:1,gap:2},pickValue:{fontSize:type.body,fontWeight:'600'},
   label:{fontSize:type.footnote,color:colors.muted,fontWeight:'600'},
