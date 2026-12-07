@@ -1,7 +1,8 @@
+import FIELD_LABELS from './fieldLabels.generated.json'
 import { useState, type ReactNode } from 'react'
 import { ApiError, api, type CheckRow, type Detail, type FileRow, type Role, type Status } from './api'
 import { STATUS_LABEL, useI18n, type Key } from './i18n'
-import { Field, Badge, Card, NEXT, shortId, useAsync } from './ui'
+import { Field, Badge, Card, NEXT, reasonKey, shortId, useAsync } from './ui'
 import { FinanceCard } from './Finance'
 
 type Preview = { url: string; mime: string; name: string }
@@ -82,8 +83,12 @@ export function RequestDetail({ id, me, back }: { id: string; me: { id: string; 
             {d.files.filter((f) => f.kind === 'source').map((f) => (
               <div key={f.id} className="subrow">
                 <div className="file" style={{ borderBottom: 0 }}>
-                  <span>{f.label || f.name}<br /><span className="muted small">{f.name} · {Math.max(1, Math.round(f.size / 1024))} KB</span></span>
-                  <button className="btn sm" onClick={() => openFile(f)}>{t('view')}</button>
+                  <span>{f.label || f.name}<br /><span className="muted small">{f.name} · {Math.max(1, Math.round(f.size / 1024))} KB</span>
+                    {f.match_status && <><br /><MatchTag f={f} /></>}</span>
+                  <span className="row">
+                    {f.match_status === 'review' && <button className="btn sm primary" onClick={() => act(() => api.acceptFile(r.id, f.id))}>{t('acceptDoc')}</button>}
+                    <button className="btn sm" onClick={() => openFile(f)}>{t('view')}</button>
+                  </span>
                 </div>
                 <FileChecks file={f} checks={d.checks.filter((c) => c.file_id === f.id)} role={me.role} act={act} />
               </div>
@@ -138,7 +143,7 @@ function WorkBanner({ d, act }: { d: Detail; act: (fn: () => Promise<unknown>) =
     <section className="card" style={{ borderInlineStart: `4px solid ${w.overdue ? 'var(--bad)' : 'var(--gold, #b8893a)'}`, margin: '10px 0' }} aria-label={t('whatNow')}>
       <b>{t('whatNow')}</b>
       <p style={{ margin: '4px 0' }}>{w.next[lang]}</p>
-      <p className="muted small">{t('waitingOn')}: <b>{t(WAIT_LABEL[w.waitingOn] ?? 'waitNone')}</b> · {t('followUp')}: {w.followUpAt ? <span className={w.overdue ? 'tag' : ''}>{fmt(w.followUpAt)}{w.overdue ? ` · ${t('overdue')}` : ''}</span> : '—'} · {t('payState')}: {w.payment.company} · {t('delState')}: {w.delivery.state}</p>
+      <p className="muted small">{t('waitingOn')}: <b>{t(WAIT_LABEL[w.waitingOn] ?? 'waitNone')}</b> · {t('followUp')}: {w.followUpAt ? <span className={w.overdue ? 'tag' : ''}>{fmt(w.followUpAt)}{w.overdue ? ` · ${t('overdue')}` : ''}</span> : '—'} · {t('payState')}: {t(PAY_LABEL[w.payment.company] ?? 'stUnpriced')} · {t('delState')}: {t(DEL_LABEL[w.delivery.state] ?? 'dl_none')}</p>
       <div className="row">
         <button className="btn sm" onClick={() => { const v = window.prompt(t('followUpPrompt'))?.trim(); if (v) void act(() => api.setFollowUp(r.id, v)) }}>{t('setFollowUp')}</button>
         {!['completed', 'cancelled', 'rejected'].includes(r.status) && <button className="btn sm" onClick={() => { const why = window.prompt(t('delayReasonPrompt'))?.trim(); if (!why) return; const when = window.prompt(t('followUpPrompt'))?.trim(); if (when) void act(() => api.delay(r.id, why, when)) }}>{t('reportDelay')}</button>}
@@ -154,7 +159,21 @@ function WorkBanner({ d, act }: { d: Detail; act: (fn: () => Promise<unknown>) =
   )
 }
 
-const Row = ({ k, v }: { k: string; v: string }): ReactNode => <><dt>{k}</dt><dd>{v}</dd></>
+const PAY_LABEL: Record<string, Key> = { unpriced: 'stUnpriced', awaiting_approval: 'stAwaitingApproval', awaiting_payment: 'stAwaiting', partial: 'stPartial', paid: 'stPaid', refunded: 'stRefunded' }
+const DEL_LABEL: Record<string, Key> = { none: 'dl_none', draft: 'dl_draft', awaiting_receipt: 'ackWait', received: 'dl_received' }
+/** A form answer with a readable name (never the raw key); the applicant status is translated too. */
+function Row({ k, v }: { k: string; v: string }): ReactNode {
+  const { t, lang } = useI18n()
+  const name = (FIELD_LABELS as Record<string, { ar: string; en: string }>)[k]?.[lang] ?? t('fieldOther')
+  const val = k === 'applicant-status' && (v === 'resident' || v === 'visitor') ? t(v) : v
+  return <><dt>{name}</dt><dd>{val}</dd></>
+}
+function MatchTag({ f }: { f: FileRow }) {
+  const { t } = useI18n()
+  if (f.match_status === 'match') return <span className="badge b-completed">{t(f.match_reason === 'staff_accepted' ? 'm_staff_accepted' : 'm_match')}</span>
+  if (f.match_status === 'review') return <span className="badge b-review">{t('m_review')} · {t(reasonKey(f.match_reason ?? null))}</span>
+  return <span className="tag">{t('m_not_checked')}</span>
+}
 
 function Actions({ d, me, act }: { d: Detail; me: { id: string; role: Role }; act: (fn: () => Promise<unknown>) => Promise<void> }) {
   const { t, lang } = useI18n()

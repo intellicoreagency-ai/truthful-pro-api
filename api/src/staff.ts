@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import type { MiddlewareHandler } from 'hono'
 import type { Env, Vars } from './types'
 import { hmacHex, newId, open, openText, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
-import { MAX_FILE_BYTES, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
+import { MAX_FILE_BYTES, applicantOf, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, type C } from './security'
 import { RULES, passportValidity } from './rules'
 import { scanBytes, uploadsBlocked } from './scanner'
@@ -258,6 +258,9 @@ guarded.get('/requests', roles(...OPS), async (c) => {
   const where = ["r.deleted_at IS NULL", "r.status!='draft'"], args: unknown[] = []
   if (status && /^[a-z_]+$/.test(status)) { where.push('r.status=?'); args.push(status) }
   if (who === 'me') { where.push('r.assignee_id=?'); args.push(c.get('staffId')) } else if (who === 'unassigned') where.push('r.assignee_id IS NULL')
+  const applicant = c.req.query('applicant') // newcomers ("الوافدين") = visitor; unset = the customer did not say
+  if (applicant === 'resident' || applicant === 'visitor') { where.push(`json_extract(r.data,'$.fields."applicant-status"')=?`); args.push(applicant) }
+  else if (applicant === 'unset') where.push(`COALESCE(json_extract(r.data,'$.fields."applicant-status"'),'') NOT IN ('resident','visitor')`)
   if (c.get('staffRole') === 'agent') { where.push('(r.assignee_id IS NULL OR r.assignee_id=?)'); args.push(c.get('staffId')) }
   const rows = await c.env.DB.prepare(
     `SELECT r.id,r.user_id,r.service_id,r.status,r.data,r.staff_data,r.assignee_id,r.created_at,r.updated_at,r.follow_up_at,u.display_name,u.phone_enc,m.name assignee_name
@@ -268,7 +271,7 @@ guarded.get('/requests', roles(...OPS), async (c) => {
   for (const r of rows.results) {
     let d: any = {}; try { d = JSON.parse(r.data) } catch {}
     const phone = await openText(c.env.DATA_KEY, 'user-phone', r.phone_enc).catch(() => '')
-    const item = { work: liteWork(r), id: r.id, serviceId: r.service_id, status: r.status, title: d.title ?? null, customer: { id: r.user_id, name: d.name || r.display_name || '', phone }, assignee: r.assignee_id ? { id: r.assignee_id, name: r.assignee_name } : null, createdAt: r.created_at, updatedAt: r.updated_at }
+    const item = { work: liteWork(r), applicant: applicantOf(d), id: r.id, serviceId: r.service_id, status: r.status, title: d.title ?? null, customer: { id: r.user_id, name: d.name || r.display_name || '', phone }, assignee: r.assignee_id ? { id: r.assignee_id, name: r.assignee_name } : null, createdAt: r.created_at, updatedAt: r.updated_at }
     if (!q || JSON.stringify([item.title, item.customer.name, item.customer.phone, r.id, r.service_id]).toLowerCase().includes(q)) out.push(item)
   }
   return c.json({ requests: out })
@@ -897,8 +900,55 @@ guarded.get('/overview', roles(...OPS), async (c) => {
     `SELECT e.id,e.request_id,e.actor,e.kind,e.text_ar,e.text_en,e.visible,e.created_at,r.data FROM request_events e JOIN requests r ON r.id=e.request_id
      WHERE r.deleted_at IS NULL AND r.status!='draft'${scope} ORDER BY e.created_at DESC LIMIT 15`).bind(...args).all<{ id: string; request_id: string; actor: string; kind: string; text_ar: string; text_en: string; visible: number; created_at: number; data: string }>()
   const activity = ev.results.map((e) => { let d: any = {}; try { d = JSON.parse(e.data) } catch {} return { id: e.id, requestId: e.request_id, actor: e.actor, kind: e.kind, text_ar: e.text_ar, text_en: e.text_en, internal: !e.visible, at: e.created_at, title: d.title ?? null, customer: d.name ?? '' } })
-  return c.json({ newToday: newToday?.n ?? 0, completedToday: doneToday?.n ?? 0, open: openN?.n ?? 0, attention, workload, activity })
+  // Files the content check could not confirm (see docMatch): someone must look at them.
+  const docReview = (await c.env.DB.prepare(
+    `SELECT f.id,f.request_id,f.label,f.doc_slot,f.match_reason,f.created_at,r.data,m.label_ar,m.label_en FROM request_files f JOIN requests r ON r.id=f.request_id
+     LEFT JOIN missing_documents m ON m.id=f.missing_id
+     WHERE f.match_status='review' AND f.kind='source' AND f.deleted_at IS NULL AND r.deleted_at IS NULL${scope} ORDER BY f.created_at ASC LIMIT 8`).bind(...args)
+    .all<{ id: string; request_id: string; label: string | null; doc_slot: string | null; match_reason: string | null; created_at: number; data: string; label_ar: string | null; label_en: string | null }>()).results
+    .map((f) => {
+      let d: any = {}; try { d = JSON.parse(f.data) } catch {}
+      // the name the customer gave, else the name staff asked for, else the slot's name
+      const name = f.label ? { ar: f.label, en: f.label } : f.label_ar ? { ar: f.label_ar, en: f.label_en || f.label_ar } : f.doc_slot ? slotLabel(f.doc_slot) : null
+      return { fileId: f.id, requestId: f.request_id, label: name, slot: f.doc_slot, reason: f.match_reason, at: f.created_at, title: d.title ?? null }
+    })
+  const role = c.get('staffRole')
+  return c.json({ newToday: newToday?.n ?? 0, completedToday: doneToday?.n ?? 0, open: openN?.n ?? 0, attention, workload, activity, docReview,
+    finance: role === 'owner' || role === 'manager' ? await financeSummary(c, dayStart) : null,
+    sales: role === 'owner' || role === 'manager' ? await salesSummary(c) : null })
 })
+
+/** Start of the current month in Dubai (UTC+4, no daylight saving), as epoch ms. */
+const dubaiMonthStart = () => { const d = new Date(Date.now() + 4 * 3600_000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 4 * 3600_000 }
+
+// Money is integer fils (AED). Collected = approved customer payments; refunds are reported separately in reconciliation.
+async function financeSummary(c: C, dayStart: number) {
+  const sum = (from: number) => c.env.DB.prepare("SELECT COALESCE(SUM(amount_fils),0) s FROM payments WHERE kind='payment' AND status='approved' AND decided_at>=?").bind(from).first<{ s: number }>()
+  const quotes = await c.env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(q.total_fils),0) s FROM quotes q JOIN requests r ON r.id=q.request_id WHERE q.status='issued' AND r.deleted_at IS NULL").first<{ n: number; s: number }>()
+  const unpaid = await c.env.DB.prepare(
+    `SELECT COUNT(*) n, COALESCE(SUM(d.total_fils-paid),0) s, MIN(d.created_at) oldest FROM (
+       SELECT d.id,d.total_fils,d.created_at,COALESCE((SELECT SUM(amount_fils) FROM allocations a WHERE a.invoice_id=d.id),0) paid
+       FROM fin_documents d JOIN requests r ON r.id=d.request_id WHERE d.doc_type='invoice' AND d.status='issued' AND r.deleted_at IS NULL) d WHERE paid < total_fils`).first<{ n: number; s: number; oldest: number | null }>()
+  const from = dayStart - 29 * 86400_000
+  const rows = (await c.env.DB.prepare("SELECT CAST((decided_at-?)/86400000 AS INTEGER) day, SUM(amount_fils) s FROM payments WHERE kind='payment' AND status='approved' AND decided_at>=? GROUP BY day").bind(from, from).all<{ day: number; s: number }>()).results
+  const days = Array.from({ length: 30 }, () => 0)
+  for (const r of rows) if (r.day >= 0 && r.day < 30) days[r.day] = r.s
+  return { currency: 'AED', collectedToday: (await sum(dayStart))?.s ?? 0, collectedMonth: (await sum(dubaiMonthStart()))?.s ?? 0,
+    quotesPending: { count: quotes?.n ?? 0, totalFils: quotes?.s ?? 0 },
+    unpaidInvoices: { count: unpaid?.n ?? 0, outstandingFils: unpaid?.s ?? 0, oldestAt: unpaid?.oldest ?? null }, last30Days: days }
+}
+
+async function salesSummary(c: C) {
+  const month = dubaiMonthStart()
+  const customers = await c.env.DB.prepare('SELECT COUNT(*) n FROM users WHERE deleted_at IS NULL AND created_at>=?').bind(month).first<{ n: number }>()
+  const by = (await c.env.DB.prepare(
+    `SELECT CASE json_extract(data,'$.fields."applicant-status"') WHEN 'resident' THEN 'resident' WHEN 'visitor' THEN 'visitor' ELSE 'unset' END k, COUNT(*) n
+     FROM requests WHERE deleted_at IS NULL AND status!='draft' AND created_at>=? GROUP BY k`).bind(month).all<{ k: 'resident' | 'visitor' | 'unset'; n: number }>()).results
+  const top = (await c.env.DB.prepare("SELECT service_id id, COUNT(*) n FROM requests WHERE deleted_at IS NULL AND status!='draft' AND created_at>=? GROUP BY service_id ORDER BY n DESC LIMIT 5").bind(month).all<{ id: string; n: number }>()).results
+  const byApplicant = { resident: 0, visitor: 0, unset: 0 }
+  for (const x of by) byApplicant[x.k] = x.n
+  return { newCustomers: customers?.n ?? 0, requestsByApplicant: byApplicant, topServices: top }
+}
 
 guarded.get('/customers', roles('owner', 'manager'), async (c) => {
   const q = (c.req.query('q') ?? '').trim().toLowerCase()

@@ -46,11 +46,14 @@ const j = async <T,>(r: Response) => (await r.json()) as T
 
 // ---- types ----
 export type Role = 'owner' | 'manager' | 'agent' | 'accountant'
-export type Status = 'draft' | 'submitted' | 'review' | 'needs_documents' | 'ready_for_authority' | 'authority' | 'decision' | 'completed' | 'cancelled' | 'rejected'
+/** Must equal REQUEST_STATUSES in api/src/validate.ts (checked by the API test "dashboard contract"). */
+export const STATUSES = ['draft', 'submitted', 'review', 'needs_documents', 'ready_for_authority', 'authority', 'decision', 'completed', 'cancelled', 'rejected'] as const
+export type Status = (typeof STATUSES)[number]
+export type Applicant = 'resident' | 'visitor'
 export type Bi = { ar: string; en: string }
 export type Stats = { byStatus: Partial<Record<Status, number>>; unassigned: number; mine: number }
-export type ListItem = { id: string; serviceId: string; status: Status; title: Bi | null; customer: { id: string; name: string; phone: string }; assignee: { id: string; name: string } | null; createdAt: number; updatedAt: number; work?: { waitingOn: 'customer' | 'staff' | 'authority' | 'none'; next: { ar: string; en: string }; followUpAt: number | null; overdue: boolean } }
-export type FileRow = { id: string; name: string; mime: string; size: number; kind: 'source' | 'final' | 'invoice'; label: string | null; created_at: number; delivery_id: string | null; extracted: string | null }
+export type ListItem = { applicant?: Applicant | null; id: string; serviceId: string; status: Status; title: Bi | null; customer: { id: string; name: string; phone: string }; assignee: { id: string; name: string } | null; createdAt: number; updatedAt: number; work?: { waitingOn: 'customer' | 'staff' | 'authority' | 'none'; next: { ar: string; en: string }; followUpAt: number | null; overdue: boolean } }
+export type FileRow = { id: string; name: string; mime: string; size: number; kind: 'source' | 'final' | 'invoice'; label: string | null; created_at: number; delivery_id: string | null; extracted: string | null; doc_slot?: string | null; match_status?: 'match' | 'review' | 'not_checked' | null; match_reason?: string | null }
 export type DeliveryRow = { id: string; version: number | null; status: 'draft' | 'published' | 'superseded'; published_at: number | null; created_at: number; acknowledged_at: number | null }
 export type CheckRow = { id: string; file_id: string; rule_code: string; rule_version: string; outcome: 'pass' | 'fail' | 'manual_review'; evidence: string; created_at: number; superseded_at: number | null; override_reason: string | null; overridden_at: number | null }
 export type EventRow = { id: string; actor: string; kind: string; text_ar: string; text_en: string; visible: number; created_at: number }
@@ -70,6 +73,10 @@ export type Overview = {
   attention: { id: string; status: Status; title: Bi | null; customer: string; waitingHours: number }[]
   workload: { id: string; name: string; n: number }[]
   activity: { id: string; requestId: string; actor: string; kind: string; text_ar: string; text_en: string; internal: boolean; at: number; title: Bi | null; customer: string }[]
+  docReview: { fileId: string; requestId: string; label: Bi | null; slot: string | null; reason: string | null; at: number; title: Bi | null }[]
+  /** Owner and manager only (null for others). Money in fils, AED. */
+  finance: { currency: 'AED'; collectedToday: number; collectedMonth: number; quotesPending: { count: number; totalFils: number }; unpaidInvoices: { count: number; outstandingFils: number; oldestAt: number | null }; last30Days: number[] } | null
+  sales: { newCustomers: number; requestsByApplicant: { resident: number; visitor: number; unset: number }; topServices: { id: string; n: number }[] } | null
 }
 export type CustomerRow = { id: string; name: string; phone: string; joinedAt: number; requests: number; open: number; lastAt: number | null }
 export type CustomerDetail = { customer: { id: string; name: string; phone: string; language: string; joinedAt: number }; requests: { id: string; status: Status; title: Bi | null; createdAt: number; updatedAt: number }[]; consents: { type: string; version: string; accepted: number; created_at: number }[] }
@@ -124,11 +131,13 @@ export const api = {
   me: async () => j<{ staff: { id: string; name: string; role: Role } }>(await call('GET', '/staff/v1/me')),
   logout: async () => { try { await call('POST', '/staff/v1/auth/logout') } catch { /* */ } signOutLocal() },
   stats: async () => j<Stats>(await call('GET', '/staff/v1/stats')),
-  requests: async (q: { status?: string; assignee?: string; q?: string; limit?: number }) => {
+  requests: async (q: { status?: string; assignee?: string; applicant?: string; q?: string; limit?: number }) => {
     const p = new URLSearchParams(); for (const [k, v] of Object.entries(q)) if (v) p.set(k, String(v))
     return (await j<{ requests: ListItem[] }>(await call('GET', '/staff/v1/requests?' + p))).requests
   },
   overview: async () => j<Overview>(await call('GET', '/staff/v1/overview')),
+  /** A person looked at a document the automatic check could not confirm, and accepts it. */
+  acceptFile: (requestId: string, fileId: string) => call('POST', `/staff/v1/requests/${requestId}/files/${fileId}/accept`),
   customers: async (q: string) => (await j<{ customers: CustomerRow[] }>(await call('GET', '/staff/v1/customers?q=' + encodeURIComponent(q)))).customers,
   customer: async (id: string) => j<CustomerDetail>(await call('GET', `/staff/v1/customers/${id}`)),
   override: (id: string, body: { reason: string; status?: Status; expectedAt?: string; customerName?: string; expectedVersion?: number }) => call('POST', `/staff/v1/requests/${id}/override`, { body }),
@@ -136,7 +145,7 @@ export const api = {
   assign: (id: string, staffId: string | null, expectedVersion?: number) => call('POST', `/staff/v1/requests/${id}/assign`, { body: { staffId, expectedVersion } }),
   setStatus: (id: string, status: Status, extra: { note?: string; expectedAt?: string; reason?: string; reference?: string; overrideReason?: string; expectedVersion?: number }) => call('POST', `/staff/v1/requests/${id}/status`, { body: { status, ...extra } }),
   /** `reason` is required by the server when the authority sent the request back (status authority/decision). */
-  missing: (id: string, items: { labelAr: string; labelEn: string; noteAr?: string; noteEn?: string }[], expectedVersion?: number, reason?: string) => call('POST', `/staff/v1/requests/${id}/missing`, { body: { items, expectedVersion, reason } }),
+  missing: (id: string, items: { labelAr: string; labelEn: string; noteAr?: string; noteEn?: string; docSlot?: string }[], expectedVersion?: number, reason?: string) => call('POST', `/staff/v1/requests/${id}/missing`, { body: { items, expectedVersion, reason } }),
   note: (id: string, text: string) => call('POST', `/staff/v1/requests/${id}/notes`, { body: { text } }),
   upload: (id: string, file: File, kind: 'final' | 'invoice', label: string) =>
     call('PUT', `/staff/v1/requests/${id}/files?kind=${kind}`, { raw: file, headers: { 'x-file-name': encodeURIComponent(file.name), 'x-file-label': encodeURIComponent(label) } }),

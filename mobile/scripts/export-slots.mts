@@ -7,13 +7,15 @@ import {withCoreDocs,tileName} from '../src/request/coreDocs.ts';
 
 type Slot={ar:string;en:string;required:boolean};
 const out:{services:Record<string,{actions:Record<string,string[]>}>;slots:Record<string,Slot>}={services:{},slots:{}};
+// Typed answers (trade names, target language…) also get readable names, for the staff dashboard (never the raw key).
+const fields:Record<string,{ar:string;en:string}>={'applicant-status':{ar:'صفة المتقدم',en:'Applicant'},'applicant-dob':{ar:'تاريخ ميلاد المتقدم',en:'Applicant date of birth'},notes:{ar:'ملاحظات العميل',en:'Customer notes'}};
 for(const s of SERVICES){
   const st=structureFor(s.id);if(!st)continue;
   const actions:Record<string,string[]>={};
   for(const a of st.actions){
     const ids=new Set<string>();
     for(const status of ['resident','visitor'] as const)for(const d of withCoreDocs(a,s.id,status).docs){
-      if(d.field)continue; // typed answers, not files
+      if(d.field){fields[d.id]??={ar:tileName(d,'ar'),en:tileName(d,'en')};continue} // typed answers, not files
       ids.add(d.id);
       const prev=out.slots[d.id];
       // Same id may carry slightly different wording per service: keep the first short name; "required" if required anywhere.
@@ -23,9 +25,11 @@ for(const s of SERVICES){
   }
   out.services[s.id]={actions};
 }
-const target=new URL('../../api/src/slots.generated.json',import.meta.url);
-const text=JSON.stringify(out,null,1)+'\n';
+const files:[URL,string][]=[
+  [new URL('../../api/src/slots.generated.json',import.meta.url),JSON.stringify(out,null,1)+'\n'],
+  [new URL('../../dashboard/src/fieldLabels.generated.json',import.meta.url),JSON.stringify(Object.fromEntries(Object.entries(fields).sort(([a],[b])=>a.localeCompare(b))),null,1)+'\n'],
+];
 if(process.argv.includes('--check')){
-  if(fs.readFileSync(target,'utf8')!==text){console.error('api/src/slots.generated.json is stale: run node --import ./scripts/ts-resolve.mjs scripts/export-slots.mts');process.exit(1)}
-  console.log('document slots in sync');
-}else{fs.writeFileSync(target,text);console.log('wrote',Object.keys(out.slots).length,'slots for',Object.keys(out.services).length,'services')}
+  for(const [target,text] of files)if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==text){console.error(target.pathname+' is stale: run node --import ./scripts/ts-resolve.mjs scripts/export-slots.mts');process.exit(1)}
+  console.log('document slots and field labels in sync');
+}else{for(const [target,text] of files)fs.writeFileSync(target,text);console.log('wrote',Object.keys(out.slots).length,'slots for',Object.keys(out.services).length,'services,',Object.keys(fields).length,'field labels')}

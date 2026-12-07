@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type ListItem, type Role, type Status } from './api'
+import { STATUSES, api, type ListItem, type Role } from './api'
 import { Board } from './kanban/Board'
 import { STATUS_LABEL, useI18n } from './i18n'
 import { Badge, shortId, useAsync } from './ui'
@@ -8,14 +8,15 @@ export function Requests({ params, go, role }: { params: URLSearchParams; go: (h
   const { t, lang, fmt } = useI18n()
   const [status, setStatus] = useState(params.get('status') ?? '')
   const [assignee, setAssignee] = useState(params.get('assignee') ?? '')
+  const [applicant, setApplicant] = useState(params.get('applicant') ?? '')
   const [q, setQ] = useState(params.get('q') ?? '')
   const [dq, setDq] = useState(params.get('q') ?? '')
   const [view, setView] = useState<'list' | 'board'>(() => { try { return (localStorage.getItem('tp.view') as 'list' | 'board') || 'list' } catch { return 'list' } })
-  useEffect(() => { setStatus(params.get('status') ?? ''); setAssignee(params.get('assignee') ?? ''); setQ(params.get('q') ?? ''); setDq(params.get('q') ?? '') }, [params])
+  useEffect(() => { setStatus(params.get('status') ?? ''); setAssignee(params.get('assignee') ?? ''); setApplicant(params.get('applicant') ?? ''); setQ(params.get('q') ?? ''); setDq(params.get('q') ?? '') }, [params])
   useEffect(() => { const h = setTimeout(() => setDq(q), 300); return () => clearTimeout(h) }, [q])
   const pick = (v: 'list' | 'board') => { setView(v); try { localStorage.setItem('tp.view', v) } catch { /* */ } }
-  const { data, loading, error } = useAsync(() => (view === 'board' ? Promise.resolve([] as ListItem[]) : api.requests({ status, assignee, q: dq })), [status, assignee, dq, view])
-  const statuses: Status[] = ['submitted', 'review', 'needs_documents', 'ready_for_authority', 'authority', 'decision', 'completed', 'rejected', 'cancelled']
+  const { data, loading, error } = useAsync(() => (view === 'board' ? Promise.resolve([] as ListItem[]) : api.requests({ status, assignee, applicant, q: dq })), [status, assignee, applicant, dq, view])
+  const statuses = STATUSES.filter((s) => s !== 'draft')
   if (view === 'board') return <Board role={role} initialQ={q} initialAssignee={assignee} onList={() => pick('list')} />
   return (
     <>
@@ -37,6 +38,12 @@ export function Requests({ params, go, role }: { params: URLSearchParams; go: (h
           <option value="me">{t('mine')}</option>
           <option value="unassigned">{t('unassigned')}</option>
         </select>
+        <select aria-label={t('applicantF')} value={applicant} onChange={(e) => setApplicant(e.target.value)}>
+          <option value="">{t('applicantF')}: {t('all')}</option>
+          <option value="resident">{t('resident')}</option>
+          <option value="visitor">{t('visitor')}</option>
+          <option value="unset">{t('unsetApplicant')}</option>
+        </select>
       </div>
       {error ? <div className="msg">{t('failed')}</div> : loading && !data ? <p className="muted">{t('loading')}</p> : !data?.length ? <div className="empty">{t('empty')}</div> : (
         <div className="list">
@@ -46,7 +53,7 @@ export function Requests({ params, go, role }: { params: URLSearchParams; go: (h
               <Badge status={r.status} />
               <span className="meta">
                 <span>{r.customer.name || '—'}</span><span dir="ltr">{r.customer.phone}</span>
-                <span>#{shortId(r.id)}</span><span>{fmt(r.updatedAt)}</span>
+                <span>#{shortId(r.id)}</span>{r.applicant && <span className="tag">{t(r.applicant)}</span>}<span>{fmt(r.updatedAt)}</span>
                 <span>{t('assignedTo')}: {r.assignee?.name ?? t('none')}</span>
               </span>
             </button>

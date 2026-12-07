@@ -392,6 +392,40 @@ describe('staff operations hub', () => {
     expect(d.events.map((e) => e.text_en)).toEqual(expect.arrayContaining(['Request submitted', 'Under review']))
     expect((await hit('PATCH', `/v1/requests/${id}`, { token: cust, body: { status: 'completed' } })).status).toBe(400) // customers cannot self-complete
   })
+  it('phase 3: applicant status is resident, visitor or unset; overview shows documents to review, finance and sales', async () => {
+    const cust = await customerLogin('+971521140031')
+    const bad = await hit('POST', '/v1/requests', { token: cust, body: { serviceId: 'emirates-id', data: { fields: { 'applicant-status': 'tourist' } } } })
+    expect(bad.status).toBe(400); expect((await bad.json() as { error: string }).error).toBe('invalid_applicant_status')
+    const mk = async (fields: Record<string, string>) => {
+      const { id } = await (await hit('POST', '/v1/requests', { token: cust, body: { serviceId: 'emirates-id', data: { name: 'Ali', fields } } })).json() as { id: string }
+      expect((await hit('PATCH', `/v1/requests/${id}`, { token: cust, body: { data: { fields: { 'applicant-status': 'x' } } } })).status).toBe(400)
+      await hit('PATCH', `/v1/requests/${id}`, { token: cust, body: { status: 'submitted' } })
+      return id
+    }
+    const v = await mk({ 'applicant-status': 'visitor' }), rs = await mk({ 'applicant-status': 'resident' }), un = await mk({})
+    const list = async (q: string) => ((await (await hit('GET', `/staff/v1/requests?applicant=${q}&limit=100`, { token: owner })).json()) as { requests: { id: string; applicant: string | null }[] }).requests
+    const vis = await list('visitor')
+    expect(vis.map((x) => x.id)).toContain(v); expect(vis.map((x) => x.id)).not.toContain(rs)
+    expect(vis.find((x) => x.id === v)!.applicant).toBe('visitor')
+    expect((await list('resident')).map((x) => x.id)).toContain(rs)
+    expect((await list('unset')).map((x) => x.id)).toEqual(expect.arrayContaining([un]))
+    // an unconfirmed upload appears in the owner's review list
+    await hit('POST', `/staff/v1/requests/${v}/status`, { token: owner, body: { status: 'review' } })
+    await hit('POST', `/staff/v1/requests/${v}/missing`, { token: owner, body: { items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy' }] } })
+    const mid = ((await (await hit('GET', `/v1/requests/${v}`, { token: cust })).json()) as { missing: { id: string }[] }).missing[0]!.id
+    const f = await (await hit('PUT', `/v1/requests/${v}/files?missingId=${mid}`, { token: cust, raw: pdf() })).json() as { id: string }
+    const ov = await (await hit('GET', '/staff/v1/overview', { token: owner })).json() as { docReview: { fileId: string; requestId: string }[]; finance: { currency: string; last30Days: number[] } | null; sales: { requestsByApplicant: Record<string, number> } | null }
+    expect(ov.docReview.map((x) => x.fileId)).toContain(f.id)
+    expect(ov.finance?.currency).toBe('AED'); expect(ov.finance?.last30Days).toHaveLength(30)
+    expect(ov.sales!.requestsByApplicant.visitor).toBeGreaterThanOrEqual(1)
+    expect((await hit('POST', `/staff/v1/requests/${v}/files/${f.id}/accept`, { token: owner })).status).toBe(200)
+    const ov2 = await (await hit('GET', '/staff/v1/overview', { token: owner })).json() as typeof ov
+    expect(ov2.docReview.map((x) => x.fileId)).not.toContain(f.id)
+    // an agent never sees the money
+    const ag = await (await hit('GET', '/staff/v1/overview', { token: agentA })).json() as typeof ov
+    expect(ag.finance).toBeNull(); expect(ag.sales).toBeNull()
+  })
+
   it('asks for missing documents and returns to review when the customer supplies them', async () => {
     const cust = await customerLogin('+971521140013')
     const id = await submitted(cust)
@@ -2098,5 +2132,16 @@ describe('document slot content check (synthetic samples only)', () => {
     const before = await files()
     expect((await put(doc(PASSPORT), {}, `?missingId=${mid}`)).status).toBe(404)
     expect(await files()).toBe(before)
+  })
+})
+
+describe('dashboard contract', () => {
+  it('the dashboard knows exactly the server request statuses', async () => {
+    const { REQUEST_STATUSES } = await import('../src/validate')
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('../dashboard/src/api.ts', 'utf8') // tests run from api/
+    const m = src.match(/export const STATUSES = \[([^\]]+)\]/)
+    const dash = [...(m?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1])
+    expect(dash).toEqual([...REQUEST_STATUSES])
   })
 })

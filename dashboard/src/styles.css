@@ -195,3 +195,48 @@ input.otp { font-size: 22px; letter-spacing: 8px; text-align: center; font-famil
 .brandbg .tab[aria-selected='true'] { background: #fff; color: #0A1430; box-shadow: 0 3px 8px rgba(27,42,94,.14); }
 .brandbg .btn.primary { background: #1D3A9E; border-color: #1D3A9E; border-radius: 14px; }
 .linkish { border: 0; background: none; padding: 8px 4px; min-height: 44px; color: #1D3A9E; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- phase 3: the approved identity on every signed-in page (Figma "Back office — Overview", 7 Dec 2026) ---------- */
+.shell.brandbg { min-height: 100vh; color: #0A1430; }
+.brandbg .side { margin: 12px; height: calc(100vh - 24px); border-radius: 24px; border: 1.2px solid rgba(255,255,255,.95); border-bottom-color: rgba(201,210,230,.95);
+  background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.4)); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 8px 24px rgba(27,42,94,.08); }
+.brandbg .nav a { min-height: 40px; border-radius: 14px; color: #5B6475; }
+.brandbg .nav a:hover { background: rgba(255,255,255,.6); }
+.brandbg .nav a[aria-current='page'] { background: #fff; color: #0A1430; box-shadow: 0 3px 8px rgba(27,42,94,.12); }
+.brandbg .nav a[aria-current='page'] .kb-ico { color: #1D3A9E; }
+.brandbg .side-foot { border-top-color: rgba(201,210,230,.7); }
+.brandbg .card, .brandbg .stat, .brandbg .kpi, .brandbg .item { border-radius: 20px; border: 1.2px solid rgba(255,255,255,.95); border-bottom-color: rgba(201,210,230,.95);
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.42)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), 0 8px 20px rgba(27,42,94,.08); }
+.brandbg .btn.primary { background: #1D3A9E; border-color: #1D3A9E; color: #fff; }
+.brandbg h1, .brandbg h2, .brandbg h3 { color: #0A1430; }
+.brandbg .muted { color: #5B6475; }
+.ov-head h1 { margin: 0; font-size: 28px; }
+.ov-head p { margin: 2px 0 0; }
+.sec-h { margin: 26px 0 12px; font-size: 18px; font-weight: 700; }
+.sec-h small { margin-inline-start: 10px; font-size: 12.5px; font-weight: 400; color: #5B6475; }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.kpis.four { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-bottom: 14px; }
+.kpi { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; text-align: start; font: inherit; color: inherit; text-decoration: none; }
+button.kpi { cursor: pointer; } button.kpi:hover { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), 0 10px 24px rgba(27,42,94,.14); }
+button.kpi:focus-visible, .bar-row:focus-visible, .linkbtn:focus-visible { outline: 3px solid #1D3A9E; outline-offset: 2px; }
+.kpi b { font-size: 28px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi b small { font-size: 13px; font-weight: 600; color: #5B6475; }
+.kpi span { color: #5B6475; font-size: 13px; font-weight: 600; }
+.kpi em { font-style: normal; font-size: 12px; color: #2E7D5B; }
+.kpi .bad, .kpi em.bad { color: #9A3B2E; } .kpi .good { color: #2E7D5B; }
+.kpi.stage { position: relative; padding-inline-start: 30px; }
+.kpi.stage::before { content: ''; position: absolute; inset-inline-start: 16px; top: 20px; width: 4px; height: 34px; border-radius: 2px; background: var(--sc, #1D3A9E); }
+.doc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(201,210,230,.6); }
+.doc-row:last-child { border-bottom: 0; }
+.linkbtn { display: grid; gap: 2px; border: 0; background: none; padding: 4px 0; min-height: 44px; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.warn { color: #8A5A12; }
+.spark { width: 100%; height: 140px; display: block; }
+.three { display: grid; gap: 14px; grid-template-columns: 1fr 1.3fr 1.3fr; }
+.big { display: block; font-size: 40px; font-weight: 700; line-height: 1.1; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 1.2fr) 2fr auto; align-items: center; gap: 10px; width: 100%; min-height: 36px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: start; }
+button.bar-row { cursor: pointer; }
+.bar { height: 6px; border-radius: 3px; background: rgba(29,58,158,.1); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: #1D3A9E; }
+.bar i.gold { background: #C99B4A; }
+@media (max-width: 960px) { .three { grid-template-columns: 1fr; } .brandbg .side { margin: 0; height: auto; border-radius: 0; } }

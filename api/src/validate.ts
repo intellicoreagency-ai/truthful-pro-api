@@ -27,5 +27,17 @@ export function safeFileName(raw: string | null | undefined, fallbackExt: string
 }
 
 export const REQUEST_STATUSES = ['draft', 'submitted', 'review', 'needs_documents', 'ready_for_authority', 'authority', 'decision', 'completed', 'cancelled', 'rejected'] as const
+/** The applicant's residency in the request form: only these two values, or none (= not stated). */
+export const APPLICANT_STATUSES = ['resident', 'visitor'] as const
+export type ApplicantStatus = (typeof APPLICANT_STATUSES)[number]
+export const applicantOf = (data: unknown): ApplicantStatus | null => {
+  const v = (data as { fields?: Record<string, unknown> } | null)?.fields?.['applicant-status']
+  return v === 'resident' || v === 'visitor' ? v : null
+}
+/** False when the request data carries an applicant status other than resident / visitor. */
+export const applicantValid = (data: unknown) => {
+  const v = (data as { fields?: Record<string, unknown> } | null)?.fields?.['applicant-status']
+  return v === undefined || v === null || v === '' || v === 'resident' || v === 'visitor'
+}
 export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s)
 export const isServiceId = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{1,63}$/.test(s)

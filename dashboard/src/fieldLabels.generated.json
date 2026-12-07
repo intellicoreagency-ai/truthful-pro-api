@@ -1,0 +1,34 @@
+{
+ "applicant-dob": {
+  "ar": "تاريخ ميلاد المتقدم",
+  "en": "Applicant date of birth"
+ },
+ "applicant-status": {
+  "ar": "صفة المتقدم",
+  "en": "Applicant"
+ },
+ "language": {
+  "ar": "اللغة المطلوبة",
+  "en": "Target Language"
+ },
+ "notes": {
+  "ar": "ملاحظات العميل",
+  "en": "Customer notes"
+ },
+ "target": {
+  "ar": "اللغة المطلوبة",
+  "en": "Target Language"
+ },
+ "trade-name-1": {
+  "ar": "1. الاسم التجاري المقترح",
+  "en": "1. Proposed trade name"
+ },
+ "trade-name-2": {
+  "ar": "2. الاسم التجاري المقترح",
+  "en": "2. Proposed trade name"
+ },
+ "trade-name-3": {
+  "ar": "3. الاسم التجاري المقترح",
+  "en": "3. Proposed trade name"
+ }
+}

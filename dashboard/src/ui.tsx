@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { STATUS_LABEL, useI18n } from './i18n'
+import { STATUS_LABEL, useI18n, type Key } from './i18n'
 import type { Status } from './api'
 
 export function Badge({ status }: { status: Status }) {
@@ -38,3 +38,6 @@ export const ago = (ms: number, lang: 'ar' | 'en') => {
   const rtf = new Intl.RelativeTimeFormat(lang === 'ar' ? 'ar' : 'en', { numeric: 'auto' })
   return m < 60 ? rtf.format(-m, 'minute') : m < 1440 ? rtf.format(-Math.round(m / 60), 'hour') : rtf.format(-Math.round(m / 1440), 'day')
 }
+
+/** Label key for why the automatic document check could not confirm a file. */
+export const reasonKey = (r: string | null): Key => (['inspector_unavailable', 'unreadable', 'fields_not_found', 'photo_not_machine_checked', 'no_slot'].includes(r ?? '') ? `r_${r}` : 'r_other') as Key

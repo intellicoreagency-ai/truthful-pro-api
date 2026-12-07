@@ -47,7 +47,7 @@ export default function App() {
     <a href={href} aria-current={cur(s)}><Icon name={icon} />{label}</a>
   )
   return (
-    <div className="shell">
+    <div className="shell brandbg">
       <aside className="side">
         <div className="side-top">
           <a className="brand" href="#/"><img src="/logo.png" alt="" /><span>{t('brand')}<small>{t('team')}</small></span></a>
