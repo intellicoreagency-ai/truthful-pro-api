@@ -208,7 +208,7 @@ export function ServiceDetailsScreen(p:Props){
 /** Start-request button shown above the tab bar on Service details. */
 export function StartRequestBar({lang,onPress}:{lang:Lang;onPress:()=>void}){
   return <View style={styles.cta}>
-    <GlassButton lang={lang} primary requestFinish label={pick(COPY,lang).start} onPress={onPress}/>
+    <GlassButton lang={lang} primary goldArrow label={pick(COPY,lang).start} onPress={onPress}/>
   </View>;
 }
 

@@ -5,7 +5,7 @@ import {BlurView} from 'expo-blur';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '../Icons';
-import {RequestButtonFinish,ScalePressable} from '../ui/Premium';
+import {ScalePressable} from '../ui/Premium';
 import {Pressable} from '../Touch';
 import {colors,layout,lux,type} from '../theme';
 import {TABS,type TabItem,type TabKey} from './tabs';
@@ -49,7 +49,7 @@ function Tab({tab,selected,label,onPress,labelFont,compact}:{tab:TabItem;selecte
 
 /**
  * Floating glass tab bar: a gradient-bordered capsule (blur + ivory sheen + warm shadow) that floats above the
- * home indicator, a raised silver-ringed "+" for the primary action, and a springy gold pill on the selected tab.
+ * home indicator, a raised gold-ringed "+" for the primary action, and a springy gold pill on the selected tab.
  * Reports its full height (incl. accessory and safe area) so screens keep their last item clear of it.
  */
 export function TabBar({active,labels,onSelect,blurTarget,accessory,labelFont,rtl=false}:Props){
@@ -74,9 +74,12 @@ export function TabBar({active,labels,onSelect,blurTarget,accessory,labelFont,rt
               ?<View key={tab.key} style={[s.item,s.fabItem]}>
                 <ScalePressable accessibilityRole="button" accessibilityLabel={labels[tab.key]} onPress={()=>onSelect(tab.key)} scaleTo={0.92}
                   rippleColor="rgba(255,255,255,0.3)" style={s.fabHit}>
-                  <View pointerEvents="none" style={[s.fabShadow,s.fab]}>
-                    <RequestButtonFinish radius={33}/>
-                    <View style={s.fabGlyph}><Icon name="plus" size={28} color={lux.onAction}/></View>
+                  <View pointerEvents="none" style={s.fabShadow}>
+                    <LinearGradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={s.fabRing}>
+                      <LinearGradient colors={lux.orangeDeep} start={{x:0,y:0}} end={{x:1,y:1}} style={s.fab}>
+                        <Icon name="plus" size={28} color="#FFFFFF"/>
+                      </LinearGradient>
+                    </LinearGradient>
                   </View>
                 </ScalePressable>
                 {/* the label is part of the button: tapping it starts a request too (accessibility already covered by the + button) */}
@@ -115,8 +118,8 @@ const s=StyleSheet.create({
     android:{elevation:10},
     default:{shadowColor:'#1D3A9E',shadowOffset:{width:0,height:8},shadowOpacity:0.38,shadowRadius:14},
   }) as object},
-  fab:{width:66,height:66,alignItems:'center',justifyContent:'center'},
-  fabGlyph:{zIndex:1},
+  fabRing:{width:66,height:66,borderRadius:33,borderCurve:'continuous',padding:3},
+  fab:{flex:1,borderRadius:30,borderCurve:'continuous',alignItems:'center',justifyContent:'center'},
   fabItem:{flex:1.25}, // a little wider so "Start Request" fits without shrinking
   fabLabel:{marginTop:2,alignSelf:'stretch'},
   fabLabelHit:{alignSelf:'stretch',minHeight:24,justifyContent:'center'},
