@@ -6,10 +6,10 @@ import React,{useEffect,useState} from 'react';
 import {AccessibilityInfo,ActivityIndicator,Platform,StyleSheet,TextInput,View,type ScrollViewProps,type TextInputProps} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import Svg,{Defs,RadialGradient,Rect,Stop} from 'react-native-svg';
-import {Entrance,GoldText,LuxCard,ScalePressable} from './Premium';
+import {Entrance,GoldText,LuxCard,RequestButtonFinish,ScalePressable} from './Premium';
 import {Icon,type IconName} from '../Icons';
 import {Txt,type Lang} from './Txt';
-import {colors,layout,lux,master,onGlass,radius,space,type} from '../theme';
+import {colors,layout,lux,master,onGlass,radius,requestButton,space,type} from '../theme';
 import {ScrollView} from '../navigation/TabBarLayout';
 import {statusLabels,steps,type Status} from '../clientModel';
 import {statusTone} from '../dashboard/statusStyle';
@@ -88,16 +88,18 @@ export function GlassFill({radius}:{radius:number}){
 }
 
 /** Filled (primary) or tinted (secondary) button; 52 pt tall, ripple on Android, dims on iOS. */
-export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,accessibilityLabel,compact,fill}:{
-  lang:Lang;label:string;onPress:()=>void;icon?:IconName;primary?:boolean;disabled?:boolean;busy?:boolean;accessibilityLabel?:string;compact?:boolean;
+export function GlassButton({lang,label,onPress,icon,primary,requestFinish,disabled,busy,accessibilityLabel,compact,fill}:{
+  lang:Lang;label:string;onPress:()=>void;icon?:IconName;primary?:boolean;requestFinish?:boolean;disabled?:boolean;busy?:boolean;accessibilityLabel?:string;compact?:boolean;
   /** Share a row equally with its siblings (same width and height). */fill?:boolean;
 }){
-  const off=!!disabled||!!busy,fg=primary?master.text:colors.brand;
+  const off=!!disabled||!!busy,fg=requestFinish?lux.onAction:primary?master.text:colors.brand;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
     disabled={off} onPress={onPress} rippleColor={primary?'rgba(20,48,127,0.15)':undefined}
-    style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,off&&g.disabled]}>
-    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:18}]}/>}
-    {primary?<Sheen strong radius={18}/>:<GlassFill radius={18}/>}
+    style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,requestFinish&&g.requestButton,off&&g.disabled]}>
+    {requestFinish?<RequestButtonFinish radius={18} overBorder/>:primary?<>
+      <LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:18}]}/>
+      <Sheen strong radius={18}/>
+    </>:<GlassFill radius={18}/>}
     <View pointerEvents="none" style={[g.buttonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
       {!!label&&<Txt lang={lang} bold style={{...g.buttonText,color:fg}}>{label}</Txt>}
@@ -303,6 +305,7 @@ export const g=StyleSheet.create({
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
   primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
+  requestButton:{backgroundColor:requestButton.fill[2],borderColor:requestButton.edge[1],shadowColor:lux.shadow},
   secondary:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',
     shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   glass:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
