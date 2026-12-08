@@ -416,52 +416,6 @@
   },
   "ours": []
  },
- "ejari-individuals:register-tenancy": {
-  "fee": null,
-  "gov": {
-   "lump": true,
-   "title": {
-    "ar": "إيجاري: مبلغ ثابت شامل",
-    "en": "Ejari: fixed all-in price"
-   },
-   "note": {
-    "ar": "يشمل رسوم المعاملة وأتعابنا.",
-    "en": "Includes the transaction fees and our fee."
-   },
-   "lines": [],
-   "totals": [
-    {
-     "ar": "المبلغ الشامل",
-     "en": "All-in total",
-     "aed": 5000
-    }
-   ]
-  },
-  "ours": []
- },
- "ejari-individuals:renew-tenancy": {
-  "fee": null,
-  "gov": {
-   "lump": true,
-   "title": {
-    "ar": "إيجاري: مبلغ ثابت شامل",
-    "en": "Ejari: fixed all-in price"
-   },
-   "note": {
-    "ar": "يشمل رسوم المعاملة وأتعابنا.",
-    "en": "Includes the transaction fees and our fee."
-   },
-   "lines": [],
-   "totals": [
-    {
-     "ar": "المبلغ الشامل",
-     "en": "All-in total",
-     "aed": 5000
-    }
-   ]
-  },
-  "ours": []
- },
  "emirates-id:issue-id": {
   "fee": null,
   "gov": {

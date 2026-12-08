@@ -36,14 +36,14 @@ function refresh():Promise<boolean>{
   return refreshing;
 }
 
-async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Array|Blob;headers?:Record<string,string>;auth?:boolean}={}):Promise<Response>{
+async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Array|Blob;headers?:Record<string,string>;auth?:boolean;signal?:AbortSignal}={}):Promise<Response>{
   if(!apiEnabled)throw new ApiError(0,'offline');
   const go=()=>{
     const headers:Record<string,string>={...(opts.headers??{})};
     let body:BodyInit|undefined;
     if(opts.raw)body=opts.raw as BodyInit;else if(opts.body!==undefined){headers['content-type']='application/json';body=JSON.stringify(opts.body)}
     if(opts.auth!==false&&mem.access)headers.authorization='Bearer '+mem.access;
-    return fetch(API_URL+path,{method,headers,body});
+    return fetch(API_URL+path,{method,headers,body,signal:opts.signal});
   };
   let r:Response;
   try{r=await go()}catch{throw new ApiError(0,'network')}
@@ -178,6 +178,17 @@ export async function fetchRequest(remoteId:string,local?:ClientRequest):Promise
 }
 
 export async function downloadRemote(remoteFileId:string):Promise<Blob>{return await (await call('GET',`/v1/files/${remoteFileId}`)).blob()}
+export async function listAccountDocuments(signal:AbortSignal):Promise<ClientFile[]>{
+  type Item={id:string;name:string;mime:string;size:number;kind:ClientFile['kind'];created_at:number};
+  const files:ClientFile[]=[];
+  let after:string|null=null;
+  do {
+    const page:{files:Item[];next:string|null}=await json(await call('GET','/v1/me/documents'+(after?'?after='+encodeURIComponent(after):''),{signal}));
+    files.push(...page.files.map(f=>({id:f.id,remoteId:f.id,name:f.name,mime:f.mime,size:f.size,kind:f.kind,label:{ar:f.name,en:f.name},createdAt:new Date(f.created_at).toISOString()})));
+    after=page.next;
+  } while(after&&!signal.aborted);
+  return files.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+}
 export async function deleteRemoteRequest(remoteId:string){await call('DELETE',`/v1/requests/${remoteId}`)}
 export async function deleteRemoteFile(remoteFileId:string){await call('DELETE',`/v1/files/${remoteFileId}`)}
 

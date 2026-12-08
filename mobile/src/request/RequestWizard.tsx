@@ -77,7 +77,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
 
   return <GlassScreen>
     <ScreenHeader lang={lang} title={tx('بدء معاملة','Start request')} subtitle={tr(action,lang)} backLabel={tx('رجوع','Back')} onBack={()=>step>1?setStep(step-1):onBack()}/>
-    <Note lang={lang}>{live?tx('يُحفظ طلبك ومستنداتك مشفّرة في حسابك. لا تُحصَّل أي مبالغ داخل التطبيق.','Your request and documents are stored encrypted in your account. No payments are collected in the app.'):guest?tx('تتصفح كضيف: تُحفظ بيانات الطلب على هذا الجهاز، وتسجّل الدخول قبل الإرسال.','You are browsing as a guest: your request is kept on this device, and you sign in before sending it.'):tx('تجربة محلية. لا يتم تقديم المعاملة للجهة أو تحصيل مبالغ.','Local demonstration. No authority submission or payment is made.')}</Note>
+    <Note lang={lang} frosted={step===1}>{live?tx('يُحفظ طلبك ومستنداتك مشفّرة في حسابك. لا تُحصَّل أي مبالغ داخل التطبيق.','Your request and documents are stored encrypted in your account. No payments are collected in the app.'):guest?tx('تتصفح كضيف: تُحفظ بيانات الطلب على هذا الجهاز، وتسجّل الدخول قبل الإرسال.','You are browsing as a guest: your request is kept on this device, and you sign in before sending it.'):tx('تجربة محلية. لا يتم تقديم المعاملة للجهة أو تحصيل مبالغ.','Local demonstration. No authority submission or payment is made.')}</Note>
 
     {/* Stepper */}
     <View accessible accessibilityRole="progressbar" accessibilityLabel={(ar?`الخطوة ${digit(step,lang)} من ${digit(5,lang)}: ${labels[step-1]}`:`${STEP[lang]??'Step'} ${step} / 5: ${labels[step-1]}`)}
@@ -90,7 +90,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     </View>
     {!!message&&<View accessibilityLiveRegion="polite"><Note lang={lang} tone="danger">{message}</Note></View>}
 
-    {step===1&&<GlassCard reduce={reduce}>
+    {step===1&&<GlassCard reduce={reduce} frosted>
       <SectionTitle lang={lang}>{tx('بيانات مقدم الطلب','Applicant details')}</SectionTitle>
       {editing?<>
         <GlassField lang={lang} label={tx('الاسم الكامل','Full name')} value={name} onChangeText={setName} autoComplete="name"/>

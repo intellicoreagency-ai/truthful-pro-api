@@ -5,7 +5,7 @@
  * an invalid email was stored silently; delete confirmation now looks destructive.
  */
 import React,{useEffect,useRef,useState} from 'react';
-import {BackHandler,Image,StyleSheet,View} from 'react-native';
+import {ActivityIndicator,BackHandler,Image,StyleSheet,View} from 'react-native';
 import {ScalePressable} from './ui/Premium';
 import {Icon,type IconName} from './Icons';
 import {officialLogo} from './ReferenceUI';
@@ -15,6 +15,10 @@ import {ScrollView} from './navigation/TabBarLayout';
 import {colors,layout,radius,space,type} from './theme';
 import {chooseAccountPhoto,type AccountData} from './accountStorage';
 import {LANGS,LANG_INFO,pick,isRTL} from './i18n';
+import {apiEnabled,listAccountDocuments} from './api';
+import {previewFile} from './clientStorage';
+import type {ClientFile,RequestAlert} from './clientModel';
+import type {SyncStatus} from './dashboard/DashboardScreen';
 
 type Language=import('./i18n').Lang;
 type Section='personal'|'company'|'documents'|'notifications'|'security'|'language'|'favorites';
@@ -26,14 +30,14 @@ const ui={
     title:'حسابي',guest:'ضيف',member:'عميل',individual:'عميل أفراد',business:'عميل شركات',local:'ضيف: على هذا الجهاز فقط',linked:'حساب مرتبط',
     person:'بياناتي الشخصية',personHint:'عرض وتحديث بياناتك ومعلومات التواصل',
     company:'بيانات الشركة',companyHint:'إدارة معلومات شركتك',
-    docs:'المستندات المحفوظة',docsHint:'الملفات المرفقة بمسوداتك في هذه الجلسة',
+    docs:'المستندات المحفوظة',docsHint:'ملفات معاملاتك ومسوداتك',
     notifications:'الإشعارات',notificationsHint:'تنبيهات حالة الطلبات والتحديثات',
     security:'الأمان والخصوصية',securityHint:'الشروط والخصوصية وبياناتك',
     language:'اللغة',requests:'طلباتي',favorites:'المفضلة',exit:'الخروج من صفحة الحساب',back:'رجوع إلى حسابي',
     addPhoto:'إضافة صورة شخصية',changePhoto:'تغيير الصورة الشخصية',removePhoto:'إزالة الصورة الشخصية',
     photoSize:'حجم الصورة يتجاوز ٢ ميغابايت. اختر صورة أصغر.',photoFormat:'اختر صورة بصيغة JPG أو PNG أو WebP.',
     photoError:'تعذّر فتح الصورة. جرّب صورة أخرى.',photoPermission:'اسمح للتطبيق بالوصول إلى الصور من إعدادات الجهاز لاختيار صورة.',storageError:'تعذّر الحفظ على هذا الجهاز.',
-    save:'حفظ',saved:'تم الحفظ على هذا الجهاز.',emptyDocs:'لا توجد مستندات مرفقة في هذه الجلسة.',
+    save:'حفظ',saved:'تم الحفظ على هذا الجهاز.',emptyDocs:'لا توجد مستندات محفوظة بعد.',
     emptyNotifications:'لا توجد إشعارات جديدة.',emptyFavorites:'لم تضف أي خدمة إلى المفضلة.',openRequests:'فتح طلباتي',
     browse:'تصفّح الخدمات',settings:'إعدادات الحساب',
     privacy:'أنت تتصفح كضيف: تُحفظ صورتك وبياناتك على هذا الجهاز فقط. سجّل الدخول برقم جوالك لإرسال الطلبات ومتابعتها.',
@@ -46,14 +50,14 @@ const ui={
     title:'My Account',guest:'Guest',member:'Client',individual:'Individual client',business:'Company client',local:'Guest: this device only',linked:'Linked account',
     person:'Personal Information',personHint:'View and update your contact details',
     company:'Company Information',companyHint:'Manage your company details',
-    docs:'Saved Documents',docsHint:'Files attached to drafts in this session',
+    docs:'Saved Documents',docsHint:'Files from your requests and drafts',
     notifications:'Notifications',notificationsHint:'Request updates and alerts',
     security:'Security & Privacy',securityHint:'Terms, privacy and your data',
     language:'Language',requests:'My Requests',favorites:'Favorites',exit:'Leave Account',back:'Back to My Account',
     addPhoto:'Add profile photo',changePhoto:'Change profile photo',removePhoto:'Remove profile photo',
     photoSize:'Choose a photo under 2 MB.',photoFormat:'Choose a JPG, PNG or WebP image.',
     photoError:'Could not open the photo. Try a different image.',photoPermission:'Allow access to your photos in Settings to choose a picture.',storageError:'Could not save to this device.',
-    save:'Save',saved:'Saved on this device.',emptyDocs:'No documents attached in this session.',
+    save:'Save',saved:'Saved on this device.',emptyDocs:'No saved documents yet.',
     emptyNotifications:'No new notifications.',emptyFavorites:'You haven’t added any favorite services.',openRequests:'Open My Requests',
     browse:'Browse Services',settings:'Account Settings',
     privacy:'You are browsing as a guest: your profile and photo are stored on this device only. Sign in with your mobile number to send and track requests.',
@@ -66,14 +70,14 @@ const ui={
     title:'Мой профиль',guest:'Гость',member:'Клиент',individual:'Частный клиент',business:'Корпоративный клиент',local:'Гость: только на этом устройстве',linked:'Аккаунт подключён',
     person:'Личные данные',personHint:'Просмотр и изменение контактов',
     company:'Данные компании',companyHint:'Управление данными компании',
-    docs:'Сохранённые документы',docsHint:'Файлы черновиков этой сессии',
+    docs:'Сохранённые документы',docsHint:'Файлы ваших заявок и черновиков',
     notifications:'Уведомления',notificationsHint:'Обновления по заявкам',
     security:'Безопасность и конфиденциальность',securityHint:'Условия, конфиденциальность и ваши данные',
     language:'Язык',requests:'Мои заявки',favorites:'Избранное',exit:'Выйти из профиля',back:'Назад в профиль',
     addPhoto:'Добавить фото',changePhoto:'Сменить фото',removePhoto:'Удалить фото',
     photoSize:'Выберите фото до 2 МБ.',photoFormat:'Выберите изображение JPG, PNG или WebP.',
     photoError:'Не удалось открыть фото. Попробуйте другое изображение.',photoPermission:'Разрешите доступ к фото в настройках устройства, чтобы выбрать снимок.',storageError:'Не удалось сохранить на этом устройстве.',
-    save:'Сохранить',saved:'Сохранено на этом устройстве.',emptyDocs:'В этой сессии документов нет.',
+    save:'Сохранить',saved:'Сохранено на этом устройстве.',emptyDocs:'Сохранённых документов пока нет.',
     emptyNotifications:'Новых уведомлений нет.',emptyFavorites:'Вы ещё не добавили услуги в избранное.',openRequests:'Открыть мои заявки',
     browse:'Перейти к услугам',settings:'Настройки аккаунта',
     privacy:'Вы просматриваете как гость: профиль и фото хранятся только на этом устройстве. Войдите по номеру телефона, чтобы отправлять и отслеживать заявки.',
@@ -86,14 +90,14 @@ const ui={
     title:'我的账户',guest:'访客',member:'客户',individual:'个人客户',business:'企业客户',local:'访客：仅限本设备',linked:'已关联账户',
     person:'个人信息',personHint:'查看并更新联系方式',
     company:'公司信息',companyHint:'管理公司信息',
-    docs:'已保存文件',docsHint:'本次会话草稿中的文件',
+    docs:'已保存文件',docsHint:'您的申请和草稿中的文件',
     notifications:'通知',notificationsHint:'申请更新与提醒',
     security:'安全与隐私',securityHint:'条款、隐私及您的数据',
     language:'语言',requests:'我的申请',favorites:'收藏',exit:'退出账户',back:'返回我的账户',
     addPhoto:'添加头像',changePhoto:'更换头像',removePhoto:'删除头像',
     photoSize:'请选择小于 2 MB 的照片。',photoFormat:'请选择 JPG、PNG 或 WebP 图片。',
     photoError:'无法打开照片，请换一张图片。',photoPermission:'请在设备设置中允许访问照片后再选择图片。',storageError:'无法保存到本设备。',
-    save:'保存',saved:'已保存到本设备。',emptyDocs:'本次会话没有附加文件。',
+    save:'保存',saved:'已保存到本设备。',emptyDocs:'暂无已保存文件。',
     emptyNotifications:'暂无新通知。',emptyFavorites:'您还没有收藏任何服务。',openRequests:'打开我的申请',
     browse:'浏览服务',settings:'账户设置',
     privacy:'您正以访客身份浏览：资料和照片仅保存在本设备上。使用手机号登录即可发送和跟踪申请。',
@@ -106,14 +110,14 @@ const ui={
     title:'Mon compte',guest:'Invité',member:'Client',individual:'Client particulier',business:'Client entreprise',local:'Invité : cet appareil uniquement',linked:'Compte lié',
     person:'Informations personnelles',personHint:'Consulter et modifier vos coordonnées',
     company:'Informations de la société',companyHint:'Gérer les informations de votre société',
-    docs:'Documents enregistrés',docsHint:'Fichiers joints aux brouillons de cette session',
+    docs:'Documents enregistrés',docsHint:'Fichiers de vos demandes et brouillons',
     notifications:'Notifications',notificationsHint:'Mises à jour et alertes',
     security:'Sécurité et confidentialité',securityHint:'Conditions, confidentialité et données',
     language:'Langue',requests:'Mes demandes',favorites:'Favoris',exit:'Quitter le compte',back:'Retour à mon compte',
     addPhoto:'Ajouter une photo',changePhoto:'Changer la photo',removePhoto:'Supprimer la photo',
     photoSize:'Choisissez une photo de moins de 2 Mo.',photoFormat:'Choisissez une image JPG, PNG ou WebP.',
     photoError:'Impossible d’ouvrir la photo. Essayez une autre image.',photoPermission:'Autorisez l’accès aux photos dans les Réglages pour choisir une image.',storageError:'Enregistrement impossible sur cet appareil.',
-    save:'Enregistrer',saved:'Enregistré sur cet appareil.',emptyDocs:'Aucun document joint dans cette session.',
+    save:'Enregistrer',saved:'Enregistré sur cet appareil.',emptyDocs:'Aucun document enregistré pour le moment.',
     emptyNotifications:'Aucune nouvelle notification.',emptyFavorites:'Vous n’avez encore aucun service favori.',openRequests:'Ouvrir mes demandes',
     browse:'Voir les services',settings:'Paramètres du compte',
     privacy:'Vous naviguez en invité : votre profil et votre photo restent sur cet appareil. Connectez-vous avec votre numéro de mobile pour envoyer et suivre vos demandes.',
@@ -126,14 +130,14 @@ const ui={
     title:'میرا اکاؤنٹ',guest:'مہمان',member:'صارف',individual:'انفرادی صارف',business:'کمپنی صارف',local:'مہمان: صرف اسی ڈیوائس پر',linked:'منسلک اکاؤنٹ',
     person:'ذاتی معلومات',personHint:'اپنی رابطہ تفصیلات دیکھیں اور اپ ڈیٹ کریں',
     company:'کمپنی کی معلومات',companyHint:'اپنی کمپنی کی تفصیلات کا انتظام کریں',
-    docs:'محفوظ دستاویزات',docsHint:'اس سیشن کے مسودوں سے منسلک فائلیں',
+    docs:'محفوظ دستاویزات',docsHint:'آپ کی درخواستوں اور مسودوں کی فائلیں',
     notifications:'اطلاعات',notificationsHint:'درخواستوں کی تازہ کاری اور اطلاعات',
     security:'سکیورٹی اور رازداری',securityHint:'شرائط، رازداری اور آپ کا ڈیٹا',
     language:'زبان',requests:'میری درخواستیں',favorites:'پسندیدہ',exit:'اکاؤنٹ سے باہر نکلیں',back:'میرے اکاؤنٹ پر واپس',
     addPhoto:'تصویر شامل کریں',changePhoto:'تصویر بدلیں',removePhoto:'تصویر ہٹائیں',
     photoSize:'2 MB سے کم کی تصویر منتخب کریں۔',photoFormat:'JPG، PNG یا WebP تصویر منتخب کریں۔',
     photoError:'تصویر نہیں کھل سکی۔ کوئی دوسری تصویر آزمائیں۔',photoPermission:'تصویر منتخب کرنے کے لیے سیٹنگز میں فوٹوز تک رسائی کی اجازت دیں۔',storageError:'اس ڈیوائس پر محفوظ نہیں ہو سکا۔',
-    save:'محفوظ کریں',saved:'اس ڈیوائس پر محفوظ ہو گیا۔',emptyDocs:'اس سیشن میں کوئی دستاویز منسلک نہیں۔',
+    save:'محفوظ کریں',saved:'اس ڈیوائس پر محفوظ ہو گیا۔',emptyDocs:'ابھی کوئی دستاویز محفوظ نہیں۔',
     emptyNotifications:'کوئی نئی اطلاع نہیں۔',emptyFavorites:'آپ نے ابھی تک کوئی پسندیدہ سروس شامل نہیں کی۔',openRequests:'میری درخواستیں کھولیں',
     browse:'خدمات دیکھیں',settings:'اکاؤنٹ کی سیٹنگز',
     privacy:'آپ مہمان کے طور پر براؤز کر رہے ہیں: آپ کا پروفائل اور تصویر صرف اسی ڈیوائس پر محفوظ ہیں۔ درخواستیں بھیجنے اور ان کی پیروی کے لیے اپنے موبائل نمبر سے سائن اِن کریں۔',
@@ -147,18 +151,19 @@ const ui={
 type Props={
   lang:Language;account:AccountData;update:(data:Partial<AccountData>)=>boolean;requests:number;
   documents:{key:string;name:string}[];favorites:{id:string;label:string}[];
-  /** Requests that need something from the customer (shown as notifications). */
-  alerts:{id:string;title:string;note:string}[];
+  alerts:RequestAlert[];alertSync:SyncStatus;onRefreshAlerts:()=>Promise<void>;
+  showNotifications?:boolean;onAlert:(id:string)=>void;
   onFavorite:(id:string)=>void;onRequests:()=>void;onBrowse:()=>void;onLanguage:(lang:Language)=>void;onLeave:()=>void;
   signedIn:boolean;onLegal:(kind:'terms'|'privacy')=>void;onExport:()=>Promise<boolean>;onDelete:()=>Promise<boolean>;onSignOut:()=>Promise<void>;
   onEmail?:(email:string)=>Promise<void>;
 };
 
-export function AccountScreen({lang,account,update,requests,documents,favorites,alerts,onFavorite,onRequests,onBrowse,onLanguage,onLeave,signedIn,onLegal,onExport,onDelete,onSignOut,onEmail}:Props){
+export function AccountScreen({lang,account,update,requests,documents,favorites,alerts,alertSync,onRefreshAlerts,showNotifications,onAlert,onFavorite,onRequests,onBrowse,onLanguage,onLeave,signedIn,onLegal,onExport,onDelete,onSignOut,onEmail}:Props){
   const ar=isRTL(lang),row=rowFor(lang),forward:IconName=ar?'back':'next';
   const t=pick(ui,lang);
   const reduce=useReduceTransparency();
-  const [section,setSection]=useState<Section|null>(null);
+  const [section,setSection]=useState<Section|null>(showNotifications?'notifications':null);
+  const attention=alerts.filter(a=>a.actionRequired).length;
   const [edits,setEdits]=useState<Partial<Record<Field,string>>>({});
   const [message,setMessage]=useState('');
   const [photoMessage,setPhotoMessage]=useState('');
@@ -209,12 +214,12 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
       <Txt lang={lang} bold style={styles.count}>{String(value)}</Txt>
       <Txt lang={lang} style={styles.shortcutName}>{label}</Txt>
     </ScalePressable>;
-  const menuRow=(key:Section,last:boolean)=>{const item=sections[key];const badge=key==='notifications'&&alerts.length>0;
-    return <ScalePressable key={key} onPress={()=>open(key)} accessibilityRole="button" accessibilityLabel={item.title+(badge?`, ${alerts.length}`:'')}
+  const menuRow=(key:Section,last:boolean)=>{const item=sections[key];const badge=key==='notifications'&&attention>0;
+    return <ScalePressable key={key} onPress={()=>open(key)} accessibilityRole="button" accessibilityLabel={item.title+(badge?`, ${attention}`:'')}
       style={[styles.menuItem,{flexDirection:row},last&&g.noBorder]}>
       <View style={styles.menuIcon}><Icon name={item.icon} size={20} color={colors.brand}/></View>
       <View style={g.flex1}><Txt lang={lang} bold style={styles.label}>{item.title}</Txt><Txt lang={lang} style={g.meta}>{item.description}</Txt></View>
-      {badge&&<View style={styles.badgeCount}><Txt lang={lang} bold style={styles.badgeCountText}>{String(alerts.length)}</Txt></View>}
+      {badge&&<View style={styles.badgeCount}><Txt lang={lang} bold style={styles.badgeCountText}>{String(attention)}</Txt></View>}
       <Icon name={forward} size={16} color={colors.muted}/>
     </ScalePressable>};
   const menu=['personal','company','documents','notifications','security','language'] as const;
@@ -248,7 +253,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
       <View style={[styles.shortcuts,{flexDirection:row}]}>
         {shortcut(t.favorites,favorites.length,'star',()=>open('favorites'))}
         {shortcut(t.requests,requests,'file',onRequests)}
-        {shortcut(t.notifications,alerts.length,'bell',()=>open('notifications'),alerts.length>0)}
+        {shortcut(t.notifications,attention,'bell',()=>open('notifications'),attention>0)}
       </View>
 
       <GlassCard reduce={reduce}>
@@ -269,9 +274,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
         {!!message&&<View accessibilityLiveRegion="polite"><Note lang={lang} tone={message===t.emailInvalid||message===t.storageError||message===t.emailServerError?'danger':'success'}>{message}</Note></View>}
       </>}
 
-      {section==='documents'&&(documents.length?<View>{documents.map((item,i)=><View key={item.key} style={[styles.item,{flexDirection:row},i===documents.length-1&&g.noBorder]}>
-          <Icon name="file" size={18} color={colors.brand}/><View style={g.flex1}><Txt lang="en" style={g.valueText} numberOfLines={2}>{item.name}</Txt></View>
-        </View>)}</View>:<Txt lang={lang} style={g.body}>{t.emptyDocs}</Txt>)}
+      {section==='documents'&&<AccountDocuments lang={lang} local={documents} signedIn={signedIn} empty={t.emptyDocs}/>}
 
       {section==='favorites'&&<>
         {favorites.length?<View>{favorites.map((item,i)=><ScalePressable key={item.id} onPress={()=>onFavorite(item.id)} accessibilityRole="button" accessibilityLabel={item.label}
@@ -282,12 +285,13 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
       </>}
 
       {section==='notifications'&&<>
-        {alerts.length?<View>{alerts.map((a,i)=><ScalePressable key={a.id} onPress={onRequests} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.note}`}
+        {alertSync==='error'&&<><Note lang={lang} tone="danger">{t.failed}</Note><GlassButton lang={lang} label={accountDocCopy[lang].retry} onPress={()=>void onRefreshAlerts()}/></>}
+        {alerts.length?<View>{alerts.map((a,i)=><ScalePressable key={a.id} onPress={()=>onAlert(a.requestId)} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.note}`}
             style={[styles.item,{flexDirection:row},i===alerts.length-1&&g.noBorder]}>
             <View style={styles.alertIcon}><Icon name="info" size={18} color="#76592A"/></View>
             <View style={g.flex1}><Txt lang={lang} bold style={g.valueText}>{a.title}</Txt><Txt lang={lang} style={g.meta}>{a.note}</Txt></View>
             <Icon name={forward} size={16} color={colors.muted}/>
-          </ScalePressable>)}</View>:<Txt lang={lang} style={g.body}>{t.emptyNotifications}</Txt>}
+          </ScalePressable>)}</View>:alertSync==='error'?null:<View accessibilityLiveRegion="polite"><Txt lang={lang} style={g.body}>{alertSync==='syncing'?t.working:t.emptyNotifications}</Txt></View>}
         <GlassButton lang={lang} icon="file" label={t.openRequests} onPress={onRequests}/>
       </>}
 
@@ -325,6 +329,50 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
       </View>}
     </GlassCard>}
   </GlassScreen>;
+}
+
+const accountDocCopy={
+  ar:{loading:'جارٍ تحميل المستندات…',error:'تعذّر تحميل المستندات.',retry:'إعادة المحاولة',open:'فتح المستند',openError:'تعذّر فتح المستند. أعد المحاولة.'},
+  en:{loading:'Loading documents…',error:'Documents could not be loaded.',retry:'Try again',open:'Open document',openError:'Could not open the document. Try again.'},
+  ru:{loading:'Загрузка документов…',error:'Не удалось загрузить документы.',retry:'Повторить',open:'Открыть документ',openError:'Не удалось открыть документ. Повторите попытку.'},
+  zh:{loading:'正在加载文件…',error:'无法加载文件。',retry:'重试',open:'打开文件',openError:'无法打开文件，请重试。'},
+  fr:{loading:'Chargement des documents…',error:'Impossible de charger les documents.',retry:'Réessayer',open:'Ouvrir le document',openError:'Impossible d’ouvrir le document. Réessayez.'},
+  ur:{loading:'دستاویزات لوڈ ہو رہی ہیں…',error:'دستاویزات لوڈ نہیں ہو سکیں۔',retry:'دوبارہ کوشش کریں',open:'دستاویز کھولیں',openError:'دستاویز نہیں کھل سکی۔ دوبارہ کوشش کریں۔'},
+};
+
+function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props['documents'];signedIn:boolean;empty:string}){
+  const t=accountDocCopy[lang],online=apiEnabled&&signedIn,row=rowFor(lang),forward:IconName=isRTL(lang)?'back':'next';
+  const [files,setFiles]=useState<ClientFile[]>([]);
+  const [progress,setProgress]=useState<'loading'|'ready'|'error'>(online?'loading':'ready');
+  const [attempt,setAttempt]=useState(0);
+  const [opening,setOpening]=useState<string|null>(null);
+  const [openError,setOpenError]=useState(false);
+  useEffect(()=>{
+    if(!online){setFiles([]);setProgress('ready');return}
+    const controller=new AbortController();
+    setProgress('loading');
+    void listAccountDocuments(controller.signal).then(value=>{
+      if(!controller.signal.aborted){setFiles(value);setProgress('ready')}
+    }).catch(()=>{if(!controller.signal.aborted)setProgress('error')});
+    return ()=>controller.abort();
+  },[online,attempt]);
+  const openFile=async(file:ClientFile)=>{
+    if(opening)return;
+    setOpening(file.id);setOpenError(false);
+    try{await previewFile(file)}catch{setOpenError(true)}finally{setOpening(null)}
+  };
+  const names=(name:string)=><><Icon name="file" size={18} color={colors.brand}/><View style={g.flex1}><Txt lang="en" style={g.valueText} numberOfLines={2}>{name}</Txt></View></>;
+  return <>
+    {online&&files.map(file=><ScalePressable key={file.id} accessibilityRole="button" accessibilityLabel={`${t.open}: ${file.name}`}
+      accessibilityState={{busy:opening===file.id,disabled:!!opening}} disabled={!!opening} onPress={()=>void openFile(file)} style={[styles.item,{flexDirection:row}]}>
+      {names(file.name)}{opening===file.id?<ActivityIndicator color={colors.brand}/>:<Icon name={forward} size={16} color={colors.muted}/>}
+    </ScalePressable>)}
+    {local.map(item=><View key={item.key} style={[styles.item,{flexDirection:row}]}>{names(item.name)}</View>)}
+    {progress==='loading'&&<View accessibilityLiveRegion="polite"><Note lang={lang}>{t.loading}</Note></View>}
+    {progress==='error'&&<><Note lang={lang} tone="danger">{t.error}</Note><GlassButton lang={lang} label={t.retry} onPress={()=>setAttempt(a=>a+1)}/></>}
+    {openError&&<View accessibilityLiveRegion="polite"><Note lang={lang} tone="danger">{t.openError}</Note></View>}
+    {progress==='ready'&&!files.length&&!local.length&&<Txt lang={lang} style={g.body}>{empty}</Txt>}
+  </>;
 }
 
 const styles=StyleSheet.create({

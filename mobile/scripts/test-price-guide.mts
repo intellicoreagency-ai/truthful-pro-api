@@ -20,11 +20,17 @@ for(const service of ['labor-employment','work-permits']){
   assert.equal(priceFor(service,'amend-permit')??rateFee(fee.totals[0].aed),150);
 }
 for(const action of ['register-tenancy','renew-tenancy']){
-  const fee=govFeesFor('ejari-individuals',action)!;
+  assert.equal(govFeesFor('ejari-individuals',action),undefined);
+  assert.equal(priceFor('ejari-individuals',action),undefined);
+}
+for(const [service,action] of [['ejari-companies','register-tenancy'],['ejari-companies','renew-tenancy'],['commercial-ejari','issue-ejari'],['commercial-ejari','renew-ejari']]){
+  const fee=govFeesFor(service,action)!;
   assert.equal(fee.lump,true);
   assert.deepEqual(fee.totals.map(t=>t.aed),[5000]);
-  assert.equal(priceFor('ejari-individuals',action),undefined,'the all-in amount is not invoiced as an additional company fee');
 }
+assert.equal(rateFee(499),150);
+assert.equal(rateFee(500),150);
+assert.equal(rateFee(600),180);
 assert.equal(govFeesFor('ejari-individuals','cancel-tenancy'),undefined);
 assert.equal(govFeesFor('legal-translation-individuals','translate-legal')?.totals[0].aed,84);
 console.log(`PASS: price guide (${Object.keys(PRICE_GUIDE).length} owner-approved ranges; none shown otherwise).`);

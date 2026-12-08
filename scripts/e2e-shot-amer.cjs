@@ -64,9 +64,11 @@ async function openFees(b,phone,main,branch,action){
   L.ok('USD replaces AED (no side-by-side calculation)',await p.getByText('$403.00').count()>0&&await p.getByText(/AED 1,480$/).count()===0&&await p.getByText(/≈/).count()===0);
   await p.close();
   const ejari=await openFees(b,'0529990041','إيجاري',null,'تسجيل إيجاري سكني');
-  L.ok('residential Ejari shows one all-in AED 5,000 total',await ejari.getByText(/AED 5,000$/).count()===1&&await ejari.getByText('المبلغ الشامل',{exact:true}).count()===1);
-  await ejari.getByText('المبلغ الشامل',{exact:true}).scrollIntoViewIfNeeded();
-  await ejari.screenshot({path:path.join(shots,'5-ejari-all-in.png')});
+  const teamQuote=ejari.getByText(/بعد إرسال طلبك يرسل لك الفريق/);
+  await teamQuote.waitFor();
+  L.ok('residential Ejari uses a team quote while the outside fee is unverified',await ejari.getByText(/AED 5,000$/).count()===0);
+  await teamQuote.scrollIntoViewIfNeeded();
+  await ejari.screenshot({path:path.join(shots,'5-ejari-residential-quote.png')});
   await ejari.close();
   const permit=await openFees(b,'0529990042','الموارد البشرية والعمالة','عقود وتصاريح العمل','تعديل بيانات تصريح العمل');
   L.ok('work permit amendment shows AED 50 outside fee and AED 200 estimated total',await permit.getByText(/AED 50$/).count()>0&&await permit.getByText(/AED 200$/).count()>0);

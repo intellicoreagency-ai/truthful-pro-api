@@ -307,6 +307,25 @@ authed.post('/consents', async (c) => {
   return c.json({ ok: true })
 })
 
+authed.get('/me/documents', async (c) => {
+  const uid = c.get('userId')
+  const after = c.req.query('after') ?? ''
+  if (after && !isUuid(after)) return c.json({ error: 'invalid_cursor' }, 400)
+  const { results } = await c.env.DB.prepare(`
+    SELECT f.id, f.name, f.mime, f.size, f.kind, f.created_at
+    FROM request_files f
+    JOIN requests r ON r.id=f.request_id AND r.user_id=f.user_id AND r.deleted_at IS NULL
+    WHERE f.user_id=? AND f.id>? AND f.deleted_at IS NULL AND f.scan_status IN ('pending','clean')
+      AND (f.kind='source' OR EXISTS (
+        SELECT 1 FROM deliveries d WHERE d.id=f.delivery_id AND d.request_id=f.request_id AND d.status='published'
+      ))
+    ORDER BY f.id LIMIT 101
+  `).bind(uid, after).all<{ id: string; name: string; mime: string; size: number; kind: 'source' | 'final' | 'invoice'; created_at: number }>()
+  const files = results.slice(0, 100)
+  c.header('Cache-Control', 'private, no-store')
+  return c.json({ files, next: results.length > files.length ? files[files.length - 1].id : null })
+})
+
 authed.get('/me/export', async (c) => {
   const uid = c.get('userId')
   if (!(await allow(c.env, `export:${uid}`, 3, 3600))) return c.json({ error: 'too_many_requests' }, 429)

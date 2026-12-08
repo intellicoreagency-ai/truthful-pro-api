@@ -24,7 +24,7 @@ import type {Audience} from './src/HomeScreen';
 /** Services a newcomer/visitor needs on arrival (owner, 6 Dec 2026). */
 const VISITOR_SERVICES=new Set(['residency-individuals','emirates-id','residency-fines','attestation-individuals','legal-translation-individuals','notary-individuals','company-formation']);
 import {pickClientFile,pruneOrphanFiles,readRequests,writeRequests,getBytes,saveDataExport} from './src/clientStorage';
-import {makeId,statusLabels,type ClientRequest,type ClientFile} from './src/clientModel';
+import {makeId,requestAlerts,type ClientRequest,type ClientFile} from './src/clientModel';
 import {HomeScreen} from './src/HomeScreen';
 import {ServicesScreen} from './src/services/ServicesScreen';
 import {ServiceDetailsScreen,StartRequestBar} from './src/services/ServiceDetailsScreen';
@@ -138,6 +138,8 @@ export default function App() {
  const webViewportHeight=useWebViewportHeight();
  const [lang,setLangState]=useState<Language>(()=>readAccount().language??'ar');
  const [page,setPage]=useState<Page>('welcome');
+ const [accountAlerts,setAccountAlerts]=useState(false);
+ const [openedRequest,setOpenedRequest]=useState<string>();
  const [account,setAccount]=useState(readAccount);
  const accountRef=React.useRef(account);
  const updateAccount=(fields:Partial<AccountData>)=>{
@@ -222,7 +224,10 @@ export default function App() {
    if(!signedIn)return;
    const sub=AppState.addEventListener('change',st=>{if(st==='active')void syncNow()});
    let timer:ReturnType<typeof setInterval>|undefined;
-   if(page==='requests'){void syncNow();timer=setInterval(()=>void syncNow(),60000)}
+   if(page==='requests'||page==='profile'||page==='home'){
+     if(page!=='home')void syncNow();
+     timer=setInterval(()=>{if(AppState.currentState==='active')void syncNow()},60000);
+   }
    return()=>{sub.remove();if(timer)clearInterval(timer)};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[signedIn,page]);
@@ -256,7 +261,8 @@ export default function App() {
  const languageMenu=<SelectSheet visible={langMenu} lang={lang} title={LANG_MENU_TITLE[lang]} selectedId={lang}
    sections={[{items:LANGS.map(code=>({id:code,title:LANG_INFO[code].native,subtitle:code===lang?undefined:LANG_NAMES[lang][code]}))}]}
    onSelect={id=>{if(isLang(id))setLang(id);setLangMenu(false)}} onClose={()=>setLangMenu(false)}/>;
- const go=(next:Page)=>{Keyboard.dismiss();setQuery('');setPage(next);};
+ const go=(next:Page)=>{Keyboard.dismiss();setQuery('');setAccountAlerts(false);setOpenedRequest(undefined);setPage(next);};
+ const alerts=signedIn?requestAlerts(clientRecords,lang):[];
  const open=(service:Service,nextAction:string|null=null)=>{
    setDetailOrigin(page==='home'?'home':'services');
    setNeedsAction(false);
@@ -363,7 +369,7 @@ export default function App() {
    {languageMenu}
    <BlurTargetView ref={blurTarget} key={page==='detail'?'detail:'+chosen.id:page} style={styles.screen}>
      {page==='welcome'?<AuthFlow lang={lang} onLanguage={switchLang} onSignedIn={ph=>{setSignedIn(true);if(ph&&!accountRef.current.phone)updateAccount({phone:ph});refreshServerName();go('home');void syncNow()}} onLegal={setLegal} logo={officialLogo}/>
-     :page==='home'?<HomeScreen lang={lang} onLanguage={switchLang} onServices={a=>{audience(a);openCatalogue();}} onSearch={value=>{const hit=(b:boolean)=>catalogueServices.some(x=>x.business===b&&matchesService(x,value,lang));audience(!hit(false)&&hit(true)?'business':'individual');openCatalogue();setQuery(value);}} onNotifications={()=>go('requests')} alerts={clientRecords.some(r=>r.status==='needs_documents'||!!r.whatNow?.actionRequired)}/>:page==='services'?<ServicesScreen lang={lang} business={business} visitor={visitor} onAudience={audience} query={query} onQuery={setQuery} services={allServices}
+     :page==='home'?<HomeScreen lang={lang} onLanguage={switchLang} onServices={a=>{audience(a);openCatalogue();}} onSearch={value=>{const hit=(b:boolean)=>catalogueServices.some(x=>x.business===b&&matchesService(x,value,lang));audience(!hit(false)&&hit(true)?'business':'individual');openCatalogue();setQuery(value);}} onNotifications={()=>{go('profile');setAccountAlerts(true)}} alerts={alerts.some(a=>a.actionRequired)}/>:page==='services'?<ServicesScreen lang={lang} business={business} visitor={visitor} onAudience={audience} query={query} onQuery={setQuery} services={allServices}
          choosing={choosingService} onOpen={service=>open(service)} onLanguage={switchLang} onProfile={()=>go('profile')}/>
      :page==='detail'?<ServiceDetailsScreen lang={lang} service={chosen} banner={bannerFor(chosen)} onBack={()=>go(detailOrigin)} onLanguage={switchLang} scrollRef={detailScroll}
          favorite={favorite} onToggleFavorite={toggleFavorite} tab={tab} onTab={selectTab} actionId={actionId} needsAction={needsAction} showDocumentsOnAbout={pilotService}
@@ -377,9 +383,9 @@ export default function App() {
          onFavorite={id=>{const item=catalogueServices.find(service=>service.id===id);if(item) open(item);}}
          onRequests={()=>go('requests')} onBrowse={()=>openCatalogue()} onLanguage={setLang}
          onLeave={()=>go('welcome')}
-         alerts={clientRecords.filter(r=>r.status==='needs_documents'||!!r.whatNow?.actionRequired).map(r=>({id:r.id,title:tr(r.title,lang),note:tr(r.whatNow,lang)??tr(statusLabels[r.status],lang)}))}/>
+         alerts={alerts} alertSync={syncStatus} onRefreshAlerts={syncNow} showNotifications={accountAlerts} onAlert={id=>{go('requests');setOpenedRequest(id)}}/>
        :page==='newrequest'?<NewRequestScreen key={newRequestChoice?JSON.stringify(newRequestChoice):'fresh'} lang={lang} account={{name:account.name,phone:account.phone}} initial={newRequestChoice} onContinue={continueFromNew} onBack={()=>go('requests')}/>
-       :page==='requests'?<ClientWorkspace onRefresh={syncNow} syncStatus={syncStatus} loadedOnce={loadedOnce} lang={lang} onLanguage={switchLang} onFocusChange={setClientFocused} records={clientRecords} save={saveClientRecords} onStart={()=>{setClientDraft(null);go('newrequest');}} onResume={resumeClient} drafts={savedDrafts.map(item=>({key:item.key,title:wording(item.action,lang),resume:()=>open(item.service,item.action.id)}))}/>:page==='request'&&action?<RequestWizard visitor={visitor} onLegal={setLegal} onSignIn={()=>{setClientSeed(null);setNewRequestChoice(null);go('welcome');}} key={chosen.id+'/'+action.id+'/'+(clientDraft??clientSeed?.id??'new')} lang={lang} serviceId={chosen.id} action={action} create={createClientRequest} onDone={()=>{setClientSeed(null);setNewRequestChoice(null);go('requests');}} onKeep={kept=>{setClientSeed(kept);if(requestOrigin==='newrequest')setNewRequestChoice(c=>c&&c.serviceId===kept.serviceId&&c.actionId===kept.actionId?{...c,name:kept.name,phone:kept.phone,notes:kept.fields.notes??''}:c)}} onBack={()=>{if(requestOrigin==='newrequest')go('newrequest');else{go('detail');setTab('about');}}} defaults={{name:account.name,phone:account.phone}} initial={clientRecords.find(r=>r.id===clientDraft)??(clientSeed&&clientSeed.serviceId===chosen.id&&clientSeed.actionId===action.id?clientSeed:undefined)}/>:<FallbackScreen lang={lang} onServices={()=>openCatalogue()}/>}
+       :page==='requests'?<ClientWorkspace initialRequestId={openedRequest} onRefresh={syncNow} syncStatus={syncStatus} loadedOnce={loadedOnce} lang={lang} onLanguage={switchLang} onFocusChange={setClientFocused} records={clientRecords} save={saveClientRecords} onStart={()=>{setClientDraft(null);go('newrequest');}} onResume={resumeClient} drafts={savedDrafts.map(item=>({key:item.key,title:wording(item.action,lang),resume:()=>open(item.service,item.action.id)}))}/>:page==='request'&&action?<RequestWizard visitor={visitor} onLegal={setLegal} onSignIn={()=>{setClientSeed(null);setNewRequestChoice(null);go('welcome');}} key={chosen.id+'/'+action.id+'/'+(clientDraft??clientSeed?.id??'new')} lang={lang} serviceId={chosen.id} action={action} create={createClientRequest} onDone={()=>{setClientSeed(null);setNewRequestChoice(null);go('requests');}} onKeep={kept=>{setClientSeed(kept);if(requestOrigin==='newrequest')setNewRequestChoice(c=>c&&c.serviceId===kept.serviceId&&c.actionId===kept.actionId?{...c,name:kept.name,phone:kept.phone,notes:kept.fields.notes??''}:c)}} onBack={()=>{if(requestOrigin==='newrequest')go('newrequest');else{go('detail');setTab('about');}}} defaults={{name:account.name,phone:account.phone}} initial={clientRecords.find(r=>r.id===clientDraft)??(clientSeed&&clientSeed.serviceId===chosen.id&&clientSeed.actionId===action.id?clientSeed:undefined)}/>:<FallbackScreen lang={lang} onServices={()=>openCatalogue()}/>}
    </BlurTargetView>
    {legal&&<View style={StyleSheet.absoluteFill}><LegalScreen lang={lang} doc={legal==='terms'?TERMS:PRIVACY} onBack={()=>setLegal(null)}/></View>}
    {barVisible&&<TabBar active={activeTab(page)} labels={tabLabels} onSelect={selectNav} blurTarget={blurTarget} accessory={page==='detail'?<StartRequestBar lang={lang} onPress={()=>startRequest()}/>:undefined} rtl={isRTL(lang)} labelFont={sel=>isRTL(lang)?{fontFamily:sel?'CairoBold':'CairoSemiBold',fontWeight:'normal'}:{fontWeight:sel?'700':'500'}}/>}

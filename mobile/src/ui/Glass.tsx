@@ -43,7 +43,11 @@ export function useReduceTransparency(){
 export const clipForShadow=Platform.OS==='ios'?'visible' as const:'hidden' as const;
 
 /** Frosted card. The shadow sits on an outer View so the inner rounded clip keeps the blur. */
-export function GlassCard({children,reduce,tone}:{children:React.ReactNode;reduce:boolean;tone?:'warning'|'success'}){
+export function GlassCard({children,reduce,tone,frosted}:{children:React.ReactNode;reduce:boolean;tone?:'warning'|'success';frosted?:boolean}){
+  if(frosted)return <View style={g.frostedCard}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill,g.glass,g.frostedCard]}><GlassFill radius={radius.card+10}/></View>
+    <View style={g.luxContent}>{children}</View>
+  </View>;
   // Premium glass: blur + pearl sheen + gold gradient hairline + soft shadow (see LuxCard); tones add a soft tint.
   return <LuxCard reduce={reduce} contentStyle={[g.luxContent,tone==='warning'&&g.warningTint,tone==='success'&&g.successTint]}>{children}</LuxCard>;
 }
@@ -60,8 +64,9 @@ export function ValueRow({lang,label,value,strong,last,highlight}:{lang:Lang;lab
   </View>;
 }
 
-export function Note({lang,children,tone='neutral'}:{lang:Lang;children:React.ReactNode;tone?:'neutral'|'warning'|'danger'|'success'}){
-  return <View style={[g.note,tone==='warning'&&g.noteWarning,tone==='danger'&&g.noteDanger,tone==='success'&&g.noteSuccess]}>
+export function Note({lang,children,tone='neutral',frosted}:{lang:Lang;children:React.ReactNode;tone?:'neutral'|'warning'|'danger'|'success';frosted?:boolean}){
+  return <View style={[g.note,frosted&&g.clear,tone==='warning'&&g.noteWarning,tone==='danger'&&g.noteDanger,tone==='success'&&g.noteSuccess]}>
+    {frosted&&<View pointerEvents="none" style={[StyleSheet.absoluteFill,g.glass,g.frostedNote]}><GlassFill radius={radius.control}/></View>}
     <Txt lang={lang} style={{...g.noteText,...(tone==='danger'?{color:colors.danger}:null)}}>{children}</Txt>
   </View>;
 }
@@ -231,6 +236,9 @@ const shadow=Platform.select({
 export const g=StyleSheet.create({
   flex1:{flex:1},
   luxContent:{padding:space.xl,gap:space.lg},
+  frostedCard:{padding:1,borderRadius:radius.card+10,borderCurve:'continuous'},
+  frostedNote:{borderRadius:radius.control,borderCurve:'continuous'},
+  clear:{backgroundColor:'transparent'},
   warningTint:{backgroundColor:'rgba(246,237,214,0.55)'},
   successTint:{backgroundColor:'rgba(222,240,208,0.55)'},
   between:{alignItems:'center',justifyContent:'space-between',gap:space.md},

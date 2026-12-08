@@ -28,7 +28,7 @@ Staging: customer app https://truthful-pro-app-staging.pages.dev, manager app ht
 - Our fee is paid in advance with the request; no work starts before payment (payment gate in `api/src/staff.ts`, `payGate`). Government fees are paid by the customer directly to the authority via the link the team sends; the customer uploads the receipt.
 - **Our fee where the transaction has no fixed price:** 30% of the outside (government) fees; if the outside fees are under AED 500, our fee is AED 150. Implemented as `FEE_RATE=0.3`, `FEE_MIN_AED=150` in `mobile/src/servicePrices.ts`.
 - **Fixed prices** from the owner's file `TRUTHFUL1_Pricing_and_Commissions_Clear-2026.xlsx` are in `SERVICE_PRICES` (same file). They win over the 30% rule and are invoiced automatically on submit.
-- **Ejari: AED 5,000 fixed, all in** (lump sum, depends on location; team confirms). `ejari` entry with `lump:true` in `mobile/src/govFees.ts`; no fee is added on top.
+- **Company and commercial Ejari: AED 5,000 fixed, all in** for registration and renewal. Residential registration and renewal use the normal 30%/AED 150 rule once an outside fee is verified. The team quotes residential requests until then.
 - The customer sees government fees + our fee as one estimate, in AED or USD from a drop-down (`mobile/src/ui/Currency.tsx`). Invoices are issued and paid in AED only.
 - Price sources: MOHRE directory (mohre.gov.ae), Amer centre (ameralthaki.ae/services and the owner's Amer PDFs), Al Adheed sheets (private notary, Dubai Courts services). Take every outside price from these sources only.
 
@@ -92,6 +92,7 @@ Follow `.claude/skills/apple-design/SKILL.md` and the identity colours. Improve 
 
 ## Phase D: quality and security
 - D1. Run `/ponytail-audit` (or `anthropic-skills:plain-code-review`) on the whole repo; fix every «Must fix»; list the rest for the owner.
+- Use the Cloudflare `security-audit` skill in `.agents/skills/security-audit` for the security review of the customer app, manager app and API Worker. Run both validators' test suites from the skill directory and record the review report in `docs/`.
 - D2. Check: rate limits on sign-in and OTP; files are private (R2 signed links only); no document data in logs; staff routes reject customers; money is integer fils everywhere.
 - D3. Backups: follow `docs/BACKUP_RESTORE.md`; test a restore of the staging D1.
 - Done when: audit report in `docs/` and all «Must fix» items closed.

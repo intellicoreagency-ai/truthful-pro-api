@@ -1,11 +1,12 @@
 import React,{useEffect} from 'react';
-import {Platform,Pressable,StyleSheet,Text,View,useWindowDimensions,type TextStyle} from 'react-native';
+import {Platform,StyleSheet,Text,View,useWindowDimensions,type TextStyle} from 'react-native';
 import Animated,{useAnimatedStyle,useReducedMotion,useSharedValue,withSpring} from 'react-native-reanimated';
 import {BlurView} from 'expo-blur';
 import {LinearGradient} from 'expo-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '../Icons';
 import {ScalePressable} from '../ui/Premium';
+import {Pressable} from '../Touch';
 import {colors,layout,lux,type} from '../theme';
 import {TABS,type TabItem,type TabKey} from './tabs';
 import {useSetTabBarHeight} from './TabBarLayout';
@@ -48,7 +49,7 @@ function Tab({tab,selected,label,onPress,labelFont,compact}:{tab:TabItem;selecte
 
 /**
  * Floating glass tab bar: a gradient-bordered capsule (blur + ivory sheen + warm shadow) that floats above the
- * home indicator, a raised gold-ringed "+" for the primary action, and a springy gold pill on the selected tab.
+ * home indicator, a raised silver-ringed "+" for the primary action, and a springy gold pill on the selected tab.
  * Reports its full height (incl. accessory and safe area) so screens keep their last item clear of it.
  */
 export function TabBar({active,labels,onSelect,blurTarget,accessory,labelFont,rtl=false}:Props){
@@ -71,14 +72,17 @@ export function TabBar({active,labels,onSelect,blurTarget,accessory,labelFont,rt
           <View style={[s.row,{flexDirection:rtl?'row-reverse':'row'}]} accessibilityRole="tablist">
             {TABS.map(tab=>tab.primary
               ?<View key={tab.key} style={[s.item,s.fabItem]}>
-                <ScalePressable accessibilityRole="button" accessibilityLabel={labels[tab.key]} onPress={()=>onSelect(tab.key)} scaleTo={0.92}
+                <ScalePressable accessibilityRole="button" accessibilityLabel={labels[tab.key]} onPress={()=>onSelect(tab.key)} scaleTo={0.96}
                   rippleColor="rgba(255,255,255,0.3)" style={s.fabHit}>
-                  <View pointerEvents="none" style={s.fabShadow}>
-                    <LinearGradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={s.fabRing}>
-                      <LinearGradient colors={lux.orangeDeep} start={{x:0,y:0}} end={{x:1,y:1}} style={s.fab}>
-                        <Icon name="plus" size={28} color="#FFFFFF"/>
+                  <View pointerEvents="none" style={s.fabSlot}>
+                    <View style={s.fabShadow}>
+                      <LinearGradient colors={['#F8FAFF','#B9C5D8','#EDF3FB']} style={s.fabRing}>
+                        <LinearGradient colors={['#24477D','#132C55','#091831']} style={s.fab}>
+                          <LinearGradient colors={['rgba(217,188,126,0.20)','rgba(217,188,126,0)']} style={s.fabHighlight}/>
+                          <View style={s.plusHorizontal}/><View style={s.plusVertical}/>
+                        </LinearGradient>
                       </LinearGradient>
-                    </LinearGradient>
+                    </View>
                   </View>
                 </ScalePressable>
                 {/* the label is part of the button: tapping it starts a request too (accessibility already covered by the + button) */}
@@ -112,13 +116,17 @@ const s=StyleSheet.create({
   labelCompact:{fontSize:type.tabLabel-1},
   labelOn:{color:colors.brand,fontWeight:'700'},
   fabHit:{marginTop:-FAB_RISE,borderRadius:34,borderCurve:'continuous'},
-  fabShadow:{borderRadius:33,borderCurve:'continuous',...Platform.select({
-    ios:{shadowColor:'#1D3A9E',shadowOffset:{width:0,height:8},shadowOpacity:0.38,shadowRadius:14},
-    android:{elevation:10},
-    default:{shadowColor:'#1D3A9E',shadowOffset:{width:0,height:8},shadowOpacity:0.38,shadowRadius:14},
+  fabSlot:{width:66,height:66,alignItems:'center',justifyContent:'center'},
+  fabShadow:{borderRadius:32,borderCurve:'continuous',...Platform.select({
+    ios:{shadowColor:'#10234A',shadowOffset:{width:0,height:5},shadowOpacity:0.24,shadowRadius:10},
+    android:{elevation:5},
+    default:{shadowColor:'#10234A',shadowOffset:{width:0,height:5},shadowOpacity:0.24,shadowRadius:10},
   }) as object},
-  fabRing:{width:66,height:66,borderRadius:33,borderCurve:'continuous',padding:3},
-  fab:{flex:1,borderRadius:30,borderCurve:'continuous',alignItems:'center',justifyContent:'center'},
+  fabRing:{width:64,height:64,borderRadius:32,borderCurve:'continuous',padding:1.5},
+  fab:{flex:1,borderRadius:30.5,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  fabHighlight:{position:'absolute',top:0,left:7,right:7,height:14,borderRadius:12},
+  plusHorizontal:{position:'absolute',width:19,height:2.6,borderRadius:1.3,backgroundColor:'#FFFFFF'},
+  plusVertical:{position:'absolute',width:2.6,height:19,borderRadius:1.3,backgroundColor:'#FFFFFF'},
   fabItem:{flex:1.25}, // a little wider so "Start Request" fits without shrinking
   fabLabel:{marginTop:2,alignSelf:'stretch'},
   fabLabelHit:{alignSelf:'stretch',minHeight:24,justifyContent:'center'},

@@ -150,10 +150,16 @@ describe('files', () => {
     const dl = await call('GET', `/v1/files/${f.id}`, { token: a.accessToken })
     expect(dl.status).toBe(200)
     expect(new Uint8Array(await dl.arrayBuffer())).toEqual(pdf())
+    const library = await call('GET', '/v1/me/documents', { token: a.accessToken })
+    expect(library.headers.get('cache-control')).toContain('no-store')
+    expect(await library.json()).toEqual({ files: [expect.objectContaining({ id: f.id, name: f.name, kind: 'source' })], next: null })
+    const otherLibrary = await call('GET', '/v1/me/documents', { token: b.accessToken })
+    expect(await otherLibrary.json()).toEqual({ files: [], next: null })
     expect((await call('GET', `/v1/files/${f.id}`, { token: b.accessToken })).status).toBe(404)
     expect((await call('DELETE', `/v1/files/${f.id}`, { token: b.accessToken })).status).toBe(404)
     expect((await call('DELETE', `/v1/files/${f.id}`, { token: a.accessToken })).status).toBe(200)
     expect(await env.DOCS.get(row!.r2_key)).toBeNull()
+    expect(await (await call('GET', '/v1/me/documents', { token: a.accessToken })).json()).toEqual({ files: [], next: null })
   })
   it('judges by content, not the declared type, and enforces the size cap', async () => {
     const a = (await login('+971521110023')).json

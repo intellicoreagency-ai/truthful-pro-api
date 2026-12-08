@@ -24,6 +24,21 @@ export const statusLabels:Record<Status,Bilingual>={
   completed:{ar:'منجزة',en:'Completed',ru:'Завершена',zh:'已完成',fr:'Terminée',ur:'مکمل'},
   cancelled:{ar:'ملغاة',en:'Cancelled',ru:'Отменена',zh:'已取消',fr:'Annulée',ur:'منسوخ'},
   rejected:{ar:'مرفوضة',en:'Rejected',ru:'Отклонена',zh:'已拒绝',fr:'Refusée',ur:'مسترد'}};
+
+export type RequestAlert={id:string;requestId:string;title:string;note:string;actionRequired:boolean};
+const quoteAlert:Bilingual={ar:'عرض سعر جديد بانتظار موافقتك',en:'A new quote is awaiting your approval',ru:'Новое предложение ждёт вашего согласия',zh:'新报价等待您确认',fr:'Un nouveau devis attend votre accord',ur:'نیا تخمینہ آپ کی منظوری کا منتظر ہے'};
+const documentAlert:Bilingual={ar:'طلب الفريق مستندات إضافية',en:'The team requested additional documents',ru:'Команда запросила дополнительные документы',zh:'团队要求补充文件',fr:'L’équipe a demandé des documents supplémentaires',ur:'ٹیم نے اضافی دستاویزات مانگی ہیں'};
+export function requestAlerts(records:ClientRequest[],lang:import('./i18n').Lang):RequestAlert[]{
+  return records.filter(r=>!r.sample&&r.status!=='draft').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).flatMap(r=>{
+    const alert=(id:string,note:string,actionRequired:boolean)=>({id:r.id+':'+id,requestId:r.id,title:tr(r.title,lang),note,actionRequired});
+    const quote=r.finance?.pendingQuote,missing=r.status==='needs_documents'&&r.missing.length>0;
+    return [
+      ...(quote?[alert(quote.id,tr(quoteAlert,lang),true)]:[]),
+      ...(missing?[alert('documents',tr(documentAlert,lang),true)]:[]),
+      alert('status',tr(statusLabels[r.status],lang),!!r.whatNow?.actionRequired&&!quote&&!missing),
+    ];
+  });
+}
 /** What the customer owes the COMPANY. For synced requests government fees are paid to the authority and are not part of it (demo data still adds them up). */
 export function total(r:ClientRequest){return (r.finance?0:r.money.government)+r.money.handling+r.money.tax+r.money.extra;}
 export function remaining(r:ClientRequest){return Math.max(0,total(r)-r.money.paid+r.money.refunded);}

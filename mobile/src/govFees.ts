@@ -102,7 +102,7 @@ const NEW:Record<string,GovFees>={
   'residency-fines:issue-outpass':amer([['إذن خروج: عائلة / بدون دفع المخالفة','Out-pass: family / without paying the fine','425 / 525']],[T('عائلة','Family',425),T('بدون دفع المخالفة','Without paying the fine',525)]),
   'residency-fines:remove-ban':amer([['رفع حظر','Remove ban','275']],[T('رفع حظر','Remove ban',275)]),
 };
-// Owner approval, 7 Dec 2026: AED 5,000 all in for registration and renewal, including individuals.
+// Owner approval, 7 Dec 2026: AED 5,000 all in for registration and renewal, for company and commercial transactions only.
 const ejari:GovFees={lump:true,title:{ar:'إيجاري: مبلغ ثابت شامل',en:'Ejari: fixed all-in price'},note:{ar:'يشمل رسوم المعاملة وأتعابنا.',en:'Includes the transaction fees and our fee.'},
   lines:[],totals:[T('المبلغ الشامل','All-in total',5000)]};
 // Renewals: residency fee plus the medical test and Emirates ID the renewal needs (Amer prices, 7 Dec 2026).
@@ -115,7 +115,6 @@ const BY:Record<string,GovFees>={
   'immigration-visas:transfer-residency':workVisa,'labor-employment:renew-permit':permit,'work-permits:renew-permit':permit,
   'courts-legal-companies:collect-claims':caseFiling,'courts-individuals:file-evidence':caseRequests,
   'commercial-ejari:issue-ejari':ejari,'commercial-ejari:renew-ejari':ejari,'ejari-companies:register-tenancy':ejari,'ejari-companies:renew-tenancy':ejari,
-  'ejari-individuals:register-tenancy':ejari,'ejari-individuals:renew-tenancy':ejari,
   ...NEW,
   'immigration-visas:cancel-residency':cancelRes,'immigration-visas:amend-residency':amendVisa,'residency-individuals:amend-residency':amendVisa,
   'family-sponsorship:cancel-family':cancelFam,
