@@ -14,7 +14,7 @@ import * as Haptics from 'expo-haptics';
 import {Pressable} from '../Touch';
 import {Icon,type IconName} from '../Icons';
 import {Txt,type Lang} from './Txt';
-import {lux,radius,requestButton} from '../theme';
+import {lux,radius} from '../theme';
 
 const SPRING={damping:16,stiffness:260,mass:0.6};
 
@@ -29,15 +29,6 @@ function splitStyle(style:StyleProp<ViewStyle>){
   // With flexGrow on an auto-height wrapper, Android (Yoga) stretches the button to all the remaining screen height.
   if(Number(flat.flex)>0||Number(flat.flexGrow)>0||flat.height!==undefined)inner.flexGrow=1;
   return [outer as ViewStyle,inner as ViewStyle] as const;
-}
-
-export function RequestButtonFinish({radius,overBorder}: {radius:number;overBorder?:boolean}){
-  const innerRadius=radius-requestButton.edgeWidth;
-  return <LinearGradient pointerEvents="none" colors={requestButton.edge} style={[StyleSheet.absoluteFill,styles.requestEdge,overBorder&&styles.requestOverBorder,{borderRadius:radius}]}>
-    <LinearGradient colors={requestButton.fill} style={[styles.requestFill,{borderRadius:innerRadius}]}>
-      <LinearGradient colors={requestButton.highlight} style={styles.requestHighlight}/>
-    </LinearGradient>
-  </LinearGradient>;
 }
 
 /** Pressable that settles with a spring (scale 0.97) and a light haptic tick; native ripple/highlight kept. */
@@ -103,10 +94,6 @@ export function LuxCard({children,reduce,style,contentStyle,radius:r=radius.card
 }
 
 const styles=StyleSheet.create({
-  requestEdge:{padding:requestButton.edgeWidth,borderCurve:'continuous'},
-  requestOverBorder:{margin:-requestButton.edgeWidth},
-  requestFill:{flex:1,borderCurve:'continuous',overflow:'hidden'},
-  requestHighlight:{position:'absolute',top:0,left:0,right:0,height:14},
   badge:{alignItems:'center',justifyContent:'center'},
   shadow:Platform.select({
     ios:{shadowColor:lux.shadow,shadowOffset:{width:0,height:14},shadowOpacity:0.14,shadowRadius:28},
