@@ -17,6 +17,7 @@ import {structureFor,tradeLicenceSectionTitles,wording,type ServiceAction} from 
 import {LanguageButton} from '../ui/LanguageButton';
 import {pick,isRTL} from '../i18n';
 import {priceGuideFor,formatRange} from '../priceGuide';
+import {TransactionPrices} from '../ui/TransactionPrices';
 
 export type DetailTab='about'|'documents'|'fees';
 type DraftFile={name:string};
@@ -168,7 +169,10 @@ export function ServiceDetailsScreen(p:Props){
               <ScalePressable accessibilityRole="button" accessibilityLabel={wording(item,lang)+(selected?`, ${t.selected}`:'')} accessibilityState={{selected}}
                 onPress={()=>p.onSelectAction(item)} style={[styles.action,{flexDirection:row},selected&&styles.actionOn]}>
                 <View style={[styles.actionIcon,selected&&styles.actionIconOn]}><Icon name={transactionIcon(item.icon)} size={18} color={selected?'#FFFFFF':colors.brand}/></View>
-                <View style={g.flex1}><Txt lang={lang} bold={selected} style={styles.actionText}>{wording(item,lang)}</Txt></View>
+                <View style={g.flex1}>
+                  <Txt lang={lang} bold={selected} style={styles.actionText}>{wording(item,lang)}</Txt>
+                  <TransactionPrices lang={lang} serviceId={service.id} actionId={item.id}/>
+                </View>
                 <Icon name={selected?'check':ar?'back':'next'} size={16} color={selected?colors.brand:colors.muted}/>
               </ScalePressable>
             </React.Fragment>;})}
@@ -200,6 +204,10 @@ export function ServiceDetailsScreen(p:Props){
       <GlassCard reduce={reduce}>
         <SectionTitle lang={lang}>{t.fees}</SectionTitle>
         <Txt lang={lang} style={g.body}>{t.feesNotice}</Txt>
+        {(action?[action]:detail.actions).map(item=><View key={item.id}>
+          <Txt lang={lang} bold style={g.body}>{wording(item,lang)}</Txt>
+          <TransactionPrices lang={lang} serviceId={service.id} actionId={item.id}/>
+        </View>)}
       </GlassCard>
     </>}
   </GlassScreen>;

@@ -128,3 +128,7 @@ Design approved by the owner in writing ("ابدا 3") from Figma frame "Back of
 - **Notifications:** the Home bell opens the in-app feed. Request status, pending quotes and missing documents link to the matching request. Updates refresh on resume and while Home, My Account or My Requests is open. The action badge counts items that need customer action.
 - **Owner-approved surfaces:** the entry step's notice and applicant cards use the approved glass material. The circular tab-bar action uses its original design. The wide Start Request button on Service Details uses option 1 from the owner-approved Master Button reference: a royal blue body, white label and a gold circle containing a forward chevron. [Figma glass reference](https://www.figma.com/design/MiMNeVFIdS1enOQBDrvH92?node-id=11-2)
 - **Verification boundary:** automated browser scenarios use phone-sized layouts and synthetic data. Physical Android back gestures, iPhone material and haptics still need a device pass.
+
+### عرض أسعار المعاملات قبل الإرسال
+
+تعرض تفاصيل الخدمة واختيار المعاملة رسوم الجهة وأتعاب التخليص كلًا على حدة من الجداول الحالية. تُعرض الحالات المتعددة كنطاق، ويظهر «يُسعّرها الفريق» عند غياب المبلغ. يبقى إيجاري الشامل مبلغًا واحدًا من دون تقسيم تقديري، وتبقى الترجمة القانونية 84 درهمًا للصفحة دون أتعاب إضافية.
