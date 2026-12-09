@@ -1690,6 +1690,8 @@
  "legal-translation-companies:translate-contract": {
   "fee": null,
   "gov": {
+   "lump": true,
+   "perPage": true,
    "title": {
     "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
     "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
@@ -1713,13 +1715,13 @@
     }
    ]
   },
-  "ours": [
-   150
-  ]
+  "ours": []
  },
  "legal-translation-companies:translate-document": {
   "fee": null,
   "gov": {
+   "lump": true,
+   "perPage": true,
    "title": {
     "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
     "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
@@ -1743,13 +1745,13 @@
     }
    ]
   },
-  "ours": [
-   150
-  ]
+  "ours": []
  },
  "legal-translation-companies:translate-incorporation": {
   "fee": null,
   "gov": {
+   "lump": true,
+   "perPage": true,
    "title": {
     "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
     "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
@@ -1773,13 +1775,13 @@
     }
    ]
   },
-  "ours": [
-   150
-  ]
+  "ours": []
  },
  "legal-translation-individuals:translate-legal": {
   "fee": null,
   "gov": {
+   "lump": true,
+   "perPage": true,
    "title": {
     "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
     "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
@@ -1803,13 +1805,13 @@
     }
    ]
   },
-  "ours": [
-   150
-  ]
+  "ours": []
  },
  "legal-translation-individuals:translate-official": {
   "fee": null,
   "gov": {
+   "lump": true,
+   "perPage": true,
    "title": {
     "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
     "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
@@ -1833,9 +1835,7 @@
     }
    ]
   },
-  "ours": [
-   150
-  ]
+  "ours": []
  },
  "license-amendments:amend-activity": {
   "fee": 1000,

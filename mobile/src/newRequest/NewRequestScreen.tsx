@@ -1,4 +1,5 @@
 import {DocIcon,docKind} from '../ui/DocIcons';
+import {TransactionPrices} from '../ui/TransactionPrices';
 import React,{useMemo,useState} from 'react';
 import {KeyboardAvoidingView,Platform,StyleSheet,TextInput,View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -149,6 +150,7 @@ export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props)
         <PickerRow lang={lang} label={t.main} value={main?tr(main.category.title,lang)+' — '+(main.business?t.companies:t.individuals):''} placeholder={t.pickMain} onPress={()=>setSheet('main')} last={!main}/>
         {main&&branches.length>1?<PickerRow lang={lang} label={t.service} value={branchTitle} placeholder={t.pickService} onPress={()=>setSheet('service')} last={!service}/>:null}
         {service?<PickerRow lang={lang} label={t.action} value={action?tr(action,lang):''} placeholder={t.pickAction} onPress={()=>setSheet('action')} last/>:null}
+        {service&&action?<TransactionPrices lang={lang} serviceId={service.id} actionId={action.id}/>:null}
       </Group>
       {touched&&errors.service?<Err lang={lang}>{errors.service}</Err>:null}
 

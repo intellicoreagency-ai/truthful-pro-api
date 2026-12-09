@@ -8,7 +8,7 @@ type Line={ar:string;en:string;aed:string};
 /** totals: the outside fees added up per case (AED), so the customer sees outside fees + our fee as one estimate. */
 export type GovTotal={ar:string;en:string;aed:number};
 /** lump: an all-in price (outside costs and our fee together), so no fee is added on top. */
-export type GovFees={title:{ar:string;en:string};note:{ar:string;en:string};lines:Line[];totals:GovTotal[];lump?:true};
+export type GovFees={title:{ar:string;en:string};note:{ar:string;en:string};lines:Line[];totals:GovTotal[];lump?:true;perPage?:true};
 const T=(ar:string,en:string,aed:number):GovTotal=>({ar,en,aed});
 const L=(ar:string,en:string,aed:string):Line=>({ar,en,aed});
 const MOHRE={ar:'رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)',en:'MOHRE published fees (paid to the Ministry)'};
@@ -64,7 +64,7 @@ const caseRequests:GovFees={title:COURTS,note:COURTS_NOTE,totals:[T('طلب في
   L('طلبات العمال في الدعاوى العمالية (مطالبة دون 100,000)','Worker requests in labour cases (claim under 100,000)','21'),
   L('كشف الدعاوى','Statement of cases','10.50'),
 ]};
-const translation:GovFees={title:COURTS,totals:[T('للورقة الواحدة','Per page',84)],note:{ar:'عربي ↔ إنجليزي، السعر للورقة الواحدة.',en:'Arabic ↔ English, price per page.'},lines:[L('الترجمة القانونية (للورقة)','Legal translation (per page)','84')]};
+const translation:GovFees={lump:true,perPage:true,title:COURTS,totals:[T('للورقة الواحدة','Per page',84)],note:{ar:'عربي ↔ إنجليزي، السعر للورقة الواحدة.',en:'Arabic ↔ English, price per page.'},lines:[L('الترجمة القانونية (للورقة)','Legal translation (per page)','84')]};
 
 const one=(lines:Line[],totals:GovTotal[]):GovFees=>({title:AMER,note:{ar:'أسعار مركز آمر المنشورة (ameralthaki.ae)، وقد تتغير حسب الجهة.',en:'Published Amer centre prices (ameralthaki.ae); may change.'},lines,totals});
 const cancelRes=one([L('إلغاء إقامة موظف: داخل الدولة / خارجها','Cancel employee residency: inside / outside','225 / 325')],[T('داخل الدولة','Inside the country',225),T('خارج الدولة','Outside the country',325)]);

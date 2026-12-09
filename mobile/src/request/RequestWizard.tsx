@@ -193,7 +193,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           <Txt lang={lang} bold style={g.meta}>{tr(gov.title,lang)}</Txt>
           {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{priceLine(l.aed,cur)}</Txt></View>)}
           <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
-          <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{gov.lump?tx('المبلغ المقطوع شامل أتعابنا','The lump sum includes our fee'):fee!==undefined||FEE_RATE!==null?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
+          <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{gov.perPage?tx('السعر لكل صفحة دون أتعاب إضافية','Per-page price with no additional service fee'):gov.lump?tx('المبلغ المقطوع شامل أتعابنا','The lump sum includes our fee'):fee!==undefined||FEE_RATE!==null?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
           {gov.totals.map((t,i)=>{const ours=gov.lump?undefined:fee??rateFee(t.aed),sum=t.aed+(ours??0);return <View key={'t'+i} style={[styles.govRow,{flexDirection:row}]}>
             <Txt lang={lang} style={{...g.meta,flex:1}}>{tr(t,lang)}{ours!==undefined?` (${t.aed.toLocaleString('en-US')} + ${ours.toLocaleString('en-US')})`:''}</Txt>
             <Txt lang="en" bold style={g.meta}>{estimateText(sum,cur)}</Txt></View>})}
