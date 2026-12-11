@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {catalogueServices} from '../src/services.ts';
 import {PRICE_GUIDE,formatRange} from '../src/priceGuide.ts';
 import {govFeesFor} from '../src/govFees.ts';
-import {priceFor,rateFee} from '../src/servicePrices.ts';
+import {feeForCase,priceFor,rateFee} from '../src/servicePrices.ts';
 
 for(const [id,g] of Object.entries(PRICE_GUIDE)){
   assert.ok(catalogueServices.some(s=>s.id===id),`${id}: not a real service`);
@@ -19,11 +19,8 @@ for(const service of ['labor-employment','work-permits']){
   assert.deepEqual(fee.totals.map(t=>t.aed),[50]);
   assert.equal(priceFor(service,'amend-permit')??rateFee(fee.totals[0].aed),150);
 }
-for(const action of ['register-tenancy','renew-tenancy']){
-  assert.equal(govFeesFor('ejari-individuals',action),undefined);
-  assert.equal(priceFor('ejari-individuals',action),undefined);
-}
-for(const [service,action] of [['ejari-companies','register-tenancy'],['ejari-companies','renew-tenancy'],['commercial-ejari','issue-ejari'],['commercial-ejari','renew-ejari']]){
+// Owner, 11 Dec 2026: Ejari (commercial and residential) is AED 5,000 all in.
+for(const [service,action] of [['ejari-individuals','register-tenancy'],['ejari-individuals','renew-tenancy'],['ejari-companies','register-tenancy'],['ejari-companies','renew-tenancy'],['commercial-ejari','issue-ejari'],['commercial-ejari','renew-ejari']]){
   const fee=govFeesFor(service,action)!;
   assert.equal(fee.lump,true);
   assert.deepEqual(fee.totals.map(t=>t.aed),[5000]);
@@ -32,5 +29,10 @@ assert.equal(rateFee(499),150);
 assert.equal(rateFee(500),150);
 assert.equal(rateFee(600),180);
 assert.equal(govFeesFor('ejari-individuals','cancel-tenancy'),undefined);
-assert.equal(govFeesFor('legal-translation-individuals','translate-legal')?.totals[0].aed,84);
+// Legal translation per page: Arabic → English 70 + 20; another language → Arabic 170 + 30 (owner, 11 Dec 2026).
+assert.deepEqual(govFeesFor('legal-translation-individuals','translate-legal')?.totals.map(t=>t.aed),[70,170]);
+assert.deepEqual([0,1].map(i=>feeForCase('legal-translation-individuals','translate-legal',i)),[20,30]);
+// 30% of each case's government fee, never the same fixed fee for every case.
+assert.deepEqual([0,1].map(i=>feeForCase('family-sponsorship','issue-family',i)),[958,572]);
+assert.equal(feeForCase('emirates-id','amend-id',0),150);
 console.log(`PASS: price guide (${Object.keys(PRICE_GUIDE).length} owner-approved ranges; none shown otherwise).`);

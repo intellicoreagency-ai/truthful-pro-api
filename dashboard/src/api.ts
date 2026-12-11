@@ -88,7 +88,8 @@ export type FinPayment = { id: string; kind: 'payment' | 'refund'; amount_fils: 
 export type FinDoc = { id: string; doc_type: 'quote' | 'invoice' | 'receipt' | 'credit_note'; number: string; status: 'issued' | 'void'; void_reason: string | null; total_fils: number; created_at: number; related_id?: string | null }
 export type AuthPay = { id: string; amount_fils: number; reference: string; status: 'reported' | 'verified' | 'rejected'; reported_by_kind: string; created_at: number; note: string | null; proof_file_id: string | null }
 export type RefundReq = { id: string; amount_fils: number; resolution: 'to_customer' | 'to_credit'; reason: string; status: 'requested' | 'approved' | 'rejected' | 'executed'; requested_by: string; requested_at: number; execution_ref: string | null }
-export type Finance = { credit: { received: number; allocated: number; refundedOut: number; unallocated: number }; refundRequests: RefundReq[]; gov: { total: number; payUrl: string | null; verified: number; reported: number; remaining: number; state: string }; authorityPayments: AuthPay[]; quotes: FinQuote[]; payments: FinPayment[]; documents: FinDoc[]; totals: { total: number; paid: number; refunded: number; net: number; pending: number; remaining: number; state: string; invoice: { id: string; number: string } | null }; tax: TaxSetting; test: boolean }
+export type GovStage = { id: string; label_ar: string; label_en: string; amount_fils: number; pay_url: string | null; status: 'due' | 'reported' | 'verified' | 'rejected' | 'cancelled'; reference: string | null; note: string | null; proof_file_id: string | null; created_at: number }
+export type Finance = { govStages: GovStage[]; companyPayUrl: string | null; credit: { received: number; allocated: number; refundedOut: number; unallocated: number }; refundRequests: RefundReq[]; gov: { total: number; payUrl: string | null; verified: number; reported: number; remaining: number; state: string }; authorityPayments: AuthPay[]; quotes: FinQuote[]; payments: FinPayment[]; documents: FinDoc[]; totals: { total: number; paid: number; refunded: number; net: number; pending: number; remaining: number; state: string; invoice: { id: string; number: string } | null }; tax: TaxSetting; test: boolean }
 export type QueuePayment = { id: string; requestId: string; amount_fils: number; method: string; reference: string | null; createdBy: string; createdAt: number; hasProof: boolean; title: Bi | null; customer: string }
 export type QuoteLine = { kind: 'government_fee' | 'service_fee'; descriptionAr: string; descriptionEn: string; amountFils: number }
 export type WaStart = { challengeId: string; pollToken: string; code: string; link: string; expiresIn: number }
@@ -165,6 +166,12 @@ export const api = {
   delay: (id: string, reason: string, expectedAt: string) => call('POST', `/staff/v1/requests/${id}/delay`, { body: { reason, expectedAt } }),
   resolveProblem: (pid: string, resolution: 'explained' | 'replaced' | 'refunded', note: string) => call('POST', `/staff/v1/problems/${pid}/resolve`, { body: { resolution, note } }),
   setPayLink: (qid: string, url: string) => call('PATCH', `/staff/v1/quotes/${qid}/pay-link`, { body: { url } }),
+  addGovStage: (id: string, b: { labelAr: string; labelEn: string; amountFils: number; payUrl: string }) => call('POST', `/staff/v1/requests/${id}/gov-payments`, { body: b }),
+  cancelGovStage: (sid: string) => call('PATCH', `/staff/v1/gov-payments/${sid}`, { body: { cancel: true } }),
+  setGovStageLink: (sid: string, payUrl: string) => call('PATCH', `/staff/v1/gov-payments/${sid}`, { body: { payUrl } }),
+  decideGovStage: (sid: string, decision: 'verify' | 'reject', reason = '') => call('POST', `/staff/v1/gov-payments/${sid}/${decision}`, { body: { reason } }),
+  govStageProof: async (sid: string) => (await call('GET', `/staff/v1/gov-payments/${sid}/proof`)).blob(),
+  setCompanyPayUrl: (id: string, url: string) => call('PUT', `/staff/v1/requests/${id}/company-pay-url`, { body: { url } }),
   verifyAuthority: (pid: string) => call('POST', `/staff/v1/authority-payments/${pid}/verify`, { body: {} }),
   rejectAuthority: (pid: string, reason: string) => call('POST', `/staff/v1/authority-payments/${pid}/reject`, { body: { reason } }),
   /** Sends the quote to the customer for approval (no invoice until they accept it in the app). */

@@ -288,7 +288,8 @@ async function payGate(c: C, r: { id: string; service_id: string }, stage: 'star
   const [tot, gov] = [await totalsFor(c.env, r.id), await govFor(c.env, r.id)]
   const unmet: string[] = []
   if (!tot.invoice || tot.remaining > 0 || tot.pending > 0) unmet.push('company_fee')
-  if (stage !== 'start' && gov.total > 0 && gov.state !== 'paid') unmet.push('government_fee')
+  const openStages = await c.env.DB.prepare("SELECT COUNT(*) n FROM gov_payments WHERE request_id=? AND status IN ('due','reported','rejected')").bind(r.id).first<{ n: number }>()
+  if (stage !== 'start' && ((gov.total > 0 && gov.state !== 'paid') || (openStages?.n ?? 0) > 0)) unmet.push('government_fee')
   if (!unmet.length) return null
   const why = typeof b?.overrideReason === 'string' ? b.overrideReason.trim() : ''
   if (!(c.get('staffRole') === 'owner' || c.get('staffRole') === 'manager')) return c.json({ error: 'payment_required', unmet }, 409)
@@ -1016,7 +1017,9 @@ guarded.get('/requests/:id/finance', roles(...FIN_VIEW), async (c) => {
   const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,reference,status,created_by_kind,created_at,decided_at,decision_note,reason,receipt_id,proof_file_id,refund_of FROM payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,void_reason,total_fils,created_at,related_id FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(r.id).all()
   const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,reported_by_kind,created_at,verified_at,note,proof_file_id FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
-  return c.json({ quotes, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, r.id), gov: await govFor(c.env, r.id), authorityPayments: authority.results, credit: await creditFor(c.env, r.user_id), refundRequests: (await c.env.DB.prepare('SELECT id,amount_fils,resolution,reason,status,requested_by,requested_at,decided_by,executed_at,execution_ref FROM refund_requests WHERE request_id=? ORDER BY requested_at').bind(r.id).all()).results, tax: await taxSetting(c.env), test: true })
+  const govStages = await c.env.DB.prepare('SELECT id,label_ar,label_en,amount_fils,pay_url,status,reference,note,proof_file_id,created_at,reported_at,decided_at FROM gov_payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
+  const cp = await c.env.DB.prepare('SELECT company_pay_url u FROM requests WHERE id=?').bind(r.id).first<{ u: string | null }>()
+  return c.json({ govStages: govStages.results, companyPayUrl: cp?.u ?? null, quotes, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, r.id), gov: await govFor(c.env, r.id), authorityPayments: authority.results, credit: await creditFor(c.env, r.user_id), refundRequests: (await c.env.DB.prepare('SELECT id,amount_fils,resolution,reason,status,requested_by,requested_at,decided_by,executed_at,execution_ref FROM refund_requests WHERE request_id=? ORDER BY requested_at').bind(r.id).all()).results, tax: await taxSetting(c.env), test: true })
 })
 
 // Draft a quote (manual pricing: nothing is pre-priced). Replaces the open draft or starts the next version.
@@ -1548,6 +1551,86 @@ guarded.get('/authority-payments/:pid/proof', roles(...FIN), async (c) => {
   const plain = await open(c.env.DATA_KEY, `file:${p.user_id}:${p.proof_file_id}`, new Uint8Array(await obj.arrayBuffer()))
   await audit(c, 'staff.proof_view', null, { authorityPaymentId: pid, by: c.get('staffId') })
   return new Response(plain as BufferSource, { headers: { 'content-type': p.mime, 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(p.name)}`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; frame-ancestors 'self'", 'x-frame-options': 'SAMEORIGIN' } })
+})
+
+// ---------- government fees in stages (owner, 11 Dec 2026): one link and one receipt per authority payment ----------
+const label = (v: unknown) => typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= 120 ? v.trim() : null
+guarded.post('/requests/:id/gov-payments', roles(...FIN), async (c) => {
+  const r = await finRequest(c, c.req.param('id'))
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const ar = label(b?.labelAr), en = label(b?.labelEn) ?? ar
+  const url = b?.payUrl == null || b?.payUrl === '' ? null : parseGovUrl(c.env, b?.payUrl)
+  if (!ar || !en || !isFils(b?.amountFils) || url === undefined) return c.json({ error: 'invalid_request' }, 400)
+  const n = await c.env.DB.prepare("SELECT COUNT(*) n FROM gov_payments WHERE request_id=? AND status!='cancelled'").bind(r.id).first<{ n: number }>()
+  if ((n?.n ?? 0) >= 20) return c.json({ error: 'too_many_stages' }, 409)
+  const id = newId()
+  await c.env.DB.prepare('INSERT INTO gov_payments (id,request_id,label_ar,label_en,amount_fils,pay_url,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)').bind(id, r.id, ar, en, b.amountFils, url, c.get('staffId'), Date.now()).run()
+  await visibleEvent(c, r.id, `رسوم حكومية مطلوبة: ${ar}. ادفعها عبر رابط الجهة في صفحة الطلب ثم ارفع الإيصال.`, `Government fee due: ${en}. Pay it through the authority link on your request page, then upload the receipt.`)
+  await audit(c, 'finance.gov_stage_added', null, { requestId: r.id, stageId: id, amountFils: b.amountFils, by: c.get('staffId') })
+  return c.json({ id, status: 'due' }, 201)
+})
+guarded.patch('/gov-payments/:pid', roles(...FIN), async (c) => {
+  const pid = c.req.param('pid')
+  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT id,request_id,status FROM gov_payments WHERE id=?').bind(pid).first<{ id: string; request_id: string; status: string }>() : null
+  const r = p ? await finRequest(c, p.request_id) : null
+  if (!p || !r) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  if (b?.cancel === true) {
+    if (p.status === 'verified') return c.json({ error: 'already_verified' }, 409)
+    await c.env.DB.prepare("UPDATE gov_payments SET status='cancelled', decided_by=?, decided_at=? WHERE id=?").bind(c.get('staffId'), Date.now(), p.id).run()
+    await audit(c, 'finance.gov_stage_cancelled', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
+    return c.json({ ok: true })
+  }
+  const url = parseGovUrl(c.env, b?.payUrl) // links expire: the team can refresh one at any time
+  if (url === undefined || url === null) return c.json({ error: 'invalid_pay_url' }, 400)
+  await c.env.DB.prepare('UPDATE gov_payments SET pay_url=? WHERE id=?').bind(url, p.id).run()
+  await audit(c, 'finance.gov_stage_link', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
+  return c.json({ ok: true, url })
+})
+guarded.post('/gov-payments/:pid/:decision', roles(...FIN), async (c) => {
+  const pid = c.req.param('pid'), decision = c.req.param('decision')
+  if (decision !== 'verify' && decision !== 'reject') return c.json({ error: 'not_found' }, 404)
+  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT id,request_id,status,proof_file_id,label_ar,label_en FROM gov_payments WHERE id=?').bind(pid).first<{ id: string; request_id: string; status: string; proof_file_id: string | null; label_ar: string; label_en: string }>() : null
+  const r = p ? await finRequest(c, p.request_id) : null
+  if (!p || !r) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const note = typeof b?.reason === 'string' ? b.reason.trim().slice(0, 300) : ''
+  if (decision === 'reject' && note.length < 3) return c.json({ error: 'reason_required' }, 400)
+  if (decision === 'verify' && p.proof_file_id) {
+    const f = await c.env.DB.prepare('SELECT scan_status s FROM request_files WHERE id=? AND deleted_at IS NULL').bind(p.proof_file_id).first<{ s: string }>()
+    if (!f || f.s !== 'clean') return c.json({ error: 'scan_pending' }, 423)
+  }
+  const u = await c.env.DB.prepare(`UPDATE gov_payments SET status=?, decided_by=?, decided_at=?, note=? WHERE id=? AND status='reported'`)
+    .bind(decision === 'verify' ? 'verified' : 'rejected', c.get('staffId'), Date.now(), note || null, p.id).run()
+  if (!u.meta.changes) return c.json({ error: 'not_reported', status: p.status }, 409)
+  if (decision === 'verify') await visibleEvent(c, r.id, `تم التحقق من دفع: ${p.label_ar}`, `Payment verified: ${p.label_en}`)
+  else await visibleEvent(c, r.id, `لم يُعتمد إيصال ${p.label_ar}: ${note}. ارفع إيصالاً صحيحاً.`, `The receipt for ${p.label_en} was not accepted: ${note}. Please upload a correct receipt.`)
+  await audit(c, decision === 'verify' ? 'finance.gov_stage_verified' : 'finance.gov_stage_rejected', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
+  return c.json({ ok: true })
+})
+guarded.get('/gov-payments/:pid/proof', roles(...FIN), async (c) => {
+  const pid = c.req.param('pid')
+  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT g.proof_file_id,g.request_id,f.r2_key,f.mime,f.name,f.user_id,f.scan_status FROM gov_payments g JOIN request_files f ON f.id=g.proof_file_id WHERE g.id=? AND f.deleted_at IS NULL').bind(pid).first<{ proof_file_id: string; request_id: string; r2_key: string; mime: string; name: string; user_id: string; scan_status: string }>() : null
+  if (!p || !(await finRequest(c, p.request_id)) || p.scan_status === 'infected' || p.scan_status === 'error') return c.json({ error: 'not_found' }, 404)
+  if (p.scan_status !== 'clean') return c.json({ error: 'scan_pending' }, 423)
+  const obj = await c.env.DOCS.get(p.r2_key)
+  if (!obj) return c.json({ error: 'not_found' }, 404)
+  const plain = await open(c.env.DATA_KEY, `file:${p.user_id}:${p.proof_file_id}`, new Uint8Array(await obj.arrayBuffer()))
+  await audit(c, 'staff.proof_view', null, { govStageId: pid, by: c.get('staffId') })
+  return new Response(plain as BufferSource, { headers: { 'content-type': p.mime, 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(p.name)}`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+})
+// The Company fee can be paid through a link the team sets (bank or card payment page); the customer still uploads the transfer proof.
+guarded.put('/requests/:id/company-pay-url', roles(...FIN), async (c) => {
+  const r = await finRequest(c, c.req.param('id'))
+  if (!r) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const raw = typeof b?.url === 'string' ? b.url.trim() : ''
+  const url = raw === '' ? null : /^https:\/\/[^\s<>"']{4,500}$/.test(raw) ? raw : undefined
+  if (url === undefined) return c.json({ error: 'invalid_pay_url' }, 400)
+  await c.env.DB.prepare('UPDATE requests SET company_pay_url=? WHERE id=?').bind(url, r.id).run()
+  await audit(c, 'finance.company_pay_link', null, { requestId: r.id, by: c.get('staffId') })
+  return c.json({ ok: true, url })
 })
 
 guarded.get('/documents/:docId', roles(...FIN_VIEW), async (c) => {

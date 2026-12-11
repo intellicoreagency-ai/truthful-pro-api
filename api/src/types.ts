@@ -27,6 +27,7 @@ export interface Env {
   EMAIL_TEMPLATE_INVOICE?: string // optional Brevo transactional template id (invoice); params: invoice_number, amount, request_title_ar/en, payment_note, is_test
   PUBLIC_BASE_URL?: string      // e.g. https://api.example.com (used in the email confirmation link)
   COMPANY_PAYMENT_NOTE?: string // optional bank details / instructions shown in the invoice email
+  COMPANY_IBAN?: string; COMPANY_BANK_NAME?: string; COMPANY_ACCOUNT_NAME?: string // shown to customers for the fee transfer (Worker vars)
   COMPANY_NAME_AR?: string
   COMPANY_NAME_EN?: string
   OWNER_PHONE?: string          // E.164; the first sign-in with this number creates the owner account

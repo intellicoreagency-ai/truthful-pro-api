@@ -1,27 +1,560 @@
 {
- "attestation-individuals:attest-document": 135000,
- "company-formation:issue-licence": 500000,
- "courts-legal-companies:collect-claims": 1000000,
- "customs:review-declaration": 50000,
- "immigration-visas:issue-entry-visa": 100000,
- "immigration-visas:issue-residency": 100000,
- "license-amendments:amend-activity": 100000,
- "license-amendments:amend-details": 150000,
- "license-amendments:amend-owners": 100000,
- "license-renewal:renew-licence": 250000,
- "moa-amendments:amend-activity": 100000,
- "moa-amendments:amend-company": 100000,
- "moa-amendments:amend-partners": 100000,
- "residency-individuals:issue-residency": 100000,
- "rta-companies:manage-fleet": 250000,
- "rta-companies:register-vehicle": 150000,
- "rta-companies:renew-vehicle": 150000,
- "rta-individuals:renew-vehicle": 150000,
- "trade-licenses:add-partner": 100000,
- "trade-licenses:amend-activity": 100000,
- "trade-licenses:amend-licence": 150000,
- "trade-licenses:amend-trade-name": 100000,
- "trade-licenses:cancel-licence": 250000,
- "trade-licenses:remove-partner": 100000,
- "trade-licenses:renew-licence": 250000
+ "attestation-individuals:attest-document": {
+  "fees": [
+   135000
+  ]
+ },
+ "commercial-ejari:issue-ejari": {
+  "fees": [
+   500000
+  ],
+  "allIn": true
+ },
+ "commercial-ejari:renew-ejari": {
+  "fees": [
+   500000
+  ],
+  "allIn": true
+ },
+ "company-formation:issue-licence": {
+  "fees": [
+   500000
+  ]
+ },
+ "courts-individuals:file-evidence": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-individuals:file-request": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-individuals:review-case": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-legal-companies:collect-claims": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-legal-companies:enforce-judgment": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-legal-companies:file-claim": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-legal-companies:respond-notice": {
+  "fees": [
+   15000
+  ]
+ },
+ "courts-legal-companies:review-cheque": {
+  "fees": [
+   15000
+  ]
+ },
+ "customs:review-declaration": {
+  "fees": [
+   50000
+  ]
+ },
+ "ejari-companies:register-tenancy": {
+  "fees": [
+   500000
+  ],
+  "allIn": true
+ },
+ "ejari-companies:renew-tenancy": {
+  "fees": [
+   500000
+  ],
+  "allIn": true
+ },
+ "ejari-individuals:register-tenancy": {
+  "fees": [
+   500000
+  ],
+  "allIn": true
+ },
+ "ejari-individuals:renew-tenancy": {
+  "fees": [
+   500000
+  ],
+  "allIn": true
+ },
+ "emirates-id:amend-id": {
+  "fees": [
+   15000
+  ]
+ },
+ "emirates-id:issue-id": {
+  "fees": [
+   15000,
+   20600,
+   35600
+  ]
+ },
+ "emirates-id:renew-id": {
+  "fees": [
+   15000,
+   20600,
+   35600
+  ]
+ },
+ "emirates-id:replace-id": {
+  "fees": [
+   15000
+  ]
+ },
+ "family-sponsorship:cancel-family": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "family-sponsorship:issue-family": {
+  "fees": [
+   95800,
+   57200
+  ]
+ },
+ "family-sponsorship:issue-family-warranty": {
+  "fees": [
+   105000
+  ]
+ },
+ "family-sponsorship:issue-golden-family": {
+  "fees": [
+   81300
+  ]
+ },
+ "family-sponsorship:issue-newborn": {
+  "fees": [
+   15300,
+   39300
+  ]
+ },
+ "family-sponsorship:open-sponsor-file": {
+  "fees": [
+   15000
+  ]
+ },
+ "family-sponsorship:renew-family": {
+  "fees": [
+   36500,
+   33500
+  ]
+ },
+ "immigration-visas:amend-establishment-card": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:amend-residency": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:amend-status": {
+  "fees": [
+   20300
+  ]
+ },
+ "immigration-visas:cancel-establishment-card": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:cancel-pro-card": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:cancel-residency": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "immigration-visas:file-absconding": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:issue-entry-visa": {
+  "fees": [
+   33800,
+   15000
+  ]
+ },
+ "immigration-visas:issue-establishment-card": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:issue-pro-card": {
+  "fees": [
+   15000,
+   17300
+  ]
+ },
+ "immigration-visas:issue-residency": {
+  "fees": [
+   91600,
+   51900
+  ]
+ },
+ "immigration-visas:register-online-user": {
+  "fees": [
+   71400
+  ]
+ },
+ "immigration-visas:renew-establishment-card": {
+  "fees": [
+   17300,
+   47300
+  ]
+ },
+ "immigration-visas:renew-pro-card": {
+  "fees": [
+   15000,
+   17300
+  ]
+ },
+ "immigration-visas:renew-residency": {
+  "fees": [
+   37600
+  ]
+ },
+ "immigration-visas:review-sponsor-report": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:review-travel-report": {
+  "fees": [
+   15000
+  ]
+ },
+ "immigration-visas:transfer-residency": {
+  "fees": [
+   91600,
+   51900
+  ]
+ },
+ "labor-employment:amend-permit": {
+  "fees": [
+   15000
+  ]
+ },
+ "labor-employment:cancel-permit": {
+  "fees": [
+   15000
+  ]
+ },
+ "labor-employment:issue-permit": {
+  "fees": [
+   15000,
+   37500,
+   105000
+  ]
+ },
+ "labor-employment:manage-establishment": {
+  "fees": [
+   15000
+  ]
+ },
+ "labor-employment:renew-permit": {
+  "fees": [
+   15000,
+   37500,
+   105000
+  ]
+ },
+ "labor-employment:transfer-worker": {
+  "fees": [
+   15000,
+   37500,
+   105000
+  ]
+ },
+ "legal-translation-companies:translate-contract": {
+  "fees": [
+   2000,
+   3000
+  ],
+  "perPage": true
+ },
+ "legal-translation-companies:translate-document": {
+  "fees": [
+   2000,
+   3000
+  ],
+  "perPage": true
+ },
+ "legal-translation-companies:translate-incorporation": {
+  "fees": [
+   2000,
+   3000
+  ],
+  "perPage": true
+ },
+ "legal-translation-individuals:translate-legal": {
+  "fees": [
+   2000,
+   3000
+  ],
+  "perPage": true
+ },
+ "legal-translation-individuals:translate-official": {
+  "fees": [
+   2000,
+   3000
+  ],
+  "perPage": true
+ },
+ "license-amendments:amend-activity": {
+  "fees": [
+   100000
+  ]
+ },
+ "license-amendments:amend-details": {
+  "fees": [
+   150000
+  ]
+ },
+ "license-amendments:amend-owners": {
+  "fees": [
+   100000
+  ]
+ },
+ "license-renewal:renew-licence": {
+  "fees": [
+   250000
+  ]
+ },
+ "moa-amendments:amend-activity": {
+  "fees": [
+   100000
+  ]
+ },
+ "moa-amendments:amend-company": {
+  "fees": [
+   100000
+  ]
+ },
+ "moa-amendments:amend-partners": {
+  "fees": [
+   100000
+  ]
+ },
+ "mohre-company-registration:amend-company": {
+  "fees": [
+   15000
+  ]
+ },
+ "mohre-company-registration:register-company": {
+  "fees": [
+   15000
+  ]
+ },
+ "notary-companies:notarize-contract": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "notary-companies:notarize-poa": {
+  "fees": [
+   15000
+  ]
+ },
+ "notary-companies:notarize-resolution": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "notary-individuals:notarize-declaration": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "notary-individuals:notarize-instrument": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "notary-individuals:notarize-poa": {
+  "fees": [
+   15000
+  ]
+ },
+ "residency-fines:file-violation": {
+  "fees": [
+   15000
+  ]
+ },
+ "residency-fines:issue-outpass": {
+  "fees": [
+   15000,
+   15800
+  ]
+ },
+ "residency-fines:remove-ban": {
+  "fees": [
+   15000
+  ]
+ },
+ "residency-fines:review-options": {
+  "fees": [
+   15000,
+   15000
+  ]
+ },
+ "residency-individuals:amend-nationality": {
+  "fees": [
+   15000
+  ]
+ },
+ "residency-individuals:amend-residency": {
+  "fees": [
+   15000
+  ]
+ },
+ "residency-individuals:amend-status": {
+  "fees": [
+   19500
+  ]
+ },
+ "residency-individuals:issue-golden-visa": {
+  "fees": [
+   81300
+  ]
+ },
+ "residency-individuals:issue-medical": {
+  "fees": [
+   15000,
+   22500,
+   32100
+  ]
+ },
+ "residency-individuals:issue-residency": {
+  "fees": [
+   91600,
+   51900
+  ]
+ },
+ "residency-individuals:issue-return-permit": {
+  "fees": [
+   15000
+  ]
+ },
+ "residency-individuals:issue-visit-visa": {
+  "fees": [
+   44400,
+   49500,
+   52500
+  ]
+ },
+ "residency-individuals:renew-entry-permit": {
+  "fees": [
+   25400
+  ]
+ },
+ "residency-individuals:renew-residency": {
+  "fees": [
+   36500,
+   45500
+  ]
+ },
+ "rta-companies:manage-fleet": {
+  "fees": [
+   250000
+  ]
+ },
+ "rta-companies:register-vehicle": {
+  "fees": [
+   150000
+  ]
+ },
+ "rta-companies:renew-vehicle": {
+  "fees": [
+   150000
+  ]
+ },
+ "rta-individuals:renew-vehicle": {
+  "fees": [
+   150000
+  ]
+ },
+ "trade-licenses:add-partner": {
+  "fees": [
+   100000
+  ]
+ },
+ "trade-licenses:amend-activity": {
+  "fees": [
+   100000
+  ]
+ },
+ "trade-licenses:amend-licence": {
+  "fees": [
+   150000
+  ]
+ },
+ "trade-licenses:amend-trade-name": {
+  "fees": [
+   100000
+  ]
+ },
+ "trade-licenses:cancel-licence": {
+  "fees": [
+   250000
+  ]
+ },
+ "trade-licenses:remove-partner": {
+  "fees": [
+   100000
+  ]
+ },
+ "trade-licenses:renew-licence": {
+  "fees": [
+   250000
+  ]
+ },
+ "work-permits:amend-permit": {
+  "fees": [
+   15000
+  ]
+ },
+ "work-permits:cancel-permit": {
+  "fees": [
+   15000
+  ]
+ },
+ "work-permits:issue-permit": {
+  "fees": [
+   15000,
+   37500,
+   105000
+  ]
+ },
+ "work-permits:renew-permit": {
+  "fees": [
+   15000,
+   37500,
+   105000
+  ]
+ }
 }

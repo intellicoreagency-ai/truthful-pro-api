@@ -6,9 +6,9 @@ import React,{useRef,useState} from 'react';
 import {Linking,View} from 'react-native';
 import {Txt,type Lang} from '../ui/Txt';
 import {GlassButton,GlassCard,GlassField,Note,SectionTitle,ValueRow,g,ltr,rowFor,useReduceTransparency} from '../ui/Glass';
-import {makeId,type ClientFile,type ClientFinance,type ClientRequest,type Vat} from '../clientModel';
+import {makeId,type ClientFile,type ClientFinance,type ClientRequest,type GovStage,type Vat} from '../clientModel';
 import {getBytes,openHtmlDocument,pickClientFile} from '../clientStorage';
-import {acceptQuote,declineQuote,fetchDocumentHtml,reportAuthorityPayment,submitPayment} from '../api';
+import {acceptQuote,declineQuote,fetchDocumentHtml,reportAuthorityPayment,reportGovStage,submitPayment} from '../api';
 import {tr,isRTL} from '../i18n';
 import {CurrencyMenu,priceText,useCurrency} from '../ui/Currency';
 
@@ -49,6 +49,47 @@ function GovSection({lang,r,gov,act,onChanged,setMessage}:{lang:Lang;r:ClientReq
       <GlassButton lang={lang} primary disabled={!fils||!refOk||fils>room} label={tx('إرسال للتحقق','Send for verification')} onPress={send}/>
       <GlassButton lang={lang} label={tx('إلغاء','Cancel')} onPress={()=>setOpen(false)}/>
     </View>}
+  </View>;
+}
+
+/** How to pay the Company fee: the team's payment link and/or the bank details, then the transfer proof below (owner, 11 Dec 2026). */
+function CompanyPayBox({lang,pay}:{lang:Lang;pay:NonNullable<ClientFinance['companyPay']>}){
+  const tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
+  if(!pay.url&&!pay.bank)return null;
+  return <View style={[g.note,{gap:8}]}>
+    <Txt lang={lang} bold style={g.noteText}>{tx('ادفع أتعاب الشركة','Pay the Company fee')}</Txt>
+    {pay.url&&<GlassButton lang={lang} primary icon="arrows" label={tx('فتح رابط الدفع','Open the payment link')} onPress={()=>{if(/^https:\/\//i.test(pay.url!))void Linking.openURL(pay.url!)}}/>}
+    {pay.bank&&<View>
+      {pay.bank.name&&<ValueRow lang={lang} label={tx('البنك','Bank')} value={pay.bank.name}/>}
+      {pay.bank.accountName&&<ValueRow lang={lang} label={tx('اسم الحساب','Account name')} value={pay.bank.accountName}/>}
+      <ValueRow lang={lang} label="IBAN" value={ltr(pay.bank.iban)} last/>
+    </View>}
+    <Txt lang={lang} style={g.noteText}>{tx('بعد الدفع، ارفع إثبات التحويل (PDF أو صورة) من «إبلاغ عن دفعة» أدناه.','After paying, upload the transfer proof (PDF or image) with “Report a payment” below.')}</Txt>
+  </View>;
+}
+
+/** Government fees in stages: each one has its own authority link and its own receipt upload. */
+function GovStages({lang,r,stages,act,onChanged,setMessage}:{lang:Lang;r:ClientRequest;stages:GovStage[];act:Act;onChanged:()=>void;setMessage:(m:string)=>void}){
+  const cur=useCurrency(),show=(fils:number)=>ltr(priceText(fils,cur));
+  const tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
+  const st:Record<GovStage['status'],[string,string]>={due:['بانتظار دفعك','Waiting for your payment'],reported:['بانتظار التحقق','Awaiting verification'],verified:['تم التحقق','Verified'],rejected:['الإيصال مرفوض','Receipt not accepted']};
+  const upload=(s:GovStage)=>act(async()=>{
+    if(!r.remoteId)return;
+    const x=await pickClientFile({ar:'إيصال '+s.label.ar,en:'Receipt: '+s.label.en});if(!x)return;
+    try{await reportGovStage(r.remoteId,s.id,x,await getBytes(x),'');onChanged()}
+    catch{setMessage(tx('تعذّر رفع الإيصال. تحقق من الاتصال وحاول مجدداً','Could not upload the receipt. Check your connection and try again'))}
+  });
+  return <View style={{gap:12}}>
+    <Txt lang={lang} bold style={g.sectionTitle}>{tx('الرسوم الحكومية — تُدفع مباشرة للجهة','Government fees — paid directly to the authority')}</Txt>
+    <Txt lang={lang} style={g.noteText}>{tx('تُطلب الرسوم على مراحل حسب سير المعاملة. لكل رسم: افتح رابط الجهة وادفع، ثم ارفع الإيصال (PDF أو صورة).','Fees are requested in stages as the transaction moves on. For each one: open the authority link and pay, then upload the receipt (PDF or image).')}</Txt>
+    {stages.map(s=><View key={s.id} style={[g.note,{gap:8}]}>
+      <ValueRow lang={lang} label={tr(s.label,lang)} value={show(s.amount)} strong/>
+      <Txt lang={lang} style={g.noteText}>{bi(st[s.status],lang)}{s.note?' · '+s.note:''}</Txt>
+      {(s.status==='due'||s.status==='rejected')&&<>
+        {s.payUrl&&<GlassButton lang={lang} primary icon="arrows" label={tx('فتح رابط الدفع الرسمي','Open the official payment link')} onPress={()=>{if(/^https:\/\//i.test(s.payUrl!))void Linking.openURL(s.payUrl!)}}/>}
+        <GlassButton lang={lang} icon="upload" label={tx('رفع إيصال الدفع','Upload the payment receipt')} onPress={()=>upload(s)}/>
+      </>}
+    </View>)}
   </View>;
 }
 
@@ -102,6 +143,7 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
   return <GlassCard reduce={reduce}>
     <SectionTitle lang={lang}>{tx('الفاتورة والدفع','Invoice & payment')}</SectionTitle>
     <CurrencyMenu lang={lang}/>
+    {f.companyPay&&f.totals.remaining>0&&<CompanyPayBox lang={lang} pay={f.companyPay}/>}
     <Note lang={lang} tone="danger">{tx('نسخة تجريبية — لا قيمة مالية لهذه المستندات','TEST COPY — these documents have no financial value')}</Note>
     {f.pendingQuote&&<QuoteApproval lang={lang} r={r} q={f.pendingQuote} act={act} onChanged={onChanged} setMessage={setMessage}/>}
     {f.quote?<View>
@@ -118,6 +160,7 @@ export function FinancePanel({lang,r,act,onChanged,setMessage}:{lang:Lang;r:Clie
       <ValueRow lang={lang} strong last label={tx('الإجمالي','Total')} value={show(f.totals.total+f.gov.total)}/>
     </View>}
     {f.gov&&<GovSection lang={lang} r={r} gov={f.gov} act={act} onChanged={onChanged} setMessage={setMessage}/>}
+    {f.govStages&&<GovStages lang={lang} r={r} stages={f.govStages} act={act} onChanged={onChanged} setMessage={setMessage}/>}
     {f.invoice&&<View style={{gap:12}}>
       <View style={{flexDirection:row,alignItems:'center',justifyContent:'space-between',gap:12}}>
         <Txt lang={lang} bold style={g.sectionTitle}>{tx('حالة الدفع','Payment status')}</Txt>

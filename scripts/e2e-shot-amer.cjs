@@ -64,10 +64,10 @@ async function openFees(b,phone,main,branch,action){
   L.ok('USD replaces AED (no side-by-side calculation)',await p.getByText('$403.00').count()>0&&await p.getByText(/AED 1,480$/).count()===0&&await p.getByText(/≈/).count()===0);
   await p.close();
   const ejari=await openFees(b,'0529990041','إيجاري',null,'تسجيل إيجاري سكني');
-  const teamQuote=ejari.getByText(/بعد إرسال طلبك يرسل لك الفريق/);
-  await teamQuote.waitFor();
-  L.ok('residential Ejari uses a team quote while the outside fee is unverified',await ejari.getByText(/AED 5,000$/).count()===0);
-  await teamQuote.scrollIntoViewIfNeeded();
+  const lump=ejari.getByText(/5,000/).first();
+  await lump.waitFor();
+  L.ok('residential Ejari shows the owner-set 5,000 all-in price',await ejari.getByText(/5,000/).count()>0);
+  await lump.scrollIntoViewIfNeeded();
   await ejari.screenshot({path:path.join(shots,'5-ejari-residential-quote.png')});
   await ejari.close();
   const permit=await openFees(b,'0529990042','الموارد البشرية والعمالة','عقود وتصاريح العمل','تعديل بيانات تصريح العمل');

@@ -112,7 +112,7 @@ export async function deleteAccount(){await call('DELETE','/v1/me',{body:{confir
 type Row=ServerRow;
 
 /** Only user-entered content is sent. Status, pricing and staff notes are never taken from the device. */
-function toServerData(r:ClientRequest){return{actionId:r.actionId,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
+function toServerData(r:ClientRequest){return{actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
 
 /** Uploads a local file's bytes; returns the server file id. */
 async function upload(requestRemoteId:string,f:ClientFile,bytes:Blob|Uint8Array,missingId?:string){
@@ -202,6 +202,11 @@ export async function submitPayment(remoteRequestId:string,proof:ClientFile,byte
 export async function reportAuthorityPayment(remoteRequestId:string,proof:ClientFile|null,bytes:Blob|Uint8Array|null,p:{amountFils:number;reference:string;clientKey:string}){
   const proofFileId=proof&&bytes?await upload(remoteRequestId,{...proof,slot:'payment-proof'},bytes):undefined;
   return json<{id:string;status:string}>(await call('POST',`/v1/requests/${remoteRequestId}/authority-payments`,{body:{amountFils:p.amountFils,reference:p.reference,proofFileId,clientKey:p.clientKey}}));
+}
+/** Uploads the receipt of one government payment stage (PDF/JPG) and reports it for the team to verify. Safe to retry. */
+export async function reportGovStage(remoteRequestId:string,stageId:string,proof:ClientFile,bytes:Blob|Uint8Array,reference:string){
+  const proofFileId=await upload(remoteRequestId,{...proof,slot:'payment-proof'},bytes);
+  return json<{status:string}>(await call('POST',`/v1/requests/${remoteRequestId}/gov-payments/${stageId}/receipt`,{body:{proofFileId,reference:reference.trim()||null}}));
 }
 /** The customer approves the exact quotation version they were shown; the server then issues the invoice. Safe to retry (a replay returns the same invoice). */
 export async function acceptQuote(remoteRequestId:string,quoteId:string,version:number){

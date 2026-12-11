@@ -321,8 +321,24 @@ export async function acceptQuote(env: Env, p: { requestId: string; quoteId: str
 }
 
 /** Fixed Company fees (fils) by "service:action", exported from the app's price list (mobile/src/servicePrices.ts). */
-export const fixedFee = (serviceId: string, actionId: unknown): number | undefined =>
-  typeof actionId === 'string' ? (PRICES as Record<string, number>)[serviceId + ':' + actionId] : undefined
+type PriceEntry = { fees: number[]; perPage?: true; allIn?: true }
+/**
+ * The Company fee (fils) to invoice at submission, or undefined when the team must price it. One fee per price case
+ * ("inside / outside the country", "Arabic → English" …): the customer picks the case in the app; a per-page fee is
+ * multiplied by the pages they entered. With several cases and no valid choice, nothing is invoiced automatically.
+ */
+export const fixedFee = (serviceId: string, actionId: unknown, pricing?: unknown): number | undefined => {
+  if (typeof actionId !== 'string') return undefined
+  const e = (PRICES as Record<string, PriceEntry>)[serviceId + ':' + actionId]
+  if (!e) return undefined
+  const p = (pricing && typeof pricing === 'object' ? pricing : {}) as { case?: unknown; pages?: unknown }
+  const i = e.fees.length === 1 ? 0 : Number.isInteger(p.case) && (p.case as number) >= 0 ? p.case as number : -1
+  const fee = e.fees[i]
+  if (fee === undefined) return undefined
+  if (!e.perPage) return fee
+  const pages = Number.isInteger(p.pages) && (p.pages as number) >= 1 && (p.pages as number) <= 500 ? p.pages as number : 0
+  return pages ? fee * pages : undefined
+}
 
 /**
  * A request for a transaction with a fixed price is invoiced the moment it is submitted: the Company's fee is paid in

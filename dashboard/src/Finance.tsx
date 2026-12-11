@@ -1,6 +1,6 @@
 import PRICING_JSON from './pricing.generated.json'
 import { useState } from 'react'
-import { ApiError, api, type FinDoc, type FinPayment, type QuoteLine, type Role } from './api'
+import { ApiError, api, type FinDoc, type Finance, type FinPayment, type GovStage, type QuoteLine, type Role } from './api'
 import { useI18n, type Key } from './i18n'
 import { Badge as _B, Card, Field, shortId, useAsync } from './ui'
 
@@ -125,6 +125,7 @@ export function FinanceCard({ requestId, role, setPreview, priceKey }: { request
           ))}
         </>
       )}
+      <GovStages requestId={requestId} f={f} canFin={canFin} run={run} setPreview={setPreview} setMsg={(text) => setMsg({ ok: false, text })} />
       {canFin && inv && <button className="btn sm danger" style={{ marginTop: 8 }} onClick={() => { const r = window.prompt(t('cancelReason'))?.trim(); if (r && r.length >= 10) void run(() => api.cancelInvoice(inv.id, r)) }}>{t('cancelInvoice')}</button>}
       {canFin && voided && <p className="small"><button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => void run(() => api.reissueInvoice(voided.id))}>{t('reissue')}</button> <span className="muted">{t('reissueHint')}</span></p>}
 
@@ -252,6 +253,51 @@ function PriceGuide({ p, add }: { p?: Pricing; add: (l: { kind: QuoteLine['kind'
           {ours != null && <button className="btn sm" onClick={() => add({ kind: 'service_fee', ar: 'أتعاب الشركة', en: 'Company fee', amount: String(ours) })}>{t('addOurFee')}</button>}</span>}</div> })}
         <div className="small muted">{p.gov.note[lang]}</div>
       </>}
+    </div>
+  )
+}
+
+/** Government fees in stages (owner, 11 Dec 2026): add each authority payment with its link; the customer uploads the receipt; verify it here. */
+function GovStages({ requestId, f, canFin, run, setPreview, setMsg }: { requestId: string; f: Finance; canFin: boolean; run: (fn: () => Promise<unknown>) => Promise<unknown>; setPreview: (p: { url: string; mime: string; name: string }) => void; setMsg: (m: string) => void }) {
+  const { t, lang } = useI18n()
+  const [ar, setAr] = useState(''), [en, setEn] = useState(''), [amt, setAmt] = useState(''), [url, setUrl] = useState(''), [fee, setFee] = useState(f.companyPayUrl ?? '')
+  const live = f.govStages.filter((g) => g.status !== 'cancelled')
+  const st = (s: GovStage['status']) => t(s === 'verified' ? 'aVerified' : s === 'rejected' ? 'aRejected' : s === 'reported' ? 'aReported' : 'stageDue')
+  return (
+    <div style={{ marginTop: 14 }}>
+      <h3>{t('govStagesTitle')}</h3>
+      <p className="muted small">{t('govStagesNote')}</p>
+      {live.map((g) => (
+        <div className="file" key={g.id}>
+          <span><b>{lang === 'ar' ? g.label_ar : g.label_en}</b> · <b dir="ltr">{fmtFils(g.amount_fils)}</b> · <span className="badge">{st(g.status)}</span>{g.note ? ` · ${g.note}` : ''}{g.pay_url && <span className="muted small" dir="ltr"> · {g.pay_url}</span>}</span>
+          <span className="row">
+            {g.proof_file_id && <button className="btn sm" onClick={async () => { try { const b = await api.govStageProof(g.id); setPreview({ url: URL.createObjectURL(b), mime: b.type, name: 'receipt' }) } catch (e) { setMsg(String((e as Error).message)) } }}>{t('viewReceipt')}</button>}
+            {canFin && g.status === 'reported' && <>
+              <button className="btn primary sm" onClick={() => run(() => api.decideGovStage(g.id, 'verify'))}>{t('verifyGov')}</button>
+              <button className="btn sm danger" onClick={() => { const r = window.prompt(t('govRejectPrompt'))?.trim(); if (r) void run(() => api.decideGovStage(g.id, 'reject', r)) }}>{t('rejectGov')}</button>
+            </>}
+            {canFin && (g.status === 'due' || g.status === 'rejected') && <>
+              <button className="btn sm" onClick={() => { const u = window.prompt(t('stageLink'), g.pay_url ?? '')?.trim(); if (u) void run(() => api.setGovStageLink(g.id, u)) }}>{t('changeLink')}</button>
+              <button className="btn sm danger" onClick={() => { if (window.confirm(t('cancelStage'))) void run(() => api.cancelGovStage(g.id)) }}>{t('cancelStage')}</button>
+            </>}
+          </span>
+        </div>
+      ))}
+      {canFin && (
+        <div className="grid" style={{ gridTemplateColumns: '2fr 2fr 1fr 3fr auto', gap: 8, alignItems: 'end', marginTop: 8 }}>
+          <Field label={t('stageAr')}><input value={ar} onChange={(e) => setAr(e.target.value)} placeholder="حجز الاسم التجاري" /></Field>
+          <Field label={t('stageEn')}><input dir="ltr" value={en} onChange={(e) => setEn(e.target.value)} placeholder="Trade name reservation" /></Field>
+          <Field label={t('amountAed')}><input dir="ltr" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="620" /></Field>
+          <Field label={t('stageLink')}><input dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…gov.ae/…" /></Field>
+          <button className="btn primary sm" disabled={!ar.trim() || !aedToFils(amt)} onClick={() => void run(() => api.addGovStage(requestId, { labelAr: ar.trim(), labelEn: en.trim() || ar.trim(), amountFils: aedToFils(amt) as number, payUrl: url.trim() })).then(() => { setAr(''); setEn(''); setAmt(''); setUrl('') })}>{t('addStage')}</button>
+        </div>
+      )}
+      {canFin && (
+        <div className="row" style={{ gap: 8, alignItems: 'end', marginTop: 10 }}>
+          <Field label={t('companyPayLink')}><input dir="ltr" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="https://…" /></Field>
+          <button className="btn sm" onClick={() => void run(() => api.setCompanyPayUrl(requestId, fee.trim()))}>{t('save')}</button>
+        </div>
+      )}
     </div>
   )
 }

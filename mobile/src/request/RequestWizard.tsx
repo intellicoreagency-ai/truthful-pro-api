@@ -20,7 +20,7 @@ import {LEGAL_VERSION} from '../legal';
 import type {DocumentRequirement,ServiceAction} from '../serviceDetails';
 import {tr,isRTL} from '../i18n';
 import {isBusiness,rank,tileName,visibleUploadDocs,withCoreDocs} from './coreDocs';
-import {FEE_RATE,priceFor,rateFee} from '../servicePrices';
+import {feeForCase,priceFor} from '../servicePrices';
 import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
@@ -47,6 +47,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const [step,setStep]=useState(1),[name,setName]=useState(initial?.name??defaults.name),[phone,setPhone]=useState(initial?.phone??defaults.phone),
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
     [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}))),
+    [priceCase,setPriceCase]=useState<number>(initial?.pricing?.case??0),[pages,setPages]=useState<number>(initial?.pricing?.pages??1),
     [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const fee=priceFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
   const gov=publishedGov?.lump&&fee!==undefined?undefined:publishedGov;
@@ -71,7 +72,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const build=(state:'draft'|'submitted'):ClientRequest=>{const now=new Date().toISOString();
     // A submitted request carries only documents that apply (e.g. no medical certificate after the date of birth changed to under 18).
     const sent=state==='submitted'?applicableDocs.flatMap(d=>files[d.id]?[files[d.id]]:[]):Object.values(files);
-    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'تم إرسال الطلب':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request sent':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
+    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],pricing:{case:priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'تم إرسال الطلب':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request sent':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
   const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void pickClientFile({ar:d.ar,en:d.en}).then(f=>{if(f)setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}))}).catch(()=>setMessage(tx('تعذر رفع الملف. تحقق من الصيغة والحجم وأعد المحاولة.','Upload failed. Check format and size, then retry.'))).finally(()=>setBusy(false))};
   const labels=[tx('البيانات','Details'),tx('المستندات','Documents'),tx('المراجعة','Review'),tx('الدفع','Payment'),tx('التأكيد','Confirm')];
 
@@ -184,26 +185,34 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       <View style={styles.center}><View style={styles.bigIcon}><Icon name="pay" size={30} color={colors.brand}/></View>
         <Txt lang={lang} bold style={g.sectionTitle}>{tx('التكلفة والدفع','Cost and payment')}</Txt>
         <CurrencyMenu lang={lang}/>
-        {!gov?.lump&&<>{fee!==undefined
-          ?<><Txt lang="en" bold style={styles.feeAmount}>{estimateText(fee,cur)}</Txt>
+        {gov?<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{gov.lump?tx('مبلغ مقطوع شامل الرسوم وأتعابنا، يُدفع مقدماً مع الطلب.','An all-in amount (fees and our fee), paid in advance with the request.')
+            :tx('الأسعار أدناه هي ما تدفعه: أتعاب الشركة تُدفع مقدماً مع الطلب، ويبدأ العمل بعد التحقق من الدفع.','The prices below are what you pay: our fee is paid in advance with the request, and work starts once payment is verified.')}</Txt>
+          :fee!==undefined?<><Txt lang="en" bold style={styles.feeAmount}>{estimateText(fee,cur)}</Txt>
             <Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('أتعاب الشركة لهذه المعاملة. تصدر فاتورتها عند إرسال الطلب وتُدفع مقدماً، ويبدأ العمل بعد التحقق من الدفع.','Our fee for this transaction. It is invoiced when you send the request and paid in advance; work starts once the payment is verified.')}</Txt></>
-          :gov&&FEE_RATE!==null?<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('الأسعار أدناه هي ما تدفعه: أتعاب الشركة تُدفع مقدماً مع الطلب، ويبدأ العمل بعد التحقق من الدفع.','The prices below are what you pay: our fee is paid in advance with the request, and work starts once payment is verified.')}</Txt>
           :<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('بعد إرسال طلبك يرسل لك الفريق مبلغ أتعاب الشركة لتوافق عليه وتدفعه مقدماً. لا يبدأ العمل قبل الدفع.','After you send your request, the team sends you our fee to approve and pay in advance. No work starts before payment.')}</Txt>}
-        <Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: يصلك رابط الجهة الرسمي لتدفعها لها مباشرة، ثم ترفع الإيصال.','Government fees are separate: you get the authority\'s official link, pay them directly, then upload the receipt.')}</Txt></>}
+        {!gov?.lump&&<Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: بعد دفع أتعابنا وبدء المعاملة يصلك رابط الجهة الرسمي في صفحة الطلب، تدفع عبره ثم ترفع الإيصال هناك.','Government fees are separate: once our fee is paid and work starts, the authority\'s official link appears on your request page; pay there, then upload the receipt there.')}</Txt>}
         {gov&&<View style={styles.govBox}>
           <Txt lang={lang} bold style={g.meta}>{tr(gov.title,lang)}</Txt>
           {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{priceLine(l.aed,cur)}</Txt></View>)}
           <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
-          <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{gov.perPage?tx('السعر لكل صفحة دون أتعاب إضافية','Per-page price with no additional service fee'):gov.lump?tx('المبلغ المقطوع شامل أتعابنا','The lump sum includes our fee'):fee!==undefined||FEE_RATE!==null?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
-          {gov.totals.map((t,i)=>{const ours=gov.lump?undefined:fee??rateFee(t.aed);
-            const rows:[string,number][]=ours===undefined?[[tx('المبلغ','Amount'),t.aed]]
-              :[[tx('الرسوم الحكومية','Government fees'),t.aed],[tx('أجور التخليص','Clearance fee'),ours],[tx('الإجمالي','Total'),t.aed+ours]];
-            return <View key={'t'+i} style={styles.govCase}>
-              {gov.totals.length>1&&<Txt lang={lang} bold style={g.meta}>{tr(t,lang)}</Txt>}
+          {gov.perPage&&<View style={[styles.govRow,{flexDirection:row,alignItems:'center',marginTop:space.xs}]}>
+            <Txt lang={lang} bold style={{...g.meta,flex:1}}>{tx('عدد الصفحات','Number of pages')}</Txt>
+            <GlassButton lang={lang} compact label="−" accessibilityLabel={tx('صفحة أقل','One page less')} disabled={pages<=1} onPress={()=>setPages(Math.max(1,pages-1))}/>
+            <Txt lang="en" bold style={{...g.body,minWidth:36,textAlign:'center'}}>{String(pages)}</Txt>
+            <GlassButton lang={lang} compact label="+" accessibilityLabel={tx('صفحة أخرى','One more page')} disabled={pages>=500} onPress={()=>setPages(Math.min(500,pages+1))}/>
+          </View>}
+          {gov.totals.length>1&&<Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{tx('اختر حالتك','Choose your case')}</Txt>}
+          {gov.totals.map((t,i)=>{const ours=gov.lump?0:feeForCase(serviceId,action.id,i),n=gov.perPage?pages:1,on=priceCase===i;
+            const rows:[string,number][]=gov.lump?[[tx('المبلغ الشامل','All-in amount'),t.aed]]:ours===undefined?[[tx('الرسوم الحكومية','Government fees'),t.aed*n]]
+              :[[tx('الرسوم الحكومية','Government fees'),t.aed*n],[tx('أجور التخليص','Clearance fee'),ours*n],[tx('الإجمالي','Total'),(t.aed+ours)*n]];
+            return <Pressable key={'t'+i} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={gov.totals.length<2} onPress={()=>setPriceCase(i)}
+              style={[styles.govCase,gov.totals.length>1&&on&&styles.govCaseOn]}>
+              {gov.totals.length>1&&<View style={[styles.govRow,{flexDirection:row,alignItems:'center'}]}>
+                <Icon name={on?'check':'info'} size={16} color={on?colors.brand:colors.muted}/><Txt lang={lang} bold style={{...g.meta,flex:1}}>{' '+tr(t,lang)}</Txt></View>}
               {rows.map(([label,aed],k)=><View key={k} style={[styles.govRow,{flexDirection:row}]}>
                 <Txt lang={lang} bold={k===2} style={{...g.meta,flex:1}}>{label}</Txt>
                 <Txt lang="en" bold style={g.meta}>{estimateText(aed,cur)}</Txt></View>)}
-            </View>})}
+            </Pressable>})}
         </View>}
       </View>
     </GlassCard>}
@@ -234,6 +243,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
 
 const styles=StyleSheet.create({
   govBox:{alignSelf:'stretch',gap:space.xs,marginTop:space.sm,padding:space.md,borderRadius:16,backgroundColor:'rgba(255,255,255,0.5)'},
+  govCaseOn:{borderWidth:1.5,borderColor:colors.brand,borderRadius:12,paddingHorizontal:space.xs,backgroundColor:'rgba(20,48,127,0.05)'},
   govCase:{marginTop:space.xs,paddingTop:space.xs,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
   govRow:{alignItems:'center',gap:space.sm},
   feeAmount:{fontSize:type.title,color:colors.ink,textAlign:'center',marginTop:space.sm},

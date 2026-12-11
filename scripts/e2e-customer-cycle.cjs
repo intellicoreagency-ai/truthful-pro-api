@@ -44,7 +44,7 @@ async function openNotifications(p){
  // ---- the team prices it; the customer approves the quotation in the app ----
  const q=(await J('POST',`/staff/v1/requests/${rid}/quotes`,{items:[{kind:'service_fee',descriptionAr:'أتعاب الشركة',descriptionEn:'Company fee',amountFils:50000}]},own)).j;
  const sent=await J('POST',`/staff/v1/quotes/${q.id}/issue`,{},own);
- ok('the team sends a quotation (no invoice yet)',sent.s===201&&/^T-QUO-/.test(sent.j.number)&&!(await J('GET',`/staff/v1/requests/${rid}/finance`,undefined,own)).j.documents.some(d=>d.doc_type==='invoice'));
+ ok('the team sends a quotation (no invoice yet)',sent.s===201&&/^T-QUO-/.test(sent.j.number)&&!(await J('GET',`/staff/v1/requests/${rid}/finance`,undefined,own)).j.documents.some(d=>d.doc_type==='invoice'&&d.related_id===q.id)); // the fixed 150 fee is auto-invoiced at submit; this quotation must not be
  await myRequests(p);await openNotifications(p);
  const quoteAlert=p.getByRole('button',{name:/عرض سعر جديد بانتظار موافقتك/});
  await quoteAlert.waitFor();
@@ -55,7 +55,7 @@ async function openNotifications(p){
  ok('the app asks the customer to approve the quotation',(await p.locator('body').innerText()).includes('عرض سعر بانتظار موافقتك'));
  await p.getByRole('button',{name:'أوافق على عرض السعر'}).first().click();await p.waitForTimeout(3500);
  const fin=(await J('GET',`/staff/v1/requests/${rid}/finance`,undefined,own)).j;
- ok('approving in the app issues the invoice from that quotation',fin.quotes[0].status==='accepted'&&fin.documents.some(d=>d.doc_type==='invoice'&&/^T-INV-/.test(d.number))&&fin.totals.total===50000);
+ ok('approving in the app issues the invoice from that quotation',fin.quotes[fin.quotes.length-1].status==='accepted'&&fin.documents.some(d=>d.doc_type==='invoice'&&/^T-INV-/.test(d.number))&&fin.totals.total===50000);
  await p.getByText('إبلاغ عن دفعة (تحويل بنكي)',{exact:true}).click();
  await p.getByLabel('المبلغ',{exact:true}).fill('500');
  await p.getByLabel('مرجع التحويل',{exact:true}).fill('PHASE-B-TEST-500');

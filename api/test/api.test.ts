@@ -1217,6 +1217,33 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(env.DB.prepare('DELETE FROM authority_payments WHERE id=?').bind(aid).run()).rejects.toThrow()
     expect(env.DB.prepare('UPDATE authority_payments SET amount_fils=1 WHERE id=?').bind(aid).run()).rejects.toThrow()
   })
+  it('government fees in stages: the team adds each one, the customer uploads its receipt, the team verifies; work waits for all', async () => {
+    const token = cust
+    const reqId = (await (await call('POST', '/v1/requests', { token, body: { serviceId: 'residency-individuals', data: { actionId: 'issue-residency' } } })).json() as { id: string }).id
+    expect((await call('PATCH', `/v1/requests/${reqId}`, { token, body: { status: 'submitted' } })).status).toBe(200)
+    const put = (body: Uint8Array, headers: Record<string, string>) => call('PUT', `/v1/requests/${reqId}/files`, { token, raw: body, headers: { 'x-file-name': 'receipt.pdf', ...headers } })
+    const doc = (t: string) => new TextEncoder().encode('%PDF-1.4\n' + t + '\n%%EOF')
+    const INVOICE = 'TAX INVOICE TOTAL DUE AMOUNT DUE VAT TRN BILL TO'
+    const add = (b: unknown) => call('POST', `/staff/v1/requests/${reqId}/gov-payments`, { token: owner, body: b })
+    expect((await add({ labelAr: 'رسوم', amountFils: 5000, payUrl: 'https://evil.example.com/p' })).status).toBe(400) // official hosts only
+    const s1 = await (await add({ labelAr: 'حجز الاسم التجاري', labelEn: 'Trade name', amountFils: 62000, payUrl: 'https://ded.gov.ae/pay' })).json() as { id: string }
+    const s2 = await (await add({ labelAr: 'الموافقة المبدئية', labelEn: 'Initial approval', amountFils: 12000 })).json() as { id: string }
+    const seen = await (await call('GET', `/v1/requests/${reqId}`, { token })).json() as { finance: { govStages: { id: string; status: string; pay_url: string | null }[] } }
+    expect(seen.finance.govStages.map((x) => x.status)).toEqual(['due', 'due'])
+    expect(seen.finance.govStages[0]!.pay_url).toBe('https://ded.gov.ae/pay')
+    const proof = (await (await put(doc(INVOICE), { 'x-doc-slot': 'payment-proof' })).json() as { id: string }).id
+    const receipt = (sid: string, b: unknown) => call('POST', `/v1/requests/${reqId}/gov-payments/${sid}/receipt`, { token, body: b })
+    expect((await receipt(s1.id, {})).status).toBe(400)
+    expect((await receipt(s1.id, { proofFileId: proof, reference: 'DED-1' })).status).toBe(201)
+    expect((await receipt(s1.id, { proofFileId: proof, reference: 'DED-1' })).status).toBe(200) // retry is harmless
+    expect((await call('POST', `/staff/v1/gov-payments/${s1.id}/reject`, { token: owner, body: {} })).status).toBe(400) // a reason is required
+    expect((await call('POST', `/staff/v1/gov-payments/${s1.id}/verify`, { token: owner, body: {} })).status).toBe(200)
+    // stage 2 still due: the work cannot pass the authority step without an owner's reason
+    expect((await call('POST', `/staff/v1/gov-payments/${s2.id}/verify`, { token: owner, body: {} })).status).toBe(409) // nothing reported yet
+    const staffFin = await (await call('GET', `/staff/v1/requests/${reqId}/finance`, { token: owner })).json() as { govStages: { status: string }[] }
+    expect(staffFin.govStages.map((x) => x.status)).toEqual(['verified', 'due'])
+    expect((await call('PATCH', `/staff/v1/gov-payments/${s2.id}`, { token: owner, body: { cancel: true } })).status).toBe(200)
+  })
   it('submission to the authority needs the verified company fee (paid in advance) and the verified government fee; only owner/manager can override, with a reason', async () => {
     const id = await submit()
     for (const body of [{ status: 'review', overrideReason: 'test: fee paid at the counter' }, { status: 'ready_for_authority' }]) await hit('POST', `/staff/v1/requests/${id}/status`, body, owner)
@@ -1988,17 +2015,18 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await call('https://app.example', wenv())).headers.get('access-control-allow-origin')).toBeNull() // closed by default
   })
   it('fixed price: our fee is invoiced at submission and paid before any work starts; unpriced requests wait for a quote and payment too', async () => {
-    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'residency-individuals', data: { name: 'Z', actionId: 'issue-residency', title: { ar: 'إصدار إقامة', en: 'Issue residency' } } }, cust)).json()) as { id: string }).id
+    // issue-residency inside the country: AED 3,054 government fees → our fee 30% = AED 916 (owner, 11 Dec 2026)
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'residency-individuals', data: { name: 'Z', actionId: 'issue-residency', pricing: { case: 0 }, title: { ar: 'إصدار إقامة', en: 'Issue residency' } } }, cust)).json()) as { id: string }).id
     expect((await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust)).status).toBe(200)
     await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust) // a retried submit never invoices twice
     let f = await fin(id)
-    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(100000)
+    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(91600)
     expect(f.documents.filter((d) => d.doc_type === 'invoice')).toHaveLength(1)
-    expect(f.totals.remaining).toBe(100000)
+    expect(f.totals.remaining).toBe(91600)
     // no work before payment: refused, and only the owner or a manager may override with a reason
     const blocked = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
     expect(blocked.status).toBe(409); expect(await blocked.json()).toMatchObject({ error: 'payment_required', unmet: ['company_fee'] })
-    const pid = ((await (await pay(id, 100000)).json()) as { id: string }).id
+    const pid = ((await (await pay(id, 91600)).json()) as { id: string }).id
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)).status).toBe(409) // pending verification is not paid
     await approve(pid)
     f = await fin(id); expect(f.totals.remaining).toBe(0)
@@ -2177,8 +2205,13 @@ describe('document slot content check (synthetic samples only)', () => {
   it('refuses an Emirates ID in the passport slot', async () => {
     expect((await put(doc(EID), { 'x-doc-slot': 'passport' })).status).toBe(422)
   })
-  it('stores an unreadable image for review, without accepting it', async () => {
+  it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
+    expect(r.status).toBe(422)
+    expect((await r.json() as { error: string }).error).toBe('wrong_document')
+  })
+  it('stores an unreadable image for review in a non-identity slot, without accepting it', async () => {
+    const r = await put(jpeg(), { 'x-doc-slot': 'core-ejari', 'x-file-name': 'e.jpg' })
     expect(r.status).toBe(201)
     expect((await r.json() as { check: string; reason: string })).toMatchObject({ check: 'review', reason: 'unreadable' })
   })
@@ -2194,7 +2227,7 @@ describe('document slot content check (synthetic samples only)', () => {
     await env.DB.prepare("INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at,doc_slot) VALUES (?,?,'صورة جواز السفر','Passport copy','','',?,NULL)").bind(mid, reqId, Date.now()).run()
     const open = () => env.DB.prepare('SELECT resolved_at FROM missing_documents WHERE id=?').bind(mid).first<{ resolved_at: number | null }>()
     expect((await put(doc(INVOICE), {}, `?missingId=${mid}`)).status).toBe(422) // slot inferred from the staff label
-    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(201)
+    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(422) // no sign of a passport: refused
     expect((await open())!.resolved_at).toBeNull() // unsure: still open
     expect((await put(doc(PASSPORT), { 'x-doc-slot': 'core-licence' }, `?missingId=${mid}`)).status).toBe(201) // the client's slot is ignored for replacements
     expect((await open())!.resolved_at).not.toBeNull()

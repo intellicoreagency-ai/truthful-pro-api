@@ -457,7 +457,7 @@ authed.patch('/requests/:id', async (c) => {
       // Fixed-price transaction: the Company fee is invoiced now and paid in advance; work starts once it is paid.
       const row = await c.env.DB.prepare('SELECT service_id,data FROM requests WHERE id=?').bind(id).first<{ service_id: string; data: string }>()
       let d: any = {}; try { d = JSON.parse(row?.data ?? '{}') } catch { /* */ }
-      const fee = row ? fixedFee(row.service_id, d.actionId) : undefined
+      const fee = row ? fixedFee(row.service_id, d.actionId, d.pricing) : undefined
       if (fee) await invoiceFixedFee(c.env, { requestId: id, userId: c.get('userId'), feeFils: fee, title: d.title ?? null, now: Date.now() })
     }
   }
@@ -513,7 +513,11 @@ async function customerFinance(c: C, requestId: string) {
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,total_fils,created_at FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,created_at,note FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const pending = quotes.find((q) => q.status === 'issued') ?? null // the quote waiting for the customer's approval, if any
-  return { quotes, pendingQuote: pending, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, requestId), gov: await govFor(c.env, requestId), authorityPayments: authority.results,
+  const stages = await c.env.DB.prepare("SELECT id,label_ar,label_en,amount_fils,pay_url,status,reference,note,created_at,reported_at,decided_at FROM gov_payments WHERE request_id=? AND status!='cancelled' ORDER BY created_at").bind(requestId).all()
+  const payUrl = await c.env.DB.prepare('SELECT company_pay_url u FROM requests WHERE id=?').bind(requestId).first<{ u: string | null }>()
+  const bank = c.env.COMPANY_IBAN ? { name: c.env.COMPANY_BANK_NAME ?? null, accountName: c.env.COMPANY_ACCOUNT_NAME ?? null, iban: c.env.COMPANY_IBAN } : null
+  return { govStages: stages.results, companyPay: { url: payUrl?.u ?? null, bank },
+    quotes, pendingQuote: pending, payments: payments.results, documents: documents.results, totals: await totalsFor(c.env, requestId), gov: await govFor(c.env, requestId), authorityPayments: authority.results,
     credit: await creditFor(c.env, (await c.env.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(requestId).first<{ user_id: string }>())?.user_id ?? ''),
     refundRequests: (await c.env.DB.prepare("SELECT id,amount_fils,resolution,status,requested_at,executed_at FROM refund_requests WHERE request_id=? ORDER BY requested_at").bind(requestId).all()).results, test: true }
 }
@@ -588,6 +592,28 @@ authed.post('/requests/:id/authority-payments', async (c) => {
   return c.json({ id: pid, status: 'reported' }, 201)
 })
 
+// The customer paid one government stage at the authority and attaches its receipt (PDF/JPG uploaded as payment-proof).
+authed.post('/requests/:id/gov-payments/:pid/receipt', async (c) => {
+  const id = c.req.param('id'), pid = c.req.param('pid'), uid = c.get('userId')
+  if (!isUuid(id) || !isUuid(pid) || !(await ownRequest(c, id))) return c.json({ error: 'not_found' }, 404)
+  const b = await jsonBody(c)
+  const proof = typeof b?.proofFileId === 'string' && isUuid(b.proofFileId) ? b.proofFileId : null
+  const reference = typeof b?.reference === 'string' && b.reference.trim() ? (/^[A-Za-z0-9 ._/-]{3,60}$/.test(b.reference.trim()) ? b.reference.trim() : undefined) : null
+  if (!proof || reference === undefined) return c.json({ error: 'invalid_request' }, 400)
+  const f = await c.env.DB.prepare("SELECT 1 x FROM request_files WHERE id=? AND user_id=? AND request_id=? AND kind='source' AND deleted_at IS NULL AND scan_status IN ('pending','clean')").bind(proof, uid, id).first()
+  if (!f) return c.json({ error: 'invalid_proof' }, 400)
+  // A stage that is due, or whose receipt was refused, takes a (new) receipt; a reported or verified one does not change.
+  const u = await c.env.DB.prepare("UPDATE gov_payments SET status='reported', proof_file_id=?, reference=?, reported_at=?, note=NULL WHERE id=? AND request_id=? AND status IN ('due','rejected')").bind(proof, reference, Date.now(), pid, id).run()
+  if (!u.meta.changes) {
+    const cur = await c.env.DB.prepare('SELECT status,proof_file_id FROM gov_payments WHERE id=? AND request_id=?').bind(pid, id).first<{ status: string; proof_file_id: string | null }>()
+    if (!cur) return c.json({ error: 'not_found' }, 404)
+    return cur.status === 'reported' && cur.proof_file_id === proof ? c.json({ status: 'reported', replay: true }) : c.json({ error: 'not_due', status: cur.status }, 409)
+  }
+  await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أرفق العميل إيصال دفع رسوم حكومية بانتظار التحقق', 'The customer attached a government fee receipt for verification', Date.now()).run()
+  await audit(c, 'finance.gov_stage_reported', uid, { requestId: id, stageId: pid })
+  return c.json({ status: 'reported' }, 201)
+})
+
 authed.get('/documents/:docId', async (c) => {
   const did = c.req.param('docId')
   const d = isUuid(did) ? await c.env.DB.prepare('SELECT d.doc_type,d.number,d.status,d.void_reason,d.created_at,d.total_fils,d.snapshot FROM fin_documents d JOIN requests r ON r.id=d.request_id WHERE d.id=? AND r.user_id=? AND r.deleted_at IS NULL').bind(did, c.get('userId')).first<DocRow>() : null
@@ -660,6 +686,12 @@ authed.put('/requests/:id/files', async (c) => {
   // A staff request whose document type has no content rule (a certificate, a letter…) is generic, like a generic slot.
   const verdict = missingId !== undefined && !slot ? { status: 'not_checked' as const }
     : decide(slot, slot && SLOT_TYPES[slot] ? await readDocumentText(c.env, bytes, kind.mime) : null, kind.mime.startsWith('image/'))
+  if (verdict.status === 'unrecognised') {
+    await audit(c, 'file.rejected_unrecognised', uid, { requestId: id, slot })
+    const want = slot ? (slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]) : null
+    return c.json({ error: 'wrong_document', expected: want, detected: null,
+      message: { ar: `لم نتعرّف على ${want?.ar ?? 'المستند المطلوب'} في هذا الملف. ارفع صورة واضحة لـ${want?.ar ?? 'المستند المطلوب'} نفسه.`, en: `We could not recognise the ${want?.en ?? 'requested document'} in this file. Upload a clear copy of the ${want?.en ?? 'requested document'} itself.` } }, 422)
+  }
   if (verdict.status === 'mismatch') {
     await audit(c, 'file.rejected_wrong_document', uid, { requestId: id, slot, detected: verdict.detected })
     const want = slot ? (slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]) : null

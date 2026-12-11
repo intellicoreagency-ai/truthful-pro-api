@@ -40,3 +40,16 @@ export const FEE_MIN_AED=150;
 export const rateFee=(govAed:number):number|undefined=>FEE_RATE===null?undefined:Math.max(FEE_MIN_AED,Math.round(govAed*FEE_RATE));
 export const AED_PER_USD=3.6725;
 /** "≈ $272.29" for an amount in fils: information only, the customer pays in AED. */
+
+import {govFeesFor} from './govFees';
+/**
+ * Our fee (AED) for one price case of a transaction — the single rule both apps and the server use (owner, 11 Dec 2026):
+ * 30% of the government fee of that case (AED 150 minimum); a fee the owner set for the case (translation) wins;
+ * an all-in lump (Ejari) adds nothing on top; with no government price, the fixed price from the owner's file applies.
+ */
+export const feeForCase=(serviceId:string,actionId:string,i:number):number|undefined=>{
+  const g=govFeesFor(serviceId,actionId);
+  if(!g)return priceFor(serviceId,actionId);
+  const t=g.totals[i];if(!t)return undefined;
+  return g.lump?0:g.fees?.[i]??rateFee(t.aed);
+};

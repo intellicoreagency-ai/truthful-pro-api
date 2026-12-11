@@ -212,7 +212,7 @@
    ]
   },
   "ours": [
-   10000
+   150
   ]
  },
  "courts-legal-companies:enforce-judgment": {
@@ -394,6 +394,52 @@
   "ours": []
  },
  "ejari-companies:renew-tenancy": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
+   },
+   "note": {
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
+ },
+ "ejari-individuals:register-tenancy": {
+  "fee": null,
+  "gov": {
+   "lump": true,
+   "title": {
+    "ar": "إيجاري: مبلغ ثابت شامل",
+    "en": "Ejari: fixed all-in price"
+   },
+   "note": {
+    "ar": "يشمل رسوم المعاملة وأتعابنا.",
+    "en": "Includes the transaction fees and our fee."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "المبلغ الشامل",
+     "en": "All-in total",
+     "aed": 5000
+    }
+   ]
+  },
+  "ours": []
+ },
+ "ejari-individuals:renew-tenancy": {
   "fee": null,
   "gov": {
    "lump": true,
@@ -1082,8 +1128,8 @@
    ]
   },
   "ours": [
-   1000,
-   1000
+   338,
+   150
   ]
  },
  "immigration-visas:issue-establishment-card": {
@@ -1204,8 +1250,8 @@
    ]
   },
   "ours": [
-   1000,
-   1000
+   916,
+   519
   ]
  },
  "immigration-visas:register-online-user": {
@@ -1725,152 +1771,232 @@
  "legal-translation-companies:translate-contract": {
   "fee": null,
   "gov": {
-   "lump": true,
    "perPage": true,
-   "title": {
-    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
-    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
-   },
-   "totals": [
-    {
-     "ar": "للورقة الواحدة",
-     "en": "Per page",
-     "aed": 84
-    }
+   "fees": [
+    20,
+    30
    ],
+   "title": {
+    "ar": "رسوم الترجمة القانونية لكل صفحة",
+    "en": "Legal translation fee per page"
+   },
    "note": {
-    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
-    "en": "Arabic ↔ English, price per page."
+    "ar": "السعر لكل صفحة؛ يُضرب في عدد الصفحات.",
+    "en": "Price per page; multiplied by the number of pages."
    },
    "lines": [
     {
-     "ar": "الترجمة القانونية (للورقة)",
-     "en": "Legal translation (per page)",
-     "aed": "84"
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": "70"
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": "170"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": 70
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": 170
     }
    ]
   },
-  "ours": []
+  "ours": [
+   20,
+   30
+  ]
  },
  "legal-translation-companies:translate-document": {
   "fee": null,
   "gov": {
-   "lump": true,
    "perPage": true,
-   "title": {
-    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
-    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
-   },
-   "totals": [
-    {
-     "ar": "للورقة الواحدة",
-     "en": "Per page",
-     "aed": 84
-    }
+   "fees": [
+    20,
+    30
    ],
+   "title": {
+    "ar": "رسوم الترجمة القانونية لكل صفحة",
+    "en": "Legal translation fee per page"
+   },
    "note": {
-    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
-    "en": "Arabic ↔ English, price per page."
+    "ar": "السعر لكل صفحة؛ يُضرب في عدد الصفحات.",
+    "en": "Price per page; multiplied by the number of pages."
    },
    "lines": [
     {
-     "ar": "الترجمة القانونية (للورقة)",
-     "en": "Legal translation (per page)",
-     "aed": "84"
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": "70"
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": "170"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": 70
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": 170
     }
    ]
   },
-  "ours": []
+  "ours": [
+   20,
+   30
+  ]
  },
  "legal-translation-companies:translate-incorporation": {
   "fee": null,
   "gov": {
-   "lump": true,
    "perPage": true,
-   "title": {
-    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
-    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
-   },
-   "totals": [
-    {
-     "ar": "للورقة الواحدة",
-     "en": "Per page",
-     "aed": 84
-    }
+   "fees": [
+    20,
+    30
    ],
+   "title": {
+    "ar": "رسوم الترجمة القانونية لكل صفحة",
+    "en": "Legal translation fee per page"
+   },
    "note": {
-    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
-    "en": "Arabic ↔ English, price per page."
+    "ar": "السعر لكل صفحة؛ يُضرب في عدد الصفحات.",
+    "en": "Price per page; multiplied by the number of pages."
    },
    "lines": [
     {
-     "ar": "الترجمة القانونية (للورقة)",
-     "en": "Legal translation (per page)",
-     "aed": "84"
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": "70"
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": "170"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": 70
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": 170
     }
    ]
   },
-  "ours": []
+  "ours": [
+   20,
+   30
+  ]
  },
  "legal-translation-individuals:translate-legal": {
   "fee": null,
   "gov": {
-   "lump": true,
    "perPage": true,
-   "title": {
-    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
-    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
-   },
-   "totals": [
-    {
-     "ar": "للورقة الواحدة",
-     "en": "Per page",
-     "aed": 84
-    }
+   "fees": [
+    20,
+    30
    ],
+   "title": {
+    "ar": "رسوم الترجمة القانونية لكل صفحة",
+    "en": "Legal translation fee per page"
+   },
    "note": {
-    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
-    "en": "Arabic ↔ English, price per page."
+    "ar": "السعر لكل صفحة؛ يُضرب في عدد الصفحات.",
+    "en": "Price per page; multiplied by the number of pages."
    },
    "lines": [
     {
-     "ar": "الترجمة القانونية (للورقة)",
-     "en": "Legal translation (per page)",
-     "aed": "84"
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": "70"
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": "170"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": 70
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": 170
     }
    ]
   },
-  "ours": []
+  "ours": [
+   20,
+   30
+  ]
  },
  "legal-translation-individuals:translate-official": {
   "fee": null,
   "gov": {
-   "lump": true,
    "perPage": true,
-   "title": {
-    "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
-    "en": "Dubai Courts service-centre prices (VAT included, paid to the centre)"
-   },
-   "totals": [
-    {
-     "ar": "للورقة الواحدة",
-     "en": "Per page",
-     "aed": 84
-    }
+   "fees": [
+    20,
+    30
    ],
+   "title": {
+    "ar": "رسوم الترجمة القانونية لكل صفحة",
+    "en": "Legal translation fee per page"
+   },
    "note": {
-    "ar": "عربي ↔ إنجليزي، السعر للورقة الواحدة.",
-    "en": "Arabic ↔ English, price per page."
+    "ar": "السعر لكل صفحة؛ يُضرب في عدد الصفحات.",
+    "en": "Price per page; multiplied by the number of pages."
    },
    "lines": [
     {
-     "ar": "الترجمة القانونية (للورقة)",
-     "en": "Legal translation (per page)",
-     "aed": "84"
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": "70"
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": "170"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "من العربية إلى الإنجليزية",
+     "en": "Arabic to English",
+     "aed": 70
+    },
+    {
+     "ar": "من لغة أخرى إلى العربية",
+     "en": "Another language to Arabic",
+     "aed": 170
     }
    ]
   },
-  "ours": []
+  "ours": [
+   20,
+   30
+  ]
  },
  "license-amendments:amend-activity": {
   "fee": 1000,
@@ -2577,8 +2703,8 @@
    ]
   },
   "ours": [
-   1000,
-   1000
+   916,
+   519
   ]
  },
  "residency-individuals:issue-return-permit": {

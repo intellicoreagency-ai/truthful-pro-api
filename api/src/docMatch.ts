@@ -8,6 +8,7 @@ export type MatchStatus = 'match' | 'review' | 'not_checked'
 export type Verdict =
   | { status: 'match'; type: DocType }
   | { status: 'mismatch'; detected: DocType }
+  | { status: 'unrecognised' } // an identity slot whose file shows no sign of that document (a random photo): refused
   | { status: 'review'; reason: 'unreadable' | 'fields_not_found' | 'inspector_unavailable' | 'photo_not_machine_checked' | 'no_slot' }
   | { status: 'not_checked' }
 
@@ -141,6 +142,9 @@ export function decide(slot: string | null, text: string | null, isImage: boolea
   if (own >= CLEAR && own >= bestScore - 1) return { status: 'match', type: ownType }
   // Clearly another document, with no real sign of the requested one: refuse.
   if (bestScore >= CLEAR && !want.includes(bestType) && own < SOME) return { status: 'mismatch', detected: bestType }
+  // Owner, 11 Dec 2026: a passport or Emirates ID slot takes only a passport or an ID. A file read with no sign of one
+  // (a random photo, a blank page, a different paper) is refused and the customer is asked for a clear copy.
+  if (own < SOME && want.some((w) => w === 'passport' || w === 'emirates_id')) return { status: 'unrecognised' }
   if (words < 8) return { status: 'review', reason: 'unreadable' }
   return { status: 'review', reason: 'fields_not_found' }
 }
