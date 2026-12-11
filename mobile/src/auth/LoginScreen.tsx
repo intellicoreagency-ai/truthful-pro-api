@@ -81,9 +81,8 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
             placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="email" maxLength={120} returnKeyType="next"/>
           <PasswordField lang={lang} Text={T} label={t.password} value={password} onChangeText={v=>{setPw(v);setError(null);}} error={error} onSubmitEditing={()=>void signIn()}/>
           <View style={{alignItems:isRTL(lang)?'flex-start':'flex-end'}}><TextLink lang={lang} Text={T} label={t.forgot} onPress={()=>{setStep('forgot');setError(null);}}/></View>
-          {bioHw?<SecondaryButton lang={lang} Text={T} icon="fingerprint" label={t.bioLogin} onPress={()=>{if(bio)void bioSignIn();else setError(t.bioFirst)}}/>:null}
           <PrimaryButton lang={lang} Text={T} label={t.signIn} onPress={()=>void signIn()} busy={busy}/>
-          <SocialButtons lang={lang} Text={T} mode="login" onPress={social}/>
+          <SocialButtons lang={lang} Text={T} mode="login" onPress={social} onBio={()=>{if(bioHw&&bio)void bioSignIn();else setError(t.bioFirst)}}/>
           <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.loginNotice} {t.terms} {t.and} {t.privacy}</T>
           <View style={[s.legalRow,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}>
             <SecondaryButton lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/>
