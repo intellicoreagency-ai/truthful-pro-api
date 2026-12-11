@@ -73,10 +73,10 @@ export function Login({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** Lucide 'fingerprint' (ISC licence): the familiar ridge shape, same as the customer app. */
 function Fingerprint() {
-  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-    <path d="M12 11v3a8 8 0 0 1-1.2 4.2" /><path d="M8.5 7.4A5 5 0 0 1 17 11v1.5a12 12 0 0 1-.6 3.7" /><path d="M7 11a5 5 0 0 1 .4-2" />
-    <path d="M7 14.5a12 12 0 0 1 .3-2.5" /><path d="M14.6 21a14 14 0 0 0 .9-3" /><path d="M5 18.5a15 15 0 0 0 .5-4" /><path d="M4.3 8A9 9 0 0 1 21 12v.5" />
+  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4 M14 13.12c0 2.38 0 6.38-1 8.88 M17.29 21.02c.12-.6.43-2.3.5-3.02 M2 12a10 10 0 0 1 18-6 M2 16h.01 M21.8 16c.2-2 .131-5.354 0-6 M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2 M8.65 22c.21-.66.45-1.32.57-2 M9 6.8a6 6 0 0 1 9 5.2v2" />
   </svg>
 }
 
