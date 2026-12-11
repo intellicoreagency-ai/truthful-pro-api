@@ -114,7 +114,11 @@ const MED=L('الفحص الطبي (عادي)','Medical fitness test (regular)',
 const renewWork=one([L('تثبيت الإقامة','Visa stamping','546'),MED,EID],[T('تجديد إقامة موظف','Employee residency renewal',546+323+385)]);
 const renewResident=one([L('إقامة جديدة أو تجديد','New or renewed residency','509'),L('إقامة 5 سنوات','Residence visa, 5 years','809'),MED,EID],[T('تجديد إقامة','Residency renewal',509+323+385),T('إقامة 5 سنوات','5-year residence visa',809+323+385)]);
 const renewFamily=one([L('إقامة جديدة أو تجديد (عائلة)','New / renew residency (family)','509'),L('تجديد إقامة العائلة سنة واحدة','Renew family residency, 1 year','410'),MED,EID],[T('تجديد','Renewal',509+323+385),T('تجديد سنة واحدة','1-year renewal',410+323+385)]);
+// Owner, 11 Dec 2026: updating phone, email and address on the Emirates ID: AED 275 government fee (our fee AED 150).
+const eidUpdate:GovFees={title:{ar:'رسوم تحديث بيانات الهوية (تُدفع للجهة)',en:'Emirates ID update fee (paid to the authority)'},note:{ar:'حسب سعر الجهة، وقد يتغير.',en:'Set by the authority; may change.'},
+  lines:[L('تحديث الهاتف والبريد والعنوان','Update phone, email and address','275')],totals:[T('تحديث البيانات','Details update',275)]};
 const BY:Record<string,GovFees>={
+  'emirates-id:amend-id':eidUpdate,
   'immigration-visas:renew-residency':renewWork,'residency-individuals:renew-residency':renewResident,'family-sponsorship:renew-family':renewFamily,
   'immigration-visas:transfer-residency':workVisa,'labor-employment:renew-permit':permit,'work-permits:renew-permit':permit,
   'courts-legal-companies:collect-claims':caseFiling,'courts-individuals:file-evidence':caseRequests,

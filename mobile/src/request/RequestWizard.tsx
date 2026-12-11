@@ -187,6 +187,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         {!gov?.lump&&<>{fee!==undefined
           ?<><Txt lang="en" bold style={styles.feeAmount}>{estimateText(fee,cur)}</Txt>
             <Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('أتعاب الشركة لهذه المعاملة. تصدر فاتورتها عند إرسال الطلب وتُدفع مقدماً، ويبدأ العمل بعد التحقق من الدفع.','Our fee for this transaction. It is invoiced when you send the request and paid in advance; work starts once the payment is verified.')}</Txt></>
+          :gov&&FEE_RATE!==null?<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('الأسعار أدناه هي ما تدفعه: أتعاب الشركة تُدفع مقدماً مع الطلب، ويبدأ العمل بعد التحقق من الدفع.','The prices below are what you pay: our fee is paid in advance with the request, and work starts once payment is verified.')}</Txt>
           :<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('بعد إرسال طلبك يرسل لك الفريق مبلغ أتعاب الشركة لتوافق عليه وتدفعه مقدماً. لا يبدأ العمل قبل الدفع.','After you send your request, the team sends you our fee to approve and pay in advance. No work starts before payment.')}</Txt>}
         <Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('الرسوم الحكومية منفصلة: يصلك رابط الجهة الرسمي لتدفعها لها مباشرة، ثم ترفع الإيصال.','Government fees are separate: you get the authority\'s official link, pay them directly, then upload the receipt.')}</Txt></>}
         {gov&&<View style={styles.govBox}>
@@ -224,7 +225,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
 
     <View style={styles.footer}>
       {step<5&&!valid&&!!missing&&<Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{missing}</Txt>}
-      {step<5&&<GlassButton lang={lang} primary disabled={!valid||busy} label={tx('التالي','Continue')} onPress={()=>{setMessage('');setStep(step+1)}}/>}
+      {step<5&&<GlassButton lang={lang} primary goldArrow disabled={!valid||busy} label={tx('التالي','Continue')} onPress={()=>{setMessage('');setStep(step+1)}}/>}
       <GlassButton lang={lang} icon="folder" disabled={busy||!name.trim()} label={tx('حفظ مسودة','Save draft')} onPress={()=>commit('draft',tx('تعذر الحفظ.','Save failed.'))}/>
       {!name.trim()&&<Txt lang={lang} style={{...g.meta,textAlign:'center'}}>{tx('أدخل الاسم لحفظ مسودة.','Enter a name to save a draft.')}</Txt>}
     </View>

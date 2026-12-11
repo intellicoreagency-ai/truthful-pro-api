@@ -691,4 +691,9 @@ export const PHRASES:Record<string,[string,string,string,string]>={
 "Estimated total (fees + our fee)":["Ориентировочный итог (пошлины + наш сбор)", "预估总额（费用 + 服务费）", "Total estimé (frais + nos frais)", "تخمینی کل (فیس + ہماری فیس)"],
 "Estimated fees; our fee is added when the team prices it":["Ориентировочные пошлины; наш сбор добавит команда при расчёте", "预估费用；团队报价时再加上服务费", "Frais estimés ; nos frais sont ajoutés lorsque l’équipe établit le prix", "تخمینی فیس؛ ہماری فیس ٹیم قیمت لگاتے وقت شامل کرے گی"],
 "Clearance fee":["Сбор за оформление", "代办服务费", "Frais de dédouanement administratif", "کلیئرنس فیس"],
+"Emirates ID update fee (paid to the authority)":["Сбор за обновление данных Emirates ID (оплачивается ведомству)", "阿联酋身份证信息更新费（支付给主管部门）", "Frais de mise à jour de l’Emirates ID (payés à l’autorité)", "ایمریٹس آئی ڈی اپ ڈیٹ فیس (ادارے کو ادا)"],
+"Set by the authority; may change.":["Устанавливается ведомством; может измениться.", "由主管部门规定，可能变动。", "Fixé par l’autorité ; susceptible de changer.", "ادارہ مقرر کرتا ہے؛ تبدیل ہو سکتی ہے۔"],
+"Update phone, email and address":["Обновление телефона, почты и адреса", "更新电话、邮箱和地址", "Mettre à jour le téléphone, l’e-mail et l’adresse", "فون، ای میل اور پتہ اپ ڈیٹ کرنا"],
+"Details update":["Обновление данных", "信息更新", "Mise à jour des informations", "معلومات کی تجدید"],
+"The prices below are what you pay: our fee is paid in advance with the request, and work starts once payment is verified.":["Цены ниже — это то, что вы платите: наш сбор оплачивается заранее вместе с запросом, работа начинается после подтверждения оплаты.", "以下价格即您需支付的金额：服务费随申请预付，确认付款后开始办理。", "Les prix ci-dessous sont ce que vous payez : nos frais sont payés d’avance avec la demande, et le travail commence une fois le paiement vérifié.", "نیچے دی گئی قیمتیں وہی ہیں جو آپ ادا کرتے ہیں: ہماری فیس درخواست کے ساتھ پیشگی ادا ہوتی ہے، اور ادائیگی کی تصدیق کے بعد کام شروع ہوتا ہے۔"],
 };

@@ -179,6 +179,7 @@ export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props)
       <ScalePressable accessibilityRole="button" accessibilityLabel={t.next} onPress={submit}
         rippleColor="rgba(14,21,38,0.18)" style={[s.primary,!valid&&s.primaryDim]}>
         <LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>
+        <View pointerEvents="none" style={[s.knobTrack,{flexDirection:ar?'row-reverse':'row'}]}><LinearGradient colors={master.gold} locations={master.locations} style={s.knob}><Icon name={ar?'back':'next'} size={20} color={master.knobText}/></LinearGradient></View>
         <View pointerEvents="none"><Txt lang={lang} style={s.primaryText}>{t.next}</Txt></View>
       </ScalePressable>
     </ScrollView>
@@ -237,9 +238,11 @@ const s=StyleSheet.create({
   errorBox:{backgroundColor:'#FBE6E3',borderRadius:16,borderCurve:'continuous',padding:space.md,gap:space.xs,borderWidth:1,borderColor:'rgba(163,38,26,0.25)'},errorText:{fontSize:type.subhead,color:onGlass.error,fontWeight:'600'},
   errorLink:{minHeight:layout.minTouch-8,justifyContent:'center'},errorLinkText:{fontSize:type.subhead,color:colors.brand,fontWeight:'700',textDecorationLine:'underline'},
   guest:{fontSize:type.footnote,color:colors.muted,textAlign:'center'},
-  primary:{minHeight:56,borderRadius:18,borderCurve:'continuous',backgroundColor:master.colors[2],borderWidth:1.5,borderColor:master.edge,alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,marginTop:space.sm,overflow:'hidden',
+  primary:{minHeight:56,borderRadius:18,borderCurve:'continuous',backgroundColor:master.colors[2],borderWidth:1,borderColor:'rgba(255,255,255,0.45)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,marginTop:space.sm,overflow:'hidden',
     ...Platform.select({ios:{shadowColor:'#1D3A9E',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{boxShadow:'0 8px 16px rgba(29,58,158,0.28)'} as object})},
   primaryDim:{opacity:0.6},
+  knobTrack:{position:'absolute',top:0,bottom:0,left:0,right:0,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:6},
+  knob:{width:40,height:40,borderRadius:20,borderWidth:1,borderColor:master.edge,alignItems:'center',justifyContent:'center'},
   primaryText:{fontSize:type.headline,fontWeight:'700',color:lux.onAction,textAlign:'center'},
   busyRow:{flexDirection:'row',alignItems:'center',gap:space.md},
   secondary:{minHeight:54,borderRadius:18,borderCurve:'continuous',backgroundColor:'rgba(255,255,255,0.9)',borderWidth:1,borderColor:'rgba(217,188,126,0.6)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl},

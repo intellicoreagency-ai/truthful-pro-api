@@ -27,6 +27,20 @@
         "EXPO_PUBLIC_API_URL": "https://truthful-pro-api-v2-staging.mrkmallah.workers.dev",
         "EXPO_PUBLIC_ENVIRONMENT": "staging"
       }
+    },
+    "manager": {
+      "distribution": "internal",
+      "channel": "manager",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "manager",
+        "EXPO_PUBLIC_APP_VARIANT": "manager",
+        "EXPO_PUBLIC_MANAGER_URL": "https://truthful-pro-api-v2-staging.mrkmallah.workers.dev",
+        "EXPO_PUBLIC_ENVIRONMENT": "staging"
+      }
     }
   }
 }

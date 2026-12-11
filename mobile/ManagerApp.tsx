@@ -1,0 +1,31 @@
+/** TRUTHFUL Manager (Android): the manager dashboard in a full-screen WebView. Built only when EXPO_PUBLIC_APP_VARIANT=manager. */
+import React,{useEffect,useRef,useState} from 'react';
+import {ActivityIndicator,BackHandler,Linking,StatusBar,StyleSheet,View} from 'react-native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import {WebView,type WebViewProps} from 'react-native-webview';
+import type {WebViewNavigation,ShouldStartLoadRequest} from 'react-native-webview/lib/WebViewTypes';
+// The package's class typings clash with React 19's JSX types; this keeps the props fully typed.
+const Web=WebView as unknown as React.ComponentType<WebViewProps&{ref?:React.Ref<WebView>}>;
+
+const URL=process.env.EXPO_PUBLIC_MANAGER_URL??'https://truthful-pro-api-v2-staging.mrkmallah.workers.dev';
+const HOST=new globalThis.URL(URL).host;
+
+export default function ManagerApp(){
+  const web=useRef<WebView>(null);
+  const [canBack,setCanBack]=useState(false),[loading,setLoading]=useState(true);
+  useEffect(()=>{ // Android back button: go back inside the dashboard first, then leave the app
+    const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(canBack){web.current?.goBack();return true}return false});
+    return ()=>sub.remove();
+  },[canBack]);
+  return <SafeAreaProvider><SafeAreaView style={s.root} edges={['top','bottom']}>
+    <StatusBar barStyle="dark-content"/>
+    <Web ref={web} source={{uri:URL}} style={s.root} originWhitelist={['https://*']}
+      domStorageEnabled javaScriptEnabled sharedCookiesEnabled allowsBackForwardNavigationGestures setSupportMultipleWindows={false}
+      onNavigationStateChange={(n:WebViewNavigation)=>setCanBack(n.canGoBack)} onLoadEnd={()=>setLoading(false)}
+      onShouldStartLoadWithRequest={(r:ShouldStartLoadRequest)=>{ // links to other sites (WhatsApp, maps, files) open outside the app
+        try{if(new globalThis.URL(r.url).host===HOST||r.url.startsWith('blob:')||r.url.startsWith('data:'))return true}catch{}
+        void Linking.openURL(r.url);return false;}}/>
+    {loading&&<View style={s.loader} pointerEvents="none"><ActivityIndicator size="large" color="#14307F"/></View>}
+  </SafeAreaView></SafeAreaProvider>;
+}
+const s=StyleSheet.create({root:{flex:1,backgroundColor:'#F3F5FA'},loader:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center'}});

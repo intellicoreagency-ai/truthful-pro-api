@@ -23,8 +23,10 @@ export const radius={control:12,card:20,pill:999} as const;
 export const type={largeTitle:34,title:28,title2:22,headline:17,body:17,callout:16,subhead:15,footnote:13,caption:12,tabLabel:11} as const;
 /** Master action button: one two-tone gradient (sapphire → turquoise) for every primary action; text is white. */
 /** Master button: metallic gold with a royal blue label (owner chose option 2 in Figma, 6 Dec 2026). Top-to-bottom gradient. */
-// Master (primary) buttons: navy only (owner, 11 Dec 2026), white text, bright silver edge.
-export const master={colors:['#2B4FA8','#1A3A8C','#14307F','#0B1F5C'] as const,locations:[0,0.35,0.7,1] as const,text:'#FFFFFF',glow:'#0B1F5C',edge:'#D6DCE8'};
+// Master buttons (owner's choice, 11 Dec 2026, "master-premium" sheet): royal blue body.
+//  - default (option 3): gold edge and gold text;  - with `goldArrow` (option 1): white text and a gold knob holding the arrow.
+export const master={colors:['#3D5CC8','#2442A8','#1B3590','#142B78'] as const,locations:[0,0.35,0.7,1] as const,text:'#F3D68F',glow:'#142B78',edge:'#D4AF61',
+  gold:['#F6E7BE','#E2C47F','#C99B4A','#A8782F'] as const,knobText:'#14307F'};
 export const layout={
   tabBar:49,                                   // HIG tab bar content height (excl. home-indicator inset)
   minTouch:Platform.OS==='android'?48:44,      // 48 dp on Android, 44 pt on iOS

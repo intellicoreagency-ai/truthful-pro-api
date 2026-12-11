@@ -416,6 +416,36 @@
   },
   "ours": []
  },
+ "emirates-id:amend-id": {
+  "fee": null,
+  "gov": {
+   "title": {
+    "ar": "رسوم تحديث بيانات الهوية (تُدفع للجهة)",
+    "en": "Emirates ID update fee (paid to the authority)"
+   },
+   "note": {
+    "ar": "حسب سعر الجهة، وقد يتغير.",
+    "en": "Set by the authority; may change."
+   },
+   "lines": [
+    {
+     "ar": "تحديث الهاتف والبريد والعنوان",
+     "en": "Update phone, email and address",
+     "aed": "275"
+    }
+   ],
+   "totals": [
+    {
+     "ar": "تحديث البيانات",
+     "en": "Details update",
+     "aed": 275
+    }
+   ]
+  },
+  "ours": [
+   150
+  ]
+ },
  "emirates-id:issue-id": {
   "fee": null,
   "gov": {
