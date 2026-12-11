@@ -37,6 +37,6 @@ export function detail(over: Partial<Detail['request']> = {}, extra: Partial<Det
 export function finance(over: Partial<Finance> = {}): Finance {
   return {
     credit: { received: 0, allocated: 0, refundedOut: 0, unallocated: 0 }, refundRequests: [], gov: { total: 0, payUrl: null, verified: 0, reported: 0, remaining: 0, state: 'none' }, authorityPayments: [],
-    quotes: [], payments: [], documents: [], totals: { total: 0, paid: 0, refunded: 0, net: 0, pending: 0, remaining: 0, state: 'unpriced', invoice: null }, tax: { configured: false }, test: true, ...over,
+    quotes: [], payments: [], documents: [], totals: { total: 0, paid: 0, refunded: 0, net: 0, pending: 0, remaining: 0, state: 'unpriced', invoice: null }, tax: { trn: null, rateBp: 500 }, test: true, ...over,
   }
 }

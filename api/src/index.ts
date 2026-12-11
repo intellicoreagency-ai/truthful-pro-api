@@ -323,7 +323,7 @@ authed.get('/me/documents', async (c) => {
   `).bind(uid, after).all<{ id: string; name: string; mime: string; size: number; kind: 'source' | 'final' | 'invoice'; created_at: number }>()
   const files = results.slice(0, 100)
   c.header('Cache-Control', 'private, no-store')
-  return c.json({ files, next: results.length > files.length ? files[files.length - 1].id : null })
+  return c.json({ files, next: results.length > files.length ? files[files.length - 1]!.id : null })
 })
 
 authed.get('/me/export', async (c) => {
