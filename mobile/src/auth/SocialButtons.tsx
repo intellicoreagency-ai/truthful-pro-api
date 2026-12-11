@@ -40,9 +40,10 @@ export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Te
   return <View style={s.wrap}>
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>
-      {btn('apple','Apple',<AppleLogo/>,social('apple'))}
-      {btn('google','Google',<GoogleLogo/>,social('google'))}
+      {/* owner's order, 11 Dec 2026: fingerprint, Google, Apple (first is at the reading start) */}
       {onBio?btn('bio',orText[lang].bio,<Icon name="fingerprint" size={22} color="#FFFFFF"/>,onBio):null}
+      {btn('google','Google',<GoogleLogo/>,social('google'))}
+      {btn('apple','Apple',<AppleLogo/>,social('apple'))}
     </View>
     {soon?<View accessibilityLiveRegion="polite"><T lang={lang} style={s.or}>{orText[lang].soon}</T></View>:null}
   </View>;
