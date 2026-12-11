@@ -570,30 +570,35 @@
   "fee": null,
   "gov": {
    "title": {
-    "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
-    "en": "Estimated government fees via an Amer centre (paid to the authority)"
+    "ar": "الرسوم الحكومية لتأشيرة العائلة (تُدفع للجهة)",
+    "en": "Family visa government fees (paid to the authority)"
+   },
+   "note": {
+    "ar": "حسب جدول المركز، وقد تتغير حسب الجهة. قد يُطلب ضمان أو رسوم إضافية حسب الحالة.",
+    "en": "From the centre price sheet; may change. A deposit or extra fees may apply depending on the case."
    },
    "totals": [
     {
      "ar": "داخل الدولة",
      "en": "Inside the country",
-     "aed": 2894
+     "aed": 3194
     },
     {
      "ar": "خارج الدولة",
      "en": "Outside the country",
-     "aed": 1656
+     "aed": 1906
     }
    ],
-   "note": {
-    "ar": "أسعار تقديرية غير شاملة الضريبة وقابلة للتغيير. الفحص الطبي في أي مركز معتمد من الوزارة. قد يُطلب ضمان (5,061) أو رسوم إلغاء إقامة (188) أو لجنة غرامات (238) حسب الحالة.",
-    "en": "Estimates, VAT not included, subject to change. Medical test at any ministry-approved centre. A deposit (5,061), residency cancellation (188) or violations committee (238) may apply depending on the case."
-   },
    "lines": [
+    {
+     "ar": "فتح ملف كفالة",
+     "en": "Sponsor file",
+     "aed": "253"
+    },
     {
      "ar": "إذن دخول: داخل الدولة / خارجها",
      "en": "Entry permit: inside / outside the country",
-     "aed": "1,038 / 438"
+     "aed": "1,088 / 438"
     },
     {
      "ar": "تعديل وضع (داخل الدولة فقط)",
@@ -601,9 +606,9 @@
      "aed": "638"
     },
     {
-     "ar": "الفحص الطبي (النتيجة خلال 24 ساعة)",
-     "en": "Medical fitness test (result in 24 hours)",
-     "aed": "323"
+     "ar": "الفحص الطبي",
+     "en": "Medical fitness test",
+     "aed": "320"
     },
     {
      "ar": "الهوية الإماراتية (سنتان)",
@@ -618,8 +623,8 @@
    ]
   },
   "ours": [
-   868,
-   497
+   958,
+   572
   ]
  },
  "family-sponsorship:issue-family-warranty": {

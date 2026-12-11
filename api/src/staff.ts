@@ -294,7 +294,8 @@ async function payGate(c: C, r: { id: string; service_id: string }, stage: 'star
   if (!(c.get('staffRole') === 'owner' || c.get('staffRole') === 'manager')) return c.json({ error: 'payment_required', unmet }, 409)
   if (why.length < 10) return c.json({ error: 'payment_required', unmet, overridable: true }, 409)
   await audit(c, 'staff.payment_gate_override', null, { requestId: r.id, stage, unmet, reason: why.slice(0, 300), by: c.get('staffId') })
-  await addEvent(c, r.id, 'note', `Payment gate overridden (${unmet.join(', ')}): ${why.slice(0, 300)}`, `Payment gate overridden (${unmet.join(', ')}): ${why.slice(0, 300)}`, false)
+  const UNMET_AR: Record<string, string> = { company_fee: 'أتعاب الشركة', government_fee: 'الرسوم الحكومية', delivery: 'التسليم' }
+  await addEvent(c, r.id, 'note', `تجاوز شرط الدفع (${unmet.map((u) => UNMET_AR[u] ?? u).join('، ')}): ${why.slice(0, 300)}`, `Payment gate overridden (${unmet.join(', ')}): ${why.slice(0, 300)}`, false)
   return null
 }
 

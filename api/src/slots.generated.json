@@ -2057,7 +2057,6 @@
      "core-residency",
      "core-visa",
      "marriage",
-     "medical",
      "passport",
      "photo",
      "sponsor-contract",
@@ -2646,11 +2645,6 @@
    "en": "Relevant Payroll Documents",
    "required": false
   },
-  "medical": {
-   "ar": "فحص اللياقة الطبية المعتمد",
-   "en": "Approved Medical Fitness Certificate",
-   "required": true
-  },
   "sponsor-passport": {
    "ar": "جواز الكفيل",
    "en": "Sponsor Passport",
@@ -2659,6 +2653,11 @@
   "sponsor-residency": {
    "ar": "إقامة الكفيل",
    "en": "Sponsor Residence",
+   "required": true
+  },
+  "medical": {
+   "ar": "فحص اللياقة الطبية المعتمد",
+   "en": "Approved Medical Fitness Certificate",
    "required": true
   },
   "renewal": {

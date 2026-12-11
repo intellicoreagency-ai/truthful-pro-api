@@ -23,6 +23,14 @@ export function Overview({ go, name }: { go: (hash: string) => void; name: strin
         <p className="muted">{today} · {lang === 'ar' ? 'توقيت دبي' : 'Dubai time'}</p>
       </header>
 
+      <div className="sum" role="list">
+        <Sum label={t('sumOpen')} value={STAGES.reduce((n, s) => n + (d.byStatus[s] ?? 0), 0)} hint={`${o.newToday} ${t('newToday')}`} onClick={() => go('#/requests')} />
+        <Sum label={t('sumAttention')} value={o.attention.length} hint={t('attentionHint')} warn={o.attention.length > 0} onClick={() => go('#/requests')} />
+        <Sum label={t('sumDocs')} value={o.docReview.length} hint={t('docReviewHint')} warn={o.docReview.length > 0} />
+        {o.finance && <Sum label={t('collectedMonth')} value={`${money(o.finance.collectedMonth)}`} unit={t('aed')}
+          hint={o.finance.unpaidInvoices.count ? `${o.finance.unpaidInvoices.count} ${t('unpaidInv')}` : t('sumAllPaid')} warn={o.finance.unpaidInvoices.count > 0} onClick={() => go('#/finance')} />}
+      </div>
+
       <SectionHead title={t('ops')} sub={t('opsSub')} />
       <div className="kpis">
         {STAGES.map((s) => (
@@ -68,6 +76,12 @@ export function Overview({ go, name }: { go: (hash: string) => void; name: strin
       </div>
     </div>
   )
+}
+
+/** One headline block: the number first, what it means under it; tap to open the list behind it. */
+function Sum({ label, value, unit, hint, warn, onClick }: { label: string; value: number | string; unit?: string; hint: string; warn?: boolean; onClick?: () => void }) {
+  const body = <><span className="sum-l">{label}</span><b className="sum-v">{value}{unit && <small> {unit}</small>}</b><span className={`sum-h${warn ? ' sum-warn' : ''}`}>{hint}</span></>
+  return onClick ? <button role="listitem" className="sum-b" onClick={onClick}>{body}</button> : <div role="listitem" className="sum-b">{body}</div>
 }
 
 const SectionHead = ({ title, sub }: { title: string; sub: string }) => <h2 className="sec-h">{title} <small>{sub}</small></h2>

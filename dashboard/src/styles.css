@@ -1,8 +1,8 @@
 /* Team dashboard — clean, high-contrast "Linear-style" system shared by every screen (the board adds kanban.css). */
 :root {
   --bg: #f7f7f8; --surface: #ffffff; --sunk: #f2f2f4; --ink: #16161a; --ink2: #3a3b42; --muted: #62646c;
-  --line: #e4e4e8; --line2: #d2d2d8; --accent: #4f5bd5; --accent-soft: #eef0fc;
-  --orange: #ff8a00; --orange-d: #b35c00; --gold: #a87d3e; /* brand, used sparingly */
+  --line: #e4e4e8; --line2: #d2d2d8; --accent: #1D3A9E; --accent-soft: #EAEEF9; /* navy, same as the customer app */
+  --orange: #1D3A9E; --orange-d: #14307F; --gold: #a87d3e; /* brand, used sparingly */
   --ok: #157f3c; --warn: #8a5200; --bad: #c2261b; --info: #2f5fd0;
   --radius: 12px; --shadow: 0 1px 1px rgba(16,16,22,.04), 0 1px 3px rgba(16,16,22,.06);
   --ease: cubic-bezier(.2,.8,.2,1); --side: 248px;
@@ -186,9 +186,9 @@ input.otp { font-size: 22px; letter-spacing: 8px; text-align: center; font-famil
 .card.glass { border-radius: 24px; background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.32));
   -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1.2px solid rgba(255,255,255,.95); border-bottom-color: rgba(201,210,230,.95);
   box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), 0 8px 20px rgba(27,42,94,.10); }
-.btn.master { min-height: 56px; border-radius: 18px; font-size: 17px; font-weight: 700; color: #14307F; border: 1.5px solid #E9D3A0;
-  background: linear-gradient(180deg, #F6E7BE 0%, #E2C47F 35%, #C99B4A 70%, #A8782F 100%); box-shadow: 0 8px 16px -2px rgba(168,120,47,.3), inset 0 1px 0 rgba(255,255,255,.6); }
-.btn.master:hover { filter: brightness(1.03); background: linear-gradient(180deg, #F6E7BE 0%, #E2C47F 35%, #C99B4A 70%, #A8782F 100%); }
+.btn.master { min-height: 56px; border-radius: 18px; font-size: 17px; font-weight: 700; color: #fff; border: 1.5px solid #D6DCE8;
+  background: linear-gradient(180deg, #2B4FA8 0%, #1A3A8C 35%, #14307F 70%, #0B1F5C 100%); box-shadow: 0 8px 16px -2px rgba(11,31,92,.3), inset 0 1px 0 rgba(255,255,255,.25); }
+.btn.master:hover { filter: brightness(1.08); background: linear-gradient(180deg, #2B4FA8 0%, #1A3A8C 35%, #14307F 70%, #0B1F5C 100%); }
 .btn.master:focus-visible { outline: 3px solid #1D3A9E; outline-offset: 3px; }
 .brandbg .tabs { background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.32)); border: 1.2px solid rgba(255,255,255,.95); border-bottom-color: rgba(201,210,230,.95); border-radius: 16px; padding: 4px; }
 .brandbg .tab { border-radius: 12px; font-family: inherit; }
@@ -240,3 +240,14 @@ button.bar-row { cursor: pointer; }
 .bar i { display: block; height: 100%; border-radius: 3px; background: #1D3A9E; }
 .bar i.gold { background: #C99B4A; }
 @media (max-width: 960px) { .three { grid-template-columns: 1fr; } .brandbg .side { margin: 0; height: auto; border-radius: 0; } }
+
+/* ---------- overview headline blocks (owner, 11 Dec 2026): the day at a glance, navy like the customer app ---------- */
+.sum { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin: 18px 0 4px; }
+.sum-b { display: flex; flex-direction: column; gap: 6px; min-height: 128px; padding: 18px 20px; border-radius: 22px; text-align: start; font: inherit; color: #fff;
+  border: 1.5px solid rgba(214,220,232,.9); background: linear-gradient(160deg, #2B4FA8 0%, #14307F 55%, #0B1F5C 100%); box-shadow: 0 10px 24px rgba(11,31,92,.22); }
+button.sum-b { cursor: pointer; } button.sum-b:hover { filter: brightness(1.07); } button.sum-b:focus-visible { outline: 3px solid #E2C47F; outline-offset: 3px; }
+.sum-l { font-size: 14px; font-weight: 700; color: #E2C47F; }
+.sum-v { font-size: 36px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sum-v small { font-size: 14px; font-weight: 600; color: #D6DCE8; }
+.sum-h { font-size: 12.5px; color: #D6DCE8; }
+.sum-h.sum-warn { color: #FFD8A8; font-weight: 700; }

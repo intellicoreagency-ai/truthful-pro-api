@@ -23,7 +23,8 @@ export const radius={control:12,card:20,pill:999} as const;
 export const type={largeTitle:34,title:28,title2:22,headline:17,body:17,callout:16,subhead:15,footnote:13,caption:12,tabLabel:11} as const;
 /** Master action button: one two-tone gradient (sapphire → turquoise) for every primary action; text is white. */
 /** Master button: metallic gold with a royal blue label (owner chose option 2 in Figma, 6 Dec 2026). Top-to-bottom gradient. */
-export const master={colors:['#F6E7BE','#E2C47F','#C99B4A','#A8782F'] as const,locations:[0,0.35,0.7,1] as const,text:'#14307F',glow:'#A8782F',edge:'#E9D3A0'};
+// Master (primary) buttons: navy only (owner, 11 Dec 2026), white text, bright silver edge.
+export const master={colors:['#2B4FA8','#1A3A8C','#14307F','#0B1F5C'] as const,locations:[0,0.35,0.7,1] as const,text:'#FFFFFF',glow:'#0B1F5C',edge:'#D6DCE8'};
 export const layout={
   tabBar:49,                                   // HIG tab bar content height (excl. home-indicator inset)
   minTouch:Platform.OS==='android'?48:44,      // 48 dp on Android, 44 pt on iOS
@@ -49,7 +50,6 @@ export const lux={
   shadow:'#0A1430',
   /** Primary action fill (sapphire) with WHITE text/icons (≥ 7:1). */
   orange:['#2A4BB8','#1D3A9E','#17318A'] as const,
-  royalButton:['#5E75C9','#2142A3','#132A75'] as const,
   /** Deeper fill for white icons on icon-only buttons. */
   orangeDeep:['#2443AA','#1A3590','#132A75'] as const,
   onAction:'#FFFFFF',

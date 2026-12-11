@@ -39,10 +39,14 @@ const workVisa:GovFees={title:AMER,note:AMER_NOTE,totals:[T('داخل الدول
   L('الهوية الإماراتية (سنتان)','Emirates ID (2 years)','385'),
   L('تثبيت الإقامة','Visa stamping','546'),
 ]};
-const familyVisa:GovFees={title:AMER,totals:[T('داخل الدولة','Inside the country',2894),T('خارج الدولة','Outside the country',1656)],note:{ar:AMER_NOTE.ar+' قد يُطلب ضمان (5,061) أو رسوم إلغاء إقامة (188) أو لجنة غرامات (238) حسب الحالة.',en:AMER_NOTE.en+' A deposit (5,061), residency cancellation (188) or violations committee (238) may apply depending on the case.'},lines:[
-  L('إذن دخول: داخل الدولة / خارجها','Entry permit: inside / outside the country','1,038 / 438'),
+// Family visa: the owner's centre sheet, 10 Dec 2026 (docs/price-sources/family-visa-documents-and-fees.jpg).
+const familyVisa:GovFees={title:{ar:'الرسوم الحكومية لتأشيرة العائلة (تُدفع للجهة)',en:'Family visa government fees (paid to the authority)'},
+  note:{ar:'حسب جدول المركز، وقد تتغير حسب الجهة. قد يُطلب ضمان أو رسوم إضافية حسب الحالة.',en:'From the centre price sheet; may change. A deposit or extra fees may apply depending on the case.'},
+  totals:[T('داخل الدولة','Inside the country',253+1088+638+320+385+510),T('خارج الدولة','Outside the country',253+438+320+385+510)],lines:[
+  L('فتح ملف كفالة','Sponsor file','253'),
+  L('إذن دخول: داخل الدولة / خارجها','Entry permit: inside / outside the country','1,088 / 438'),
   L('تعديل وضع (داخل الدولة فقط)','Change of status (inside the country only)','638'),
-  L('الفحص الطبي (النتيجة خلال 24 ساعة)','Medical fitness test (result in 24 hours)','323'),
+  L('الفحص الطبي','Medical fitness test','320'),
   L('الهوية الإماراتية (سنتان)','Emirates ID (2 years)','385'),
   L('تثبيت الإقامة','Visa stamping','510'),
 ]};

@@ -194,9 +194,15 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           {gov.lines.map((l,i)=><View key={i} style={[styles.govRow,{flexDirection:row}]}><Txt lang={lang} style={{...g.meta,flex:1}}>{tr(l,lang)}</Txt><Txt lang="en" bold style={g.meta}>{priceLine(l.aed,cur)}</Txt></View>)}
           <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
           <Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{gov.perPage?tx('السعر لكل صفحة دون أتعاب إضافية','Per-page price with no additional service fee'):gov.lump?tx('المبلغ المقطوع شامل أتعابنا','The lump sum includes our fee'):fee!==undefined||FEE_RATE!==null?tx('الإجمالي التقديري (الرسوم + أتعابنا)','Estimated total (fees + our fee)'):tx('الرسوم التقديرية، وتُضاف أتعابنا عند التسعير','Estimated fees; our fee is added when the team prices it')}</Txt>
-          {gov.totals.map((t,i)=>{const ours=gov.lump?undefined:fee??rateFee(t.aed),sum=t.aed+(ours??0);return <View key={'t'+i} style={[styles.govRow,{flexDirection:row}]}>
-            <Txt lang={lang} style={{...g.meta,flex:1}}>{tr(t,lang)}{ours!==undefined?` (${t.aed.toLocaleString('en-US')} + ${ours.toLocaleString('en-US')})`:''}</Txt>
-            <Txt lang="en" bold style={g.meta}>{estimateText(sum,cur)}</Txt></View>})}
+          {gov.totals.map((t,i)=>{const ours=gov.lump?undefined:fee??rateFee(t.aed);
+            const rows:[string,number][]=ours===undefined?[[tx('المبلغ','Amount'),t.aed]]
+              :[[tx('الرسوم الحكومية','Government fees'),t.aed],[tx('أجور التخليص','Clearance fee'),ours],[tx('الإجمالي','Total'),t.aed+ours]];
+            return <View key={'t'+i} style={styles.govCase}>
+              {gov.totals.length>1&&<Txt lang={lang} bold style={g.meta}>{tr(t,lang)}</Txt>}
+              {rows.map(([label,aed],k)=><View key={k} style={[styles.govRow,{flexDirection:row}]}>
+                <Txt lang={lang} bold={k===2} style={{...g.meta,flex:1}}>{label}</Txt>
+                <Txt lang="en" bold style={g.meta}>{estimateText(aed,cur)}</Txt></View>)}
+            </View>})}
         </View>}
       </View>
     </GlassCard>}
@@ -227,6 +233,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
 
 const styles=StyleSheet.create({
   govBox:{alignSelf:'stretch',gap:space.xs,marginTop:space.sm,padding:space.md,borderRadius:16,backgroundColor:'rgba(255,255,255,0.5)'},
+  govCase:{marginTop:space.xs,paddingTop:space.xs,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
   govRow:{alignItems:'center',gap:space.sm},
   feeAmount:{fontSize:type.title,color:colors.ink,textAlign:'center',marginTop:space.sm},
   step:{flex:1,alignItems:'center',gap:space.xs},

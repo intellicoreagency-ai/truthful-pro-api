@@ -74,4 +74,12 @@ async function openFees(b,phone,main,branch,action){
   L.ok('work permit amendment shows AED 50 outside fee and AED 200 estimated total',await permit.getByText(/AED 50$/).count()>0&&await permit.getByText(/AED 200$/).count()>0);
   await permit.getByText(/AED 200$/).first().scrollIntoViewIfNeeded();
   await permit.screenshot({path:path.join(shots,'6-work-permit-fees.png')});
+  const family=await openFees(b,'0529990043','الإقامة والتأشيرات','لمّ شمل العائلة','إصدار إقامة لفرد من العائلة');
+  await family.getByText(/AED 3,194$/).first().waitFor();
+  L.ok('family visa shows government fee, clearance fee and total on separate rows (owner sheet, 11 Dec)',
+    await family.getByText('الرسوم الحكومية',{exact:true}).count()>0&&await family.getByText('أجور التخليص',{exact:true}).count()>0
+    &&await family.getByText(/AED 958$/).count()>0&&await family.getByText(/AED 4,152$/).count()>0&&await family.getByText(/AED 1,906$/).count()>0);
+  await family.getByText(/AED 3,194$/).first().scrollIntoViewIfNeeded();
+  await family.screenshot({path:path.join(shots,'7-family-visa-fees.png')});
+  await family.close();
   await b.close()})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
