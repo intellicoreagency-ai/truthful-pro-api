@@ -39,3 +39,8 @@ These are web-based, so they may freely use HTML, CSS and web APIs. The strict m
 4. **Ponytail** (أصغر حل صحيح، بلا تعقيد)، و**RTK** (يختصر مخرجات الأوامر؛ `rtk init -g`)، و**UI UX Pro Max** (`anthropic-skills:ui-ux-pro-max`) لأي عمل على الواجهات.
 إن لم تكن Ponytail وRTK مثبتتين في الجلسة فثبّتهما أول المحادثة: `claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail`، وRTK يُبنى من `rtk-ai/rtk` بـ `cargo install --path . --locked --no-default-features --root ~/.local` ثم `rtk init -g --auto-patch`.
 واختر دائماً المهارة أو الإضافة المناسبة من المتاحة قبل البدء. لا تبنِ APK إلا إذا طلبه المالك صراحة.
+
+## توليد الصور (مهارة nano-banana-pro) — عند الطلب فقط
+- إن وُجدت `.claude/skills/nano-banana-pro/` (أو `.agents/skills/nano-banana-pro/` لـCodex) فاستعملها لتوليد صور الموقع عندما يطلب المالك؛ لا تولّد صوراً من تلقاء نفسك. إن لم توجد فلا تفترض وجودها: اطلب من المالك رابط المصدر ثم اقرأ ملفاتها كاملة قبل التثبيت.
+- المفتاح من `GEMINI_API_KEY` في أسرار البيئة فقط؛ لا يُكتب في المستودع ولا في المحادثة. إن غاب أو رجع 429 (حصة `gemini-3-pro-image` المجانية صفر) فأخبر المالك ولا تلتف على ذلك.
+- لا تُرسل هويات أو جوازات أو مستندات العملاء إلى أي خدمة توليد. الأوصاف نصية وعامة فقط، بالهوية المعتمدة (أزرق كحلي + ذهبي + فضي، لا بيج).
