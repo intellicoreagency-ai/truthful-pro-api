@@ -39,3 +39,8 @@ These are web-based, so they may freely use HTML, CSS and web APIs. The strict m
 4. **Ponytail** (أصغر حل صحيح، بلا تعقيد)، و**RTK** (يختصر مخرجات الأوامر؛ `rtk init -g`)، و**UI UX Pro Max** (`anthropic-skills:ui-ux-pro-max`) لأي عمل على الواجهات.
 إن لم تكن Ponytail وRTK مثبتتين في الجلسة فثبّتهما أول المحادثة: `claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail`، وRTK يُبنى من `rtk-ai/rtk` بـ `cargo install --path . --locked --no-default-features --root ~/.local` ثم `rtk init -g --auto-patch`.
 واختر دائماً المهارة أو الإضافة المناسبة من المتاحة قبل البدء. لا تبنِ APK إلا إذا طلبه المالك صراحة.
+
+## Project skills
+
+- Use `nano-banana-pro` when the owner asks to generate or edit images with Nano Banana. Read [.claude/skills/nano-banana-pro/SKILL.md](.claude/skills/nano-banana-pro/SKILL.md) for the workflow.
+- Load `GEMINI_API_KEY` from the environment's secrets. Keep it out of Git and chat. Never send customer IDs, passports, or extracted document text to Gemini without the owner's approval.
