@@ -68,15 +68,18 @@ describe('missing documents', () => {
 })
 
 describe('pricing (manual quote approved by the customer)', () => {
-  it('saves a draft quote in integer fils, then sends it for the customer\'s approval (no invoice call)', async () => {
+  it('saves a draft quote in integer fils independently of government payments', async () => {
     const srv = show('accountant', detail({ status: 'review' }), finance())
-    const card = (await screen.findByText('المالية')).closest('section') as HTMLElement
-    fireEvent.change(within(card).getByLabelText('المبلغ (درهم)'), { target: { value: '650.50' } })
-    fireEvent.change(within(card).getByLabelText('الوصف بالعربية'), { target: { value: 'أتعاب الخدمة' } })
-    fireEvent.change(within(card).getByLabelText('الوصف بالإنجليزية'), { target: { value: 'Service fee' } })
-    fireEvent.click(within(card).getByRole('button', { name: 'حفظ المسودة' }))
+    const quote = within(await screen.findByRole('group', { name: 'مسودة' }))
+    const governmentFees = within(screen.getByRole('group', { name: 'الرسوم الحكومية على مراحل' }))
+    fireEvent.change(quote.getByLabelText('المبلغ (درهم)'), { target: { value: '650.50' } })
+    fireEvent.change(quote.getByLabelText('الوصف بالعربية'), { target: { value: 'أتعاب الخدمة' } })
+    fireEvent.change(quote.getByLabelText('الوصف بالإنجليزية'), { target: { value: 'Service fee' } })
+    expect((governmentFees.getByLabelText('المبلغ (درهم)') as HTMLInputElement).value).toBe('')
+    fireEvent.click(quote.getByRole('button', { name: 'حفظ المسودة' }))
     await waitFor(() => expect(srv.posts('/quotes')).toHaveLength(1))
     expect(srv.posts('/quotes')[0]!.body.items).toEqual([{ kind: 'service_fee', descriptionAr: 'أتعاب الخدمة', descriptionEn: 'Service fee', amountFils: 65050 }])
+    expect(srv.posts('/gov-payments')).toHaveLength(0)
     expect(srv.calls.some((c) => c.path.endsWith('/invoice'))).toBe(false)
   })
   it('a quotation waiting for the customer is labelled as such; sending calls /issue (send for approval)', async () => {

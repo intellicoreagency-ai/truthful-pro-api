@@ -75,7 +75,7 @@ export function FinanceCard({ requestId, role, setPreview, priceKey }: { request
       ))}
       {pending && <div className="msg" role="status">{t('quoteWaiting')}</div>}
       {(
-        <div style={{ marginTop: 8 }}>
+        <div role="group" aria-label={t('quoteDraft')} style={{ marginTop: 8 }}>
           <p className="muted small">{t(inv ? 'requoteNote' : 'quoteNote')}</p>
           <PriceGuide p={priceKey ? PRICING[priceKey] : undefined} add={(l) => setLines([...lines.filter((x) => x.amount || x.ar), l])} />
           <b className="small">{t('quoteDraft')}{draft ? ` v${draft.version}` : ''}</b>
@@ -264,7 +264,7 @@ function GovStages({ requestId, f, canFin, run, setPreview, setMsg }: { requestI
   const live = f.govStages.filter((g) => g.status !== 'cancelled')
   const st = (s: GovStage['status']) => t(s === 'verified' ? 'aVerified' : s === 'rejected' ? 'aRejected' : s === 'reported' ? 'aReported' : 'stageDue')
   return (
-    <div style={{ marginTop: 14 }}>
+    <div role="group" aria-label={t('govStagesTitle')} style={{ marginTop: 14 }}>
       <h3>{t('govStagesTitle')}</h3>
       <p className="muted small">{t('govStagesNote')}</p>
       {live.map((g) => (
