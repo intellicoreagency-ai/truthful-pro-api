@@ -1225,9 +1225,28 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const doc = (t: string) => new TextEncoder().encode('%PDF-1.4\n' + t + '\n%%EOF')
     const INVOICE = 'TAX INVOICE TOTAL DUE AMOUNT DUE VAT TRN BILL TO'
     const add = (b: unknown) => call('POST', `/staff/v1/requests/${reqId}/gov-payments`, { token: owner, body: b })
-    expect((await add({ labelAr: 'رسوم', amountFils: 5000, payUrl: 'https://evil.example.com/p' })).status).toBe(400) // official hosts only
+    for (const payUrl of [
+      'http://ded.gov.ae/pay',
+      'https://dubai.gov.ae.evil.example/pay',
+      'javascript:alert(1)',
+      'https://person@ded.gov.ae/pay',
+      'https://%64ed.gov.ae/pay',
+      'https://ｄed.gov.ae/pay',
+    ]) expect((await add({ labelAr: 'رسوم', amountFils: 5000, payUrl })).status).toBe(400)
+    const accountant = await staffToken('accountant')
+    expect((await call('POST', `/staff/v1/requests/${reqId}/gov-payments`, { token: accountant, body: { labelAr: 'رسوم', amountFils: 5000 } })).status).toBe(403)
     const s1 = await (await add({ labelAr: 'حجز الاسم التجاري', labelEn: 'Trade name', amountFils: 62000, payUrl: 'https://ded.gov.ae/pay' })).json() as { id: string }
     const s2 = await (await add({ labelAr: 'الموافقة المبدئية', labelEn: 'Initial approval', amountFils: 12000 })).json() as { id: string }
+    const link = (payUrl: string, token = owner) => call('PATCH', `/staff/v1/gov-payments/${s1.id}`, { token, body: { payUrl } })
+    expect((await link('https://ded.gov.ae/pay', accountant)).status).toBe(403)
+    expect((await link('https://%64ed.gov.ae/pay')).status).toBe(400)
+    expect((await link('https://ded.gov.ae/pay')).status).toBe(200)
+    await stage(reqId, 'government-result.pdf')
+    await advance(reqId)
+    const deliver = () => hit('POST', `/staff/v1/requests/${reqId}/deliveries/publish`, { overrideReason: 'test: administrative override' }, owner)
+    const held = await deliver()
+    expect(held.status).toBe(409)
+    expect(await held.json()).toMatchObject({ error: 'payment_required', unmet: ['government_fee'] })
     const seen = await (await call('GET', `/v1/requests/${reqId}`, { token })).json() as { finance: { govStages: { id: string; status: string; pay_url: string | null }[] } }
     expect(seen.finance.govStages.map((x) => x.status)).toEqual(['due', 'due'])
     expect(seen.finance.govStages[0]!.pay_url).toBe('https://ded.gov.ae/pay')
@@ -1243,6 +1262,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const staffFin = await (await call('GET', `/staff/v1/requests/${reqId}/finance`, { token: owner })).json() as { govStages: { status: string }[] }
     expect(staffFin.govStages.map((x) => x.status)).toEqual(['verified', 'due'])
     expect((await call('PATCH', `/staff/v1/gov-payments/${s2.id}`, { token: owner, body: { cancel: true } })).status).toBe(200)
+    expect((await deliver()).status).toBe(201)
   })
   it('submission to the authority needs the verified company fee (paid in advance) and the verified government fee; only owner/manager can override, with a reason', async () => {
     const id = await submit()

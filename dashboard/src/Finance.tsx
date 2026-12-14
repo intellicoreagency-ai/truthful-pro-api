@@ -125,7 +125,7 @@ export function FinanceCard({ requestId, role, setPreview, priceKey }: { request
           ))}
         </>
       )}
-      <GovStages requestId={requestId} f={f} canFin={canFin} run={run} setPreview={setPreview} setMsg={(text) => setMsg({ ok: false, text })} />
+      <GovStages requestId={requestId} f={f} canFin={canFin} canManageLinks={role === 'owner' || role === 'manager'} run={run} setPreview={setPreview} setMsg={(text) => setMsg({ ok: false, text })} />
       {canFin && inv && <button className="btn sm danger" style={{ marginTop: 8 }} onClick={() => { const r = window.prompt(t('cancelReason'))?.trim(); if (r && r.length >= 10) void run(() => api.cancelInvoice(inv.id, r)) }}>{t('cancelInvoice')}</button>}
       {canFin && voided && <p className="small"><button className="btn sm primary" style={{ marginTop: 8 }} onClick={() => void run(() => api.reissueInvoice(voided.id))}>{t('reissue')}</button> <span className="muted">{t('reissueHint')}</span></p>}
 
@@ -258,7 +258,7 @@ function PriceGuide({ p, add }: { p?: Pricing; add: (l: { kind: QuoteLine['kind'
 }
 
 /** Government fees in stages (owner, 11 Dec 2026): add each authority payment with its link; the customer uploads the receipt; verify it here. */
-function GovStages({ requestId, f, canFin, run, setPreview, setMsg }: { requestId: string; f: Finance; canFin: boolean; run: (fn: () => Promise<unknown>) => Promise<unknown>; setPreview: (p: { url: string; mime: string; name: string }) => void; setMsg: (m: string) => void }) {
+function GovStages({ requestId, f, canFin, canManageLinks, run, setPreview, setMsg }: { requestId: string; f: Finance; canFin: boolean; canManageLinks: boolean; run: (fn: () => Promise<unknown>) => Promise<unknown>; setPreview: (p: { url: string; mime: string; name: string }) => void; setMsg: (m: string) => void }) {
   const { t, lang } = useI18n()
   const [ar, setAr] = useState(''), [en, setEn] = useState(''), [amt, setAmt] = useState(''), [url, setUrl] = useState(''), [fee, setFee] = useState(f.companyPayUrl ?? '')
   const live = f.govStages.filter((g) => g.status !== 'cancelled')
@@ -277,13 +277,13 @@ function GovStages({ requestId, f, canFin, run, setPreview, setMsg }: { requestI
               <button className="btn sm danger" onClick={() => { const r = window.prompt(t('govRejectPrompt'))?.trim(); if (r) void run(() => api.decideGovStage(g.id, 'reject', r)) }}>{t('rejectGov')}</button>
             </>}
             {canFin && (g.status === 'due' || g.status === 'rejected') && <>
-              <button className="btn sm" onClick={() => { const u = window.prompt(t('stageLink'), g.pay_url ?? '')?.trim(); if (u) void run(() => api.setGovStageLink(g.id, u)) }}>{t('changeLink')}</button>
+              {canManageLinks && <button className="btn sm" onClick={() => { const u = window.prompt(t('stageLink'), g.pay_url ?? '')?.trim(); if (u) void run(() => api.setGovStageLink(g.id, u)) }}>{t('changeLink')}</button>}
               <button className="btn sm danger" onClick={() => { if (window.confirm(t('cancelStage'))) void run(() => api.cancelGovStage(g.id)) }}>{t('cancelStage')}</button>
             </>}
           </span>
         </div>
       ))}
-      {canFin && (
+      {canManageLinks && (
         <div className="grid" style={{ gridTemplateColumns: '2fr 2fr 1fr 3fr auto', gap: 8, alignItems: 'end', marginTop: 8 }}>
           <Field label={t('stageAr')}><input value={ar} onChange={(e) => setAr(e.target.value)} placeholder="حجز الاسم التجاري" /></Field>
           <Field label={t('stageEn')}><input dir="ltr" value={en} onChange={(e) => setEn(e.target.value)} placeholder="Trade name reservation" /></Field>
