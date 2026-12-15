@@ -31,6 +31,14 @@ const SYNONYMS:Record<string,string[]>={
   'اقامه':['residency','residence'],'residency':['اقامه'],'residence':['اقامه'],
   'هويه':['emirates id'],'رخصه':['ترخيص','licence','license'],'license':['licence'],
   'عقد':['contract'],'ايجار':['ejari','tenancy'],
+  // Terms people search most in the UAE (Google Ads volumes, Dec 2026)
+  'mofa':['attestation','تصديق'],'خارجيه':['attestation','mofa'],
+  'tasheel':['تسهيل','work permit'],'تسهيل':['tasheel'],
+  'amer':['عامر'],'عامر':['amer'],
+  'medical':['فحص','طبي'],'فحص':['medical'],
+  'setup':['formation','تاسيس'],'formation':['تاسيس'],
+  'ذهبيه':['golden'],'golden':['ذهبيه'],
+  'permit':['تصريح'],'تصريح':['permit'],
 };
 
 /** Removes a leading Arabic definite article ("ال") from a word, keeping short words intact. */
