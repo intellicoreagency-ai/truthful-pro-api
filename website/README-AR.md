@@ -13,5 +13,5 @@
 - الصفحات والتصميم والصور والخطوط محفوظة داخل `_fc/`، ولا اعتماد على سيرفرات Framer.
 - المقالات وحالات النجاح (CMS) مضمَّنة كما هي وقت النسخ. لإضافة مقال جديد يلزم تعديل يدوي أو العودة إلى Framer.
 - الحجز يتم عبر Brevo Meetings (خارج Framer) ويعمل كما هو. نموذج «التواصل» يرسل الآن إلى Formspree (`form-shim.js`)، وإن فشل الإرسال يفتح واتساب برسالة جاهزة. تأكد من وصول رسالة تجريبية إلى بريدك بعد النشر.
-- المقالان الجديدان أُضيفا كصفحتين ثابتتين: `/articles/dubai-work-permit-visa-after-job-offer` و`/articles/business-setup-dubai-from-abroad` (مولَّدتان من `scripts/build-website-guides.py`، شغّله من داخل `website/`). لا يظهران في قائمة المدونة المبنية بـ Framer، فأضف رابطاً لهما يدوياً.
+- المقالان الجديدان أُضيفا بالإنجليزية والعربية: `/articles/dubai-work-permit-visa-after-job-offer` و`/articles/business-setup-dubai-from-abroad` وما يقابلهما تحت `/ar/articles/`. تُولَّد من `scripts/build-website-guides.py` (شغّله من داخل `website/`). لا تظهر في قائمة المدونة المبنية بـ Framer، فأضف رابطاً لها يدوياً.
 - راجع الخطوات الحكومية في المقالين مع الفريق قبل التحويل النهائي.

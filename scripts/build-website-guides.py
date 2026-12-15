@@ -33,9 +33,40 @@ dict(slug='business-setup-dubai-from-abroad',title="Business Setup in Dubai From
  ("p","Planning to start a company from abroad? Speak to our team about [company formation in Dubai](/company-formation-dubai)."),
  ]),
 ]
-def inl(t):
+
+AR={
+'dubai-work-permit-visa-after-job-offer':dict(title="تصريح العمل والتأشيرة في دبي بعد الحصول على عرض وظيفي",seo="تصريح العمل والتأشيرة في دبي بعد عرض العمل | تروثفول",
+ desc="خطوات تصريح العمل وتأشيرة الإقامة في دبي بعد عرض العمل: مستندات الخارج وتصديق الشهادات والفحص الطبي والهوية الإماراتية.",cat="نصائح",
+ body=[
+ ("p","عرض العمل في دبي هو بداية الإجراءات وليس نهايتها. قبل أن تقيم وتعمل بشكل نظامي، يجب إنجاز عدة خطوات حكومية بالترتيب الصحيح. يشرح هذا الدليل المسار المعتاد وما يجب تجهيزه حتى لا يتأخر موعد استلامك للعمل. وإن فضّلت أن يتولى متخصص الأمر، فإن فريقنا يدير [خدمات تأشيرة الإقامة](/residency-visa-dubai) من البداية إلى النهاية."),
+ ("h2","1. تأكد من العرض ومن دور صاحب العمل"),("p","يتولى صاحب العمل عادةً استخراج تصريح العمل عبر جهات العمل المختصة. اسأل عن الجهة الكفيلة وعن الشخص المسؤول في الشركة الذي ستتواصل معه."),
+ ("h2","2. جهّز مستنداتك مبكراً"),("p","المستندات المعتادة: جواز سفر ساري المدة الكافية، وصورة شخصية، والشهادات الدراسية، وخطابات الخبرة السابقة إن طُلبت. الشهادات الصادرة من الخارج تحتاج غالباً إلى تصديق أولاً، راجع [تصديق المستندات](/document-attestation-dubai)."),
+ ("h2","3. الدخول أو تعديل الوضع"),("p","حسب مكان وجودك، قد تدخل بتصريح دخول للعمل أو تعدّل وضعك داخل الدولة. تأكد من الخيار المناسب لحالتك قبل السفر."),
+ ("h2","4. الفحص الطبي والهوية الإماراتية"),("p","بعد الدخول يلزم عادةً الفحص الطبي وأخذ البصمة لتأشيرة الإقامة والهوية الإماراتية. راجع [الهوية الإماراتية والفحص الطبي](/emirates-id-medical-dubai)."),
+ ("h2","5. ختم تأشيرة الإقامة"),("p","تصدر التأشيرة بعد اكتمال التصريح ونتيجة الفحص الطبي وطلب الهوية الإماراتية."),
+ ("h2","أسباب التأخير الشائعة"),("p","شهادات غير مصدّقة، أو جواز سفر قارب على الانتهاء، أو اختلاف الأسماء بين المستندات، أو نقص موافقات صاحب العمل."),
+ ("h2","كيف تساعدك تروثفول"),("p","نراجع مستنداتك ونجهز كل خطوة بالترتيب الصحيح ونتابع المعاملة حتى اكتمالها. راسلنا على واتساب أو زر مكتبنا في القصيص."),
+ ("p","هل تحتاج إنجاز تأشيرة إقامتك؟ تواصل مع فريقنا بخصوص [خدمات تأشيرة الإقامة في دبي](/residency-visa-dubai)."),
+ ]),
+'business-setup-dubai-from-abroad':dict(title="تأسيس شركة في دبي من الخارج: دليل للأجانب",seo="تأسيس شركة في دبي من الخارج: دليل | تروثفول",
+ desc="تأسيس شركة في دبي للأجانب من الخارج: النشاط والبر الرئيسي أو المنطقة الحرة والرخصة التجارية والموافقات والمستندات.",cat="مقال",
+ body=[
+ ("p","يخطط كثير من المستثمرين لشركتهم في دبي قبل وصولهم. يمكن تجهيز معظم الإجراءات عن بُعد، لكن بعض الخطوات تحتاج توقيعك أو حضورك. يغطي هذا الدليل المسار المعتاد. ويتولى فريقنا [تأسيس الشركات والرخص التجارية](/company-formation-dubai) للعملاء في الخارج."),
+ ("h2","1. اختر النشاط ونوع الرخصة"),("p","النشاط التجاري هو ما يحدد الرخصة والموافقات المطلوبة، وهل يناسبك التأسيس في البر الرئيسي أم في منطقة حرة."),
+ ("h2","2. احجز الاسم التجاري"),("p","يجب أن يلتزم الاسم بقواعد التسمية وأن يُعتمد قبل إصدار الرخصة."),
+ ("h2","3. جهّز مستندات الشركاء"),("p","نسخ جوازات السفر، وللشركات الأجنبية مستندات الشركة التي تحتاج غالباً إلى تصديق. راجع [تصديق المستندات](/document-attestation-dubai)."),
+ ("h2","4. الموافقة المبدئية والعقود"),("p","بعد الموافقة المبدئية يُعدّ عقد التأسيس أو النظام الأساسي ويُوقَّع. قد يتم التوقيع عبر وكيل بموجب وكالة إذا سمحت الجهة المختصة بذلك."),
+ ("h2","5. عنوان المكتب وإيجاري"),("p","يكون عقد إيجار المكتب المسجل جزءاً من الرخصة عادةً. راجع [تسجيل إيجاري](/ejari-dubai)."),
+ ("h2","6. إصدار الرخصة وبطاقة المنشأة"),("p","عند استكمال الموافقات والرسوم لدى الجهة المختصة تصدر الرخصة وبطاقة المنشأة. يدفع العميل الرسوم الحكومية بنفسه عبر الروابط الرسمية، ولا تتقاضى تروثفول أي رسوم حكومية."),
+ ("h2","أسباب التأخير الشائعة"),("p","مستندات أجنبية غير مصدّقة، أو اسم تجاري غير معتمد، أو نقص موافقات النشاط."),
+ ("h2","كيف تساعدك تروثفول"),("p","ننظم مستنداتك وننسق كل موافقة ونتابع الطلب حتى صدور الرخصة. شاهد مثالاً حقيقياً في [دراسات الحالة](/case-studies/uae-company-formation-australian-entrepreneur)."),
+ ("p","تخطط لتأسيس شركة من الخارج؟ تحدث مع فريقنا بخصوص [تأسيس الشركات في دبي](/company-formation-dubai)."),
+ ]),
+}
+NAVAR=[('الرئيسية','/'),('من نحن','/about'),('الخدمات','/services'),('دراسات الحالة','/case-studies'),('آراء العملاء','/review'),('المدونة','/articles'),('تواصل معنا','/contact-us')]
+def inl(t,pre=''):
     t=E(t,quote=False)
-    return re.sub(r'\[([^\]]+)\]\(([^)]+)\)',r'<a href="\2">\1</a>',t)
+    return re.sub(r'\[([^\]]+)\]\(([^)]+)\)',lambda m:f'<a href="{pre}{m.group(2)}">{m.group(1)}</a>',t)
 CSS="""*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#0a0a0a;color:#e8e8e8;font:18px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
 a{color:#ff991c}a:hover{color:#ffb34d}header{position:sticky;top:0;background:rgba(10,10,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid #222;z-index:5}
 .bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:20px;padding:12px 20px}.bar img{width:44px;height:44px;border-radius:8px}
@@ -45,23 +76,29 @@ main{max-width:760px;margin:auto;padding:48px 20px 24px}.tag{display:inline-bloc
 h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:16px 0 8px;color:#fff}.meta{color:#999;font-size:14px;margin-bottom:28px}h2{font-size:24px;color:#fff;margin:34px 0 4px}p{margin:12px 0}
 .cta{margin:44px 0;padding:28px;border:1px solid #2a2a2a;border-radius:20px;background:#121212}footer{border-top:1px solid #222;color:#999;font-size:14px;padding:28px 20px;text-align:center}
 @media(max-width:700px){.bar .btn{display:none}body{font-size:17px}}"""
-def page(g):
-    url=f"https://truthfulclearance.com/articles/{g['slug']}"
-    body=''.join(f"<h2>{inl(t)}</h2>" if k=='h2' else f"<p>{inl(t)}</p>" for k,t in g['body'])
-    ld=('{"@context":"https://schema.org","@type":"Article","headline":%s,"description":%s,"datePublished":"2026-12-15","dateModified":"2026-12-15","mainEntityOfPage":"%s","author":{"@type":"Organization","name":"Truthful Clearance Services"},"publisher":{"@type":"Organization","name":"Truthful Clearance Services","logo":{"@type":"ImageObject","url":"https://truthfulclearance.com%s"}}}'
-        %(__import__('json').dumps(g['title']),__import__('json').dumps(g['desc']),url,LOGO))
-    nav=''.join(f'<a href="{h}">{E(n)}</a>' for n,h in NAV)
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{E(g['seo'])}</title><meta name="description" content="{E(g['desc'])}"><link rel="canonical" href="{url}">
-<meta property="og:type" content="article"><meta property="og:title" content="{E(g['seo'])}"><meta property="og:description" content="{E(g['desc'])}"><meta property="og:url" content="{url}">
-<link rel="icon" href="{LOGO}"><script type="application/ld+json">{ld}</script><style>{CSS}</style></head><body>
-<header><div class="bar"><a href="/"><img src="{LOGO}" alt="Truthful Clearance Services"></a><nav>{nav}</nav><a class="btn" href="https://wa.me/971585144005">WhatsApp</a></div></header>
-<main><article><span class="tag">{E(g['cat'])}</span><h1>{E(g['title'])}</h1><div class="meta">15 December 2026 · Truthful Clearance Services, Dubai</div>{body}
-<div class="cta"><strong>Talk to a specialist</strong><p>Send us your documents on WhatsApp and we will tell you the exact steps.</p><a class="btn" href="https://wa.me/971585144005">WhatsApp expert</a></div></article></main>
-<footer>Al Qosais Plaza, Dubai · +971 52 594 9522 · support@truthfulclearance.com<br>© Truthful Clearance Services. Government fees are paid by the client through the official links.</footer></body></html>"""
-sm=open('sitemap_en.xml',encoding='utf8').read()
-for g in G:
-    d=f"articles/{g['slug']}"; os.makedirs(d,exist_ok=True); open(d+'/index.html','w',encoding='utf8').write(page(g))
-    loc=f"https://truthfulclearance.com/{d}"
-    if loc not in sm: sm=sm.replace('</urlset>',f'<url><loc>{loc}</loc><lastmod>2026-12-15</lastmod></url>\n</urlset>')
-open('sitemap_en.xml','w',encoding='utf8').write(sm); print('ok')
+import json
+def page(g,lang):
+    ar=lang=='ar'; a=AR[g['slug']] if ar else g; pre='/ar' if ar else ''
+    base='https://truthfulclearance.com'; url=f"{base}{pre}/articles/{g['slug']}"
+    body=''.join(f"<h2>{inl(t,pre)}</h2>" if k=='h2' else f"<p>{inl(t,pre)}</p>" for k,t in a['body'])
+    ld=json.dumps({"@context":"https://schema.org","@type":"Article","headline":a['title'],"description":a['desc'],"inLanguage":"ar-AE" if ar else "en","datePublished":"2026-12-15","dateModified":"2026-12-15","mainEntityOfPage":url,"author":{"@type":"Organization","name":"Truthful Clearance Services"},"publisher":{"@type":"Organization","name":"Truthful Clearance Services","logo":{"@type":"ImageObject","url":base+LOGO}}},ensure_ascii=False)
+    nav=''.join(f'<a href="{pre}{h}">{E(n)}</a>' for n,h in (NAVAR if ar else NAV))
+    T=dict(date="15 ديسمبر 2026 · تروثفول لتخليص المعاملات، دبي",cta="تحدث مع متخصص",ctap="أرسل مستنداتك على واتساب ونخبرك بالخطوات بدقة.",btn="واتساب",foot="القصيص بلازا، دبي · ‎+971 52 594 9522 · support@truthfulclearance.com<br>© تروثفول لتخليص المعاملات. يدفع العميل الرسوم الحكومية عبر الروابط الرسمية.") if ar else dict(date="15 December 2026 · Truthful Clearance Services, Dubai",cta="Talk to a specialist",ctap="Send us your documents on WhatsApp and we will tell you the exact steps.",btn="WhatsApp",foot="Al Qosais Plaza, Dubai · +971 52 594 9522 · support@truthfulclearance.com<br>© Truthful Clearance Services. Government fees are paid by the client through the official links.")
+    en_u=f"{base}/articles/{g['slug']}"; ar_u=f"{base}/ar/articles/{g['slug']}"
+    return f"""<!doctype html><html lang="{'ar-AE' if ar else 'en'}" dir="{'rtl' if ar else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E(a['seo'])}</title><meta name="description" content="{E(a['desc'])}"><link rel="canonical" href="{url}">
+<link rel="alternate" hreflang="en" href="{en_u}"><link rel="alternate" hreflang="ar-AE" href="{ar_u}"><link rel="alternate" hreflang="x-default" href="{en_u}">
+<meta property="og:type" content="article"><meta property="og:title" content="{E(a['seo'])}"><meta property="og:description" content="{E(a['desc'])}"><meta property="og:url" content="{url}">
+<link rel="icon" href="{LOGO}"><script type="application/ld+json">{ld}</script><style>{CSS}{'body{font-family:Tahoma,"Segoe UI",Arial,sans-serif}' if ar else ''}</style></head><body>
+<header><div class="bar"><a href="{pre or '/'}"><img src="{LOGO}" alt="Truthful Clearance Services"></a><nav>{nav}</nav><a class="btn" href="https://wa.me/971585144005">{T['btn']}</a></div></header>
+<main><article><span class="tag">{E(a['cat'])}</span><h1>{E(a['title'])}</h1><div class="meta">{T['date']}</div>{body}
+<div class="cta"><strong>{T['cta']}</strong><p>{T['ctap']}</p><a class="btn" href="https://wa.me/971585144005">{T['btn']}</a></div></article></main>
+<footer>{T['foot']}</footer></body></html>"""
+for lang,smf in (('en','sitemap_en.xml'),('ar','sitemap_ar-AE.xml')):
+    sm=open(smf,encoding='utf8').read()
+    for g in G:
+        d=('ar/' if lang=='ar' else '')+f"articles/{g['slug']}"; os.makedirs(d,exist_ok=True); open(d+'/index.html','w',encoding='utf8').write(page(g,lang))
+        loc=f"https://truthfulclearance.com/{d}"
+        if loc not in sm: sm=sm.replace('</urlset>',f'<url><loc>{loc}</loc><lastmod>2026-12-15</lastmod></url>\n</urlset>')
+    open(smf,'w',encoding='utf8').write(sm)
+print('ok')
