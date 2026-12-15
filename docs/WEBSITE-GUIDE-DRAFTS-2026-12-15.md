@@ -11,7 +11,7 @@ Format follows the existing Articles collection (Title, Short description, Conte
 - **Slug:** `dubai-work-permit-visa-after-job-offer`
 - **Collection:** Articles, category "Tips"
 - **Links to:** `/residency-visa-dubai` (primary service link, in the intro and the closing call to action)
-- **Primary query (map, P1):** dubai work visa requirements. Secondary: uae work visa documents, how to move to dubai for work, moving to dubai for work checklist, dubai residence visa after job offer. Arabic: تأشيرة العمل في دبي، المستندات المطلوبة للعمل في دبي.
+- **Primary query (UAE volume 880/month):** work permit dubai. Secondary: degree attestation uae (1000), emirates id renewal (1300), mofa attestation dubai (2900), dubai work visa requirements (20, heading phrase only). Arabic: الفحص الطبي للإقامة (5400), تجديد الإقامة دبي (590).
 - **SEO Title (≤60, 53):** Dubai Work Permit & Visa After a Job Offer | Truthful
 - **SEO Description (≤155):** Dubai work permit and residence visa after a job offer: documents from abroad, degree attestation, medical test and Emirates ID steps.
 - **Short description:** The steps between a Dubai job offer and your residence visa, and the paperwork to prepare early.
