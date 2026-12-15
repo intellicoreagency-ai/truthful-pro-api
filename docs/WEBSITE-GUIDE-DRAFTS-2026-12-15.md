@@ -1,6 +1,6 @@
 # Website guide drafts (for owner review, not added to Framer)
 
-Status: copy and placement only. Nothing here is in Framer. The keyword map and placement guide named in the request were not attached, so keywords below come from the site's own wording. Facts that depend on current government rules are marked **[verify]** and must be confirmed by the team before publishing.
+Status: copy and placement only. Nothing here is in Framer. Keywords and placement now follow the supplied keyword map (258 phrases) and placement guide. Search Console data in the map shows impressions but 0 clicks, so no ranking is promised. Facts that depend on current government rules are marked **[verify]** and must be confirmed by the team before publishing.
 
 Format follows the existing Articles collection (Title, Short description, Content, Slug, Category, Date, Image, SEO Title, SEO Description).
 
@@ -11,14 +11,15 @@ Format follows the existing Articles collection (Title, Short description, Conte
 - **Slug:** `moving-to-dubai-for-work-job-offer`
 - **Collection:** Articles, category "Tips"
 - **Links to:** `/residency-visa-dubai` (primary service link, in the intro and the closing call to action)
-- **SEO Title (≤60):** Moving to Dubai for Work: Job Offer to Visa | Truthful
-- **SEO Description (≤155):** What happens after a Dubai job offer: work permit, entry, medical test, Emirates ID and residence visa, and where a PRO team helps.
+- **Primary query (map, P1):** dubai work visa requirements. Secondary: uae work visa documents, how to move to dubai for work, moving to dubai for work checklist, dubai residence visa after job offer. Arabic: تأشيرة العمل في دبي، المستندات المطلوبة للعمل في دبي.
+- **SEO Title (≤60, 58):** Dubai Work Visa Requirements After a Job Offer | Truthful
+- **SEO Description (≤155):** Dubai work visa requirements after a job offer: documents from abroad, work permit, medical test, Emirates ID and residence visa steps.
 - **Short description:** The steps between a Dubai job offer and your residence visa, and the paperwork to prepare early.
 
 ### Placement
 1. New CMS item in Articles, with the same layout as existing articles (no new design).
 2. Placed in "Explore Guides" on the home page only if it becomes one of the three newest items.
-3. In-body links: first paragraph and the final call to action go to `/residency-visa-dubai`. One contextual link to `/emirates-id-medical-dubai` and one to `/document-attestation-dubai`.
+3. In-body links: first paragraph and the final call to action go to `/residency-visa-dubai`. One link to `/emirates-id-medical-dubai` (medical fitness) and one to `/document-attestation-dubai` (degree attestation), as the placement guide asks. Structure: preparing documents from abroad, employer-led permit process, residence steps. Do not claim recruitment or sponsorship services.
 
 ### Proposed copy
 **Intro.** A job offer in Dubai is the start of the process, not the end. Before you can live and work legally, several government steps must be completed in the right order. This guide explains the usual path and what to prepare, so nothing delays your start date. If you would rather have a specialist handle it, our team manages [residence visa services](/residency-visa-dubai) from start to finish.
@@ -46,14 +47,15 @@ Format follows the existing Articles collection (Title, Short description, Conte
 - **Slug:** `starting-a-business-in-dubai-from-abroad`
 - **Collection:** Articles, category "Article"
 - **Links to:** `/company-formation-dubai` (primary service link)
-- **SEO Title (≤60):** Start a Dubai Business From Abroad: Steps | Truthful
-- **SEO Description (≤155):** How to set up a Dubai company remotely: activity and licence type, trade name, approvals, documents and what to prepare before you travel.
+- **Primary query (map, P1):** start a business in dubai as a foreigner. Secondary: set up a company in dubai from abroad, register a company in dubai as a non resident, dubai mainland vs free zone, dubai company formation documents. Arabic: تأسيس شركة في دبي للأجانب، فتح شركة في دبي لغير المقيمين.
+- **SEO Title (≤60, 51):** Start a Business in Dubai as a Foreigner | Truthful
+- **SEO Description (≤155):** How a foreigner can set up a Dubai company from abroad: activity, mainland or free zone, trade licence, approvals and documents to prepare.
 - **Short description:** The main steps to set up a Dubai company while you are still abroad, and the documents to prepare.
 
 ### Placement
 1. New CMS item in Articles, same layout as existing articles.
 2. In-body links: intro and final call to action go to `/company-formation-dubai`. One contextual link to `/document-attestation-dubai` (foreign documents) and one to `/ejari-dubai` (office lease).
-3. Related to the existing case study on the Australian entrepreneur; add a link to it from the closing paragraph.
+3. Cover: business activity, legal structure, mainland vs free zone, trade licence, documents. Costs only from verified sources, separating government fees from service fees. Related to the existing case study on the Australian entrepreneur; add a link to it from the closing paragraph.
 
 ### Proposed copy
 **Intro.** Many founders plan a Dubai company before they arrive. Much of the process can be prepared remotely, but some steps still need your signature or presence. This guide covers the usual path. Our team handles [company formation and trade licences](/company-formation-dubai) for clients abroad.
@@ -82,3 +84,10 @@ Format follows the existing Articles collection (Title, Short description, Conte
 - Team confirms every **[verify]** item.
 - Owner approves wording and placement.
 - Then items are added to the Articles collection as drafts, with SEO Title and SEO Description filled. Nothing is published by Claude.
+
+## From the placement guide (not yet in the drafts)
+- Investor-residence guide (P2, `dubai investor visa requirements`): only if it is a supported service.
+- Job-seeker visa section (P2) on the residency page: informational only.
+- Palestinian consular and commercial-document attestation guides: only if intent and content are distinct.
+- WPS block-removal guide linked to the case study (labour page).
+- VAT keywords (P2) point to `/articles/uae-residency-emirates-id-guide`, the current slug. This matches the slug I reverted, so no redirect is needed.
