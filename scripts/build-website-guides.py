@@ -89,7 +89,7 @@ def page(g,lang):
 <title>{E(a['seo'])}</title><meta name="description" content="{E(a['desc'])}"><link rel="canonical" href="{url}">
 <link rel="alternate" hreflang="en" href="{en_u}"><link rel="alternate" hreflang="ar-AE" href="{ar_u}"><link rel="alternate" hreflang="x-default" href="{en_u}">
 <meta property="og:type" content="article"><meta property="og:title" content="{E(a['seo'])}"><meta property="og:description" content="{E(a['desc'])}"><meta property="og:url" content="{url}">
-<link rel="icon" href="{LOGO}"><script type="application/ld+json">{ld}</script><style>{CSS}{'body{font-family:Tahoma,"Segoe UI",Arial,sans-serif}' if ar else ''}</style></head><body>
+<link rel="icon" href="{LOGO}"><script type="application/ld+json">{ld}</script><style>{CSS}{'@font-face{font-family:Cairo;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/_fc/fonts/cairo-arabic-wght-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}@font-face{font-family:Cairo;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/_fc/fonts/cairo-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}body{font-family:Cairo,Tahoma,"Segoe UI",Arial,sans-serif}' if ar else ''}</style></head><body>
 <header><div class="bar"><a href="{pre or '/'}"><img src="{LOGO}" alt="Truthful Clearance Services"></a><nav>{nav}</nav><a class="btn" href="https://wa.me/971585144005">{T['btn']}</a></div></header>
 <main><article><span class="tag">{E(a['cat'])}</span><h1>{E(a['title'])}</h1><div class="meta">{T['date']}</div>{body}
 <div class="cta"><strong>{T['cta']}</strong><p>{T['ctap']}</p><a class="btn" href="https://wa.me/971585144005">{T['btn']}</a></div></article></main>
@@ -97,7 +97,7 @@ def page(g,lang):
 for lang,smf in (('en','sitemap_en.xml'),('ar','sitemap_ar-AE.xml')):
     sm=open(smf,encoding='utf8').read()
     for g in G:
-        d=('ar/' if lang=='ar' else '')+f"articles/{g['slug']}"; os.makedirs(d,exist_ok=True); open(d+'/index.html','w',encoding='utf8').write(page(g,lang))
+        d=('ar/' if lang=='ar' else '')+f"articles/{g['slug']}"; os.makedirs(os.path.dirname(d),exist_ok=True); open(d+'.html','w',encoding='utf8').write(page(g,lang))
         loc=f"https://truthfulclearance.com/{d}"
         if loc not in sm: sm=sm.replace('</urlset>',f'<url><loc>{loc}</loc><lastmod>2026-12-15</lastmod></url>\n</urlset>')
     open(smf,'w',encoding='utf8').write(sm)

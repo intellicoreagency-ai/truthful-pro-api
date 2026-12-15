@@ -1,0 +1,2 @@
+import{t as e}from"./rolldown-runtime.Bi-D_2cA.mjs";var t,n;function r(){return(r=e((()=>{t=`בית`,n={exports:{v0:{type:`variable`,annotations:{framerContractVersion:`1`}},__FramerMetadata__:{type:`variable`}}}})))()}r();export{n as __FramerMetadata__,t as v0};
+//# sourceMappingURL=MHc54W6ze-2.BChi2yix.mjs.map

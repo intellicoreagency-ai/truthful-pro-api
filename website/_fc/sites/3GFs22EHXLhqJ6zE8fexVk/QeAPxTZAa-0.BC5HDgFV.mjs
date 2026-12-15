@@ -1,0 +1,2 @@
+import{t as e}from"./rolldown-runtime.Bi-D_2cA.mjs";var t,n;function r(){return(r=e((()=>{t=`منزل`,n={exports:{v0:{type:`variable`,annotations:{framerContractVersion:`1`}},__FramerMetadata__:{type:`variable`}}}})))()}r();export{n as __FramerMetadata__,t as v0};
+//# sourceMappingURL=QeAPxTZAa-0.BC5HDgFV.mjs.map

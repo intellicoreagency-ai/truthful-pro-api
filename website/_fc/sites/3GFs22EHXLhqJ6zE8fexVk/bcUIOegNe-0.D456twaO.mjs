@@ -1,0 +1,2 @@
+import{t as e}from"./rolldown-runtime.Bi-D_2cA.mjs";var t,n,r,i;function a(){return(a=e((()=>{t=`مدونات أخرى`,n=`تفقّد مدونات مشاريعنا الأخرى للحصول على رؤى ومعلومات مفيدة لأعمالك`,r=`جميع المدونات`,i={exports:{v0:{type:`variable`,annotations:{framerContractVersion:`1`}},v1:{type:`variable`,annotations:{framerContractVersion:`1`}},v2:{type:`variable`,annotations:{framerContractVersion:`1`}},__FramerMetadata__:{type:`variable`}}}})))()}a();export{i as __FramerMetadata__,t as v0,n as v1,r as v2};
+//# sourceMappingURL=bcUIOegNe-0.D456twaO.mjs.map
