@@ -42,14 +42,14 @@ Format follows the existing Articles collection (Title, Short description, Conte
 
 ---
 
-## Guide 2: Starting a Business in Dubai From Abroad
+## Guide 2: Business Setup in Dubai From Abroad: A Foreigner's Guide
 
-- **Slug:** `starting-a-business-in-dubai-from-abroad`
+- **Slug:** `business-setup-dubai-from-abroad`
 - **Collection:** Articles, category "Article"
 - **Links to:** `/company-formation-dubai` (primary service link)
-- **Primary query (map, P1):** start a business in dubai as a foreigner. Secondary: set up a company in dubai from abroad, register a company in dubai as a non resident, dubai mainland vs free zone, dubai company formation documents. Arabic: تأسيس شركة في دبي للأجانب، فتح شركة في دبي لغير المقيمين.
-- **SEO Title (≤60, 51):** Start a Business in Dubai as a Foreigner | Truthful
-- **SEO Description (≤155):** How a foreigner can set up a Dubai company from abroad: activity, mainland or free zone, trade licence, approvals and documents to prepare.
+- **Primary query (UAE volume 9900/month):** business setup dubai. Secondary: company formation dubai (1000), trade license renewal dubai (2400, link only), trade licence dubai (590), start a business in dubai as a foreigner (50, heading phrase only). Arabic: تأسيس شركة في دبي (110)، رخصة تجارية دبي (590).
+- **SEO Title (≤60, 52):** Business Setup in Dubai From Abroad: Guide | Truthful
+- **SEO Description (≤155):** Business setup in Dubai for foreigners abroad: activity, mainland or free zone, trade licence, approvals and documents to prepare.
 - **Short description:** The main steps to set up a Dubai company while you are still abroad, and the documents to prepare.
 
 ### Placement
@@ -93,3 +93,4 @@ Format follows the existing Articles collection (Title, Short description, Conte
 - VAT keywords (P2) point to `/articles/uae-residency-emirates-id-guide`, the current slug. This matches the slug I reverted, so no redirect is needed.
 
 Guide 1 retargeted 15 Dec 2026 using UAE search volume (see `docs/UAE-SEARCH-VOLUME-2026-12-15.md`). The job seeker visa (1000/month) stays a separate section per the placement guide.
+
