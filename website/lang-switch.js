@@ -5,7 +5,7 @@
     { c: 'en', n: 'English' }, { c: 'ar', n: 'العربية' }, { c: 'ru', n: 'Русский' },
     { c: 'zh', n: '简体中文' }, { c: 'fr', n: 'Français' }, { c: 'ur', n: 'Urdu' }
   ];
-  var LIVE = { en: 1, ar: 1 };
+  var LIVE = { en: 1, ar: 1, ru: 1, zh: 1, fr: 1, ur: 1 };
   var KEY = 'tp_lang', isAr = /^\/ar(\/|$)/.test(location.pathname), cur = 'en';
   var stored = null; try { stored = localStorage.getItem(KEY); } catch (e) {}
   if (isAr) cur = 'ar'; else if (stored && /^(ru|zh|fr|ur)$/.test(stored)) cur = stored;
