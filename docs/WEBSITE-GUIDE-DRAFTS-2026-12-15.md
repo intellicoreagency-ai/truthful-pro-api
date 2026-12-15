@@ -6,14 +6,14 @@ Format follows the existing Articles collection (Title, Short description, Conte
 
 ---
 
-## Guide 1: Moving to Dubai for Work After a Job Offer
+## Guide 1: Dubai Work Permit and Visa After a Job Offer
 
-- **Slug:** `moving-to-dubai-for-work-job-offer`
+- **Slug:** `dubai-work-permit-visa-after-job-offer`
 - **Collection:** Articles, category "Tips"
 - **Links to:** `/residency-visa-dubai` (primary service link, in the intro and the closing call to action)
 - **Primary query (map, P1):** dubai work visa requirements. Secondary: uae work visa documents, how to move to dubai for work, moving to dubai for work checklist, dubai residence visa after job offer. Arabic: تأشيرة العمل في دبي، المستندات المطلوبة للعمل في دبي.
-- **SEO Title (≤60, 58):** Dubai Work Visa Requirements After a Job Offer | Truthful
-- **SEO Description (≤155):** Dubai work visa requirements after a job offer: documents from abroad, work permit, medical test, Emirates ID and residence visa steps.
+- **SEO Title (≤60, 53):** Dubai Work Permit & Visa After a Job Offer | Truthful
+- **SEO Description (≤155):** Dubai work permit and residence visa after a job offer: documents from abroad, degree attestation, medical test and Emirates ID steps.
 - **Short description:** The steps between a Dubai job offer and your residence visa, and the paperwork to prepare early.
 
 ### Placement
@@ -91,3 +91,5 @@ Format follows the existing Articles collection (Title, Short description, Conte
 - Palestinian consular and commercial-document attestation guides: only if intent and content are distinct.
 - WPS block-removal guide linked to the case study (labour page).
 - VAT keywords (P2) point to `/articles/uae-residency-emirates-id-guide`, the current slug. This matches the slug I reverted, so no redirect is needed.
+
+Guide 1 retargeted 15 Dec 2026 using UAE search volume (see `docs/UAE-SEARCH-VOLUME-2026-12-15.md`). The job seeker visa (1000/month) stays a separate section per the placement guide.
