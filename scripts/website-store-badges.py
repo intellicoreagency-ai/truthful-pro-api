@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Inject the 'coming soon' store-badge strip before </body> in every page. Run inside website/. Idempotent."""
 import pathlib
-CSS = ('<style id="store-badges-css">.sb{position:relative;z-index:5;background:#0A1430;color:#fff;padding:28px 20px;text-align:center;border-top:1px solid #D9BC7E55}'
-       '.sb h2{margin:0;font:600 1.25rem/1.4 -apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}.sb p{margin:6px 0 14px;color:#c9d0e0;font:400 .95rem/1.5 -apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}'
+CSS = ('<style id="store-badges-css">.sb{position:relative;z-index:5;background:#0a0a0a;color:#fff;padding:32px 20px 36px;text-align:center;border-top:1px solid #ffffff1a}'
+       '.sb h2{margin:0;color:#ff991c;font:600 1.25rem/1.4 -apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}.sb p{margin:6px 0 14px;color:#ffffffb3;font:400 .95rem/1.5 -apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}'
        '.sb div{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;align-items:center}.sb img{display:block;height:auto;max-width:100%}</style>')
 T = {"en": ("Truthful PRO app", "Coming soon to Google Play and the App Store.", "ltr"),
      "ar": ("تطبيق تروثفول برو", "قريبًا على Google Play وApp Store.", "rtl")}
