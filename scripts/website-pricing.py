@@ -13,16 +13,18 @@ CSS = ('<style id="pricing-css">.pp{position:relative;z-index:5;background:#0a0a
  '.pp li{position:relative;padding-inline-start:24px;font-size:.95rem;line-height:1.5}.pp li:before{content:"\\2713";position:absolute;inset-inline-start:0;top:0;color:#ff991c;font-weight:700}'
  '.pp .c.f li:before{color:#0a0a0a}.pp .b{display:block;text-align:center;text-decoration:none;font-weight:600;padding:14px 18px;border-radius:999px;background:#ff991c;color:#0a0a0a;min-height:48px}'
  '.pp .c.f .b{background:#0a0a0a;color:#fff}.pp .b:focus-visible{outline:2px solid #fff;outline-offset:3px}.pp .n{margin:28px 0 0;color:#ffffff8c;font-size:.85rem;line-height:1.6;max-width:860px}'
- '.pp .tag{align-self:flex-start;background:#0a0a0a;color:#ff991c;border-radius:999px;font-size:.75rem;font-weight:700;padding:3px 12px;margin-bottom:12px}</style>')
+ '.pp .a{background:#141414;border:1px solid #ff991c4d;border-radius:20px;padding:24px;margin:0 0 28px}.pp .a h3{margin:0 0 14px;font-size:1.15rem;color:#ff991c}.pp .a ul{margin:0;display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px}@media(max-width:900px){.pp .a ul{grid-template-columns:1fr}}.pp .tag{align-self:flex-start;background:#0a0a0a;color:#ff991c;border-radius:999px;font-size:.75rem;font-weight:700;padding:3px 12px;margin-bottom:12px}</style>')
 T = {
  'en': dict(d='ltr', k='PACKAGES', h='Packages for companies', s='Annual government-transaction packages by company size. Choose the package that fits your team; every package is handled by a dedicated TRUTHFUL coordinator.',
    per='/ year', cta='Start on WhatsApp', pop='Most requested', wa='https://wa.me/971585144005?text=Hello%20TRUTHFUL%2C%20I%20am%20interested%20in%20the%20',
+   ah='Why hire TRUTHFUL instead of an in-house PRO team?', A=['No salary, visa, insurance, office or end-of-service costs for a full-time PRO employee','A whole team covering every authority, not one person who may be on leave or resign','One predictable yearly cost instead of fluctuating payroll and overtime','Wider coverage: licences, visas, labour, tenancy, attestation, tax and legal coordination','Faster follow-up through established channels and experience with the authorities','Scale up or down as your company grows, with no hiring or training'],
    n='Prices are in UAE dirhams. Government fees, typing-centre charges and third-party costs are paid by the client directly through the official links and are not included. TRUTHFUL provides administrative support and transaction coordination only; approvals and processing times are decided by the relevant authorities. This is not legal or tax advice.',
    P=[('Small business', 'Up to 10 employees', '30,000', 'Essentials', ['Trade licence renewal coordination (1 licence)', 'Up to 10 employee visa, Emirates ID and labour card transactions', 'Ejari and tenancy contract registration (1 office)', 'Up to 5 document attestations', 'WhatsApp support during business hours']),
       ('Medium business', 'Up to 30 employees', '45,000', 'Everything in Small, plus', ['Up to 30 employee transactions', 'Up to 2 licences or branches', 'MOHRE and WPS follow-up, labour quota applications', 'Up to 15 document attestations', 'Dedicated account manager and monthly status report']),
       ('Large business', 'Up to 100 employees', '75,000', 'Everything in Medium, plus', ['Up to 100 employee transactions', 'Up to 5 licences or branches', 'Priority handling of urgent transactions', 'VAT and corporate tax registration coordination', 'Court and legal administration coordination', 'Quarterly compliance calendar and document pick-up'])]),
  'ar': dict(d='rtl', k='الباقات', h='باقات للشركات', s='باقات سنوية لمعاملاتكم الحكومية حسب حجم الشركة. اختاروا الباقة المناسبة لفريقكم، وكل باقة يتولاها منسّق مخصص من تروثفول.',
    per='/ سنويًا', cta='ابدأ عبر واتساب', pop='الأكثر طلبًا', wa='https://wa.me/971585144005?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%20%D8%AA%D8%B1%D9%88%D8%AB%D9%81%D9%88%D9%84%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%A8%D8%A7%D9%82%D8%A9%20',
+   ah='لماذا تعيّن تروثفول بدل توظيف فريق علاقات عامة؟', A=['لا رواتب ولا تأشيرات ولا تأمين ولا مكتب ولا مكافأة نهاية خدمة لموظف علاقات عامة بدوام كامل','فريق كامل يغطي كل الجهات، وليس شخصًا واحدًا قد يكون في إجازة أو يستقيل','تكلفة سنوية واضحة بدل رواتب متغيرة وساعات إضافية','تغطية أوسع: الرخص والتأشيرات والعمل والإيجار والتصديق والضرائب والتنسيق القانوني','متابعة أسرع عبر قنوات معتمدة وخبرة في التعامل مع الجهات','توسّع أو تقليص حسب نمو شركتكم دون توظيف أو تدريب'],
    n='الأسعار بالدرهم الإماراتي. الرسوم الحكومية ورسوم مراكز الطباعة وأي تكاليف لجهات أخرى يدفعها العميل مباشرة عبر الروابط الرسمية وهي غير مشمولة. تقدّم تروثفول دعمًا إداريًا وتنسيقًا للمعاملات فقط، والموافقات ومدد الإنجاز تقررها الجهات المختصة. هذا ليس استشارة قانونية أو ضريبية.',
    P=[('الشركات الصغيرة', 'حتى 10 موظفين', '30,000', 'الأساسيات', ['تنسيق تجديد الرخصة التجارية (رخصة واحدة)', 'حتى 10 معاملات تأشيرات وهوية إماراتية وبطاقات عمل للموظفين', 'تسجيل عقد الإيجار في إيجاري (مكتب واحد)', 'حتى 5 مستندات للتصديق', 'دعم عبر واتساب خلال ساعات العمل']),
       ('الشركات المتوسطة', 'حتى 30 موظفًا', '45,000', 'كل ما في الصغيرة، إضافة إلى', ['حتى 30 معاملة للموظفين', 'حتى رخصتين أو فرعين', 'متابعة وزارة الموارد البشرية ونظام حماية الأجور وطلبات حصص العمالة', 'حتى 15 مستندًا للتصديق', 'مدير حساب مخصص وتقرير حالة شهري']),
@@ -38,12 +40,15 @@ def block(l):
         href = t['wa'] + (name.replace(' ', '%20') if l == 'en' else '')
         cards += (f'<article class="c{f}">{tag}<h3 class="t">{name}</h3><p class="u">{up}</p><p class="pr">AED {price} <small>{t["per"]}</small></p>'
                   f'<p class="i">{lead}</p><ul>{li}</ul><a class="b" href="{href}" target="_blank" rel="noopener">{t["cta"]}</a></article>')
+    adv = ''.join(f'<li>{x}</li>' for x in t['A'])
     return (f'<section class="pp" id="pricing" lang="{l}" dir="{t["d"]}" aria-labelledby="pp-h"><div class="w"><span class="k">{t["k"]}</span>'
-            f'<h2 id="pp-h">{t["h"]}</h2><p class="s">{t["s"]}</p><div class="g">{cards}</div><p class="n">{t["n"]}</p></div></section>')
+            f'<h2 id="pp-h">{t["h"]}</h2><p class="s">{t["s"]}</p><div class="a"><h3>{t["ah"]}</h3><ul>{adv}</ul></div><div class="g">{cards}</div><p class="n">{t["n"]}</p></div></section>')
 n = 0
 for f, l in (('services.html', 'en'), ('ar/services.html', 'ar')):
     p = pathlib.Path(f); s = p.read_text(encoding='utf-8')
-    if 'id="pricing"' in s: continue
+    if 'id="pricing"' in s:
+        a = s.index('<style id="pricing-css">'); e = s.index('</section>', s.index('id="pricing"')) + 10
+        s = s[:a] + s[e:]
     marker = '<style id="store-badges-css">'
     assert marker in s
     s = s.replace(marker, CSS + block(l) + marker, 1)
