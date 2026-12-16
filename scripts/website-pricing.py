@@ -40,8 +40,9 @@ def block(l):
         href = t['wa'] + (name.replace(' ', '%20') if l == 'en' else '')
         cards += (f'<article class="c{f}">{tag}<h3 class="t">{name}</h3><p class="u">{up}</p><p class="pr">AED {price} <small>{t["per"]}</small></p>'
                   f'<p class="i">{lead}</p><ul>{li}</ul><a class="b" href="{href}" target="_blank" rel="noopener">{t["cta"]}</a></article>')
+    d = '' if l == 'en' else f' dir="{t["d"]}"'
     adv = ''.join(f'<li>{x}</li>' for x in t['A'])
-    return (f'<section class="pp" id="pricing" lang="{l}" dir="{t["d"]}" aria-labelledby="pp-h"><div class="w"><span class="k">{t["k"]}</span>'
+    return (f'<section class="pp" id="pricing" lang="{l}"{d} aria-labelledby="pp-h"><div class="w"><span class="k">{t["k"]}</span>'
             f'<h2 id="pp-h">{t["h"]}</h2><p class="s">{t["s"]}</p><div class="a"><h3>{t["ah"]}</h3><ul>{adv}</ul></div><div class="g">{cards}</div><p class="n">{t["n"]}</p></div></section>')
 n = 0
 for f, l in (('services.html', 'en'), ('ar/services.html', 'ar')):
