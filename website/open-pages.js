@@ -17,3 +17,14 @@
     location.assign((u.pathname === '/ar/' ? '/ar/' : path) + u.search + u.hash);
   }, true);
 })();
+
+/* tc-top: a freshly opened page always starts at the top (no jump to newsletter/contact), unless the URL has a #hash */
+(function () {
+  if (location.hash) return;
+  var moved = false;
+  ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (e) { addEventListener(e, function () { moved = true; }, { passive: true, once: true }); });
+  function top() { if (!moved && window.scrollY > 0) window.scrollTo(0, 0); }
+  if ('scrollRestoration' in history) { try { history.scrollRestoration = 'manual'; } catch (e) {} }
+  [0, 300, 900, 1800, 3200].forEach(function (t) { setTimeout(top, t); });
+  addEventListener('load', top);
+})();

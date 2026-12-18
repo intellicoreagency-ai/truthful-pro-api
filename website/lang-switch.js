@@ -14,7 +14,7 @@
     ru: ['Приложение Truthful PRO', 'Скоро в Google Play и App Store.'], zh: ['Truthful PRO 应用', '即将登陆 Google Play 和 App Store。'],
     fr: ['Application Truthful PRO', 'Bientôt sur Google Play et l’App Store.'], ur: ['ٹروتھفل پرو ایپ', 'جلد گوگل پلے اور ایپ اسٹور پر۔'] };
   var FONT = {
-    ru: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif',
+    ru: '"TC Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif',
     zh: '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif',
     ur: '"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Geeza Pro","Noto Naskh Arabic",-apple-system,system-ui,Tahoma,sans-serif'
   };
