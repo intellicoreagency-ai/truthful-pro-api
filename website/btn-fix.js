@@ -28,3 +28,16 @@
   var n = 0, iv = setInterval(function () { mark(); icons(); if (++n > 30) clearInterval(iv); }, 500);
   window.addEventListener('load', function () { mark(); icons(); });
 })();
+
+/* tc-form: native form submit buttons keep their full height (wrapper was fixed at 40px and clipped them);
+   tc-video: the silent testimonial video under the reviews is removed on every page. */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'form div:has(>button){height:auto!important;min-height:48px}form{overflow:visible!important}[data-framer-name="Form Container"]{overflow:visible!important}' +
+    '[data-framer-name="Video Container"],[data-framer-name="Video 2"],[data-framer-name="Play Button Tablet and Phone"]{display:none!important}';
+  (document.head || document.documentElement).appendChild(st);
+  function rm() {
+    document.querySelectorAll('[data-framer-name="Testimonial"] iframe,[data-framer-name="Video Container"] iframe').forEach(function (f) { f.remove(); });
+  }
+  rm(); var n = 0, iv = setInterval(function () { rm(); if (++n > 20) clearInterval(iv); }, 500);
+})();

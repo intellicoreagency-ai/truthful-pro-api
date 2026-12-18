@@ -28,3 +28,17 @@
   [0, 300, 900, 1800, 3200].forEach(function (t) { setTimeout(top, t); });
   addEventListener('load', top);
 })();
+
+/* tc-anchor-guard: during the first seconds after load, ignore sudden page-sized scroll jumps that the user did not cause
+   (late layout changes) so the visitor stays where they started. */
+(function () {
+  if (location.hash) return;
+  var t0 = Date.now(), last = window.scrollY, user = 0;
+  function mark() { user = Date.now(); }
+  ['touchstart', 'touchmove', 'wheel', 'keydown', 'mousedown', 'click'].forEach(function (e) { addEventListener(e, mark, { passive: true, capture: true }); });
+  addEventListener('scroll', function () {
+    var y = window.scrollY;
+    if (Date.now() - t0 < 8000 && Math.abs(y - last) > innerHeight * 1.2 && Date.now() - user > 400) { window.scrollTo(0, last); return; }
+    last = y;
+  }, { passive: true });
+})();

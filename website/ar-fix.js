@@ -53,7 +53,7 @@
       if (!(e.textContent || '').trim()) continue;
       var a = getComputedStyle(e).textAlign;
       if (a === 'left') { e.style.setProperty('text-align', 'right', 'important'); e.setAttribute('data-m', 'l'); }
-      else if (a === 'right') { e.style.setProperty('text-align', 'left', 'important'); e.setAttribute('data-m', 'r'); }
+      else if (a === 'right') e.setAttribute('data-m', 'r'); /* Framer already right-aligns RTL text */
       else e.setAttribute('data-m', 'c');
     }
   }
@@ -71,7 +71,11 @@
   /* wide Arabic counters (e.g. "+181 مليون") must stay inside their round badge */
   function fit() {
     document.querySelectorAll('p').forEach(function (e) {
-      if (e.hasAttribute('data-fit') || !/مليون|ألف/.test(e.textContent) || e.children.length) return;
+      if (e.hasAttribute('data-fit') || e.children.length) return;
+      var fs0 = parseFloat(getComputedStyle(e).fontSize), tl = e.textContent.trim().length;
+      /* long Arabic titles in big-type cards must not wrap over the label below */
+      if (fs0 >= 40 && tl > 12 && e.getClientRects().length) { e.style.setProperty('font-size', '30px', 'important'); e.style.setProperty('line-height', '1.3', 'important'); e.setAttribute('data-fit', ''); return; }
+      if (!/مليون|ألف/.test(e.textContent)) return;
       var r = e.getBoundingClientRect(), fs = parseFloat(getComputedStyle(e).fontSize);
       if (r.width > 170 && fs <= 42 && fs >= 30) { e.style.setProperty('font-size', '30px', 'important'); e.setAttribute('data-fit', ''); }
     });

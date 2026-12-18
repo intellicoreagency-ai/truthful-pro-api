@@ -3,7 +3,7 @@
 import glob, os, re
 W = os.path.join(os.path.dirname(__file__), '..', 'website')
 MARK = '<!--tc-fonts-->'
-COMMON = MARK + '<style>[data-framer-name="Hero Heading Content"]{opacity:1!important;transform:none!important}</style><link rel="stylesheet" href="/fonts/fonts.css"><script defer src="/localization-review.js"></script><!--/tc-fonts-->'
+COMMON = MARK + '<style>html,body{overflow-anchor:none}[data-framer-name="Hero Heading Content"]{opacity:1!important;transform:none!important}a[data-highlight="true"]:has(>[data-framer-name="Text Wrapper"][style*="4fdd7769"]){background-color:var(--token-4fdd7769-e1d0-45b2-8e3d-fe484baba321,#ff991c)}[data-framer-name="Video Container"]{display:none!important}</style><link rel="stylesheet" href="/fonts/fonts.css"><script defer src="/localization-review.js"></script><!--/tc-fonts-->'
 AR = ('<!--tc-ar-->'
       '<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cairo-arabic-wght-normal.woff2">'
       '<style id="arabic-layout">'
@@ -12,6 +12,7 @@ AR = ('<!--tc-ar-->'
       'html[dir="rtl"] :is([data-framer-name="Service Details"],[data-framer-name="Newsletter Signup"],[data-framer-name="Question Wrapper"],main article,[role="listbox"],.tf-box){direction:rtl}'
       'html[dir="rtl"] [data-framer-name="Service Details"] :is(ul,ol){padding-inline-start:1.35em;padding-inline-end:0}'
       'html[dir="rtl"] :is(input[type="email"],input[type="tel"],input[type="url"]){direction:ltr;text-align:right}'
+      'html[lang^="ar"] section:has(>ul[style*="list-style-type"]),html[lang^="ar"] ul[style*="list-style-type"],html[lang^="ar"] [data-framer-name="Tags"],html[lang^="ar"] [data-framer-name="Tags"] *{direction:ltr!important}'
       'html[dir="rtl"] ol{direction:rtl!important;padding-left:0;padding-right:1.7em}html[dir="rtl"] ol>li{direction:rtl!important;text-align:right}'
       '</style><style id="hero-first-paint">[data-framer-name="Hero Heading Content"]{opacity:1!important;transform:none!important}</style>'
       '<script defer src="/ar-fix.js"></script><!--/tc-ar-->')
@@ -26,6 +27,8 @@ for f in glob.glob(W + '/**/*.html', recursive=True):
     s = re.sub(r'<style id="hero-first-paint">.*?</style>', '', s, flags=re.S)
     s = re.sub(r'<script defer src="/(arabic-layout|localization-review)\.js"></script>', '', s)
     s = s.replace('fetchPriority="low" src="/_fc/sites/', 'fetchPriority="high" src="/_fc/sites/')
+    for js in ('open-pages', 'lang-switch', 'btn-fix', 'form-shim', 'seo-override'):  # head scripts no longer block first paint
+        s = s.replace('<script src="/%s.js"></script>' % js, '<script defer src="/%s.js"></script>' % js)
     is_ar = os.path.relpath(f, W).replace('\\', '/').startswith('ar/')
     s = s.replace('</head>', COMMON + (AR if is_ar else '') + '</head>', 1)
     if s != o: open(f, 'w', encoding='utf-8').write(s); n += 1

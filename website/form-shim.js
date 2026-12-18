@@ -9,6 +9,7 @@
     if (init && init.body instanceof FormData) init.body.forEach(function (v, k) { if (typeof v === 'string') data[k] = v; });
     var ok = function () { return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }); };
     if (data.website || data.company) return Promise.resolve(ok());
+    if (data.email && !data._replyto) data._replyto = data.email;
     data._subject = 'Contact form: ' + (data.service_interest || data.category || 'website');
     return nativeFetch(FORM, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { if (!r.ok) throw new Error('send failed'); return ok(); })
