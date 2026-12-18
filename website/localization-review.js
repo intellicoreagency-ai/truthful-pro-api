@@ -100,3 +100,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
+
+/* tc-ph: replace Framer template placeholders on every page */
+(() => {
+  const map = { 'Jane Smith': 'Your full name', 'jane@framer.com': 'you@example.com' };
+  function fix() { document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(i => { const t = map[i.placeholder]; if (t) i.placeholder = t; }); }
+  let n = 0; const iv = setInterval(() => { fix(); if (++n > 15) clearInterval(iv); }, 1000);
+  if (document.readyState !== 'loading') fix(); else document.addEventListener('DOMContentLoaded', fix);
+})();

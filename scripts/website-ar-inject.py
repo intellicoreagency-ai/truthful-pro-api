@@ -7,7 +7,7 @@ COMMON = MARK + '<style>[data-framer-name="Hero Heading Content"]{opacity:1!impo
 AR = ('<!--tc-ar-->'
       '<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cairo-arabic-wght-normal.woff2">'
       '<style id="arabic-layout">'
-      'html[dir="rtl"] body{direction:rtl}'
+      'html[dir="rtl"] body{direction:rtl}html[lang^="ar"] body *{text-transform:none!important;letter-spacing:0!important}'
       'html[lang^="ar"] body *:not(svg):not(svg *){font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif!important}'
       'html[dir="rtl"] :is([data-framer-name="Service Details"],[data-framer-name="Newsletter Signup"],[data-framer-name="Question Wrapper"],main article,[role="listbox"],.tf-box){direction:rtl}'
       'html[dir="rtl"] [data-framer-name="Service Details"] :is(ul,ol){padding-inline-start:1.35em;padding-inline-end:0}'

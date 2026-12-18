@@ -11,7 +11,7 @@
     'Subscribe': 'اشترك', 'you@example.com': 'البريد الإلكتروني', 'Your email address': 'بريدك الإلكتروني',
     'Enter your email': 'أدخل بريدك الإلكتروني', 'Email': 'البريد الإلكتروني',
     'Trusted by 2000+ Clients in UAE': 'يثق بنا أكثر من 2000 عميل في الإمارات',
-    'INSIGHTS': 'مقالات ورؤى', 'Insights': 'مقالات ورؤى'
+    'INSIGHTS': 'مقالات ورؤى', 'Insights': 'مقالات ورؤى', 'جين سميث': 'اسمك الكامل', 'jane@framer.com': 'you@example.com'
   };
   var SEP = { '٬': ',', '٫': '.', '٪': '%' };
   var st = document.createElement('style');
@@ -26,6 +26,9 @@
   function labels(n) {
     var v = n.nodeValue, t = v.trim().replace(/\.$/, '');
     if (LAB[t]) { n.nodeValue = v.replace(t, LAB[t]); return; }
+    var st = /^Step (\d+) of (\d+)$/i.exec(t);
+    if (st) { n.nodeValue = v.replace(t, 'الخطوة ' + st[1] + ' من ' + st[2]); return; }
+    if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(t) && n.parentElement) { n.parentElement.style.setProperty('direction', 'ltr'); n.parentElement.style.setProperty('text-align', 'right', 'important'); }
     /* one script per sentence: Arabic text uses the Arabic brand name */
     if (/[\u0600-\u06FF]/.test(v) && /TRUTHFUL|Truthful/.test(v))
       n.nodeValue = v.replace(/\s*\((?:TRUTHFUL|Truthful)\)/g, '').replace(/\b(?:TRUTHFUL|Truthful)\b/g, 'تروثفول');
