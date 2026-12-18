@@ -47,9 +47,13 @@
   const style = document.createElement('style');
   style.textContent = `
     .clearance-faq{position:relative;z-index:2;color:inherit;width:min(100% - 32px,800px);margin:36px auto;text-align:start}
-    .clearance-faq details{border-radius:16px;background:#181818;color:#fff;margin:12px 0;padding:16px}
-    .clearance-faq summary{cursor:pointer;min-height:28px}
-    .clearance-faq p{margin:12px 0 0;line-height:1.6}
+    .clearance-faq h2{color:#fff;font-size:28px;line-height:1.3;font-weight:700;margin:0 0 16px}
+    .clearance-faq details{border-radius:24px;background:#181818;border:1px solid rgba(255,255,255,.1);color:#fff;margin:12px 0;padding:14px 16px}
+    .clearance-faq summary{cursor:pointer;min-height:34px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:16px}
+    .clearance-faq summary::-webkit-details-marker{display:none}
+    .clearance-faq summary::after{content:"+";flex:none;width:34px;height:34px;border-radius:10px;background:#ff991c;color:#0a0a0a;font-size:22px;font-weight:700;line-height:34px;text-align:center}
+    .clearance-faq details[open] summary::after{content:"–"}
+    .clearance-faq p{margin:12px 0 0;line-height:1.6;color:rgba(255,255,255,.8)}
     [data-template-hidden]{display:none!important}
     html[lang^="ar"] [data-framer-name="Question Wrapper"],
     html[lang^="ar"] [data-framer-name="Service Details"] {direction:rtl;text-align:right}

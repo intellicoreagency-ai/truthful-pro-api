@@ -80,8 +80,35 @@
       if (r.width > 170 && fs <= 42 && fs >= 30) { e.style.setProperty('font-size', '30px', 'important'); e.setAttribute('data-fit', ''); }
     });
   }
+  /* rotated orange highlight boxes: room for Arabic descenders (the tail of the last letter was drawn outside the box) */
+  function hl() {
+    document.querySelectorAll('div[style*="rotate("]').forEach(function (d) {
+      if (d.hasAttribute('data-hl')) return;
+      var cs = getComputedStyle(d);
+      if (cs.backgroundColor !== 'rgb(255, 153, 28)' || (d.textContent || '').length > 40) return;
+      d.setAttribute('data-hl', '');
+      d.style.setProperty('padding-bottom', '12px', 'important'); d.style.setProperty('padding-top', '2px', 'important');
+      d.style.setProperty('padding-left', '8px', 'important'); d.style.setProperty('padding-right', '8px', 'important'); d.style.setProperty('height', 'auto', 'important');
+      d.querySelectorAll('p').forEach(function (p) { p.style.setProperty('line-height', '1.45', 'important'); });
+    });
+  }
+  var cmap = null;
+  function ctry() {
+    var sels = document.querySelectorAll('select,datalist'); if (!sels.length || !window.Intl || !Intl.DisplayNames) return;
+    if (!cmap) {
+      cmap = {}; var en = new Intl.DisplayNames(['en'], { type: 'region' }), ar = new Intl.DisplayNames(['ar'], { type: 'region' }), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (var i = 0; i < 26; i++) for (var j = 0; j < 26; j++) { var c = A[i] + A[j]; try { var n = en.of(c); if (n && n !== c) cmap[n] = ar.of(c); } catch (e) {} }
+      cmap['Congo - Kinshasa'] = ar.of('CD'); cmap['Congo - Brazzaville'] = ar.of('CG'); cmap['Myanmar (Burma)'] = ar.of('MM');
+    }
+    sels.forEach(function (s) {
+      s.querySelectorAll('option').forEach(function (o) {
+        var m = /^([A-Za-z\u00C0-\u017F][^+]*?)\s*(\+\d[\d\s-]*)?$/.exec(o.textContent.trim()); if (!m) return;
+        var a = cmap[m[1].trim()]; if (a) o.textContent = a + (m[2] ? ' ' + m[2] : '');
+      });
+    });
+  }
   var busy = 0;
-  function run() { if (busy) return; busy = 1; setTimeout(function () { busy = 0; walk(); mirror(); arrows(); fit(); }, 120); }
+  function run() { if (busy) return; busy = 1; setTimeout(function () { busy = 0; walk(); mirror(); arrows(); fit(); hl(); ctry(); }, 120); }
   function start() {
     run();
     new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true });

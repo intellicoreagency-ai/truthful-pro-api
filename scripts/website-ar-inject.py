@@ -13,6 +13,7 @@ AR = ('<!--tc-ar-->'
       'html[dir="rtl"] [data-framer-name="Service Details"] :is(ul,ol){padding-inline-start:1.35em;padding-inline-end:0}'
       'html[dir="rtl"] :is(input[type="email"],input[type="tel"],input[type="url"]){direction:ltr;text-align:right}'
       'html[lang^="ar"] section:has(>ul[style*="list-style-type"]),html[lang^="ar"] ul[style*="list-style-type"],html[lang^="ar"] [data-framer-name="Tags"],html[lang^="ar"] [data-framer-name="Tags"] *{direction:ltr!important}'
+      'html[dir="rtl"] ul.framer-text{direction:rtl!important;padding-left:0!important;padding-right:1.35em!important}html[dir="rtl"] ul.framer-text>li{direction:rtl!important;text-align:right!important}'
       'html[dir="rtl"] ol{direction:rtl!important;padding-left:0;padding-right:1.7em}html[dir="rtl"] ol>li{direction:rtl!important;text-align:right}'
       '</style><style id="hero-first-paint">[data-framer-name="Hero Heading Content"]{opacity:1!important;transform:none!important}</style>'
       '<script defer src="/ar-fix.js"></script><!--/tc-ar-->')

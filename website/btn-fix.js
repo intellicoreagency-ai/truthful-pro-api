@@ -33,7 +33,8 @@
    tc-video: the silent testimonial video under the reviews is removed on every page. */
 (function () {
   var st = document.createElement('style');
-  st.textContent = 'form div:has(>button){height:auto!important;min-height:48px}form{overflow:visible!important}[data-framer-name="Form Container"]{overflow:visible!important}' +
+  st.textContent = 'form div:has(>button){height:auto!important;min-height:48px}form div:has(>button)>button{min-height:48px!important;height:48px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important}form div:has(>button)>button>div{height:100%!important;min-height:48px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important}form div:has(>button)>button p{font-size:16px!important;font-weight:700!important;text-align:center!important;line-height:1.2!important}form{overflow:visible!important}[data-framer-name="Form Container"]{overflow:visible!important}' +
+    '.framer-1lez4wn{background-color:#ff991c!important}.framer-1lez4wn svg,.framer-1lez4wn svg *,.framer-1lez4wn [data-framer-name="Icon"]{color:#0a0a0a!important;fill:#0a0a0a!important}' +
     '[data-framer-name="Video Container"],[data-framer-name="Video 2"],[data-framer-name="Play Button Tablet and Phone"]{display:none!important}';
   (document.head || document.documentElement).appendChild(st);
   function rm() {

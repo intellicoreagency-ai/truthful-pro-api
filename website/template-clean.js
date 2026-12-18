@@ -2,7 +2,7 @@
 (function () {
   var s = document.createElement('style'); s.textContent = '[data-tpl-hide]{display:none!important}'; document.head.appendChild(s);
   function len(e) { return (e.innerText || '').length; }
-  function up(e, extra) { var base = len(e); while (e.parentElement && e.parentElement !== document.body && len(e.parentElement) <= base + extra) e = e.parentElement; return e; }
+  function up(e, extra) { var base = len(e), S = e.closest('section') || e; while (e.parentElement && e.parentElement !== document.body && len(e.parentElement) <= base + extra && ![].some.call(e.parentElement.querySelectorAll('section'), function (x) { return x !== S && !S.contains(x); })) e = e.parentElement; return e; }
   function texts(re) { var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, o = []; while ((n = w.nextNode())) { if (re.test(n.nodeValue.trim()) && n.parentElement && !/SCRIPT|STYLE/.test(n.parentElement.tagName)) o.push(n.parentElement); } return o; }
   function lca(a) { var e = a[0]; while (e && !a.every(function (x) { return e.contains(x); })) e = e.parentElement; return e; }
   function hide(e) { if (e && !e.hasAttribute('data-tpl-hide')) e.setAttribute('data-tpl-hide', ''); }
