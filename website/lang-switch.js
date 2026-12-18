@@ -126,3 +126,17 @@
   }
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
+
+
+// Keep the shared localization fixes active on exported pages.
+(() => {
+  const paths = ['/localization-review.js'];
+  if (/^\/ar(?:\/|$)/.test(location.pathname)) paths.unshift('/arabic-layout.js');
+  for (const path of paths) {
+    if (document.querySelector('script[src="' + path + '"]')) continue;
+    const script = document.createElement('script');
+    script.src = path;
+    script.async = false;
+    document.head.append(script);
+  }
+})();
