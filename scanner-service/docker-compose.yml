@@ -12,6 +12,6 @@ services:
     environment:
       CLAMD_HOST: clamav
       SCANNER_TOKEN: ${SCANNER_TOKEN:?set a long random SCANNER_TOKEN}
-    ports: [ "8080:8080" ]
+    ports: [ "127.0.0.1:${SCANNER_LOCAL_PORT:-4318}:8080" ]
     depends_on: [ clamav ]
 volumes: { clamdb: {} }

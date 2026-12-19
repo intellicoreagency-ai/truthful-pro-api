@@ -57,7 +57,8 @@ crons = ["*/10 * * * *"]
 ENVIRONMENT = "staging"
 OTP_TTL_SECONDS = "300"
 WA_BUSINESS_NUMBER = "971585144005"
-SCANNER_MODE = "fake-test"          # test scanner (marks files clean, quarantines the EICAR test string); ignored in production
+SCANNER_MODE = "clamav-http"
+INSPECT_MODE = "ocr-http"
 COMPANY_NAME_AR = "تروثفل لخدمات التخليص ذ.م.م"
 COMPANY_NAME_EN = "Truthful Clearance Services LLC"
 # PUBLIC_BASE_URL and ALLOWED_ORIGINS are passed by .github/workflows/deploy-staging.yml at deploy time;
@@ -75,3 +76,8 @@ migrations_dir = "migrations"
 [[env.staging.r2_buckets]]
 binding = "DOCS"
 bucket_name = "truthful-pro-v2-staging-documents"
+
+
+[[env.staging.services]]
+binding = "SCANNER_SERVICE"
+service = "truthful-scanner-staging"

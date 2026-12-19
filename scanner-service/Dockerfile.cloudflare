@@ -1,0 +1,10 @@
+FROM clamav/clamav:stable
+RUN --mount=type=secret,id=apk_ca,target=/etc/ssl/certs/ca-certificates.crt \
+    --mount=type=bind,source=.,target=/build,readonly \
+    apk add --no-cache nodejs poppler-utils tesseract-ocr tesseract-ocr-data-ara tesseract-ocr-data-eng \
+    && mkdir -p /app \
+    && cp /build/server.mjs /build/package.json /build/clamd.cloudflare.conf /build/start-cloudflare.sh /app/
+USER clamav
+EXPOSE 8080
+ENTRYPOINT []
+CMD ["/bin/sh", "/app/start-cloudflare.sh"]

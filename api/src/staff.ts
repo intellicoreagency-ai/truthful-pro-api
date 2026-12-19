@@ -255,7 +255,8 @@ guarded.get('/stats', roles(...OPS), async (c) => {
 guarded.get('/requests', roles(...OPS), async (c) => {
   const status = c.req.query('status'), who = c.req.query('assignee')
   const limit = Math.min(Number(c.req.query('limit') ?? 50) || 50, 100), offset = Math.max(Number(c.req.query('offset') ?? 0) || 0, 0)
-  const where = ["r.deleted_at IS NULL", "r.status!='draft'"], args: unknown[] = []
+  const reviewDraft = c.env.REQUIRE_VERIFIED_DOCUMENTS === '1'
+  const where = ["r.deleted_at IS NULL", reviewDraft ? "(r.status!='draft' OR r.document_review_requested_at IS NOT NULL)" : "r.status!='draft'"], args: unknown[] = []
   if (status && /^[a-z_]+$/.test(status)) { where.push('r.status=?'); args.push(status) }
   if (who === 'me') { where.push('r.assignee_id=?'); args.push(c.get('staffId')) } else if (who === 'unassigned') where.push('r.assignee_id IS NULL')
   const applicant = c.req.query('applicant') // newcomers ("الوافدين") = visitor; unset = the customer did not say
@@ -300,11 +301,13 @@ async function payGate(c: C, r: { id: string; service_id: string }, stage: 'star
   return null
 }
 
-async function loadRequest(c: C, id: string) {
+async function loadRequest(c: C, id: string, allowDocumentReview = false) {
+  const visibleStatus = allowDocumentReview && c.env.REQUIRE_VERIFIED_DOCUMENTS === '1'
+    ? "(r.status!='draft' OR r.document_review_requested_at IS NOT NULL)" : "r.status!='draft'"
   if (!isUuid(id)) return null
   const r = await c.env.DB.prepare(
     `SELECT r.id,r.user_id,r.service_id,r.status,r.data,r.staff_data,r.assignee_id,r.created_at,r.updated_at,r.version,r.delivery_version,u.display_name,u.phone_enc,u.email_enc,u.email_verified_at
-     FROM requests r JOIN users u ON u.id=r.user_id WHERE r.id=? AND r.deleted_at IS NULL AND r.status!='draft'`).bind(id).first<Row>()
+     FROM requests r JOIN users u ON u.id=r.user_id WHERE r.id=? AND r.deleted_at IS NULL AND ${visibleStatus}`).bind(id).first<Row>()
   return r && canSee(c, r.assignee_id) ? r : null
 }
 
@@ -328,7 +331,7 @@ async function addEvent(c: C, requestId: string, kind: string, ar: string, en: s
 }
 
 guarded.get('/requests/:id', roles(...OPS), async (c) => {
-  const r = await loadRequest(c, c.req.param('id'))
+  const r = await loadRequest(c, c.req.param('id'), true)
   if (!r) return c.json({ error: 'not_found' }, 404)
   const files = await c.env.DB.prepare('SELECT id,name,mime,size,kind,label,created_at,delivery_id,extracted,doc_slot,match_status,match_reason FROM request_files WHERE request_id=? AND deleted_at IS NULL ORDER BY created_at').bind(r.id).all()
   const deliveries = await c.env.DB.prepare('SELECT d.id,d.version,d.status,d.published_at,d.created_at,(SELECT acknowledged_at FROM receipt_acks a WHERE a.request_id=d.request_id AND a.delivery_version=d.version) acknowledged_at FROM deliveries d WHERE d.request_id=? ORDER BY COALESCE(d.version, 1000000), d.created_at').bind(r.id).all()
@@ -418,11 +421,13 @@ guarded.post('/requests/:id/status', roles(...OPS), async (c) => {
 
 // A file the content check could not confirm: a person looks at it and accepts it. If it answered a missing-document request, that request is completed.
 guarded.post('/requests/:id/files/:fid/accept', roles(...OPS), async (c) => {
-  const r = await loadRequest(c, c.req.param('id'))
+  const r = await loadRequest(c, c.req.param('id'), true)
   if (!r) return c.json({ error: 'not_found' }, 404)
   const f = await c.env.DB.prepare("SELECT id,missing_id FROM request_files WHERE id=? AND request_id=? AND match_status='review' AND deleted_at IS NULL").bind(c.req.param('fid'), r.id).first<{ id: string; missing_id: string | null }>()
   if (!f) return c.json({ error: 'not_found' }, 404)
-  await c.env.DB.prepare("UPDATE request_files SET match_status='match', match_reason='staff_accepted' WHERE id=?").bind(f.id).run()
+  const accepted = await c.env.DB.prepare(`UPDATE request_files SET match_status='match', match_reason='staff_accepted'
+    WHERE id=? AND deleted_at IS NULL AND match_status='review'${r.status === 'draft' ? " AND scan_status='clean' AND scan_engine='clamav'" : ''}`).bind(f.id).run()
+  if (!accepted.meta.changes) return c.json({ error: 'file_not_ready' }, 409)
   if (f.missing_id) await completeMissing(c.env, r.id, f.missing_id, f.id, { kind: 'staff', id: c.get('staffId') })
   await audit(c, 'file.accepted_by_staff', null, { requestId: r.id, fileId: f.id })
   return c.json({ ok: true })

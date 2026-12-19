@@ -2,7 +2,7 @@
 import type {ClientFile,ClientFinance,ClientRequest,GovStage,MissingDocument,Status} from './clientModel';
 
 export type ServerRow={id:string;service_id:string;status:Status;data:string;staff_data?:string;renewal_of:string|null;created_at:number;updated_at:number;delivery_version?:number;acknowledged_version?:number|null;acknowledged_at?:number|null};
-export type ServerFile={id:string;name:string;mime:string;size:number;kind?:'source'|'final'|'invoice';label?:string|null;created_at:number};
+export type ServerFile={id:string;name:string;mime:string;size:number;kind?:'source'|'final'|'invoice';label?:string|null;doc_slot?:string|null;created_at:number};
 export type ServerEvent={id:string;text_ar:string;text_en:string;created_at:number};
 export type ServerMissing={id:string;label_ar:string;label_en:string;note_ar:string;note_en:string;replacement_file_id:string|null;resolved_at:number|null};
 export type ServerFinance={govStages?:{id:string;label_ar:string;label_en:string;amount_fils:number;pay_url:string|null;status:string;note:string|null}[];companyPay?:{url:string|null;bank:{name:string|null;accountName:string|null;iban:string}|null};credit?:{unallocated:number};gov?:{total:number;payUrl:string|null;verified:number;reported:number;remaining:number;state:string};authorityPayments?:{id:string;amount_fils:number;reference:string;status:string;created_at:number;note:string|null}[];quotes:{id:string;version:number;status:string;number:string|null;document_id?:string|null;total_fils:number;tax?:{registered:boolean;trn?:string;rateBp?:number;vat?:number};items:{kind:string;description_ar:string;description_en:string;amount_fils:number}[]}[];payments:{id:string;kind:string;amount_fils:number;status:string;created_at:number;decision_note:string|null}[];documents:{id:string;doc_type:string;number:string;status:string;total_fils:number;created_at:number}[];totals:{total:number;paid:number;refunded:number;pending:number;remaining:number;state:string;invoice:{id:string;number:string;total:number}|null}};
@@ -57,7 +57,7 @@ export function toClientRequest(row:ServerRow,det:ServerDetail,local?:ClientRequ
   const files:ClientFile[]=det.files.map(f=>{
     const l=byRemote.get(f.id),kind=f.kind??'source';
     const label=kind!=='source'?{ar:f.label||f.name,en:f.label||f.name}:(l?.label??labels[f.id]?.label??{ar:f.name,en:f.name});
-    return{id:l?.id??f.id,remoteId:f.id,name:f.name,mime:f.mime,size:f.size,kind,label,createdAt:iso(f.created_at)};
+    return{id:l?.id??f.id,remoteId:f.id,name:f.name,mime:f.mime,size:f.size,kind,label,createdAt:iso(f.created_at),...(f.doc_slot||l?.slot?{slot:f.doc_slot??l?.slot}:{})};
   });
   files.push(...(local?.files??[]).filter(f=>!f.remoteId)); // picked but not uploaded yet
   const localIdOf=(remote:string)=>files.find(f=>f.remoteId===remote)?.id??remote;

@@ -1,3 +1,4 @@
+import { documentExpiry } from '../src/docMatch'
 // Content check rules on SYNTHETIC text only (no real identity data anywhere in this file).
 import { describe, expect, it } from 'vitest'
 import { SLOT_TYPES, decide, scoreTypes, slotAllowed, slotFromLabel } from '../src/docMatch'
@@ -57,4 +58,15 @@ describe('document content rules', () => {
   it('every typed slot exists in the catalogue the app exports', () => {
     for (const s of Object.keys(SLOT_TYPES)) expect((slots as { slots: Record<string, unknown> }).slots[s], s).toBeTruthy()
   })
+})
+
+
+it('reads only unambiguous, labelled expiry dates', () => {
+  const now = new Date('2026-06-10T00:00:00Z')
+  expect(documentExpiry('passport', 'Date of expiry: 01 JAN 2025', now)).toBe('expired')
+  expect(documentExpiry('emirates_id', 'تاريخ الانتهاء: ٢٠٢٧-٠٥-٠١', now)).toBe('current')
+  expect(documentExpiry('passport', 'Date of expiry: 03/04/2027', now)).toBe('review')
+  expect(documentExpiry('passport', 'Date of birth: 1990-01-01', now)).toBe('review')
+  expect(documentExpiry('passport', 'Date of expiry: 2027-02-30', now)).toBe('review')
+  expect(documentExpiry('photo', null, now)).toBe('not_applicable')
 })

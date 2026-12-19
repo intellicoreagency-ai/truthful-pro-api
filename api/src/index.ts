@@ -6,8 +6,8 @@ import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C 
 import { sendOtp } from './sms'
 import { staff } from './staff'
 import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
-import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel } from './docMatch'
-import { readDocumentText } from './inspect'
+import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, requiredFileSlots, documentExpiry } from './docMatch'
+import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
@@ -400,14 +400,14 @@ authed.post('/requests', async (c) => {
 })
 
 const ownRequest = (c: C, id: string) =>
-  c.env.DB.prepare('SELECT id,status FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, c.get('userId')).first<{ id: string; status: string }>()
+  c.env.DB.prepare('SELECT id,status,version,service_id,data FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, c.get('userId')).first<{ id: string; status: string; version: number; service_id: string; data: string }>()
 
 authed.get('/requests/:id', async (c) => {
   const id = c.req.param('id')
   if (!isUuid(id)) return c.json({ error: 'not_found' }, 404)
   const r = await c.env.DB.prepare('SELECT id,service_id,status,data,staff_data,renewal_of,created_at,updated_at,version,delivery_version,(SELECT MAX(delivery_version) FROM receipt_acks a WHERE a.request_id=requests.id) acknowledged_version,(SELECT MAX(acknowledged_at) FROM receipt_acks a WHERE a.request_id=requests.id) acknowledged_at FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, c.get('userId')).first()
   if (!r) return c.json({ error: 'not_found' }, 404)
-  const files = await c.env.DB.prepare("SELECT id,name,mime,size,kind,label,created_at FROM request_files WHERE request_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(id).all()
+  const files = await c.env.DB.prepare("SELECT id,name,mime,size,kind,label,created_at,doc_slot FROM request_files WHERE request_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(id).all()
   // Customers only ever see events marked visible; internal notes never leave the staff API.
   const events = await c.env.DB.prepare('SELECT id,text_ar,text_en,created_at FROM request_events WHERE request_id=? AND visible=1 ORDER BY created_at').bind(id).all()
   const missing = await c.env.DB.prepare('SELECT id,label_ar,label_en,note_ar,note_en,replacement_file_id,resolved_at FROM missing_documents WHERE request_id=? ORDER BY created_at').bind(id).all()
@@ -431,10 +431,17 @@ authed.patch('/requests/:id', async (c) => {
   // The customer's own moves are limited by where the request is: submit only from draft (a repeat is a no-op),
   // cancel only while the team has not filed it with the authority or finished it. Data edits stop once review starts.
   let status: string | null = null
+  let required: string[] = []
   if (wanted === 'submitted' && cur.status === 'draft') {
     // The customer's email is essential contact information (invoices, documents, follow-up): no request is submitted without one.
     const has = await c.env.DB.prepare('SELECT 1 x FROM users WHERE id=? AND email_enc IS NOT NULL').bind(c.get('userId')).first()
     if (!has) return c.json({ error: 'email_required' }, 409)
+    if (c.env.REQUIRE_VERIFIED_DOCUMENTS === '1') {
+      const slots = requiredFileSlots(cur.service_id, JSON.parse(data ?? cur.data))
+      if (slots === null) return c.json({ error: 'invalid_transaction' }, 400)
+      if (slots.length && inspectMode(c.env) !== 'ocr-http') return c.json({ error: 'document_inspector_unavailable' }, 503)
+      required = slots
+    }
     status = 'submitted'
   }
   if (wanted === 'cancelled') {
@@ -446,9 +453,24 @@ authed.patch('/requests/:id', async (c) => {
   const newData = editable ? data : null
   if (!status && !newData) return c.json({ ok: true, applied: false, status: cur.status })
   // Conditional write: the state we checked is the state we change.
-  const r = await c.env.DB.prepare('UPDATE requests SET data=COALESCE(?,data), status=COALESCE(?,status), version=version+1, updated_at=? WHERE id=? AND user_id=? AND status=?')
-    .bind(newData, status, Date.now(), id, c.get('userId'), cur.status).run()
-  if (!r.meta.changes) return c.json({ error: 'conflict' }, 409)
+  const verifiedSlot = " AND EXISTS (SELECT 1 FROM request_files f WHERE f.request_id=requests.id AND f.doc_slot=? AND f.kind='source' AND f.deleted_at IS NULL AND f.scan_status='clean' AND f.scan_engine='clamav' AND f.match_status='match')"
+  const r = await c.env.DB.prepare('UPDATE requests SET data=COALESCE(?,data), status=COALESCE(?,status), version=version+1, updated_at=? WHERE id=? AND user_id=? AND status=? AND version=? AND deleted_at IS NULL' + verifiedSlot.repeat(required.length))
+    .bind(newData, status, Date.now(), id, c.get('userId'), cur.status, cur.version, ...required).run()
+  if (!r.meta.changes) {
+    if (required.length) {
+      const queued = await c.env.DB.prepare(`UPDATE requests SET document_review_requested_at=?
+        WHERE id=? AND user_id=? AND status='draft' AND version=? AND deleted_at IS NULL AND document_review_requested_at IS NULL
+          AND EXISTS (SELECT 1 FROM request_files f WHERE f.request_id=requests.id AND f.kind='source'
+            AND f.deleted_at IS NULL AND f.scan_status='clean' AND f.scan_engine='clamav' AND f.match_status='review')`)
+        .bind(Date.now(), id, c.get('userId'), cur.version).run()
+      if (queued.meta.changes) {
+        await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'system','note',?,?,1,?)")
+          .bind(newId(), id, 'المستندات بانتظار المراجعة. لم تُستلم المعاملة بعد.', 'Documents are pending review. The transaction has not been accepted yet.', Date.now()).run()
+      }
+      return c.json({ error: 'documents_not_verified', required }, 409)
+    }
+    return c.json({ error: 'conflict' }, 409)
+  }
   if (status) {
     const [ar, en] = status === 'submitted' ? ['تم إرسال الطلب', 'Request submitted'] : ['أُلغي الطلب', 'Request cancelled']
     await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, ar, en, Date.now()).run()
@@ -684,8 +706,9 @@ authed.put('/requests/:id/files', async (c) => {
   if (scan.status === 'infected') { await audit(c, 'file.rejected_infected', uid); return c.json({ error: 'infected' }, 422) }
   // Content check: is this the document the slot asks for? (The text is read in memory only and never stored or logged.)
   // A staff request whose document type has no content rule (a certificate, a letter…) is generic, like a generic slot.
+  const text = slot && SLOT_TYPES[slot] ? await readDocumentText(c.env, bytes, kind.mime) : null
   const verdict = missingId !== undefined && !slot ? { status: 'not_checked' as const }
-    : decide(slot, slot && SLOT_TYPES[slot] ? await readDocumentText(c.env, bytes, kind.mime) : null, kind.mime.startsWith('image/'))
+    : decide(slot, text, kind.mime.startsWith('image/'))
   if (verdict.status === 'unrecognised') {
     await audit(c, 'file.rejected_unrecognised', uid, { requestId: id, slot })
     const want = slot ? (slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]) : null
@@ -698,8 +721,15 @@ authed.put('/requests/:id/files', async (c) => {
     return c.json({ error: 'wrong_document', expected: want, detected: TYPE_LABEL[verdict.detected],
       message: { ar: `هذا الملف لا يبدو ${want?.ar ?? 'المستند المطلوب'}. ارفع ${want?.ar ?? 'المستند المطلوب'} نفسه.`, en: `This file does not look like the ${want?.en ?? 'requested document'}. Please upload the ${want?.en ?? 'requested document'} itself.` } }, 422)
   }
-  const matchStatus = verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review'
-  const matchReason = verdict.status === 'review' ? verdict.reason : null
+  const strictIntake = c.env.REQUIRE_VERIFIED_DOCUMENTS === '1'
+  const expiry = strictIntake && verdict.status === 'match' ? documentExpiry(verdict.type, text) : 'not_applicable'
+  if (expiry === 'expired') return c.json({ error: 'expired_document', message: {
+    ar: 'انتهت صلاحية المستند. أرفق نسخة سارية.',
+    en: 'This document has expired. Attach a valid copy.',
+  } }, 422)
+  const manualCheck = strictIntake && slot && slot !== 'payment-proof' && verdict.status === 'not_checked'
+  const matchStatus = manualCheck || expiry === 'review' ? 'review' : verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review'
+  const matchReason = expiry === 'review' ? 'expiry_not_confirmed' : verdict.status === 'review' ? verdict.reason : null
   const count = await c.env.DB.prepare('SELECT COUNT(*) n FROM request_files WHERE request_id=? AND deleted_at IS NULL').bind(id).first<{ n: number }>()
   if ((count?.n ?? 0) >= MAX_FILES_PER_REQUEST) return c.json({ error: 'too_many_files' }, 409)
   const fileId = newId(), key = `u/${uid}/${fileId}`

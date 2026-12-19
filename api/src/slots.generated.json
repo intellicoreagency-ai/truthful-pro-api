@@ -62,6 +62,32 @@
      "core-poa-notarial",
      "core-residency"
     ]
+   },
+   "required": {
+    "notarize": {
+     "resident": {
+      "owner-id": null
+     },
+     "visitor": {
+      "owner-id": null
+     }
+    },
+    "enquire-investor": {
+     "resident": {},
+     "visitor": {}
+    },
+    "enquire-labour": {
+     "resident": {},
+     "visitor": {}
+    },
+    "enquire-tax": {
+     "resident": {},
+     "visitor": {}
+    },
+    "enquire-address": {
+     "resident": {},
+     "visitor": {}
+    }
    }
   },
   "immigration-visas": {
@@ -296,6 +322,238 @@
      "passport",
      "signatory"
     ]
+   },
+   "required": {
+    "issue-residency": {
+     "resident": {
+      "signatory": null,
+      "trade": null,
+      "employment": null,
+      "passport": null,
+      "photo": null,
+      "mb-number": null
+     },
+     "visitor": {
+      "signatory": null,
+      "trade": null,
+      "employment": null,
+      "passport": null,
+      "photo": null,
+      "mb-number": null
+     }
+    },
+    "renew-residency": {
+     "resident": {
+      "signatory": null,
+      "trade": null,
+      "passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "signatory": null,
+      "trade": null,
+      "passport": null,
+      "photo": null
+     }
+    },
+    "cancel-residency": {
+     "resident": {
+      "signatory": null,
+      "trade": null,
+      "passport": null,
+      "employee-id": null
+     },
+     "visitor": {
+      "signatory": null,
+      "trade": null,
+      "passport": null,
+      "employee-id": null
+     }
+    },
+    "transfer-residency": {
+     "resident": {
+      "signatory": null,
+      "trade": null,
+      "employment": null,
+      "passport": null
+     },
+     "visitor": {
+      "signatory": null,
+      "trade": null,
+      "employment": null,
+      "passport": null
+     }
+    },
+    "amend-residency": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "issue-entry-visa": {
+     "resident": {
+      "signatory": null,
+      "trade": null,
+      "passport": null,
+      "photo": null,
+      "mb-number": null
+     },
+     "visitor": {
+      "signatory": null,
+      "trade": null,
+      "passport": null,
+      "photo": null,
+      "mb-number": null
+     }
+    },
+    "amend-status": {
+     "resident": {
+      "passport": null,
+      "employee-id": null
+     },
+     "visitor": {
+      "passport": null,
+      "employee-id": null
+     }
+    },
+    "issue-establishment-card": {
+     "resident": {
+      "passport": null,
+      "signatory": null,
+      "trade": null,
+      "bank-statement": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null,
+      "trade": null,
+      "bank-statement": null
+     }
+    },
+    "renew-establishment-card": {
+     "resident": {
+      "passport": null,
+      "signatory": null,
+      "trade": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null,
+      "trade": null
+     }
+    },
+    "amend-establishment-card": {
+     "resident": {
+      "trade": null,
+      "signatory": null
+     },
+     "visitor": {
+      "trade": null,
+      "signatory": null
+     }
+    },
+    "cancel-establishment-card": {
+     "resident": {
+      "signatory": null,
+      "trade": null
+     },
+     "visitor": {
+      "signatory": null,
+      "trade": null
+     }
+    },
+    "issue-pro-card": {
+     "resident": {
+      "passport": null,
+      "signatory": null,
+      "police-clearance": null,
+      "photo": null,
+      "company-noc": null,
+      "trade": null,
+      "establishment-card": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null,
+      "police-clearance": null,
+      "photo": null,
+      "company-noc": null,
+      "trade": null,
+      "establishment-card": null
+     }
+    },
+    "renew-pro-card": {
+     "resident": {
+      "passport": null,
+      "signatory": null,
+      "police-clearance": null,
+      "photo": null,
+      "company-noc": null,
+      "trade": null,
+      "establishment-card": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null,
+      "police-clearance": null,
+      "photo": null,
+      "company-noc": null,
+      "trade": null,
+      "establishment-card": null
+     }
+    },
+    "cancel-pro-card": {
+     "resident": {
+      "passport": null,
+      "signatory": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null
+     }
+    },
+    "register-online-user": {
+     "resident": {
+      "passport": null,
+      "signatory": null,
+      "trade": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null,
+      "trade": null
+     }
+    },
+    "review-travel-report": {
+     "resident": {
+      "passport": null,
+      "employee-id": null
+     },
+     "visitor": {
+      "passport": null,
+      "employee-id": null
+     }
+    },
+    "review-sponsor-report": {
+     "resident": {
+      "signatory": null
+     },
+     "visitor": {
+      "signatory": null
+     }
+    },
+    "file-absconding": {
+     "resident": {
+      "passport": null,
+      "signatory": null
+     },
+     "visitor": {
+      "passport": null,
+      "signatory": null
+     }
+    }
    }
   },
   "moa-amendments": {
@@ -372,6 +630,48 @@
      "licence",
      "moa"
     ]
+   },
+   "required": {
+    "prepare-moa": {
+     "resident": {
+      "owners": null
+     },
+     "visitor": {
+      "owners": null
+     }
+    },
+    "amend-company": {
+     "resident": {
+      "owners": null
+     },
+     "visitor": {
+      "owners": null
+     }
+    },
+    "amend-partners": {
+     "resident": {
+      "owners": null
+     },
+     "visitor": {
+      "owners": null
+     }
+    },
+    "amend-activity": {
+     "resident": {},
+     "visitor": {}
+    },
+    "amend-capital": {
+     "resident": {
+      "owners": null
+     },
+     "visitor": {
+      "owners": null
+     }
+    },
+    "close-company": {
+     "resident": {},
+     "visitor": {}
+    }
    }
   },
   "bank-account": {
@@ -454,6 +754,66 @@
      "core-residency",
      "owners"
     ]
+   },
+   "required": {
+    "open-account": {
+     "resident": {
+      "trade": null,
+      "moa": null,
+      "owners": null
+     },
+     "visitor": {
+      "trade": null,
+      "moa": null,
+      "owners": null
+     }
+    },
+    "activate-account": {
+     "resident": {
+      "trade": null,
+      "owners": null
+     },
+     "visitor": {
+      "trade": null,
+      "owners": null
+     }
+    },
+    "amend-account": {
+     "resident": {
+      "trade": null,
+      "owners": null
+     },
+     "visitor": {
+      "trade": null,
+      "owners": null
+     }
+    },
+    "amend-signatories": {
+     "resident": {
+      "owners": null,
+      "moa": null
+     },
+     "visitor": {
+      "owners": null,
+      "moa": null
+     }
+    },
+    "issue-cards": {
+     "resident": {
+      "owners": null
+     },
+     "visitor": {
+      "owners": null
+     }
+    },
+    "close-account": {
+     "resident": {
+      "owners": null
+     },
+     "visitor": {
+      "owners": null
+     }
+    }
    }
   },
   "ejari-companies": {
@@ -520,6 +880,62 @@
      "core-residency",
      "id"
     ]
+   },
+   "required": {
+    "register-tenancy": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     }
+    },
+    "renew-tenancy": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     }
+    },
+    "amend-tenancy": {
+     "resident": {
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "id": null,
+      "contract": null
+     }
+    },
+    "cancel-tenancy": {
+     "resident": {
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "id": null,
+      "contract": null
+     }
+    },
+    "issue-certificate": {
+     "resident": {
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "id": null,
+      "contract": null
+     }
+    }
    }
   },
   "rta-companies": {
@@ -601,6 +1017,72 @@
      "id",
      "licence"
     ]
+   },
+   "required": {
+    "register-vehicle": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "vehicle": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "vehicle": null
+     }
+    },
+    "renew-vehicle": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "vehicle": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "vehicle": null
+     }
+    },
+    "transfer-vehicle": {
+     "resident": {
+      "id": null,
+      "vehicle": null
+     },
+     "visitor": {
+      "id": null,
+      "vehicle": null
+     }
+    },
+    "cancel-vehicle": {
+     "resident": {
+      "id": null,
+      "vehicle": null
+     },
+     "visitor": {
+      "id": null,
+      "vehicle": null
+     }
+    },
+    "manage-fleet": {
+     "resident": {
+      "licence": null,
+      "vehicle": null
+     },
+     "visitor": {
+      "licence": null,
+      "vehicle": null
+     }
+    },
+    "issue-traffic-card": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    }
    }
   },
   "courts-legal-companies": {
@@ -688,6 +1170,60 @@
      "core-residency",
      "notice"
     ]
+   },
+   "required": {
+    "file-claim": {
+     "resident": {
+      "licence": null,
+      "contracts": null
+     },
+     "visitor": {
+      "licence": null,
+      "contracts": null
+     }
+    },
+    "enforce-judgment": {
+     "resident": {
+      "contracts": null
+     },
+     "visitor": {
+      "contracts": null
+     }
+    },
+    "respond-notice": {
+     "resident": {
+      "contracts": null
+     },
+     "visitor": {
+      "contracts": null
+     }
+    },
+    "review-cheque": {
+     "resident": {
+      "contracts": null
+     },
+     "visitor": {
+      "contracts": null
+     }
+    },
+    "collect-claims": {
+     "resident": {
+      "licence": null,
+      "contracts": null
+     },
+     "visitor": {
+      "licence": null,
+      "contracts": null
+     }
+    },
+    "settle-dispute": {
+     "resident": {
+      "contracts": null
+     },
+     "visitor": {
+      "contracts": null
+     }
+    }
    }
   },
   "corporate-tax": {
@@ -716,6 +1252,30 @@
      "id",
      "licence"
     ]
+   },
+   "required": {
+    "register-tax": {
+     "resident": {
+      "licence": null,
+      "moa": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "moa": null,
+      "id": null
+     }
+    },
+    "amend-tax": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    }
    }
   },
   "mohre-company-registration": {
@@ -796,6 +1356,72 @@
      "licence",
      "owner-id"
     ]
+   },
+   "required": {
+    "register-company": {
+     "resident": {
+      "licence": null,
+      "owner-id": null,
+      "icp-card": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null,
+      "icp-card": null
+     }
+    },
+    "amend-company": {
+     "resident": {
+      "licence": null,
+      "owner-id": null,
+      "icp-card": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null,
+      "icp-card": null
+     }
+    },
+    "add-delegate": {
+     "resident": {
+      "licence": null,
+      "owner-id": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null
+     }
+    },
+    "cancel-company-file": {
+     "resident": {
+      "licence": null,
+      "owner-id": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null
+     }
+    },
+    "manage-permissions": {
+     "resident": {
+      "licence": null,
+      "owner-id": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null
+     }
+    },
+    "link-company": {
+     "resident": {
+      "licence": null,
+      "owner-id": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null
+     }
+    }
    }
   },
   "commercial-ejari": {
@@ -874,6 +1500,74 @@
      "core-residency",
      "id"
     ]
+   },
+   "required": {
+    "issue-ejari": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     }
+    },
+    "renew-ejari": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     }
+    },
+    "amend-contract": {
+     "resident": {
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "id": null,
+      "contract": null
+     }
+    },
+    "cancel-ejari": {
+     "resident": {
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "id": null,
+      "contract": null
+     }
+    },
+    "amend-tenant": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "contract": null
+     }
+    },
+    "issue-copy": {
+     "resident": {
+      "id": null,
+      "contract": null
+     },
+     "visitor": {
+      "id": null,
+      "contract": null
+     }
+    }
    }
   },
   "labor-employment": {
@@ -1005,6 +1699,106 @@
      "core-residency",
      "passport"
     ]
+   },
+   "required": {
+    "issue-permit": {
+     "resident": {
+      "licence": null,
+      "photo": null,
+      "passport": null,
+      "offer": null
+     },
+     "visitor": {
+      "licence": null,
+      "photo": null,
+      "passport": null,
+      "offer": null
+     }
+    },
+    "renew-permit": {
+     "resident": {
+      "passport": null,
+      "permit": null,
+      "contract": null
+     },
+     "visitor": {
+      "passport": null,
+      "permit": null,
+      "contract": null
+     }
+    },
+    "amend-permit": {
+     "resident": {
+      "employment-contract": null
+     },
+     "visitor": {
+      "employment-contract": null
+     }
+    },
+    "cancel-permit": {
+     "resident": {
+      "cancel-form": null,
+      "permit": null
+     },
+     "visitor": {
+      "cancel-form": null,
+      "permit": null
+     }
+    },
+    "amend-worker": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "transfer-worker": {
+     "resident": {
+      "licence": null,
+      "photo": null,
+      "passport": null,
+      "offer": null
+     },
+     "visitor": {
+      "licence": null,
+      "photo": null,
+      "passport": null,
+      "offer": null
+     }
+    },
+    "manage-establishment": {
+     "resident": {
+      "licence": null,
+      "owner-id": null,
+      "icp-card": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null,
+      "icp-card": null
+     }
+    },
+    "register-wps": {
+     "resident": {
+      "licence": null,
+      "owner-id": null
+     },
+     "visitor": {
+      "licence": null,
+      "owner-id": null
+     }
+    },
+    "issue-contract": {
+     "resident": {
+      "contract": null,
+      "passport": null
+     },
+     "visitor": {
+      "contract": null,
+      "passport": null
+     }
+    }
    }
   },
   "company-formation": {
@@ -1093,6 +1887,56 @@
      "moa",
      "partners"
     ]
+   },
+   "required": {
+    "form-company": {
+     "resident": {
+      "partners": null
+     },
+     "visitor": {
+      "partners": null
+     }
+    },
+    "choose-activity": {
+     "resident": {},
+     "visitor": {}
+    },
+    "choose-structure": {
+     "resident": {},
+     "visitor": {}
+    },
+    "reserve-name": {
+     "resident": {
+      "partners": null
+     },
+     "visitor": {
+      "partners": null
+     }
+    },
+    "review-initial-approval": {
+     "resident": {
+      "partners": null
+     },
+     "visitor": {
+      "partners": null
+     }
+    },
+    "prepare-moa": {
+     "resident": {
+      "partners": null
+     },
+     "visitor": {
+      "partners": null
+     }
+    },
+    "issue-licence": {
+     "resident": {
+      "partners": null
+     },
+     "visitor": {
+      "partners": null
+     }
+    }
    }
   },
   "trade-licenses": {
@@ -1336,6 +2180,184 @@
      "moa",
      "resolution"
     ]
+   },
+   "required": {
+    "renew-licence": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "review-renewal": {
+     "resident": {
+      "licence": null
+     },
+     "visitor": {
+      "licence": null
+     }
+    },
+    "review-renewal-payment": {
+     "resident": {
+      "licence": null
+     },
+     "visitor": {
+      "licence": null
+     }
+    },
+    "amend-licence": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-trade-name": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-activity": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-location": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-manager": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-contact": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-moa": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "add-partner": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "remove-partner": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "transfer-shares": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-capital": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-beneficial-owner": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "issue-commercial-permit": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "cancel-licence": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "close-company": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    }
    }
   },
   "customs": {
@@ -1380,6 +2402,24 @@
      "declaration",
      "shipment"
     ]
+   },
+   "required": {
+    "register-customs": {
+     "resident": {
+      "licence": null
+     },
+     "visitor": {
+      "licence": null
+     }
+    },
+    "file-declaration": {
+     "resident": {},
+     "visitor": {}
+    },
+    "review-declaration": {
+     "resident": {},
+     "visitor": {}
+    }
    }
   },
   "notary-companies": {
@@ -1423,6 +2463,42 @@
      "instrument",
      "licence"
     ]
+   },
+   "required": {
+    "notarize-contract": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "instrument": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "instrument": null
+     }
+    },
+    "notarize-poa": {
+     "resident": {
+      "id": null,
+      "instrument": null
+     },
+     "visitor": {
+      "id": null,
+      "instrument": null
+     }
+    },
+    "notarize-resolution": {
+     "resident": {
+      "licence": null,
+      "id": null,
+      "instrument": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null,
+      "instrument": null
+     }
+    }
    }
   },
   "legal-translation-companies": {
@@ -1467,6 +2543,32 @@
      "core-residency",
      "source"
     ]
+   },
+   "required": {
+    "translate-document": {
+     "resident": {
+      "source": null
+     },
+     "visitor": {
+      "source": null
+     }
+    },
+    "translate-contract": {
+     "resident": {
+      "source": null
+     },
+     "visitor": {
+      "source": null
+     }
+    },
+    "translate-incorporation": {
+     "resident": {
+      "source": null
+     },
+     "visitor": {
+      "source": null
+     }
+    }
    }
   },
   "residency-individuals": {
@@ -1594,6 +2696,110 @@
      "photo",
      "visa"
     ]
+   },
+   "required": {
+    "issue-residency": {
+     "resident": {
+      "passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null
+     }
+    },
+    "renew-residency": {
+     "resident": {
+      "passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null
+     }
+    },
+    "amend-residency": {
+     "resident": {
+      "amend-passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "amend-passport": null,
+      "photo": null
+     }
+    },
+    "issue-visit-visa": {
+     "resident": {
+      "passport": null,
+      "photo": null,
+      "sponsor-id": null,
+      "sponsor-contract": null,
+      "ejari": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null,
+      "sponsor-id": null,
+      "sponsor-contract": null,
+      "ejari": null
+     }
+    },
+    "issue-golden-visa": {
+     "resident": {
+      "passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null
+     }
+    },
+    "amend-status": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "renew-entry-permit": {
+     "resident": {
+      "visa": null
+     },
+     "visitor": {
+      "visa": null
+     }
+    },
+    "issue-return-permit": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "amend-nationality": {
+     "resident": {
+      "passport": null,
+      "sponsor-id": null
+     },
+     "visitor": {
+      "passport": null,
+      "sponsor-id": null
+     }
+    },
+    "issue-medical": {
+     "resident": {
+      "passport": null,
+      "visa": null,
+      "photo": null
+     },
+     "visitor": {
+      "passport": null,
+      "visa": null,
+      "photo": null
+     }
+    }
    }
   },
   "emirates-id": {
@@ -1645,6 +2851,42 @@
      "core-residency",
      "core-visa"
     ]
+   },
+   "required": {
+    "issue-id": {
+     "resident": {
+      "passport": null,
+      "photo": null,
+      "residency": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null,
+      "residency": null
+     }
+    },
+    "renew-id": {
+     "resident": {
+      "passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null
+     }
+    },
+    "replace-id": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "amend-id": {
+     "resident": {},
+     "visitor": {}
+    }
    }
   },
   "ejari-individuals": {
@@ -1683,6 +2925,38 @@
      "id",
      "tenancy"
     ]
+   },
+   "required": {
+    "register-tenancy": {
+     "resident": {
+      "tenancy": null,
+      "id": null
+     },
+     "visitor": {
+      "tenancy": null,
+      "id": null
+     }
+    },
+    "renew-tenancy": {
+     "resident": {
+      "tenancy": null,
+      "id": null
+     },
+     "visitor": {
+      "tenancy": null,
+      "id": null
+     }
+    },
+    "cancel-tenancy": {
+     "resident": {
+      "id": null,
+      "tenancy": null
+     },
+     "visitor": {
+      "id": null,
+      "tenancy": null
+     }
+    }
    }
   },
   "notary-individuals": {
@@ -1725,6 +2999,38 @@
      "id",
      "translation"
     ]
+   },
+   "required": {
+    "notarize-poa": {
+     "resident": {
+      "id": null,
+      "document": null
+     },
+     "visitor": {
+      "id": null,
+      "document": null
+     }
+    },
+    "notarize-declaration": {
+     "resident": {
+      "id": null,
+      "document": null
+     },
+     "visitor": {
+      "id": null,
+      "document": null
+     }
+    },
+    "notarize-instrument": {
+     "resident": {
+      "id": null,
+      "document": null
+     },
+     "visitor": {
+      "id": null,
+      "document": null
+     }
+    }
    }
   },
   "courts-individuals": {
@@ -1766,6 +3072,36 @@
      "id",
      "notice"
     ]
+   },
+   "required": {
+    "review-case": {
+     "resident": {
+      "id": null
+     },
+     "visitor": {
+      "id": null
+     }
+    },
+    "file-request": {
+     "resident": {
+      "id": null,
+      "evidence": null
+     },
+     "visitor": {
+      "id": null,
+      "evidence": null
+     }
+    },
+    "file-evidence": {
+     "resident": {
+      "id": null,
+      "evidence": null
+     },
+     "visitor": {
+      "id": null,
+      "evidence": null
+     }
+    }
    }
   },
   "legal-translation-individuals": {
@@ -1794,6 +3130,24 @@
      "core-visa",
      "document"
     ]
+   },
+   "required": {
+    "translate-legal": {
+     "resident": {
+      "document": null
+     },
+     "visitor": {
+      "document": null
+     }
+    },
+    "translate-official": {
+     "resident": {
+      "document": null
+     },
+     "visitor": {
+      "document": null
+     }
+    }
    }
   },
   "attestation-individuals": {
@@ -1825,6 +3179,24 @@
      "original",
      "support"
     ]
+   },
+   "required": {
+    "attest-document": {
+     "resident": {
+      "original": null
+     },
+     "visitor": {
+      "original": null
+     }
+    },
+    "attest-certificate": {
+     "resident": {
+      "original": null
+     },
+     "visitor": {
+      "original": null
+     }
+    }
    }
   },
   "rta-individuals": {
@@ -1865,6 +3237,32 @@
      "id",
      "licence"
     ]
+   },
+   "required": {
+    "renew-vehicle": {
+     "resident": {
+      "id": null
+     },
+     "visitor": {
+      "id": null
+     }
+    },
+    "transfer-vehicle": {
+     "resident": {
+      "id": null
+     },
+     "visitor": {
+      "id": null
+     }
+    },
+    "review-licence": {
+     "resident": {
+      "id": null
+     },
+     "visitor": {
+      "id": null
+     }
+    }
    }
   },
   "license-renewal": {
@@ -1893,6 +3291,26 @@
      "core-residency",
      "licence"
     ]
+   },
+   "required": {
+    "renew-licence": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "review-renewal": {
+     "resident": {
+      "licence": null
+     },
+     "visitor": {
+      "licence": null
+     }
+    }
    }
   },
   "license-amendments": {
@@ -1935,6 +3353,38 @@
      "licence",
      "resolution"
     ]
+   },
+   "required": {
+    "amend-details": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-activity": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    },
+    "amend-owners": {
+     "resident": {
+      "licence": null,
+      "id": null
+     },
+     "visitor": {
+      "licence": null,
+      "id": null
+     }
+    }
    }
   },
   "work-permits": {
@@ -2001,6 +3451,52 @@
      "core-residency",
      "permit"
     ]
+   },
+   "required": {
+    "issue-permit": {
+     "resident": {
+      "licence": null,
+      "photo": null,
+      "passport": null,
+      "offer": null
+     },
+     "visitor": {
+      "licence": null,
+      "photo": null,
+      "passport": null,
+      "offer": null
+     }
+    },
+    "renew-permit": {
+     "resident": {
+      "passport": null,
+      "permit": null,
+      "contract": null
+     },
+     "visitor": {
+      "passport": null,
+      "permit": null,
+      "contract": null
+     }
+    },
+    "amend-permit": {
+     "resident": {
+      "employment-contract": null
+     },
+     "visitor": {
+      "employment-contract": null
+     }
+    },
+    "cancel-permit": {
+     "resident": {
+      "cancel-form": null,
+      "permit": null
+     },
+     "visitor": {
+      "cancel-form": null,
+      "permit": null
+     }
+    }
    }
   },
   "wage-protection": {
@@ -2044,6 +3540,28 @@
      "notice",
      "payroll"
     ]
+   },
+   "required": {
+    "register-wps": {
+     "resident": {
+      "licence": null
+     },
+     "visitor": {
+      "licence": null
+     }
+    },
+    "review-wps": {
+     "resident": {
+      "licence": null
+     },
+     "visitor": {
+      "licence": null
+     }
+    },
+    "respond-notice": {
+     "resident": {},
+     "visitor": {}
+    }
    }
   },
   "family-sponsorship": {
@@ -2158,6 +3676,120 @@
      "core-residency",
      "core-visa"
     ]
+   },
+   "required": {
+    "issue-family": {
+     "resident": {
+      "sponsor-contract": null,
+      "sponsor-passport": null,
+      "sponsor-residency": null,
+      "sponsor-id": null,
+      "passport": null,
+      "photo": null
+     },
+     "visitor": {
+      "sponsor-contract": null,
+      "sponsor-passport": null,
+      "sponsor-residency": null,
+      "sponsor-id": null,
+      "passport": null,
+      "photo": null
+     }
+    },
+    "renew-family": {
+     "resident": {
+      "passport": null,
+      "photo": null,
+      "medical": 18,
+      "sponsor-passport": null,
+      "sponsor-residency": null,
+      "sponsor-id": null,
+      "sponsor-contract": null,
+      "renewal": null,
+      "sponsored-id": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null,
+      "medical": 18,
+      "sponsor-passport": null,
+      "sponsor-residency": null,
+      "sponsor-id": null,
+      "sponsor-contract": null,
+      "renewal": null,
+      "sponsored-id": null
+     }
+    },
+    "cancel-family": {
+     "resident": {
+      "cancel-sponsor-passport": null,
+      "cancel-sponsored-passport": null
+     },
+     "visitor": {
+      "cancel-sponsor-passport": null,
+      "cancel-sponsored-passport": null
+     }
+    },
+    "issue-newborn": {
+     "resident": {
+      "passport": null,
+      "photo": null,
+      "sponsor-id": null,
+      "sponsor-contract": null,
+      "newborn-birth": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null,
+      "sponsor-id": null,
+      "sponsor-contract": null,
+      "newborn-birth": null
+     }
+    },
+    "issue-golden-family": {
+     "resident": {
+      "passport": null,
+      "photo": null,
+      "sponsor-passport": null,
+      "sponsor-id": null,
+      "sponsor-contract": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null,
+      "sponsor-passport": null,
+      "sponsor-id": null,
+      "sponsor-contract": null
+     }
+    },
+    "issue-family-warranty": {
+     "resident": {
+      "passport": null,
+      "photo": null,
+      "sponsor-id": null,
+      "sponsor-contract": null
+     },
+     "visitor": {
+      "passport": null,
+      "photo": null,
+      "sponsor-id": null,
+      "sponsor-contract": null
+     }
+    },
+    "open-sponsor-file": {
+     "resident": {
+      "sponsor-passport": null,
+      "sponsor-id": null
+     },
+     "visitor": {
+      "sponsor-passport": null,
+      "sponsor-id": null
+     }
+    },
+    "review-eligibility": {
+     "resident": {},
+     "visitor": {}
+    }
    }
   },
   "residency-fines": {
@@ -2221,6 +3853,58 @@
      "ejari",
      "id"
     ]
+   },
+   "required": {
+    "review-fine": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "review-options": {
+     "resident": {
+      "passport": null
+     },
+     "visitor": {
+      "passport": null
+     }
+    },
+    "file-violation": {
+     "resident": {
+      "passport": null,
+      "fine-letter": null,
+      "sponsor-id": null
+     },
+     "visitor": {
+      "passport": null,
+      "fine-letter": null,
+      "sponsor-id": null
+     }
+    },
+    "issue-outpass": {
+     "resident": {
+      "passport": null,
+      "ticket": null
+     },
+     "visitor": {
+      "passport": null,
+      "ticket": null
+     }
+    },
+    "remove-ban": {
+     "resident": {
+      "id": null,
+      "ejari": null,
+      "bank-statement": null
+     },
+     "visitor": {
+      "id": null,
+      "ejari": null,
+      "bank-statement": null
+     }
+    }
    }
   }
  },

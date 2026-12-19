@@ -8,24 +8,29 @@ import {SERVICE_PRICES,feeForCase} from '../src/servicePrices.ts';
 import {govFeesFor} from '../src/govFees.ts';
 
 type Slot={ar:string;en:string;required:boolean};
-const out:{services:Record<string,{actions:Record<string,string[]>}>;slots:Record<string,Slot>}={services:{},slots:{}};
+type RequiredSlots=Record<'resident'|'visitor',Record<string,number|null>>;
+const out:{services:Record<string,{actions:Record<string,string[]>;required:Record<string,RequiredSlots>}>;slots:Record<string,Slot>}={services:{},slots:{}};
 // Typed answers (trade names, target language…) also get readable names, for the staff dashboard (never the raw key).
 const fields:Record<string,{ar:string;en:string}>={'applicant-status':{ar:'صفة المتقدم',en:'Applicant'},'applicant-dob':{ar:'تاريخ ميلاد المتقدم',en:'Applicant date of birth'},notes:{ar:'ملاحظات العميل',en:'Customer notes'}};
 for(const s of SERVICES){
   const st=structureFor(s.id);if(!st)continue;
   const actions:Record<string,string[]>={};
+  const required:Record<string,RequiredSlots>={};
   for(const a of st.actions){
+    const requiredByApplicant:RequiredSlots={resident:{},visitor:{}};
     const ids=new Set<string>();
     for(const status of ['resident','visitor'] as const)for(const d of withCoreDocs(a,s.id,status).docs){
       if(d.field){fields[d.id]??={ar:tileName(d,'ar'),en:tileName(d,'en')};continue} // typed answers, not files
       ids.add(d.id);
+      if(!d.optional)requiredByApplicant[status][d.id]=d.minimumAge??null;
       const prev=out.slots[d.id];
       // Same id may carry slightly different wording per service: keep the first short name; "required" if required anywhere.
       out.slots[d.id]={ar:prev?.ar??tileName(d,'ar'),en:prev?.en??tileName(d,'en'),required:(prev?.required??false)||!d.optional};
     }
     actions[a.id]=[...ids].sort();
+    required[a.id]=requiredByApplicant;
   }
-  out.services[s.id]={actions};
+  out.services[s.id]={actions,required};
 }
 for(const k of Object.keys(SERVICE_PRICES)){const [sid,aid]=k.split(':');if(!out.services[sid!]?.actions[aid!])throw new Error('unknown price key '+k)}
 const files:[URL,string][]=[

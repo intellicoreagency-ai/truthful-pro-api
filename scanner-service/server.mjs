@@ -62,12 +62,19 @@ export async function readText(bytes) {
 export const server = http.createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)) }
   if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true })
+  if (req.method === 'GET' && req.url === '/ready') {
+    const status = await scanWithClamd(Buffer.from('scanner readiness probe'))
+    return send(status === 'clean' ? 200 : 503, { ready: status === 'clean' })
+  }
   if (req.method !== 'POST' || (req.url !== '/scan' && req.url !== '/inspect')) return send(404, { error: 'not_found' })
   const auth = req.headers.authorization ?? ''
   if (!auth.startsWith('Bearer ') || !safeEq(auth.slice(7), TOKEN)) return send(401, { error: 'unauthorized' })
   const chunks = []; let size = 0
   for await (const c of req) { size += c.length; if (size > MAX) { req.destroy(); return } chunks.push(c) }
-  if (req.url === '/inspect') return send(200, { text: await readText(Buffer.concat(chunks)) })
+  if (req.url === '/inspect') {
+    try { return send(200, { text: await readText(Buffer.concat(chunks)) }) }
+    catch { return send(502, { error: 'inspection_failed' }) }
+  }
   const status = await scanWithClamd(Buffer.concat(chunks))
   send(status === 'error' ? 502 : 200, { status })
 })

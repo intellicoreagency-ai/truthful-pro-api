@@ -1,6 +1,7 @@
 // Does an uploaded file look like the document its slot asks for? A content check on text read from the file (PDF text or OCR).
 // It is a match check for the requested type, NOT proof that the document is genuine. Never logs or returns the text itself.
 import slotsFile from './slots.generated.json'
+import { applicantOf } from './validate'
 
 export type DocType = 'passport' | 'emirates_id' | 'trade_licence' | 'driving_licence' | 'visa' | 'residence' | 'tenancy' | 'moa'
   | 'poa' | 'bank_statement' | 'invoice' | 'photo'
@@ -13,7 +14,7 @@ export type Verdict =
   | { status: 'not_checked' }
 
 type SlotDef = { ar: string; en: string; required: boolean }
-const SLOTS = slotsFile as { services: Record<string, { actions: Record<string, string[]> }>; slots: Record<string, SlotDef> }
+const SLOTS = slotsFile as { services: Record<string, { actions: Record<string, string[]>; required: Record<string, Record<'resident' | 'visitor', Record<string, number | null>>> }>; slots: Record<string, SlotDef> }
 
 /** Which document types each slot accepts. Slots not listed here are generic (originals to translate, evidence, …): stored without a type check. */
 export const SLOT_TYPES: Record<string, DocType[]> = {
@@ -49,6 +50,19 @@ export function slotAllowed(serviceId: string, actionId: unknown, slot: string):
   if (!svc) return false
   const lists = typeof actionId === 'string' && svc.actions[actionId] ? [svc.actions[actionId]] : Object.values(svc.actions)
   return lists.some((l) => l.includes(slot))
+}
+/** Required file slots are resolved from the transaction and applicant, not from upload claims. */
+export function requiredFileSlots(serviceId: string, data: { actionId?: unknown; fields?: Record<string, unknown> }, now = new Date()): string[] | null {
+  if (typeof data.actionId !== 'string') return null
+  const action = SLOTS.services[serviceId]?.required[data.actionId]
+  if (!action) return null
+  const requirements = action[applicantOf(data) ?? 'resident']
+  const dob = data.fields?.['applicant-dob']
+  const date = typeof dob === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(dob + 'T00:00:00Z') : null
+  const validDate = date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === dob && date <= now
+  const age = validDate ? now.getUTCFullYear() - date.getUTCFullYear()
+    - Number(now.toISOString().slice(5, 10) < date.toISOString().slice(5, 10)) : null
+  return Object.entries(requirements).filter(([, minimum]) => minimum === null || age === null || age >= minimum).map(([slot]) => slot)
 }
 export const slotLabel = (slot: string): { ar: string; en: string } | null => SLOTS.slots[slot] ? { ar: SLOTS.slots[slot].ar, en: SLOTS.slots[slot].en } : null
 
@@ -147,4 +161,38 @@ export function decide(slot: string | null, text: string | null, isImage: boolea
   if (own < SOME && want.some((w) => w === 'passport' || w === 'emirates_id')) return { status: 'unrecognised' }
   if (words < 8) return { status: 'review', reason: 'unreadable' }
   return { status: 'review', reason: 'fields_not_found' }
+}
+
+const expiryChecked = new Set<DocType>(['passport', 'emirates_id', 'trade_licence', 'driving_licence', 'visa', 'residence'])
+const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+/** Read an explicitly labelled, unambiguous expiry date. Missing or conflicting dates need manual review. */
+export function documentExpiry(type: DocType, text: string | null, today = new Date()): 'not_applicable' | 'current' | 'expired' | 'review' {
+  if (!expiryChecked.has(type)) return 'not_applicable'
+  const dates = new Set<string>()
+  for (const line of (text ?? '').split(/\r?\n/)) {
+    const label = /(?:date of expi(?:ry|ration)|expiry date|expiration date|valid until|تاريخ (?:الانتهاء|انتهاء الصلاحية)|صالح حتى)\s*[:：]?\s*(.*)/i.exec(line)
+    if (!label) continue
+    const value = label[1]!.trim().replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 0x06f0 : 0x0660)))
+    const iso = /^(\d{4})[-/.](\d{2})[-/.](\d{2})(?!\d)/.exec(value)
+    const alpha = /^(\d{1,2})[ .-]+([a-z]{3})[ .-]+(\d{4})(?!\d)/i.exec(value)
+    const numeric = /^(\d{2})[/.-](\d{2})[/.-](\d{4})(?!\d)/.exec(value)
+    let year = '', month = '', day = ''
+    if (iso) [, year, month, day] = iso as unknown as [string, string, string, string]
+    else if (alpha) {
+      day = alpha[1]!.padStart(2, '0')
+      month = String(months.indexOf(alpha[2]!.toUpperCase()) + 1).padStart(2, '0')
+      year = alpha[3]!
+    } else if (numeric && Number(numeric[1]) > 12) {
+      day = numeric[1]!
+      month = numeric[2]!
+      year = numeric[3]!
+    } else return 'review'
+    const stamp = `${year}-${month}-${day}`
+    const parsed = new Date(stamp + 'T00:00:00Z')
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== stamp) return 'review'
+    dates.add(stamp)
+  }
+  if (dates.size !== 1) return 'review'
+  return [...dates][0]! < today.toISOString().slice(0, 10) ? 'expired' : 'current'
 }

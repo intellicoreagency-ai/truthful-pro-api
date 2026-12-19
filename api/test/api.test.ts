@@ -2189,6 +2189,21 @@ describe('document slot content check (synthetic samples only)', () => {
   })
   afterAll(() => { delete (env as any).INSPECT_MODE })
 
+  it('holds submission when mandatory documents have no verified upload or OCR is unavailable', async () => {
+    const previous = { ...env }
+    const id = (await (await call('POST', '/v1/requests', { token, body: { serviceId: 'residency-individuals', data: { actionId: 'issue-residency' } } })).json() as { id: string }).id
+    const submit = () => call('PATCH', `/v1/requests/${id}`, { token, body: { status: 'submitted' } })
+    try {
+      env.REQUIRE_VERIFIED_DOCUMENTS = '1'
+      expect((await submit()).status).toBe(503)
+      Object.assign(env, { SCANNER_MODE: 'clamav-http', SCANNER_URL: 'https://scanner.example.test/scan', SCANNER_TOKEN: 'synthetic-scanner-token', INSPECT_MODE: 'ocr-http' })
+      const blocked = await submit()
+      expect(blocked.status).toBe(409)
+      expect(await blocked.json()).toMatchObject({ error: 'documents_not_verified' })
+      expect(await env.DB.prepare('SELECT status FROM requests WHERE id=?').bind(id).first()).toMatchObject({ status: 'draft' })
+    } finally { env = previous }
+  })
+
   it('accepts the right document in its slot', async () => {
     const r = await put(doc(PASSPORT), { 'x-doc-slot': 'passport' })
     expect(r.status).toBe(201)

@@ -135,14 +135,22 @@ export async function pushRequest(r:ClientRequest,getBytes:(f:ClientFile)=>Promi
     try{files.push({...f,remoteId:await upload(remoteId,f,await getBytes(f),missingIdFor(r,f.id))})}
     catch(e){
       // The server read another document in this file (e.g. an invoice in the passport slot): keep it out, never retry it, carry on with the rest.
-      if(!(e instanceof ApiError&&e.status===422&&e.code==='wrong_document'))throw e;
-      files.push({...f,rejected:{ar:`هذا الملف لا يبدو ${f.label.ar}. ارفع ${f.label.ar} نفسه.`,en:`This file does not look like the ${f.label.en}. Please upload the ${f.label.en} itself.`}});
+      if(!(e instanceof ApiError&&e.status===422&&(e.code==='wrong_document'||e.code==='expired_document')))throw e;
+      const rejected=e.code==='expired_document'
+        ?{ar:'انتهت صلاحية المستند. أرفق نسخة سارية.',en:'This document has expired. Attach a valid copy.'}
+        :{ar:`هذا الملف لا يبدو ${f.label.ar}. ارفع ${f.label.ar} نفسه.`,en:`This file does not look like the ${f.label.en}. Please upload the ${f.label.en} itself.`};
+      files.push({...f,rejected});
     }
   }
   const next={...r,remoteId,files};
   const patch:Record<string,unknown>={data:toServerData(next)};
   if(r.status==='submitted'||r.status==='cancelled')patch.status=r.status; // clients may only submit or cancel
-  await call('PATCH',`/v1/requests/${remoteId}`,{body:patch});
+  try{await call('PATCH',`/v1/requests/${remoteId}`,{body:patch})}
+  catch(e){
+    if(!(e instanceof ApiError&&e.code==='documents_not_verified'))throw e;
+    // Keep the rejected file and server draft so the customer can replace it.
+    return {...next,status:'draft',syncedAt:new Date().toISOString()};
+  }
   // The customer confirmed receipt on this device: record it for the delivery they saw (idempotent; a stale version is ignored).
   if(r.acknowledgedAt&&r.deliveryVersion){try{await call('POST',`/v1/requests/${remoteId}/acknowledgments`,{body:{deliveryVersion:r.deliveryVersion}})}catch(e){if(!(e instanceof ApiError&&e.status===409))throw e}}
   return{...next,syncedAt:new Date().toISOString()};
