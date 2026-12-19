@@ -10,9 +10,9 @@ SOC = [('Instagram', 'https://www.instagram.com/truthfulclearing/'), ('Facebook'
 OR, BG, CARD, TXT, MUT = '#ff991c', '#000000', '#0a0a0a', '#e6e6e6', '#9a9a9a'
 
 FONT = {
- 'en': "'Helvetica Neue',Helvetica,Arial,sans-serif",
- 'fr': "'Helvetica Neue',Helvetica,Arial,sans-serif",
- 'ru': "'Segoe UI','Helvetica Neue',Arial,sans-serif",
+ 'en': "Inter,'Helvetica Neue',Helvetica,Arial,sans-serif",
+ 'fr': "Inter,'Helvetica Neue',Helvetica,Arial,sans-serif",
+ 'ru': "Inter,'Segoe UI','Helvetica Neue',Arial,sans-serif",
  'zh': "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',Arial,sans-serif",
  'ar': "'Cairo','Segoe UI',Tahoma,'Geeza Pro',Arial,sans-serif",
  'ur': "'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Geeza Pro','Segoe UI',Tahoma,Arial,sans-serif",
@@ -87,35 +87,58 @@ T['followup'] = {'kind': 'marketing', 'url': SITE + '/services', 'extra': None,
           'ur': ['ہم افراد اور کمپنیوں کو دبئی اور یو اے ای میں دستاویزات تیار کرنے اور سرکاری کارروائیوں کی پیروی میں مدد دیتے ہیں: کمپنی کا قیام، اقامت اور ویزا، لیبر سروسز، ایمرٹس آئی ڈی اور میڈیکل، دستاویزات کی تصدیق، عدالتیں اور قانونی امور، اور کرایہ نامے۔', 'ہمیں بتائیں کہ آپ کو کیا چاہیے، ہم اگلا درست قدم طے کرنے میں مدد کریں گے۔']},
  'btn': {'ar': 'تصفّح خدماتنا', 'en': 'Browse our services', 'ru': 'Смотреть услуги', 'zh': '查看我们的服务', 'fr': 'Voir nos services', 'ur': 'ہماری خدمات دیکھیں'}}
 
+T['booking'] = {'kind': 'transactional', 'url': '', 'extra': 'booking',
+ 'subject': {'ar': 'احجز موعدك · تروثفول', 'en': 'Book your appointment · Truthful', 'ru': 'Запишитесь на приём · Truthful', 'zh': '预约您的时间 · Truthful', 'fr': 'Réservez votre rendez-vous · Truthful', 'ur': 'اپنی اپائنٹمنٹ بک کریں · ٹروتھفل'},
+ 'pre': {'ar': 'اختر الوقت الذي يناسبك.', 'en': 'Pick a time that suits you.', 'ru': 'Выберите удобное время.', 'zh': '请选择合适的时间。', 'fr': 'Choisissez un créneau qui vous convient.', 'ur': 'اپنی سہولت کا وقت منتخب کریں۔'},
+ 'title': {'ar': 'احجز موعدك معنا', 'en': 'Book your appointment', 'ru': 'Запишитесь на приём', 'zh': '预约您的时间', 'fr': 'Réservez votre rendez-vous', 'ur': 'ہمارے ساتھ اپائنٹمنٹ بک کریں'},
+ 'body': {'ar': ['لننجز معاملتك بأسرع وقت، اختر الوقت المناسب لك وسيصلك تأكيد الموعد على بريدك الإلكتروني مباشرة. وإذا احتجنا إلى تغيير الوقت فسنتواصل معك عبر واتساب.'],
+          'en': ['To complete your transaction quickly, pick a time that suits you and you will receive your confirmation by email right away. If we need to adjust the time, we will contact you on WhatsApp.'],
+          'ru': ['Чтобы быстрее завершить вашу процедуру, выберите удобное время — подтверждение придёт на почту сразу. Если потребуется изменить время, мы свяжемся с вами в WhatsApp.'],
+          'zh': ['为尽快办理您的事务，请选择合适的时间，确认邮件将立即发送到您的邮箱。如需调整时间，我们会通过 WhatsApp 联系您。'],
+          'fr': ['Pour traiter votre dossier rapidement, choisissez un créneau qui vous convient ; vous recevrez aussitôt la confirmation par e-mail. Si nous devons modifier l\'horaire, nous vous contacterons sur WhatsApp.'],
+          'ur': ['آپ کی کارروائی جلد مکمل کرنے کے لیے اپنی سہولت کا وقت منتخب کریں، تصدیق فوراً آپ کی ای میل پر آ جائے گی۔ اگر وقت بدلنا پڑا تو ہم واٹس ایپ پر رابطہ کریں گے۔']},
+ 'btn': {'ar': 'زيارة المكتب', 'en': 'Office visit', 'ru': 'Визит в офис', 'zh': '到店办理', 'fr': 'Visite au bureau', 'ur': 'دفتر آنا'},
+ 'btn2': {'ar': 'مكالمة فيديو', 'en': 'Video call', 'ru': 'Видеозвонок', 'zh': '视频通话', 'fr': 'Appel vidéo', 'ur': 'ویڈیو کال'},
+ 'svc': {'ar': 'معاملتك', 'en': 'Your transaction', 'ru': 'Ваша процедура', 'zh': '您的事务', 'fr': 'Votre démarche', 'ur': 'آپ کی کارروائی'},
+ 'hours': {'ar': 'الاثنين – السبت، من 9 صباحًا إلى 4 عصرًا', 'en': 'Mon – Sat, 9 AM – 4 PM', 'ru': 'Пн – Сб, 9:00 – 16:00', 'zh': '周一至周六，上午 9 点至下午 4 点', 'fr': 'Lun – Sam, 9 h – 16 h', 'ur': 'پیر تا ہفتہ، صبح 9 بجے سے شام 4 بجے تک'},
+ 'place': {'ar': 'القصيص بلازا، دبي', 'en': 'Al Qusais Plaza, Dubai', 'ru': 'Al Qusais Plaza, Дубай', 'zh': '迪拜 Al Qusais Plaza', 'fr': 'Al Qusais Plaza, Dubaï', 'ur': 'القصیص پلازہ، دبئی'},
+ 'note': {'ar': 'أحضر أصول المستندات معك. وإذا أردت تغيير الموعد فراسلنا على واتساب.', 'en': 'Please bring your original documents. Need to reschedule? Message us on WhatsApp.', 'ru': 'Возьмите с собой оригиналы документов. Нужно перенести? Напишите нам в WhatsApp.', 'zh': '请携带文件原件。需要改期？请通过 WhatsApp 联系我们。', 'fr': 'Apportez vos documents originaux. Besoin de reporter ? Écrivez-nous sur WhatsApp.', 'ur': 'اصل دستاویزات ساتھ لائیں۔ وقت بدلنا ہو تو واٹس ایپ پر لکھیں۔'}}
+# Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
+BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
+
 def page(lang, name):
     t = T[name]; rtl = lang in RTL; d = 'rtl' if rtl else 'ltr'; al = 'right' if rtl else 'left'; ff = FONT[lang]
     marketing = t['kind'] == 'marketing'
-    greet = '<p style="margin:0 0 14px;color:%s;font-size:16px;line-height:1.7">%s {{ contact.FIRSTNAME | default : "" }}</p>' % (TXT, HI[lang]) if name in ('request-received', 'followup') else ''
+    greet = '<p style="margin:0 0 14px;color:%s;font-size:16px;line-height:1.7">%s {{ contact.FIRSTNAME | default : "" }}</p>' % (TXT, HI[lang]) if name in ('request-received', 'followup', 'booking') else ''
     paras = ''.join('<p style="margin:0 0 14px;color:%s;font-size:16px;line-height:1.8">%s</p>' % (TXT, p) for p in t['body'][lang])
     extra = ''
     if t['extra'] == 'invoice':
         lab = {'ar': ('رقم الفاتورة', 'المبلغ المستحق', 'الطلب'), 'en': ('Invoice no.', 'Amount due', 'Request'), 'ru': ('№ счёта', 'К оплате', 'Запрос'), 'zh': ('发票编号', '应付金额', '请求'), 'fr': ('N° de facture', 'Montant dû', 'Demande'), 'ur': ('انوائس نمبر', 'واجب الادا رقم', 'درخواست')}[lang]
         title_var = '{{ params.request_title_ar }}' if lang == 'ar' else '{{ params.request_title_en }}'
         row = lambda k, v: '<tr><td style="padding:10px 0;border-bottom:1px solid #262626;color:%s;font-size:14px;text-align:%s">%s</td><td style="padding:10px 0;border-bottom:1px solid #262626;color:#fff;font-size:15px;font-weight:700;text-align:%s" dir="ltr">%s</td></tr>' % (MUT, al, k, 'left' if rtl else 'right', v)
-        extra = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px">%s%s%s</table>' % (row(lab[2], title_var), row(lab[0], '{{ params.invoice_number }}'), row(lab[1], '{{ params.amount }}'))
+        extra = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;table-layout:fixed;word-break:break-word">%s%s%s</table>' % (row(lab[2], title_var), row(lab[0], '{{ params.invoice_number }}'), row(lab[1], '{{ params.amount }}'))
+    book_btn = ''
+    if t['extra'] == 'booking':
+        extra = '<div style="margin:6px 0 20px;padding:16px 18px;border-radius:14px;background:#15110c;border:1px solid #4a3418"><div style="font-size:14px;color:%s;font-weight:700">%s: <span dir="ltr" style="unicode-bidi:isolate;color:#ffc46b">{{ contact.SERVICE }}</span></div><div style="font-size:13px;color:%s;margin-top:6px;line-height:1.7">%s</div><div style="font-size:13px;color:%s;line-height:1.7">%s</div></div>' % ('#ffc46b', t['svc'][lang], TXT, t['hours'][lang], TXT, t['place'][lang])
+        book_btn = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px"><tr><td style="background:%s;border-radius:12px" align="center"><a href="%s" style="display:block;padding:16px 12px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr><tr><td height="10" style="font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="border:1px solid %s;border-radius:12px" align="center"><a href="%s" style="display:block;padding:15px 12px;color:%s;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table><p style="margin:10px 0 0;color:%s;font-size:13px;line-height:1.8">%s</p>' % (OR, BOOK[0], ff, t['btn'][lang], OR, BOOK[1], OR, ff, t['btn2'][lang], MUT, t['note'][lang])
     btn = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px"><tr><td style="background:%s;border-radius:12px"><a href="%s" style="display:inline-block;padding:15px 30px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table>' % (OR, t['url'], ff, t['btn'][lang])
     soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
     why = S['why_m' if marketing else 'why_t'][lang]
     unsub = '<p style="margin:12px 0 0"><a href="{{ unsubscribe }}" style="color:%s;font-size:13px">%s</a></p>' % (MUT, S['unsub'][lang]) if marketing else ''
     return f'''<!DOCTYPE html>
 <html lang="{lang}" dir="{d}" xmlns="http://www.w3.org/1999/xhtml">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>{html.escape(t['subject'][lang], quote=False)}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><title>{html.escape(t['subject'][lang], quote=False)}</title></head>
 <body style="margin:0;padding:0;background:{BG};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{BG}">{t['pre'][lang]}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:{CARD};border:1px solid #2a2a2a;border-radius:20px;font-family:{ff};direction:{d};text-align:{al}">
-<tr><td style="padding:30px 32px 0"><div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
-<tr><td style="padding:26px 32px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{btn}</td></tr>
-<tr><td style="padding:22px 32px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
-<tr><td style="padding:26px 32px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
-<tr><td style="padding:22px 32px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
-<tr><td style="padding:22px 32px 0" align="center">{soc}</td></tr>
-<tr><td style="padding:18px 32px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{why}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p>{unsub}</td></tr>
+<tr><td style="padding:30px 22px 0"><div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
+<tr><td style="padding:26px 22px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{book_btn if t['extra']=='booking' else btn}</td></tr>
+<tr><td style="padding:22px 22px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
+<tr><td style="padding:26px 22px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
+<tr><td style="padding:22px 22px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
+<tr><td style="padding:22px 22px 0" align="center">{soc}</td></tr>
+<tr><td style="padding:18px 22px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{why}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p>{unsub}</td></tr>
 </table></td></tr></table></body></html>
 '''
 

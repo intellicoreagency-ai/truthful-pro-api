@@ -46,30 +46,30 @@ def page(lang):
     hwt, hws = L['hw'][lang]
     hw = ''.join('<tr><td width="34" style="padding:9px 0;vertical-align:top"><div style="width:26px;height:26px;line-height:26px;border-radius:13px;background:%s;color:#0a0a0a;text-align:center;font-weight:800;font-size:13px">%d</div></td><td style="padding:9px 0;color:%s;font-size:15px;line-height:1.7">%s</td></tr>' % (OR, i + 1, TXT, s) for i, s in enumerate(hws))
     soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
-    btn = lambda url, txt, solid: ('<td style="background:%s;border-radius:12px">' % OR if solid else '<td style="border:1px solid %s;border-radius:12px">' % OR) + '<a href="%s" style="display:inline-block;padding:15px 28px;color:%s;font-size:15px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td>' % (url, '#0a0a0a' if solid else OR, ff, txt)
+    btn = lambda url, txt, solid: ('<td style="background:%s;border-radius:12px">' % OR if solid else '<td style="border:1px solid %s;border-radius:12px">' % OR) + '<a href="%s" style="display:block;text-align:center;padding:15px 16px;color:%s;font-size:15px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td>' % (url, '#0a0a0a' if solid else OR, ff, txt)
     return f'''<!DOCTYPE html>
 <html lang="{lang}" dir="{d}" xmlns="http://www.w3.org/1999/xhtml">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>{html.escape(L['sj'][lang], quote=False)}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><title>{html.escape(L['sj'][lang], quote=False)}</title></head>
 <body style="margin:0;padding:0;background:#000000;-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#000000">{L['pre'][lang]}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:{CARD};border:1px solid #2a2a2a;border-radius:20px;overflow:hidden;font-family:{ff};direction:{d};text-align:{al}">
 <tr><td style="height:5px;line-height:5px;font-size:0;background:{OR};background-image:linear-gradient(90deg,{OR},{GOLD},{OR})">&nbsp;</td></tr>
-<tr><td style="padding:30px 32px 0"><div style="font-size:24px;font-weight:800;letter-spacing:.04em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
-<tr><td style="padding:34px 32px 0"><div style="font-size:11px;letter-spacing:.18em;color:{GOLD};font-weight:700">{L['eye'][lang]}</div>
+<tr><td style="padding:30px 22px 0"><div style="font-size:24px;font-weight:800;letter-spacing:.04em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
+<tr><td style="padding:34px 22px 0"><div style="font-size:11px;letter-spacing:.18em;color:{GOLD};font-weight:700">{L['eye'][lang]}</div>
 <h1 style="margin:12px 0 14px;font-size:32px;line-height:1.35;color:#ffffff;font-weight:800">{L['h1'][lang]}</h1>
 <p style="margin:0 0 6px;color:{TXT};font-size:16px;line-height:1.8">{HI[lang]} {{{{ contact.FIRSTNAME | default : "" }}}}</p>
 <p style="margin:0 0 22px;color:{TXT};font-size:16px;line-height:1.8">{L['sub'][lang]}</p>
-<table role="presentation" cellpadding="0" cellspacing="0"><tr>{btn(WA, L['cta'][lang], True)}<td width="10"></td>{btn(SITE + '/services', L['cta2'][lang], False)}</tr></table></td></tr>
-<tr><td style="padding:30px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#101010;border:1px solid #2a2a2a;border-radius:14px"><tr>{stats}</tr></table></td></tr>
-<tr><td style="padding:34px 32px 0"><div style="font-size:11px;letter-spacing:.18em;color:{GOLD};font-weight:700;margin-bottom:6px">{L['sh'][lang]}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{sv}</table></td></tr>
-<tr><td style="padding:30px 32px 0"><div style="font-size:11px;letter-spacing:.18em;color:{GOLD};font-weight:700;margin-bottom:6px">{hwt}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{hw}</table></td></tr>
-<tr><td style="padding:20px 32px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8;border-{'right' if rtl else 'left'}:3px solid {OR};padding-{'right' if rtl else 'left'}:12px">{S['govfee'][lang]}</p></td></tr>
-<tr><td style="padding:28px 32px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
-<tr><td style="padding:26px 32px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
-<tr><td style="padding:22px 32px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
-<tr><td style="padding:22px 32px 0" align="center">{soc}</td></tr>
-<tr><td style="padding:18px 32px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{S['why_m'][lang]}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p><p style="margin:12px 0 0"><a href="{{{{ unsubscribe }}}}" style="color:{MUT};font-size:13px">{S['unsub'][lang]}</a></p></td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>{btn(WA, L['cta'][lang], True)}</tr><tr><td height="10" style="font-size:0;line-height:0">&nbsp;</td></tr><tr>{btn(SITE + '/services', L['cta2'][lang], False)}</tr></table></td></tr>
+<tr><td style="padding:30px 22px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#101010;border:1px solid #2a2a2a;border-radius:14px"><tr>{stats}</tr></table></td></tr>
+<tr><td style="padding:34px 22px 0"><div style="font-size:11px;letter-spacing:.18em;color:{GOLD};font-weight:700;margin-bottom:6px">{L['sh'][lang]}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{sv}</table></td></tr>
+<tr><td style="padding:30px 22px 0"><div style="font-size:11px;letter-spacing:.18em;color:{GOLD};font-weight:700;margin-bottom:6px">{hwt}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{hw}</table></td></tr>
+<tr><td style="padding:20px 22px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8;border-{'right' if rtl else 'left'}:3px solid {OR};padding-{'right' if rtl else 'left'}:12px">{S['govfee'][lang]}</p></td></tr>
+<tr><td style="padding:28px 22px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
+<tr><td style="padding:26px 22px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
+<tr><td style="padding:22px 22px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
+<tr><td style="padding:22px 22px 0" align="center">{soc}</td></tr>
+<tr><td style="padding:18px 22px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{S['why_m'][lang]}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p><p style="margin:12px 0 0"><a href="{{{{ unsubscribe }}}}" style="color:{MUT};font-size:13px">{S['unsub'][lang]}</a></p></td></tr>
 </table></td></tr></table></body></html>
 '''
 for lang in LANGS:
