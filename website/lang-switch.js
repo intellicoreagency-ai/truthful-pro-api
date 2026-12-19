@@ -16,7 +16,7 @@
   var FONT = {
     ru: '"TC Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif',
     zh: '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif',
-    ur: '"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Geeza Pro","Noto Naskh Arabic",-apple-system,system-ui,Tahoma,sans-serif'
+    ur: '"TC Nastaliq","Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Geeza Pro","Noto Naskh Arabic",-apple-system,system-ui,Tahoma,sans-serif'
   };
 
   function enPath() { var p = location.pathname.replace(/^\/ar(?=\/|$)/, '') || '/'; return p; }
@@ -43,7 +43,7 @@
     '#lg .it{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;color:#fff;font-size:16px;line-height:1.4;padding:10px 12px;border-radius:10px;min-height:44px;text-align:start}' +
     '#lg .it:hover{background:#ffffff14}#lg .it[aria-checked=true]{color:#ff991c}#lg .it svg{opacity:0}#lg .it[aria-checked=true] svg{opacity:1}' +
     '@media (prefers-reduced-motion:reduce){#lg .gb{transition:none}}' + 
-    (FONT[cur] ? 'html[lang=' + cur + '] body *:not(svg):not(svg *){font-family:' + FONT[cur] + '!important}html[lang=' + cur + '] #lg{font-family:' + FONT[cur] + '}' : '') +
+    (FONT[cur] ? 'html[lang=' + cur + '] body *:not(svg):not(svg *){font-family:' + FONT[cur] + '!important}html[lang=' + cur + '] #lg{font-family:' + FONT[cur] + '}' + (cur === 'ur' ? 'html[lang=ur] :is(p,h1,h2,h3,h4,h5,h6){line-height:1.9!important}' : '') : '') +
     '';
   document.head.appendChild(css);
 
