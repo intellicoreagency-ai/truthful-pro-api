@@ -3,7 +3,7 @@
 import glob, os, re
 W = os.path.join(os.path.dirname(__file__), '..', 'website')
 MARK = '<!--tc-fonts-->'
-COMMON = MARK + '<style>html{background:#0a0a0a}html,body{overflow-anchor:none}*{-webkit-tap-highlight-color:transparent}[data-framer-name="Hero Heading Content"]{opacity:1!important;transform:none!important}a[data-highlight="true"]:has(>[data-framer-name="Text Wrapper"][style*="4fdd7769"]){background-color:var(--token-4fdd7769-e1d0-45b2-8e3d-fe484baba321,#ff991c)}[data-framer-name="Video Container"]{display:none!important}</style><link rel="stylesheet" href="/fonts/fonts.css"><script defer src="/localization-review.js"></script><!--/tc-fonts-->'
+COMMON = MARK + '<style>html{background:#0a0a0a}html,body{overflow-anchor:none}*{-webkit-tap-highlight-color:transparent}[data-framer-name="Hero Heading Content"]{opacity:1!important;transform:none!important}a[data-highlight="true"]:has(>[data-framer-name="Text Wrapper"][style*="4fdd7769"]){background-color:var(--token-4fdd7769-e1d0-45b2-8e3d-fe484baba321,#ff991c)}[data-framer-name="Video Container"],[data-framer-name="Map"]{display:none!important}</style><link rel="stylesheet" href="/fonts/fonts.css"><script defer src="/localization-review.js"></script><!--/tc-fonts-->'
 AR = ('<!--tc-ar-->'
       '<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cairo-arabic-wght-normal.woff2">'
       '<style id="arabic-layout">'

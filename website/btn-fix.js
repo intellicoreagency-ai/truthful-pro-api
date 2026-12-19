@@ -38,7 +38,7 @@
     '[data-framer-name="Video Container"],[data-framer-name="Video 2"],[data-framer-name="Play Button Tablet and Phone"]{display:none!important}';
   (document.head || document.documentElement).appendChild(st);
   function rm() {
-    document.querySelectorAll('[data-framer-name="Testimonial"] iframe,[data-framer-name="Video Container"] iframe').forEach(function (f) { f.remove(); });
+    document.querySelectorAll('[data-framer-name="Testimonial"] iframe,[data-framer-name="Video Container"] iframe,[data-framer-name="Map"] iframe,iframe[src*="maps.google"]').forEach(function (f) { f.remove(); });
   }
   rm(); var n = 0, iv = setInterval(function () { rm(); if (++n > 20) clearInterval(iv); }, 500);
 })();
