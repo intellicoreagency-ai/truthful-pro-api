@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Builds the Brevo email templates (4 templates x 6 languages) into emails/<lang>/<name>.html and emails/signature.html.
+Table layout, inline styles, 600px, dark. Transactional params: {{ params.x }}; marketing: {{ contact.FIRSTNAME }} and {{ unsubscribe }}."""
+import os, html
+ROOT = os.path.join(os.path.dirname(__file__), '..', 'emails')
+IMG = 'https://truthfulclearance.com/email/footer-rashid.png'
+WA = 'https://wa.me/971585144005'
+SITE = 'https://truthfulclearance.com'
+SOC = [('Instagram', 'https://www.instagram.com/truthfulclearing/'), ('Facebook', 'https://www.facebook.com/truthfulclearance'), ('TikTok', 'https://www.tiktok.com/@truthfulclearance')]
+OR, BG, CARD, TXT, MUT = '#ff991c', '#000000', '#0a0a0a', '#e6e6e6', '#9a9a9a'
+
+FONT = {
+ 'en': "'Helvetica Neue',Helvetica,Arial,sans-serif",
+ 'fr': "'Helvetica Neue',Helvetica,Arial,sans-serif",
+ 'ru': "'Segoe UI','Helvetica Neue',Arial,sans-serif",
+ 'zh': "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',Arial,sans-serif",
+ 'ar': "'Cairo','Segoe UI',Tahoma,'Geeza Pro',Arial,sans-serif",
+ 'ur': "'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Geeza Pro','Segoe UI',Tahoma,Arial,sans-serif",
+}
+RTL = {'ar', 'ur'}
+LANGS = ['ar', 'en', 'ru', 'zh', 'fr', 'ur']
+# shared strings
+S = {
+ 'brand': {'ar': 'تروثفول', 'en': 'Truthful', 'ru': 'Truthful', 'zh': 'Truthful', 'fr': 'Truthful', 'ur': 'ٹروتھفل'},
+ 'tag': {'ar': 'خدمات تخليص المعاملات · الإمارات', 'en': 'Document clearing services · UAE', 'ru': 'Оформление документов · ОАЭ', 'zh': '文件办理服务 · 阿联酋', 'fr': 'Services de démarches administratives · EAU', 'ur': 'دستاویزات کی کلیئرنگ سروسز · یو اے ای'},
+ 'regards': {'ar': 'مع خالص التقدير،', 'en': 'Kind regards,', 'ru': 'С уважением,', 'zh': '此致敬礼，', 'fr': 'Cordialement,', 'ur': 'خلوص کے ساتھ،'},
+ 'team': {'ar': 'فريق تروثفول', 'en': 'The Truthful team', 'ru': 'Команда Truthful', 'zh': 'Truthful 团队', 'fr': "L'équipe Truthful", 'ur': 'ٹروتھفل ٹیم'},
+ 'alt': {'ar': 'Rashid Al Ahmad · مستشار · تروثفول لخدمات تخليص المعاملات', 'en': 'Rashid Al Ahmad · Counsellor · Truthful Clearance Services', 'ru': 'Rashid Al Ahmad · Консультант · Truthful Clearance Services', 'zh': 'Rashid Al Ahmad · 顾问 · Truthful Clearance Services', 'fr': 'Rashid Al Ahmad · Conseiller · Truthful Clearance Services', 'ur': 'Rashid Al Ahmad · کونسلر · Truthful Clearance Services'},
+ 'disc': {
+  'ar': 'إخلاء مسؤولية: هذا البريد ومرفقاته سرّية وموجّهة للمستلم المذكور فقط. إذا وصلك بالخطأ، يرجى إبلاغ المرسل وحذفه. تروثفول لتخليص المعاملات جهة خاصة لتخليص المعاملات وليست جهة حكومية.',
+  'en': 'Disclaimer: This email and any attachments are confidential and intended only for the named recipient. If you received it by mistake, please notify the sender and delete it. Truthful Clearance Services is a private document-clearing service and is not a government entity.',
+  'ru': 'Отказ от ответственности: это письмо и вложения конфиденциальны и предназначены только указанному получателю. Если вы получили его по ошибке, сообщите отправителю и удалите его. Truthful Clearance Services — частный сервис оформления документов, а не государственный орган.',
+  'zh': '免责声明：本邮件及其附件属保密信息，仅供指定收件人使用。如您误收，请通知发件人并将其删除。Truthful Clearance Services 是私营文件办理服务机构，并非政府机构。',
+  'fr': "Avertissement : ce courriel et ses pièces jointes sont confidentiels et destinés uniquement au destinataire indiqué. Si vous l'avez reçu par erreur, veuillez en informer l'expéditeur et le supprimer. Truthful Clearance Services est un service privé de démarches administratives et non un organisme gouvernemental.",
+  'ur': 'دستبرداری: یہ ای میل اور اس کے منسلکات خفیہ ہیں اور صرف مذکورہ وصول کنندہ کے لیے ہیں۔ اگر یہ آپ کو غلطی سے ملی ہو تو براہِ کرم بھیجنے والے کو اطلاع دیں اور اسے حذف کر دیں۔ ٹروتھفل کلیئرنس سروسز دستاویزات کی کلیئرنگ کی نجی سروس ہے اور سرکاری ادارہ نہیں۔'},
+ 'unsub': {'ar': 'إلغاء الاشتراك', 'en': 'Unsubscribe', 'ru': 'Отписаться', 'zh': '退订', 'fr': 'Se désabonner', 'ur': 'ان سبسکرائب'},
+ 'why_t': {'ar': 'وصلك هذا البريد لأنك أرسلت طلبًا عبر موقعنا أو تطبيقنا.', 'en': 'You are receiving this email because you sent a request through our website or app.', 'ru': 'Вы получили это письмо, так как отправили запрос через наш сайт или приложение.', 'zh': '您收到此邮件，是因为您通过我们的网站或应用提交了请求。', 'fr': "Vous recevez ce courriel parce que vous avez envoyé une demande via notre site ou notre application.", 'ur': 'آپ کو یہ ای میل اس لیے ملی کہ آپ نے ہماری ویب سائٹ یا ایپ کے ذریعے درخواست بھیجی۔'},
+ 'why_m': {'ar': 'وصلك هذا البريد لأنك اشتركت في تحديثاتنا.', 'en': 'You are receiving this email because you subscribed to our updates.', 'ru': 'Вы получили это письмо, так как подписались на наши обновления.', 'zh': '您收到此邮件，是因为您订阅了我们的更新。', 'fr': 'Vous recevez ce courriel parce que vous êtes abonné à nos actualités.', 'ur': 'آپ کو یہ ای میل اس لیے ملی کہ آپ نے ہماری اپ ڈیٹس کے لیے سبسکرائب کیا۔'},
+ 'addr': {'ar': 'تروثفول لخدمات التخليص ذ.م.م · دبي، الإمارات العربية المتحدة', 'en': 'Truthful Clearance Services LLC · Dubai, United Arab Emirates', 'ru': 'Truthful Clearance Services LLC · Дубай, ОАЭ', 'zh': 'Truthful Clearance Services LLC · 阿联酋迪拜', 'fr': 'Truthful Clearance Services LLC · Dubaï, Émirats arabes unis', 'ur': 'ٹروتھفل کلیئرنس سروسز ایل ایل سی · دبئی، متحدہ عرب امارات'},
+ 'govfee': {'ar': 'الرسوم الحكومية تُدفع مباشرة للجهة الحكومية عبر رابطها الرسمي، ولا تحصّلها الشركة.', 'en': 'Government fees are paid directly to the authority through its official link; the Company never collects them.', 'ru': 'Государственные сборы оплачиваются напрямую ведомству по его официальной ссылке; компания их не принимает.', 'zh': '政府费用由您通过官方链接直接支付给主管部门，本公司不代收。', 'fr': "Les frais gouvernementaux se paient directement à l'autorité via son lien officiel ; la société ne les encaisse jamais.", 'ur': 'سرکاری فیس براہِ راست متعلقہ ادارے کو اس کے سرکاری لنک سے ادا کی جاتی ہے؛ کمپنی اسے وصول نہیں کرتی۔'},
+}
+HI = {'ar': 'مرحبًا', 'en': 'Hello', 'ru': 'Здравствуйте', 'zh': '您好', 'fr': 'Bonjour', 'ur': 'السلام علیکم'}
+# per-template copy: subject, preheader, title, body paragraphs, button label, link
+T = {}
+T['welcome-confirm'] = {'kind': 'transactional', 'url': '{{ params.confirm_url }}', 'extra': None,
+ 'subject': {'ar': 'مرحبًا بك في تروثفول · أكّد بريدك الإلكتروني', 'en': 'Welcome to Truthful · confirm your email', 'ru': 'Добро пожаловать в Truthful · подтвердите email', 'zh': '欢迎来到 Truthful · 请确认您的邮箱', 'fr': 'Bienvenue chez Truthful · confirmez votre e-mail', 'ur': 'ٹروتھفل میں خوش آمدید · اپنی ای میل کی تصدیق کریں'},
+ 'pre': {'ar': 'خطوة واحدة لتفعيل بريدك.', 'en': 'One step to activate your email.', 'ru': 'Один шаг до активации почты.', 'zh': '只需一步即可激活您的邮箱。', 'fr': 'Une étape pour activer votre e-mail.', 'ur': 'ای میل فعال کرنے کے لیے ایک قدم۔'},
+ 'title': {'ar': 'مرحبًا بك!', 'en': 'Welcome!', 'ru': 'Добро пожаловать!', 'zh': '欢迎！', 'fr': 'Bienvenue !', 'ur': 'خوش آمدید!'},
+ 'body': {'ar': ['شكرًا لتسجيلك لدينا. يرجى تأكيد بريدك الإلكتروني ليصلك عليه إصدار فواتير أتعابنا.'],
+          'en': ['Thank you for registering. Please confirm your email so we can send you the invoice for our fee.'],
+          'ru': ['Спасибо за регистрацию. Подтвердите email, чтобы мы могли отправлять вам счёт на наше вознаграждение.'],
+          'zh': ['感谢您的注册。请确认您的邮箱，以便我们向您发送服务费发票。'],
+          'fr': ['Merci de votre inscription. Veuillez confirmer votre e-mail afin que nous puissions vous envoyer la facture de nos honoraires.'],
+          'ur': ['رجسٹر ہونے کا شکریہ۔ براہِ کرم اپنی ای میل کی تصدیق کریں تاکہ ہم آپ کو اپنی فیس کا انوائس بھیج سکیں۔']},
+ 'btn': {'ar': 'تأكيد البريد الإلكتروني', 'en': 'Confirm my email', 'ru': 'Подтвердить email', 'zh': '确认邮箱', 'fr': 'Confirmer mon e-mail', 'ur': 'ای میل کی تصدیق کریں'}}
+T['invoice'] = {'kind': 'transactional', 'url': SITE, 'extra': 'invoice',
+ 'subject': {'ar': 'فاتورة {{ params.invoice_number }} · تروثفول', 'en': 'Invoice {{ params.invoice_number }} · Truthful', 'ru': 'Счёт {{ params.invoice_number }} · Truthful', 'zh': '发票 {{ params.invoice_number }} · Truthful', 'fr': 'Facture {{ params.invoice_number }} · Truthful', 'ur': 'انوائس {{ params.invoice_number }} · ٹروتھفل'},
+ 'pre': {'ar': 'فاتورة أتعاب الشركة لطلبك.', 'en': 'The Company fee invoice for your request.', 'ru': 'Счёт на вознаграждение компании по вашему запросу.', 'zh': '您的请求对应的公司服务费发票。', 'fr': 'La facture des honoraires de la société pour votre demande.', 'ur': 'آپ کی درخواست کے لیے کمپنی کی فیس کا انوائس۔'},
+ 'title': {'ar': 'فاتورة أتعاب الشركة', 'en': 'Invoice for the Company fee', 'ru': 'Счёт на вознаграждение компании', 'zh': '公司服务费发票', 'fr': 'Facture des honoraires de la société', 'ur': 'کمپنی کی فیس کا انوائس'},
+ 'body': {'ar': ['الدفع مقدمًا بالتحويل البنكي أو نقدًا. {{ params.payment_note }}', S['govfee']['ar'] + ' تجد الفاتورة الكاملة في التطبيق.'],
+          'en': ['Payable in advance by bank transfer or cash. {{ params.payment_note }}', S['govfee']['en'] + ' The full invoice is in the app.'],
+          'ru': ['Оплата вперёд банковским переводом или наличными. {{ params.payment_note }}', S['govfee']['ru'] + ' Полный счёт доступен в приложении.'],
+          'zh': ['请提前通过银行转账或现金支付。{{ params.payment_note }}', S['govfee']['zh'] + ' 完整发票可在应用中查看。'],
+          'fr': ['Paiement à l\'avance par virement bancaire ou en espèces. {{ params.payment_note }}', S['govfee']['fr'] + ' La facture complète est dans l\'application.'],
+          'ur': ['ادائیگی پیشگی بینک ٹرانسفر یا نقد کے ذریعے کریں۔ {{ params.payment_note }}', S['govfee']['ur'] + ' مکمل انوائس ایپ میں موجود ہے۔']},
+ 'btn': {'ar': 'تواصل معنا عبر واتساب', 'en': 'Contact us on WhatsApp', 'ru': 'Написать в WhatsApp', 'zh': '通过 WhatsApp 联系我们', 'fr': 'Nous écrire sur WhatsApp', 'ur': 'واٹس ایپ پر رابطہ کریں'}}
+T['request-received'] = {'kind': 'transactional', 'url': WA, 'extra': None,
+ 'subject': {'ar': 'استلمنا طلبك · تروثفول', 'en': 'We received your request · Truthful', 'ru': 'Мы получили ваш запрос · Truthful', 'zh': '我们已收到您的请求 · Truthful', 'fr': 'Nous avons bien reçu votre demande · Truthful', 'ur': 'ہمیں آپ کی درخواست مل گئی · ٹروتھفل'},
+ 'pre': {'ar': 'سنتواصل معك قريبًا.', 'en': 'We will get back to you shortly.', 'ru': 'Мы скоро свяжемся с вами.', 'zh': '我们将尽快与您联系。', 'fr': 'Nous reviendrons vers vous rapidement.', 'ur': 'ہم جلد آپ سے رابطہ کریں گے۔'},
+ 'title': {'ar': 'استلمنا طلبك', 'en': 'We received your request', 'ru': 'Мы получили ваш запрос', 'zh': '我们已收到您的请求', 'fr': 'Nous avons bien reçu votre demande', 'ur': 'ہمیں آپ کی درخواست مل گئی'},
+ 'body': {'ar': ['شكرًا لتواصلك مع تروثفول. سيراجع فريقنا طلبك ويتواصل معك بخصوص الخطوة التالية.', 'إن كان لديك مستند أو سؤال عاجل، يمكنك مراسلتنا مباشرة عبر واتساب.'],
+          'en': ['Thank you for contacting Truthful. Our team will review your request and get in touch about the next step.', 'If you have a document or an urgent question, you can message us directly on WhatsApp.'],
+          'ru': ['Спасибо, что обратились в Truthful. Наша команда рассмотрит запрос и свяжется с вами по следующему шагу.', 'Если у вас есть документ или срочный вопрос, напишите нам напрямую в WhatsApp.'],
+          'zh': ['感谢您联系 Truthful。我们的团队将审核您的请求，并就下一步与您联系。', '如有文件或紧急问题，您可以直接通过 WhatsApp 联系我们。'],
+          'fr': ['Merci d\'avoir contacté Truthful. Notre équipe examinera votre demande et vous contactera pour la prochaine étape.', 'Si vous avez un document ou une question urgente, écrivez-nous directement sur WhatsApp.'],
+          'ur': ['ٹروتھفل سے رابطہ کرنے کا شکریہ۔ ہماری ٹیم آپ کی درخواست دیکھ کر اگلے مرحلے کے بارے میں آپ سے رابطہ کرے گی۔', 'اگر آپ کے پاس کوئی دستاویز یا فوری سوال ہو تو ہمیں براہِ راست واٹس ایپ پر لکھیں۔']},
+ 'btn': {'ar': 'راسلنا على واتساب', 'en': 'Message us on WhatsApp', 'ru': 'Написать в WhatsApp', 'zh': '通过 WhatsApp 联系', 'fr': 'Écrire sur WhatsApp', 'ur': 'واٹس ایپ پر لکھیں'}}
+T['followup'] = {'kind': 'marketing', 'url': SITE + '/services', 'extra': None,
+ 'subject': {'ar': 'كيف نساعدك في معاملاتك الحكومية؟', 'en': 'How can we help with your government transactions?', 'ru': 'Чем мы можем помочь с вашими гософормлениями?', 'zh': '我们如何协助您办理政府事务？', 'fr': 'Comment pouvons-nous vous aider dans vos démarches ?', 'ur': 'ہم آپ کی سرکاری کارروائیوں میں کیسے مدد کر سکتے ہیں؟'},
+ 'pre': {'ar': 'خدماتنا في مكان واحد.', 'en': 'Our services in one place.', 'ru': 'Наши услуги в одном месте.', 'zh': '我们的服务一站了解。', 'fr': 'Nos services au même endroit.', 'ur': 'ہماری خدمات ایک جگہ۔'},
+ 'title': {'ar': 'خدماتنا في مكان واحد', 'en': 'Our services in one place', 'ru': 'Наши услуги в одном месте', 'zh': '我们的服务一站了解', 'fr': 'Nos services au même endroit', 'ur': 'ہماری خدمات ایک جگہ'},
+ 'body': {'ar': ['نساعد الأفراد والشركات في تجهيز المستندات ومتابعة المعاملات الحكومية في دبي والإمارات: تأسيس الشركات، الإقامة والتأشيرات، خدمات العمل، الهوية الإماراتية والفحص الطبي، تصديق المستندات، المحاكم والقانوني، وعقود الإيجار.', 'أخبرنا بما تحتاجه، وسنساعدك في تحديد الخطوة التالية المناسبة.'],
+          'en': ['We help individuals and companies prepare documents and follow up on government transactions in Dubai and the UAE: company formation, residency and visas, labour services, Emirates ID and medical, document attestation, courts and legal, and tenancy contracts.', 'Tell us what you need and we will help you find the right next step.'],
+          'ru': ['Мы помогаем частным лицам и компаниям готовить документы и сопровождать гософормления в Дубае и ОАЭ: регистрация компаний, резидентство и визы, трудовые услуги, Emirates ID и медосмотр, легализация документов, суды и юридические вопросы, договоры аренды.', 'Расскажите, что вам нужно, и мы подскажем следующий шаг.'],
+          'zh': ['我们协助个人和企业在迪拜及阿联酋准备文件并跟进政府事务：公司设立、居留与签证、劳工服务、Emirates ID 与体检、文件认证、法院与法律事务、租赁合同。', '告诉我们您的需求，我们将帮助您确定合适的下一步。'],
+          'fr': ['Nous aidons particuliers et entreprises à préparer leurs documents et à suivre leurs démarches administratives à Dubaï et aux Émirats : création de société, résidence et visas, services du travail, Emirates ID et visite médicale, attestation de documents, tribunaux et juridique, contrats de location.', 'Dites-nous ce dont vous avez besoin et nous vous aiderons à trouver la bonne étape suivante.'],
+          'ur': ['ہم افراد اور کمپنیوں کو دبئی اور یو اے ای میں دستاویزات تیار کرنے اور سرکاری کارروائیوں کی پیروی میں مدد دیتے ہیں: کمپنی کا قیام، اقامت اور ویزا، لیبر سروسز، ایمرٹس آئی ڈی اور میڈیکل، دستاویزات کی تصدیق، عدالتیں اور قانونی امور، اور کرایہ نامے۔', 'ہمیں بتائیں کہ آپ کو کیا چاہیے، ہم اگلا درست قدم طے کرنے میں مدد کریں گے۔']},
+ 'btn': {'ar': 'تصفّح خدماتنا', 'en': 'Browse our services', 'ru': 'Смотреть услуги', 'zh': '查看我们的服务', 'fr': 'Voir nos services', 'ur': 'ہماری خدمات دیکھیں'}}
+
+def page(lang, name):
+    t = T[name]; rtl = lang in RTL; d = 'rtl' if rtl else 'ltr'; al = 'right' if rtl else 'left'; ff = FONT[lang]
+    marketing = t['kind'] == 'marketing'
+    greet = '<p style="margin:0 0 14px;color:%s;font-size:16px;line-height:1.7">%s {{ contact.FIRSTNAME | default : "" }}</p>' % (TXT, HI[lang]) if name in ('request-received', 'followup') else ''
+    paras = ''.join('<p style="margin:0 0 14px;color:%s;font-size:16px;line-height:1.8">%s</p>' % (TXT, p) for p in t['body'][lang])
+    extra = ''
+    if t['extra'] == 'invoice':
+        lab = {'ar': ('رقم الفاتورة', 'المبلغ المستحق', 'الطلب'), 'en': ('Invoice no.', 'Amount due', 'Request'), 'ru': ('№ счёта', 'К оплате', 'Запрос'), 'zh': ('发票编号', '应付金额', '请求'), 'fr': ('N° de facture', 'Montant dû', 'Demande'), 'ur': ('انوائس نمبر', 'واجب الادا رقم', 'درخواست')}[lang]
+        title_var = '{{ params.request_title_ar }}' if lang == 'ar' else '{{ params.request_title_en }}'
+        row = lambda k, v: '<tr><td style="padding:10px 0;border-bottom:1px solid #262626;color:%s;font-size:14px;text-align:%s">%s</td><td style="padding:10px 0;border-bottom:1px solid #262626;color:#fff;font-size:15px;font-weight:700;text-align:%s" dir="ltr">%s</td></tr>' % (MUT, al, k, 'left' if rtl else 'right', v)
+        extra = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px">%s%s%s</table>' % (row(lab[2], title_var), row(lab[0], '{{ params.invoice_number }}'), row(lab[1], '{{ params.amount }}'))
+    btn = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px"><tr><td style="background:%s;border-radius:12px"><a href="%s" style="display:inline-block;padding:15px 30px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table>' % (OR, t['url'], ff, t['btn'][lang])
+    soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
+    why = S['why_m' if marketing else 'why_t'][lang]
+    unsub = '<p style="margin:12px 0 0"><a href="{{ unsubscribe }}" style="color:%s;font-size:13px">%s</a></p>' % (MUT, S['unsub'][lang]) if marketing else ''
+    return f'''<!DOCTYPE html>
+<html lang="{lang}" dir="{d}" xmlns="http://www.w3.org/1999/xhtml">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>{html.escape(t['subject'][lang], quote=False)}</title></head>
+<body style="margin:0;padding:0;background:{BG};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{BG}">{t['pre'][lang]}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:{CARD};border:1px solid #2a2a2a;border-radius:20px;font-family:{ff};direction:{d};text-align:{al}">
+<tr><td style="padding:30px 32px 0"><div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
+<tr><td style="padding:26px 32px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{btn}</td></tr>
+<tr><td style="padding:22px 32px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
+<tr><td style="padding:26px 32px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
+<tr><td style="padding:22px 32px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
+<tr><td style="padding:22px 32px 0" align="center">{soc}</td></tr>
+<tr><td style="padding:18px 32px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{why}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p>{unsub}</td></tr>
+</table></td></tr></table></body></html>
+'''
+
+def signature(lang):
+    rtl = lang in RTL
+    return '<table role="presentation" cellpadding="0" cellspacing="0" dir="%s" style="font-family:%s"><tr><td><a href="%s"><img src="%s" width="520" alt="%s" style="display:block;border:0;max-width:100%%;height:auto"></a></td></tr></table>' % ('rtl' if rtl else 'ltr', FONT[lang], SITE, IMG, html.escape(S['alt'][lang]))
+
+os.makedirs(ROOT, exist_ok=True)
+n = 0
+for lang in LANGS:
+    os.makedirs(os.path.join(ROOT, lang), exist_ok=True)
+    for name in T:
+        open(os.path.join(ROOT, lang, name + '.html'), 'w', encoding='utf-8').write(page(lang, name)); n += 1
+open(os.path.join(ROOT, 'signature.html'), 'w', encoding='utf-8').write('<!-- Paste into Gmail / Brevo default signature. Image is hosted at %s -->\n%s\n' % (IMG, signature('en')))
+print('templates', n)
