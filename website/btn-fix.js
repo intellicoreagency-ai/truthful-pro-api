@@ -55,3 +55,9 @@
     e.preventDefault(); e.stopImmediatePropagation(); location.assign(u.href);
   }, true);
 })();
+
+/* tc-ready: the store-badge strip stays hidden until the page has finished loading (it used to flash alone on refresh). */
+(function () {
+  var d = document.documentElement, go = function () { d.classList.add('tc-ready'); };
+  if (document.readyState === 'complete') go(); else { window.addEventListener('load', go, { once: true }); setTimeout(go, 6000); }
+})();
