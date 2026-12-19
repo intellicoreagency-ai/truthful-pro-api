@@ -18,8 +18,11 @@ export function Txt({lang,bold=false,style,numberOfLines,children}:{lang:Lang;bo
   const fs=(StyleSheet.flatten(style) as {fontSize?:number}|undefined)?.fontSize,track=!ar&&fs!==undefined&&fs in APPLE_TRACKING?{letterSpacing:APPLE_TRACKING[fs]}:null;
   const ur=lang==='ur',f=ur?(StyleSheet.flatten(style) as {fontSize?:number;lineHeight?:number}|undefined):undefined;
   const uw=ur?(['700','800','900','bold'].includes(w)?'600':w==='600'?'400':w):w;
-  const urStyle=ur?{...(f?.fontSize?{fontSize:Math.round(f.fontSize*0.88*10)/10}:null),...(f?.lineHeight?{lineHeight:Math.round(f.lineHeight*0.88*10)/10}:null)}:null;
+  const urStyle=ur?{...(f?.fontSize?{fontSize:Math.round(f.fontSize*0.95*10)/10}:null),...(f?.lineHeight?{lineHeight:Math.round(f.lineHeight*1.55*10)/10}:f?.fontSize?{lineHeight:Math.round(f.fontSize*2.1)}:null)}:null;
+  const uni=!ar&&fs!==undefined&&fs>=20&&['600','700','800','900','bold'].includes(w);
   return <Text maxFontSizeMultiplier={layout.maxFontScale} numberOfLines={numberOfLines}
     style={[{color:colors.ink,textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'},bold?{fontWeight:'700'}:null,style,track,urStyle,
-      ar?{fontFamily:['700','800','900','bold'].includes(uw)?'CairoBold':uw==='600'?'CairoSemiBold':'CairoRegular',fontWeight:'normal'}:null]}>{children}</Text>;
+      ar&&!ur?{fontFamily:['700','800','900','bold'].includes(uw)?'CairoBold':uw==='600'?'CairoSemiBold':'CairoRegular',fontWeight:'normal'}:null,
+      ur?{fontFamily:['700','800','900','bold'].includes(w)?'NastaliqBold':w==='600'?'NastaliqSemiBold':'NastaliqRegular',fontWeight:'normal'}:null,
+      uni?{fontFamily:'UnboundedSemiBold',fontWeight:'normal',fontSize:Math.round((fs as number)*0.78),letterSpacing:0}:null]}>{children}</Text>;
 }
