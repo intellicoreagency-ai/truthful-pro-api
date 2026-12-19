@@ -5,7 +5,7 @@ CSS = ('<style id="store-badges-css">.sb{position:relative;z-index:5;background:
        '.sb h2{margin:0;color:#ff991c;font:600 1.25rem/1.4 -apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}.sb p{margin:6px 0 14px;color:#ffffffb3;font:400 .95rem/1.5 -apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif}'
        '.sb div{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;align-items:center}.sb img{display:block;height:auto;max-width:100%}</style>')
 T = {"en": ("Truthful PRO app", "Coming soon to Google Play and the App Store.", "ltr"),
-     "ar": ("تطبيق تروثفول برو", "قريبًا على Google Play وApp Store.", "rtl")}
+     "ar": ("تطبيق تروثفول برو", "قريبًا على متجر جوجل بلاي ومتجر آب ستور.", "rtl")}
 def block(l):
     h, p, d = T[l]
     return (f'<section class="sb" id="store-badges" lang="{l}" dir="{d}" aria-labelledby="sb-h"><h2 id="sb-h">{h}</h2><p>{p}</p><div>'

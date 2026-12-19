@@ -42,3 +42,16 @@
   }
   rm(); var n = 0, iv = setInterval(function () { rm(); if (++n > 20) clearInterval(iv); }, 500);
 })();
+
+/* tc-hardnav: internal links do a normal page load. Framer's in-page navigation briefly showed the
+   store-badges strip on a blank page and kept the old scroll position; a normal load opens the page from the top. */
+(function () {
+  window.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || !/^https?:$/.test(u.protocol)) return;
+    if (u.pathname === location.pathname && u.search === location.search) return;
+    e.preventDefault(); e.stopImmediatePropagation(); location.assign(u.href);
+  }, true);
+})();

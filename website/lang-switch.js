@@ -10,7 +10,7 @@
   var stored = null; try { stored = localStorage.getItem(KEY); } catch (e) {}
   if (isAr) cur = 'ar'; else if (stored && /^(ru|zh|fr|ur)$/.test(stored)) cur = stored;
   var TITLE = { en: 'Language', ar: 'اللغة', ru: 'Язык', zh: '语言', fr: 'Langue', ur: 'زبان' };
-  var APP = { en: ['Truthful PRO app', 'Coming soon to Google Play and the App Store.'], ar: ['تطبيق تروثفول برو', 'قريبًا على Google Play وApp Store.'],
+  var APP = { en: ['Truthful PRO app', 'Coming soon to Google Play and the App Store.'], ar: ['تطبيق تروثفول برو', 'قريبًا على متجر جوجل بلاي ومتجر آب ستور.'],
     ru: ['Приложение Truthful PRO', 'Скоро в Google Play и App Store.'], zh: ['Truthful PRO 应用', '即将登陆 Google Play 和 App Store。'],
     fr: ['Application Truthful PRO', 'Bientôt sur Google Play et l’App Store.'], ur: ['ٹروتھفل پرو ایپ', 'جلد گوگل پلے اور ایپ اسٹور پر۔'] };
   var FONT = {
