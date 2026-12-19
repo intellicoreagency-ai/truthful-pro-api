@@ -92,6 +92,13 @@
       d.querySelectorAll('p').forEach(function (p) { p.style.setProperty('line-height', '1.45', 'important'); });
     });
   }
+  function lnk() {
+    document.querySelectorAll('a[href*="/articles/"],a[href*="/case-studies/"]').forEach(function (a) {
+      var u; try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
+      if (u.hostname.replace(/^www\./, '') !== 'truthfulclearance.com' && u.origin !== location.origin) return;
+      if (/^\/(articles|case-studies)\//.test(u.pathname)) { a.setAttribute('href', '/ar' + u.pathname); a.removeAttribute('target'); }
+    });
+  }
   var cmap = null;
   function ctry() {
     var sels = document.querySelectorAll('select,datalist'); if (!sels.length || !window.Intl || !Intl.DisplayNames) return;
@@ -108,7 +115,7 @@
     });
   }
   var busy = 0;
-  function run() { if (busy) return; busy = 1; setTimeout(function () { busy = 0; walk(); mirror(); arrows(); fit(); hl(); ctry(); }, 120); }
+  function run() { if (busy) return; busy = 1; setTimeout(function () { busy = 0; walk(); mirror(); arrows(); fit(); hl(); ctry(); lnk(); }, 120); }
   function start() {
     run();
     new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true });
