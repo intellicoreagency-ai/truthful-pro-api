@@ -27,6 +27,7 @@ import type {Audience} from './src/HomeScreen';
 const VISITOR_SERVICES=new Set(['residency-individuals','emirates-id','residency-fines','attestation-individuals','legal-translation-individuals','notary-individuals','company-formation']);
 import {pickClientFile,pruneOrphanFiles,readRequests,writeRequests,getBytes,saveDataExport} from './src/clientStorage';
 import {makeId,requestAlerts,type ClientRequest,type ClientFile} from './src/clientModel';
+import {initAttribution} from './src/attribution';
 import {HomeScreen} from './src/HomeScreen';
 import {ServicesScreen} from './src/services/ServicesScreen';
 import {ServiceDetailsScreen,StartRequestBar} from './src/services/ServiceDetailsScreen';
@@ -213,6 +214,7 @@ export default function App() {
    const source=renewalOf?clientRecords.find(r=>r.id===renewalOf):undefined;const now=new Date().toISOString();
    setClientSeed(source?{id:makeId(),serviceId,actionId:id,title:source.title,createdAt:now,updatedAt:now,status:'draft',stage:1,name:source.name,phone:source.phone,fields:{},files:[],missing:[],events:[],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},renewalOf:source.id}:null);
    setClientDraft(draftId??null);open(service,id)};
+ React.useEffect(()=>{void initAttribution();},[]);
  React.useEffect(()=>{void pruneOrphanFiles(readRequests()).catch(()=>{});},[]);
  React.useEffect(()=>{
    if(!apiEnabled)return;

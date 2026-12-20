@@ -959,7 +959,11 @@ async function salesSummary(c: C) {
   const top = (await c.env.DB.prepare("SELECT service_id id, COUNT(*) n FROM requests WHERE deleted_at IS NULL AND status!='draft' AND created_at>=? GROUP BY service_id ORDER BY n DESC LIMIT 5").bind(month).all<{ id: string; n: number }>()).results
   const byApplicant = { resident: 0, visitor: 0, unset: 0 }
   for (const x of by) byApplicant[x.k] = x.n
-  return { newCustomers: customers?.n ?? 0, requestsByApplicant: byApplicant, topServices: top }
+  // Campaign KPI (this month): per first-touch source, requests started (non-draft) and completed. Source = data.attribution.source, "direct" when absent.
+  const src = (await c.env.DB.prepare(
+    `SELECT COALESCE(json_extract(data,'$.attribution.source'),'direct') k, COUNT(*) n, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) done
+     FROM requests WHERE deleted_at IS NULL AND status!='draft' AND created_at>=? GROUP BY k ORDER BY n DESC LIMIT 10`).bind(month).all<{ k: string; n: number; done: number }>()).results
+  return { newCustomers: customers?.n ?? 0, requestsByApplicant: byApplicant, topServices: top, bySource: src.map((x) => ({ source: x.k, requests: x.n, completed: x.done ?? 0 })) }
 }
 
 guarded.get('/customers', roles('owner', 'manager'), async (c) => {

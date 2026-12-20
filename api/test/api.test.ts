@@ -398,6 +398,18 @@ describe('staff operations hub', () => {
     expect(d.events.map((e) => e.text_en)).toEqual(expect.arrayContaining(['Request submitted', 'Under review']))
     expect((await hit('PATCH', `/v1/requests/${id}`, { token: cust, body: { status: 'completed' } })).status).toBe(400) // customers cannot self-complete
   })
+  it('KPI: first-touch campaign source is cleaned, stored and counted per source in the overview', async () => {
+    const cust = await customerLogin('+971521140032')
+    const mk = async (attribution: unknown) => {
+      const { id } = await (await hit('POST', '/v1/requests', { token: cust, body: { serviceId: 'emirates-id', data: { name: 'Ali', attribution } } })).json() as { id: string }
+      await hit('PATCH', `/v1/requests/${id}`, { token: cust, body: { status: 'submitted' } })
+    }
+    await mk({ source: 'email', campaign: 'pro-test' }); await mk({ source: '<script>x</script>' }); await mk(undefined)
+    const ov = await (await hit('GET', '/staff/v1/overview', { token: owner })).json() as { sales: { bySource: { source: string; requests: number }[] } }
+    const m = Object.fromEntries(ov.sales.bySource.map((x) => [x.source, x.requests]))
+    expect(m.email).toBeGreaterThanOrEqual(1); expect(m.direct).toBeGreaterThanOrEqual(2)
+    expect(Object.keys(m).some((k) => k.includes('<'))).toBe(false)
+  })
   it('phase 3: applicant status is resident, visitor or unset; overview shows documents to review, finance and sales', async () => {
     const cust = await customerLogin('+971521140031')
     const bad = await hit('POST', '/v1/requests', { token: cust, body: { serviceId: 'emirates-id', data: { fields: { 'applicant-status': 'tourist' } } } })

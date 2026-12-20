@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { Env, Vars } from './types'
 import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword, waCode, newId, open, openText, otpCode, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
-import { MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
+import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
 import { sendOtp } from './sms'
 import { staff } from './staff'
@@ -367,7 +367,7 @@ authed.get('/requests', async (c) => {
 authed.post('/requests', async (c) => {
   const b = await jsonBody(c)
   if (!isServiceId(b?.serviceId)) return c.json({ error: 'invalid_request' }, 400)
-  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(b.data) : '{}'
+  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(cleanAttribution(b.data)) : '{}'
   if (data.length > 16 * 1024) return c.json({ error: 'too_large' }, 413)
   if (!applicantValid(b?.data)) return c.json({ error: 'invalid_applicant_status' }, 400)
   const renewalOf = typeof b?.renewalOf === 'string' && isUuid(b.renewalOf) ? b.renewalOf : null
@@ -422,7 +422,7 @@ authed.patch('/requests/:id', async (c) => {
   const cur = isUuid(id) ? await ownRequest(c, id) : null
   if (!cur) return c.json({ error: 'not_found' }, 404)
   const b = await jsonBody(c)
-  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(b.data) : null
+  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(cleanAttribution(b.data)) : null
   if (data && data.length > 16 * 1024) return c.json({ error: 'too_large' }, 413)
   if (data && !applicantValid(b?.data)) return c.json({ error: 'invalid_applicant_status' }, 400)
   // Clients may only submit or cancel; every other status belongs to staff.
