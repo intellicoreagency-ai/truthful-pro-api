@@ -1,0 +1,2 @@
+import{t as e}from"./rolldown-runtime.Bi-D_2cA.mjs";var t,n;function r(){return(r=e((()=>{t=`مميز`,n={exports:{v0:{type:`variable`,annotations:{framerContractVersion:`1`}},__FramerMetadata__:{type:`variable`}}}})))()}r();export{n as __FramerMetadata__,t as v0};
+//# sourceMappingURL=fNLtYBHNV-0.B9fQ7g9w.mjs.map

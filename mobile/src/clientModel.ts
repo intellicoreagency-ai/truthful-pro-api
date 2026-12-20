@@ -54,6 +54,11 @@ export function dubaiDay(iso:string){return new Date(new Date(iso).getTime()+4*3
 export const makeId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 export function event(r:ClientRequest,ar:string,en:string):ClientRequest{const now=new Date().toISOString();return {...r,updatedAt:now,events:[...r.events,{id:makeId(),at:now,text:{ar,en}}]};}
 export function validateFile(name:string,mime:string,size:number){const ext=name.split('.').pop()?.toLowerCase();const type=ext==='pdf'?'application/pdf':ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':null;if(!type||mime&&mime!==type&&mime!=='application/octet-stream')throw Error('format');if(size>5*1024*1024)throw Error('size');if(size<=0)throw Error('empty');return type;}
+export function validateFileSignature(mime:ReturnType<typeof validateFile>,bytes:Uint8Array){
+  const signatures={'application/pdf':[37,80,68,70,45],'image/jpeg':[255,216,255],'image/png':[137,80,78,71,13,10,26,10]};
+  if(!signatures[mime].every((value,index)=>bytes[index]===value))throw Error('format');
+}
+
 export function classifyExpiry(documentType:'passport'|'id'|'licence',expiry:string|undefined,rules:{requiresValid:boolean;minimumMonths?:number},on=new Date()){if(!expiry)return 'manual-review';if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry))return 'manual-review';const d=new Date(expiry+'T23:59:59Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==expiry)return 'manual-review';if(!rules.requiresValid)return 'allowed';const cutoff=new Date(on);const day=cutoff.getUTCDate();cutoff.setUTCDate(1);cutoff.setUTCMonth(cutoff.getUTCMonth()+(rules.minimumMonths??0));const last=new Date(Date.UTC(cutoff.getUTCFullYear(),cutoff.getUTCMonth()+1,0)).getUTCDate();cutoff.setUTCDate(Math.min(day,last));return d<cutoff?'not-eligible':'eligible';}
 export function canSendMissing(r:ClientRequest){return r.status==='needs_documents'&&r.missing.length>0&&r.missing.every(x=>!!x.replacement&&r.files.some(f=>f.id===x.replacement));}
 export function confirmReceipt(r:ClientRequest){if(r.status!=='completed'||!r.deliveredAt||!r.files.some(f=>f.kind==='final'))throw Error('not-delivered');if(r.acknowledgedAt)return r;return event({...r,acknowledgedAt:new Date().toISOString()},'أكد العميل استلام الملفات','Client confirmed file receipt');}

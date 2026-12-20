@@ -278,6 +278,11 @@ guarded.get('/requests', roles(...OPS), async (c) => {
   return c.json({ requests: out })
 })
 
+async function hasUnverifiedGovernmentStages(c: C, requestId: string): Promise<boolean> {
+  const row = await c.env.DB.prepare("SELECT 1 AS pending FROM gov_payments WHERE request_id=? AND status IN ('due','reported','rejected') LIMIT 1").bind(requestId).first()
+  return row !== null
+}
+
 /** Payment is its own state, independent of the request status; WHEN it is required is a per-service policy (default: before submission to the authority). */
 // 'start': the Company fee is always paid in advance, before work starts (owner's rule, 7 Dec 2026); the government fee
 // comes later, through the authority's link, and is checked at the per-service stage ('authority' by default).
@@ -289,8 +294,7 @@ async function payGate(c: C, r: { id: string; service_id: string }, stage: 'star
   const [tot, gov] = [await totalsFor(c.env, r.id), await govFor(c.env, r.id)]
   const unmet: string[] = []
   if (!tot.invoice || tot.remaining > 0 || tot.pending > 0) unmet.push('company_fee')
-  const openStages = await c.env.DB.prepare("SELECT COUNT(*) n FROM gov_payments WHERE request_id=? AND status IN ('due','reported','rejected')").bind(r.id).first<{ n: number }>()
-  if (stage !== 'start' && ((gov.total > 0 && gov.state !== 'paid') || (openStages?.n ?? 0) > 0)) unmet.push('government_fee')
+  if (stage !== 'start' && ((gov.total > 0 && gov.state !== 'paid') || await hasUnverifiedGovernmentStages(c, r.id))) unmet.push('government_fee')
   if (!unmet.length) return null
   const why = typeof b?.overrideReason === 'string' ? b.overrideReason.trim() : ''
   if (!(c.get('staffRole') === 'owner' || c.get('staffRole') === 'manager')) return c.json({ error: 'payment_required', unmet }, 409)
@@ -618,6 +622,7 @@ guarded.post('/requests/:id/deliveries/publish', roles(...OPS), async (c) => {
   const unscanned = await c.env.DB.prepare("SELECT COUNT(*) n FROM request_files WHERE delivery_id=? AND deleted_at IS NULL AND scan_status!='clean'").bind(draft.id).first<{ n: number }>()
   if ((unscanned?.n ?? 0) > 0) return c.json({ error: 'scan_pending' }, 409) // nothing is published until every file has a clean verdict
   if (r.status !== 'decision' && r.status !== 'completed') return c.json({ error: 'authority_not_finished' }, 409) // deliver only once the authority has finished
+  if (await hasUnverifiedGovernmentStages(c, r.id)) return c.json({ error: 'payment_required', unmet: ['government_fee'] }, 409)
   { const blocked = await payGate(c, r, 'delivery', b); if (blocked) return blocked }
   const mx = await c.env.DB.prepare('SELECT MAX(version) v FROM deliveries WHERE request_id=?').bind(r.id).first<{ v: number | null }>()
   const version = (mx?.v ?? 0) + 1
@@ -959,7 +964,11 @@ async function salesSummary(c: C) {
   const top = (await c.env.DB.prepare("SELECT service_id id, COUNT(*) n FROM requests WHERE deleted_at IS NULL AND status!='draft' AND created_at>=? GROUP BY service_id ORDER BY n DESC LIMIT 5").bind(month).all<{ id: string; n: number }>()).results
   const byApplicant = { resident: 0, visitor: 0, unset: 0 }
   for (const x of by) byApplicant[x.k] = x.n
-  return { newCustomers: customers?.n ?? 0, requestsByApplicant: byApplicant, topServices: top }
+  // Campaign KPI (this month): per first-touch source, requests started (non-draft) and completed. Source = data.attribution.source, "direct" when absent.
+  const src = (await c.env.DB.prepare(
+    `SELECT COALESCE(json_extract(data,'$.attribution.source'),'direct') k, COUNT(*) n, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) done
+     FROM requests WHERE deleted_at IS NULL AND status!='draft' AND created_at>=? GROUP BY k ORDER BY n DESC LIMIT 10`).bind(month).all<{ k: string; n: number; done: number }>()).results
+  return { newCustomers: customers?.n ?? 0, requestsByApplicant: byApplicant, topServices: top, bySource: src.map((x) => ({ source: x.k, requests: x.n, completed: x.done ?? 0 })) }
 }
 
 guarded.get('/customers', roles('owner', 'manager'), async (c) => {
@@ -1560,7 +1569,7 @@ guarded.get('/authority-payments/:pid/proof', roles(...FIN), async (c) => {
 
 // ---------- government fees in stages (owner, 11 Dec 2026): one link and one receipt per authority payment ----------
 const label = (v: unknown) => typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= 120 ? v.trim() : null
-guarded.post('/requests/:id/gov-payments', roles(...FIN), async (c) => {
+guarded.post('/requests/:id/gov-payments', roles('owner', 'manager'), async (c) => {
   const r = await finRequest(c, c.req.param('id'))
   if (!r) return c.json({ error: 'not_found' }, 404)
   const b = await jsonBody(c)
@@ -1587,6 +1596,7 @@ guarded.patch('/gov-payments/:pid', roles(...FIN), async (c) => {
     await audit(c, 'finance.gov_stage_cancelled', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
     return c.json({ ok: true })
   }
+  if (c.get('staffRole') !== 'owner' && c.get('staffRole') !== 'manager') return c.json({ error: 'forbidden' }, 403)
   const url = parseGovUrl(c.env, b?.payUrl) // links expire: the team can refresh one at any time
   if (url === undefined || url === null) return c.json({ error: 'invalid_pay_url' }, 400)
   await c.env.DB.prepare('UPDATE gov_payments SET pay_url=? WHERE id=?').bind(url, p.id).run()

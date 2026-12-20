@@ -1,5 +1,5 @@
 /**
- * Live Dubai hero: the approved Dubai Marina photo with a slow, silent "Ken Burns" drift
+ * Live Dubai hero: the approved "Government & Pro Services" banner (Dubai skyline + service counters, owner decision Dec 2026) with a slow, silent "Ken Burns" drift
  * (gentle zoom and pan over ~24 s, back and forth). Respects Reduce Motion: the photo then stays still.
  * A photo is used instead of a video loop: no licensed Dubai video clip has been supplied yet; swapping in
  * an expo-video loop later only means replacing this component's content.

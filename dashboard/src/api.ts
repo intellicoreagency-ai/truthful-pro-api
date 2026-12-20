@@ -78,7 +78,7 @@ export type Overview = {
   docReview: { fileId: string; requestId: string; label: Bi | null; slot: string | null; reason: string | null; at: number; title: Bi | null }[]
   /** Owner and manager only (null for others). Money in fils, AED. */
   finance: { currency: 'AED'; collectedToday: number; collectedMonth: number; quotesPending: { count: number; totalFils: number }; unpaidInvoices: { count: number; outstandingFils: number; oldestAt: number | null }; last30Days: number[] } | null
-  sales: { newCustomers: number; requestsByApplicant: { resident: number; visitor: number; unset: number }; topServices: { id: string; n: number }[] } | null
+  sales: { newCustomers: number; requestsByApplicant: { resident: number; visitor: number; unset: number }; topServices: { id: string; n: number }[]; bySource: { source: string; requests: number; completed: number }[] } | null
 }
 export type CustomerRow = { id: string; name: string; phone: string; joinedAt: number; requests: number; open: number; lastAt: number | null }
 export type CustomerDetail = { customer: { id: string; name: string; phone: string; language: string; joinedAt: number }; requests: { id: string; status: Status; title: Bi | null; createdAt: number; updatedAt: number }[]; consents: { type: string; version: string; accepted: number; created_at: number }[] }

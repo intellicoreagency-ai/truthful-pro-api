@@ -7,7 +7,7 @@ import {Linking,View} from 'react-native';
 import {Txt,type Lang} from '../ui/Txt';
 import {GlassButton,GlassCard,GlassField,Note,SectionTitle,ValueRow,g,ltr,rowFor,useReduceTransparency} from '../ui/Glass';
 import {makeId,type ClientFile,type ClientFinance,type ClientRequest,type GovStage,type Vat} from '../clientModel';
-import {getBytes,openHtmlDocument,pickClientFile} from '../clientStorage';
+import {attachClientDocument,getBytes,openHtmlDocument,pickClientFile} from '../clientStorage';
 import {acceptQuote,declineQuote,fetchDocumentHtml,reportAuthorityPayment,reportGovStage,submitPayment} from '../api';
 import {tr,isRTL} from '../i18n';
 import {CurrencyMenu,priceText,useCurrency} from '../ui/Currency';
@@ -68,6 +68,11 @@ function CompanyPayBox({lang,pay}:{lang:Lang;pay:NonNullable<ClientFinance['comp
   </View>;
 }
 
+function externalGovernmentUrl(value:string|null|undefined):URL|null{
+  if(!value)return null;
+  try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url:null}catch{return null}
+}
+
 /** Government fees in stages: each one has its own authority link and its own receipt upload. */
 function GovStages({lang,r,stages,act,onChanged,setMessage}:{lang:Lang;r:ClientRequest;stages:GovStage[];act:Act;onChanged:()=>void;setMessage:(m:string)=>void}){
   const cur=useCurrency(),show=(fils:number)=>ltr(priceText(fils,cur));
@@ -75,21 +80,25 @@ function GovStages({lang,r,stages,act,onChanged,setMessage}:{lang:Lang;r:ClientR
   const st:Record<GovStage['status'],[string,string]>={due:['بانتظار دفعك','Waiting for your payment'],reported:['بانتظار التحقق','Awaiting verification'],verified:['تم التحقق','Verified'],rejected:['الإيصال مرفوض','Receipt not accepted']};
   const upload=(s:GovStage)=>act(async()=>{
     if(!r.remoteId)return;
-    const x=await pickClientFile({ar:'إيصال '+s.label.ar,en:'Receipt: '+s.label.en});if(!x)return;
-    try{await reportGovStage(r.remoteId,s.id,x,await getBytes(x),'');onChanged()}
+    try{const x=await attachClientDocument({ar:'إيصال '+s.label.ar,en:'Receipt: '+s.label.en},lang);if(!x)return;
+    await reportGovStage(r.remoteId,s.id,x,await getBytes(x),'');onChanged()}
     catch{setMessage(tx('تعذّر رفع الإيصال. تحقق من الاتصال وحاول مجدداً','Could not upload the receipt. Check your connection and try again'))}
   });
   return <View style={{gap:12}}>
     <Txt lang={lang} bold style={g.sectionTitle}>{tx('الرسوم الحكومية — تُدفع مباشرة للجهة','Government fees — paid directly to the authority')}</Txt>
     <Txt lang={lang} style={g.noteText}>{tx('تُطلب الرسوم على مراحل حسب سير المعاملة. لكل رسم: افتح رابط الجهة وادفع، ثم ارفع الإيصال (PDF أو صورة).','Fees are requested in stages as the transaction moves on. For each one: open the authority link and pay, then upload the receipt (PDF or image).')}</Txt>
-    {stages.map(s=><View key={s.id} style={[g.note,{gap:8}]}>
+    {stages.map(s=>{const url=externalGovernmentUrl(s.payUrl);return <View key={s.id} style={[g.note,{gap:8}]}>
       <ValueRow lang={lang} label={tr(s.label,lang)} value={show(s.amount)} strong/>
       <Txt lang={lang} style={g.noteText}>{bi(st[s.status],lang)}{s.note?' · '+s.note:''}</Txt>
       {(s.status==='due'||s.status==='rejected')&&<>
-        {s.payUrl&&<GlassButton lang={lang} primary icon="arrows" label={tx('فتح رابط الدفع الرسمي','Open the official payment link')} onPress={()=>{if(/^https:\/\//i.test(s.payUrl!))void Linking.openURL(s.payUrl!)}}/>}
+        {url&&<>
+          <Txt lang={lang} style={g.noteText}>{ltr(url.hostname)}</Txt>
+          <Txt lang={lang} style={g.noteText}>{tx('لا تدخل بياناتك إلا في موقع الجهة الرسمي.','Only enter your details on the authority’s official website.')}</Txt>
+          <GlassButton lang={lang} primary icon="arrows" label={tx('فتح رابط الدفع الرسمي','Open the official payment link')} onPress={()=>act(async()=>{try{await Linking.openURL(url.href)}catch{setMessage(tx('تعذّر فتح الرابط.','Could not open the link.'))}})}/>
+        </>}
         <GlassButton lang={lang} icon="upload" label={tx('رفع إيصال الدفع','Upload the payment receipt')} onPress={()=>upload(s)}/>
       </>}
-    </View>)}
+    </View>})}
   </View>;
 }
 

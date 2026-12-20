@@ -41,3 +41,11 @@ export const applicantValid = (data: unknown) => {
 }
 export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s)
 export const isServiceId = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{1,63}$/.test(s)
+
+/** Campaign tag from the client (first-touch source for KPIs): only short [a-z0-9_.:-] tags survive; anything else becomes "direct". */
+export function cleanAttribution<T extends object>(data: T): T {
+  const tag = (v: unknown) => (typeof v === 'string' && /^[a-z0-9_.:-]{1,40}$/.test(v) ? v : undefined)
+  const a = (data as { attribution?: { source?: unknown; campaign?: unknown } }).attribution
+  const source = tag(a?.source) ?? 'direct', campaign = tag(a?.campaign)
+  return { ...data, attribution: { source, ...(campaign ? { campaign } : {}) } }
+}

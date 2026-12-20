@@ -44,3 +44,8 @@ These are web-based, so they may freely use HTML, CSS and web APIs. The strict m
 
 - Use `nano-banana-pro` when the owner asks to generate or edit images with Nano Banana. Read [.claude/skills/nano-banana-pro/SKILL.md](.claude/skills/nano-banana-pro/SKILL.md) for the workflow.
 - Load `GEMINI_API_KEY` from the environment's secrets. Keep it out of Git and chat. Never send customer IDs, passports, or extracted document text to Gemini without the owner's approval.
+
+## توليد الصور (مهارة nano-banana-pro) — عند الطلب فقط
+- إن وُجدت `.claude/skills/nano-banana-pro/` (أو `.agents/skills/nano-banana-pro/` لـCodex) فاستعملها لتوليد صور الموقع عندما يطلب المالك؛ لا تولّد صوراً من تلقاء نفسك. إن لم توجد فلا تفترض وجودها: اطلب من المالك رابط المصدر ثم اقرأ ملفاتها كاملة قبل التثبيت.
+- المفتاح من `GEMINI_API_KEY` في أسرار البيئة فقط؛ لا يُكتب في المستودع ولا في المحادثة. إن غاب أو رجع 429 (حصة `gemini-3-pro-image` المجانية صفر) فأخبر المالك ولا تلتف على ذلك.
+- لا تُرسل هويات أو جوازات أو مستندات العملاء إلى أي خدمة توليد. الأوصاف نصية وعامة فقط، بالهوية المعتمدة (أزرق كحلي + ذهبي + فضي، لا بيج).

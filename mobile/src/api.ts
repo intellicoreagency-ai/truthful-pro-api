@@ -1,4 +1,5 @@
 import {Platform} from 'react-native';
+import {attributionForRequest} from './attribution';
 import * as SecureStore from 'expo-secure-store';
 import type {ClientFile,ClientRequest} from './clientModel';
 import {holdsUpload,missingIdFor,toClientRequest,type ServerDetail,type ServerRow} from './syncMap';
@@ -112,7 +113,7 @@ export async function deleteAccount(){await call('DELETE','/v1/me',{body:{confir
 type Row=ServerRow;
 
 /** Only user-entered content is sent. Status, pricing and staff notes are never taken from the device. */
-function toServerData(r:ClientRequest){return{actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
+function toServerData(r:ClientRequest){return{attribution:attributionForRequest(),actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
 
 /** Uploads a local file's bytes; returns the server file id. */
 async function upload(requestRemoteId:string,f:ClientFile,bytes:Blob|Uint8Array,missingId?:string){

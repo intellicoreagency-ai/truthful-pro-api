@@ -8,6 +8,8 @@ import {activeTab,showsTabBar,type TabKey} from './src/navigation/tabs';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {useFonts} from 'expo-font';
 import {Cairo_400Regular,Cairo_600SemiBold,Cairo_700Bold} from '@expo-google-fonts/cairo';
+import {Unbounded_600SemiBold} from '@expo-google-fonts/unbounded';
+import {NotoNastaliqUrdu_400Regular,NotoNastaliqUrdu_600SemiBold,NotoNastaliqUrdu_700Bold} from '@expo-google-fonts/noto-nastaliq-urdu';
 import {IBMPlexSansArabic_500Medium} from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
 import {IBMPlexSansArabic_700Bold} from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
 import {PlusJakartaSans_500Medium} from '@expo-google-fonts/plus-jakarta-sans/500Medium';
@@ -25,6 +27,7 @@ import type {Audience} from './src/HomeScreen';
 const VISITOR_SERVICES=new Set(['residency-individuals','emirates-id','residency-fines','attestation-individuals','legal-translation-individuals','notary-individuals','company-formation']);
 import {pickClientFile,pruneOrphanFiles,readRequests,writeRequests,getBytes,saveDataExport} from './src/clientStorage';
 import {makeId,requestAlerts,type ClientRequest,type ClientFile} from './src/clientModel';
+import {initAttribution} from './src/attributionInit';
 import {HomeScreen} from './src/HomeScreen';
 import {ServicesScreen} from './src/services/ServicesScreen';
 import {ServiceDetailsScreen,StartRequestBar} from './src/services/ServiceDetailsScreen';
@@ -53,6 +56,7 @@ type RequestDraft={
   saved?:boolean;
 };
 const fonts={
+  UnboundedSemiBold:Unbounded_600SemiBold,NastaliqRegular:NotoNastaliqUrdu_400Regular,NastaliqSemiBold:NotoNastaliqUrdu_600SemiBold,NastaliqBold:NotoNastaliqUrdu_700Bold,
   CairoRegular:Cairo_400Regular,CairoSemiBold:Cairo_600SemiBold,CairoBold:Cairo_700Bold, // Arabic on the auth screens (English there uses the platform system font: SF Pro on iOS)
   ReferenceArabic:require('./assets/fonts/NotoSansArabic-Bold.ttf'),
   ...companyBannerFonts,
@@ -210,6 +214,7 @@ export default function App() {
    const source=renewalOf?clientRecords.find(r=>r.id===renewalOf):undefined;const now=new Date().toISOString();
    setClientSeed(source?{id:makeId(),serviceId,actionId:id,title:source.title,createdAt:now,updatedAt:now,status:'draft',stage:1,name:source.name,phone:source.phone,fields:{},files:[],missing:[],events:[],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},renewalOf:source.id}:null);
    setClientDraft(draftId??null);open(service,id)};
+ React.useEffect(()=>{void initAttribution();},[]);
  React.useEffect(()=>{void pruneOrphanFiles(readRequests()).catch(()=>{});},[]);
  React.useEffect(()=>{
    if(!apiEnabled)return;
