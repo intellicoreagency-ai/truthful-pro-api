@@ -69,7 +69,7 @@ describe('missing documents', () => {
 
 describe('pricing (manual quote approved by the customer)', () => {
   it('saves a draft quote in integer fils independently of government payments', async () => {
-    const srv = show('accountant', detail({ status: 'review' }), finance())
+    const srv = show('manager', detail({ status: 'review' }), finance())
     const quote = within(await screen.findByRole('group', { name: 'مسودة' }))
     const governmentFees = within(screen.getByRole('group', { name: 'الرسوم الحكومية على مراحل' }))
     fireEvent.change(quote.getByLabelText('المبلغ (درهم)'), { target: { value: '650.50' } })
