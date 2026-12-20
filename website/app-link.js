@@ -1,8 +1,8 @@
 // "Start your request" button on every page -> the web version of the customer app (same account, same requirements,
 // same documents, managed from the manager dashboard). Campaign tags on the site URL are passed on so the dashboard KPI sees the source.
-// BEFORE PUBLIC LAUNCH: set APP_URL to the production web app (e.g. https://app.truthfulclearance.com). Now = staging, for the owner's tests.
+// Production web app.
 (function () {
-  var APP_URL = 'https://truthful-pro-app-staging.pages.dev';
+  var APP_URL = 'https://app.truthfulclearance.com';
   if (!APP_URL) return;
   var L = { ar: 'ابدأ طلبك', ur: 'اپنی درخواست شروع کریں', ru: 'Начать заявку', zh: '开始办理', fr: 'Démarrer ma demande', en: 'Start your request' };
   var lang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
