@@ -118,7 +118,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
       {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
       <PrimaryButton lang={lang} Text={T} label={mode==='complete'?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>
       <T lang={lang} style={[s.notice,align]}>{t.regNotice}</T>
-      <View style={[s.row,row]}>
+      <View style={[s.row,row,{justifyContent:'center'}]}>
         <TextLink lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/><TextLink lang={lang} Text={T} label={t.privacyLink} onPress={()=>onLegal('privacy')}/>
       </View>
       {mode==='register'?<SocialButtons lang={lang} Text={T} mode="register" onPress={social}/>:null}
