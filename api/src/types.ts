@@ -27,6 +27,8 @@ export interface Env {
   EMAIL_FROM_NAME?: string
   EMAIL_TEMPLATE_WELCOME?: string // optional Brevo transactional template id (welcome + confirm); params: confirm_url
   EMAIL_TEMPLATE_INVOICE?: string // optional Brevo transactional template id (invoice); params: invoice_number, amount, request_title_ar/en, payment_note, is_test
+  APP_URL?: string              // link used in journey emails (the web app), default the website
+  EMAIL_TEMPLATES?: string      // optional JSON {"welcome":{"ar":1,"en":2,...},"invoice":{...},"request_received":{...},"documents_needed":{...}}: Brevo template id per kind and language (falls back to the two ids above, then to built-in HTML)
   PUBLIC_BASE_URL?: string      // e.g. https://api.example.com (used in the email confirmation link)
   COMPANY_PAYMENT_NOTE?: string // optional bank details / instructions shown in the invoice email
   COMPANY_IBAN?: string; COMPANY_BANK_NAME?: string; COMPANY_ACCOUNT_NAME?: string // shown to customers for the fee transfer (Worker vars)

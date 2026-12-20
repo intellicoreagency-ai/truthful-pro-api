@@ -3,7 +3,9 @@ import { hmacHex, newId, openText, randomToken, sha256Hex, sealText } from './cr
 
 // Customer email: a welcome email (with the confirmation link) first, then the invoice when the customer starts the transaction.
 // Nothing is sent unless EMAIL_MODE is configured ('brevo'); tests use 'capture'. Invoices go only to a CONFIRMED address.
-export type Mail = { to: string; subject: string; html: string; text: string; template?: { kind: 'welcome' | 'invoice'; params: Record<string, string | boolean> } }
+export type Mail = { to: string; subject: string; html: string; text: string; lang?: string; template?: { kind: MailKind; params: Record<string, string | boolean> } }
+export type MailKind = 'welcome' | 'invoice' | 'request_received' | 'documents_needed'
+const LANGS = ['ar', 'en', 'ru', 'zh', 'fr', 'ur']
 export const mailbox: Mail[] = [] // 'capture' mode only (never used in production)
 
 export const emailMode = (env: Env): 'none' | 'brevo' | 'capture' =>
@@ -11,6 +13,12 @@ export const emailMode = (env: Env): 'none' | 'brevo' | 'capture' =>
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 export const validEmail = (e: unknown): e is string => typeof e === 'string' && e.length <= 120 && /^[^\s@<>"',;:()\[\]\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(e)
+
+/** Brevo template id for this kind in this language: EMAIL_TEMPLATES (JSON) first, then the older single-id variables for welcome/invoice. */
+function templateId(env: Env, kind: MailKind, lang?: string): number {
+  try { const t = (JSON.parse(env.EMAIL_TEMPLATES ?? '{}') as Record<string, Record<string, number>>)[kind]; const id = Number(t?.[lang && LANGS.includes(lang) ? lang : 'en'] ?? t?.en); if (Number.isInteger(id) && id > 0) return id } catch { /* bad JSON: ignore */ }
+  return Number(kind === 'welcome' ? env.EMAIL_TEMPLATE_WELCOME : kind === 'invoice' ? env.EMAIL_TEMPLATE_INVOICE : NaN)
+}
 
 async function transmit(env: Env, m: Mail): Promise<boolean> {
   const mode = emailMode(env)
@@ -20,8 +28,8 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { 'api-key': env.BREVO_API_KEY as string, 'content-type': 'application/json', accept: 'application/json' },
       // If the owner edits the design in Brevo (a transactional template id is configured), use it with the data as parameters; otherwise send the built-in HTML.
-      body: JSON.stringify((() => { const tid = m.template ? Number(m.template.kind === 'welcome' ? env.EMAIL_TEMPLATE_WELCOME : env.EMAIL_TEMPLATE_INVOICE) : NaN
-        return Number.isInteger(tid) && tid > 0 && m.template ? { to: [{ email: m.to }], templateId: tid, params: m.template.params } : { sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME ?? env.COMPANY_NAME_EN ?? 'Truthful Clearance Services' }, to: [{ email: m.to }], subject: m.subject, htmlContent: m.html, textContent: m.text } })()),
+      body: JSON.stringify((() => { const tid = m.template ? templateId(env, m.template.kind, m.lang) : NaN
+        return Number.isInteger(tid) && tid > 0 && m.template ? { to: [{ email: m.to }], templateId: tid, params: m.template.params } : { sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME ?? env.COMPANY_NAME_EN }, to: [{ email: m.to }], subject: m.subject, htmlContent: m.html, textContent: m.text } })()),
       signal: AbortSignal.timeout(15000),
     })
     return r.ok
@@ -69,13 +77,15 @@ type Row = { id: string; kind: string; ref_id: string; attempts: number }
 /** Sends this customer's queued emails in order: welcome first, then invoices (only to a confirmed address). Failures stay queued for the retry job. */
 export async function flushUser(env: Env, userId: string): Promise<void> {
   if (emailMode(env) === 'none') return
-  const u = await env.DB.prepare('SELECT email_enc,email_verified_at,language FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; email_verified_at: number | null; language: string }>()
+  const u = await env.DB.prepare('SELECT email_enc,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
   if (!u?.email_enc) return
   const to = await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc)
   const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId).all<Row>()).results
   for (const row of rows) {
-    if (row.kind === 'invoice' && !u.email_verified_at) continue // wait until the address is confirmed
-    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to) : await invoiceMail(env, userId, row.ref_id, to)
+    if (row.kind !== 'welcome' && !u.email_verified_at) continue // wait until the address is confirmed
+    const lang = u.email_lang && LANGS.includes(u.email_lang) ? u.email_lang : u.language
+    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to) : await journeyMail(env, row.kind as 'request_received' | 'documents_needed', row.ref_id, to, lang)
+    if (mail) mail.lang = lang
     if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
     const ok = await transmit(env, mail)
     await env.DB.prepare(ok ? "UPDATE email_outbox SET status='sent', sent_at=?, attempts=attempts+1 WHERE id=?" : "UPDATE email_outbox SET attempts=attempts+1, last_error='send_failed' WHERE id=?").bind(...(ok ? [Date.now(), row.id] : [row.id])).run()
@@ -122,5 +132,42 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string):
       `${test}<h2>Invoice for the Company fee</h2><p>Request: <b>${esc(title.en ?? '')}</b><br>Invoice: <b>${esc(d.number)}</b><br>Amount due: <b>${aed}</b></p><p>Payable in advance by bank transfer or cash. ${bank}</p><p>Government fees are paid directly to the authority through its official link and are not part of this invoice. The full invoice is in the app.</p>`),
     text: `Invoice ${d.number}: ${aed}. Payable in advance by bank transfer or cash. Government fees are paid directly to the authority.`,
     template: { kind: 'invoice', params: { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true } },
+  }
+}
+
+/** App journey: queued by status changes (see recordTransition). Sent to a confirmed address only, once per event. */
+export async function enqueueJourneyEmail(env: Env, requestId: string, kind: 'request_received' | 'documents_needed'): Promise<void> {
+  const r = await env.DB.prepare('SELECT user_id FROM requests WHERE id=? AND deleted_at IS NULL').bind(requestId).first<{ user_id: string }>()
+  if (!r) return
+  const ref = kind === 'request_received' ? requestId : `${requestId}:${Date.now()}`
+  await env.DB.prepare('INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,?,?,?)').bind(newId(), r.user_id, kind, ref, Date.now()).run()
+  await flushUser(env, r.user_id).catch(() => null)
+}
+
+const J: Record<string, Record<'request_received' | 'documents_needed', { subject: string; title: string; body: string }>> = {
+  ar: { request_received: { subject: 'استلمنا طلبك · تروثفول', title: 'استلمنا طلبك', body: 'سيراجع فريقنا طلبك ويخبرك بالخطوة التالية. يمكنك متابعة الحالة في التطبيق.' },
+        documents_needed: { subject: 'مستندات مطلوبة لطلبك · تروثفول', title: 'نحتاج مستندات إضافية', body: 'لمتابعة طلبك نحتاج المستندات التالية. ارفعها من التطبيق.' } },
+  en: { request_received: { subject: 'We received your request · Truthful', title: 'We received your request', body: 'Our team will review your request and tell you the next step. You can follow the status in the app.' },
+        documents_needed: { subject: 'Documents needed for your request · Truthful', title: 'We need more documents', body: 'To continue your request we need the documents below. Upload them in the app.' } },
+}
+/** Built-in HTML (Arabic + English); the designed per-language versions are Brevo templates (EMAIL_TEMPLATES) fed with the same params. */
+async function journeyMail(env: Env, kind: 'request_received' | 'documents_needed', ref: string, to: string, lang: string): Promise<Mail | null> {
+  const requestId = ref.split(':')[0] as string
+  const r = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND deleted_at IS NULL").bind(requestId).first<{ data: string; status: string }>()
+  if (!r) return null
+  if (kind === 'documents_needed' && r.status !== 'needs_documents') return null // already answered: nothing to ask
+  let d: any = {}; try { d = JSON.parse(r.data) } catch { /* */ }
+  const title = d.title ?? {}
+  const docs = kind === 'documents_needed'
+    ? (await env.DB.prepare('SELECT label_ar,label_en,note_ar,note_en FROM missing_documents WHERE request_id=? AND resolved_at IS NULL ORDER BY created_at').bind(requestId).all<{ label_ar: string; label_en: string; note_ar: string; note_en: string }>()).results
+    : []
+  const ar = J.ar![kind], en = J.en![kind]
+  const list = (k: 'ar' | 'en') => docs.length ? `<ul>${docs.map((x) => `<li>${esc(k === 'ar' ? x.label_ar : x.label_en)}${(k === 'ar' ? x.note_ar : x.note_en) ? ` — ${esc(k === 'ar' ? x.note_ar : x.note_en)}` : ''}</li>`).join('')}</ul>` : ''
+  const label = (x: { label_ar: string; label_en: string }) => (lang === 'ar' || lang === 'ur' ? x.label_ar : x.label_en)
+  return {
+    to, subject: `${ar.subject} · ${en.subject.split(' · ')[0]}`,
+    html: wrap(env, `<h2>${ar.title}</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${ar.body}</p>${list('ar')}`, `<h2>${en.title}</h2><p>Request: <b>${esc(title.en ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${en.body}</p>${list('en')}`),
+    text: `${en.title}. ${en.body}`,
+    template: { kind, params: { request_ref: requestId.slice(0, 8).toUpperCase(), request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map(label).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
   }
 }

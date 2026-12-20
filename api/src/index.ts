@@ -260,7 +260,8 @@ authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
   const name = typeof b?.displayName === 'string' ? b.displayName.trim().slice(0, 80) : null
   const lang = b?.language === 'en' || b?.language === 'ar' ? b.language : null
-  await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language) WHERE id=?').bind(name, lang, c.get('userId')).run()
+  const emailLang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : null // app language: picks the email template
+  await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language), email_lang=COALESCE(?,email_lang) WHERE id=?').bind(name, lang, emailLang, c.get('userId')).run()
   if (b?.email !== undefined) {
     if (!validEmail(b.email)) return c.json({ error: 'invalid_email' }, 400)
     if (!(await allow(c.env, `email:${c.get('userId')}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)

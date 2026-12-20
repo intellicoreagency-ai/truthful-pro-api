@@ -103,6 +103,50 @@ T['booking'] = {'kind': 'transactional', 'url': '', 'extra': 'booking',
  'hours': {'ar': 'الاثنين – السبت، من 9 صباحًا إلى 4 عصرًا', 'en': 'Mon – Sat, 9 AM – 4 PM', 'ru': 'Пн – Сб, 9:00 – 16:00', 'zh': '周一至周六，上午 9 点至下午 4 点', 'fr': 'Lun – Sam, 9 h – 16 h', 'ur': 'پیر تا ہفتہ، صبح 9 بجے سے شام 4 بجے تک'},
  'place': {'ar': 'القصيص بلازا، دبي', 'en': 'Al Qusais Plaza, Dubai', 'ru': 'Al Qusais Plaza, Дубай', 'zh': '迪拜 Al Qusais Plaza', 'fr': 'Al Qusais Plaza, Dubaï', 'ur': 'القصیص پلازہ، دبئی'},
  'note': {'ar': 'أحضر أصول المستندات معك. وإذا أردت تغيير الموعد فراسلنا على واتساب.', 'en': 'Please bring your original documents. Need to reschedule? Message us on WhatsApp.', 'ru': 'Возьмите с собой оригиналы документов. Нужно перенести? Напишите нам в WhatsApp.', 'zh': '请携带文件原件。需要改期？请通过 WhatsApp 联系我们。', 'fr': 'Apportez vos documents originaux. Besoin de reporter ? Écrivez-nous sur WhatsApp.', 'ur': 'اصل دستاویزات ساتھ لائیں۔ وقت بدلنا ہو تو واٹس ایپ پر لکھیں۔'}}
+
+# ---- App journey templates (v9 look: banner + contact cells footer, no personal signature). Sent by the API with {{ params.* }}.
+APP = 'https://truthfulclearance.com'
+def tl(ar, en, ru, zh, fr, ur): return {'ar': ar, 'en': en, 'ru': ru, 'zh': zh, 'fr': fr, 'ur': ur}
+T['app-welcome'] = dict(T['welcome-confirm'])
+T['app-invoice'] = dict(T['invoice'])
+T['app-request-received'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': 'ref',
+ 'subject': tl('استلمنا طلبك #{{ params.request_ref }} · تروثفول', 'We received your request #{{ params.request_ref }} · Truthful', 'Мы получили вашу заявку #{{ params.request_ref }} · Truthful', '我们已收到您的申请 #{{ params.request_ref }} · Truthful', 'Nous avons reçu votre demande #{{ params.request_ref }} · Truthful', 'ہمیں آپ کی درخواست #{{ params.request_ref }} مل گئی · ٹروتھفل'),
+ 'pre': tl('طلبك قيد المراجعة.', 'Your request is under review.', 'Ваша заявка на рассмотрении.', '您的申请正在审核中。', 'Votre demande est en cours d\'examen.', 'آپ کی درخواست زیرِ جائزہ ہے۔'),
+ 'title': tl('استلمنا طلبك', 'We received your request', 'Мы получили вашу заявку', '我们已收到您的申请', 'Nous avons reçu votre demande', 'ہمیں آپ کی درخواست مل گئی'),
+ 'body': {'ar': ['سيراجع فريقنا طلبك ويخبرك بالخطوة التالية. هذا يعني أن الطلب وصل إلينا، ولا يعني أنه قُدِّم للجهة الحكومية بعد.'],
+          'en': ['Our team will review your request and tell you the next step. This means your request reached us; it has not been submitted to the authority yet.'],
+          'ru': ['Наша команда рассмотрит заявку и сообщит о следующем шаге. Это значит, что заявка дошла до нас; в госорган она пока не подана.'],
+          'zh': ['我们的团队将审核您的申请并告知下一步。这表示申请已送达我们，尚未提交给政府部门。'],
+          'fr': ['Notre équipe examinera votre demande et vous indiquera la prochaine étape. Cela signifie que votre demande nous est parvenue ; elle n\'a pas encore été déposée auprès de l\'autorité.'],
+          'ur': ['ہماری ٹیم آپ کی درخواست دیکھ کر اگلا مرحلہ بتائے گی۔ اس کا مطلب ہے کہ درخواست ہم تک پہنچ گئی ہے؛ ابھی متعلقہ سرکاری ادارے میں جمع نہیں ہوئی۔']},
+ 'btn': tl('تابع طلبك في التطبيق', 'Track your request in the app', 'Следить за заявкой в приложении', '在应用中跟踪申请', 'Suivre ma demande dans l\'application', 'ایپ میں درخواست دیکھیں')}
+T['app-documents-needed'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': 'docs',
+ 'subject': tl('مستندات مطلوبة لطلبك #{{ params.request_ref }} · تروثفول', 'Documents needed for request #{{ params.request_ref }} · Truthful', 'Нужны документы по заявке #{{ params.request_ref }} · Truthful', '申请 #{{ params.request_ref }} 需要补充文件 · Truthful', 'Documents requis pour la demande #{{ params.request_ref }} · Truthful', 'درخواست #{{ params.request_ref }} کے لیے دستاویزات درکار ہیں · ٹروتھفل'),
+ 'pre': tl('نحتاج مستندات إضافية لمتابعة طلبك.', 'We need more documents to continue.', 'Для продолжения нужны документы.', '继续办理需要补充文件。', 'Il nous faut des documents pour continuer.', 'کارروائی جاری رکھنے کے لیے مزید دستاویزات چاہئیں۔'),
+ 'title': tl('نحتاج مستندات إضافية', 'We need more documents', 'Нужны дополнительные документы', '需要补充文件', 'Il nous faut des documents supplémentaires', 'مزید دستاویزات درکار ہیں'),
+ 'body': {'ar': ['لمتابعة طلبك نحتاج المستندات التالية. ارفعها من التطبيق وسنكمل مباشرة.'],
+          'en': ['To continue your request we need the documents below. Upload them in the app and we will carry on right away.'],
+          'ru': ['Чтобы продолжить, нам нужны документы ниже. Загрузите их в приложении, и мы сразу продолжим.'],
+          'zh': ['为继续办理，我们需要以下文件。请在应用中上传，我们会立即继续。'],
+          'fr': ['Pour poursuivre votre demande, il nous faut les documents ci-dessous. Envoyez-les dans l\'application et nous continuons aussitôt.'],
+          'ur': ['درخواست آگے بڑھانے کے لیے نیچے دی گئی دستاویزات درکار ہیں۔ انہیں ایپ میں اپ لوڈ کریں، ہم فوراً کارروائی جاری رکھیں گے۔']},
+ 'btn': tl('ارفع المستندات في التطبيق', 'Upload in the app', 'Загрузить в приложении', '在应用中上传', 'Envoyer dans l\'application', 'ایپ میں اپ لوڈ کریں')}
+CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون'), 'wa': tl('واتساب', 'WhatsApp', 'WhatsApp', 'WhatsApp', 'WhatsApp', 'واٹس ایپ'),
+        'mail': tl('البريد', 'Email', 'Email', '邮箱', 'E-mail', 'ای میل'), 'addr': tl('العنوان', 'Address', 'Адрес', '地址', 'Adresse', 'پتہ')}
+REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
+DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
+BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
+def cell(lang, key, value, href):
+    rtl = lang in RTL; al = 'right' if rtl else 'left'
+    return ('<td width="50%%" style="padding:4px"><a href="%s" style="display:block;text-decoration:none;background:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:12px 14px;text-align:%s">'
+            '<span style="display:block;font-size:11px;color:%s">%s</span><span dir="ltr" style="display:block;font-size:13px;color:#fff;font-weight:700;unicode-bidi:isolate;text-align:%s">%s</span></a></td>') % (href, al, MUT, CELL[key][lang], al, value)
+def app_footer(lang):
+    rows = [(('tel', '+971 52 594 9522', 'tel:+971525949522'), ('wa', '+971 58 514 4005', WA)), (('mail', 'support@truthfulclearance.com', 'mailto:support@truthfulclearance.com'), ('addr', 'Al Qusais Plaza, Dubai', 'https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai'))]
+    if lang in RTL: rows = [tuple(reversed(r)) for r in rows]
+    tr = ''.join('<tr>%s</tr>' % ''.join(cell(lang, k, v, h) for k, v, h in r) for r in rows)
+    return ('<tr><td style="padding:26px 22px 0"><a href="%s"><img src="%s" width="536" alt="Truthful · Government &amp; PRO Services" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:16px"></a></td></tr>'
+            '<tr><td style="padding:8px 18px 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0">%s</table></td></tr>') % (SITE, BANNER, tr)
+
 # Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
 BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
 
@@ -117,6 +161,10 @@ def page(lang, name):
         title_var = '{{ params.request_title_ar }}' if lang == 'ar' else '{{ params.request_title_en }}'
         row = lambda k, v: '<tr><td style="padding:10px 0;border-bottom:1px solid #262626;color:%s;font-size:14px;text-align:%s">%s</td><td style="padding:10px 0;border-bottom:1px solid #262626;color:#fff;font-size:15px;font-weight:700;text-align:%s" dir="ltr">%s</td></tr>' % (MUT, al, k, 'left' if rtl else 'right', v)
         extra = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;table-layout:fixed;word-break:break-word">%s%s%s</table>' % (row(lab[2], title_var), row(lab[0], '{{ params.invoice_number }}'), row(lab[1], '{{ params.amount }}'))
+    if t['extra'] == 'ref':
+        extra = '<div style="margin:6px 0 18px;padding:14px 16px;border-radius:14px;background:#141414;border:1px solid #2a2a2a;color:#fff;font-size:15px"><span style="color:%s;font-size:13px">%s</span> <b dir="ltr" style="unicode-bidi:isolate">#{{ params.request_ref }}</b><div style="margin-top:6px;color:%s;font-size:14px">{{ params.request_title_%s }}</div></div>' % (MUT, REF[lang], TXT, 'ar' if lang == 'ar' else 'en')
+    if t['extra'] == 'docs':
+        extra = '<div style="margin:6px 0 18px;padding:14px 16px;border-radius:14px;background:#141414;border:1px solid #2a2a2a"><div style="color:%s;font-size:13px;margin-bottom:8px">%s #{{ params.request_ref }}</div><div style="color:#fff;font-size:15px;line-height:1.9;white-space:pre-line;font-weight:700">{{ params.documents }}</div></div>' % (MUT, DOCS[lang])
     book_btn = ''
     if t['extra'] == 'booking':
         extra = '<div style="margin:6px 0 20px;padding:16px 18px;border-radius:14px;background:#15110c;border:1px solid #4a3418"><div style="font-size:14px;color:%s;font-weight:700">%s: <span dir="ltr" style="unicode-bidi:isolate;color:#ffc46b">{{ contact.SERVICE }}</span></div><div style="font-size:13px;color:%s;margin-top:6px;line-height:1.7">%s</div><div style="font-size:13px;color:%s;line-height:1.7">%s</div></div>' % ('#ffc46b', t['svc'][lang], TXT, t['hours'][lang], TXT, t['place'][lang])
@@ -125,6 +173,7 @@ def page(lang, name):
     soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
     why = S['why_m' if marketing else 'why_t'][lang]
     unsub = '<p style="margin:12px 0 0"><a href="{{ unsubscribe }}" style="color:%s;font-size:13px">%s</a></p>' % (MUT, S['unsub'][lang]) if marketing else ''
+    foot = app_footer(lang) if name.startswith('app-') else '<tr><td style="padding:26px 22px 0" align="center"><a href="%s"><img src="%s" width="536" alt="%s" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>' % (SITE, IMG, html.escape(S['alt'][lang]))
     return f'''<!DOCTYPE html>
 <html lang="{lang}" dir="{d}" xmlns="http://www.w3.org/1999/xhtml">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><title>{html.escape(t['subject'][lang], quote=False)}</title></head>
@@ -135,7 +184,7 @@ def page(lang, name):
 <tr><td style="padding:30px 22px 0"><div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
 <tr><td style="padding:26px 22px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{book_btn if t['extra']=='booking' else btn}</td></tr>
 <tr><td style="padding:22px 22px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
-<tr><td style="padding:26px 22px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
+{foot}
 <tr><td style="padding:22px 22px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
 <tr><td style="padding:22px 22px 0" align="center">{soc}</td></tr>
 <tr><td style="padding:18px 22px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{why}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p>{unsub}</td></tr>

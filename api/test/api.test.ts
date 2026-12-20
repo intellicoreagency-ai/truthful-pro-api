@@ -1553,18 +1553,38 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
-    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'فاتورة'])
-    const inv = mailbox[1]!
+    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'استلمنا', 'فاتورة']) // welcome, request received (queued at submit), invoice
+    const inv = mailbox[2]!
     expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('TEST COPY')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
-    expect(mailbox).toHaveLength(2)
+    expect(mailbox).toHaveLength(3)
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
     await hit('PATCH', '/v1/me', { email: 'nobody@example.com' }, t2)
     expect(mailbox).toHaveLength(0)
+  })
+  it('journey emails: request received on submit, documents needed when staff ask; in the customer app language, once each, confirmed address only', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test', EMAIL_TEMPLATES: JSON.stringify({ request_received: { ru: 501, en: 502 } }) } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const J = (method: string, path: string, token: string, body: unknown) => asEnv(e, method, path, token, json(body), { 'content-type': 'application/json' })
+    const t = await login('+971521190091')
+    await J('PATCH', '/v1/me', t, { language: 'ru', email: 'ivan.test@example.com' })
+    const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'I', title: { ar: 'هوية', en: 'Emirates ID' } } }, t)).json()) as { id: string }).id
+    await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })
+    const got = mailbox.filter((m) => m.template?.kind === 'request_received')
+    expect(got).toHaveLength(1); expect(got[0]!.lang).toBe('ru'); expect(got[0]!.template!.params.request_ref).toBe(id.slice(0, 8).toUpperCase())
+    await asEnv(e, 'POST', `/staff/v1/requests/${id}/status`, owner, json({ status: 'review', overrideReason: 'test: fee paid at the counter' }), { 'content-type': 'application/json' })
+    expect((await asEnv(e, 'POST', `/staff/v1/requests/${id}/missing`, owner, json({ items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy' }] }), { 'content-type': 'application/json' })).status).toBe(200)
+    const need = mailbox.filter((m) => m.template?.kind === 'documents_needed')
+    expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
+    expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
   })
   it('cancellation after the government fee was paid: shows authority fee, earned fee and refundable amount; moves no money by itself', async () => {
     await hit('PUT', '/staff/v1/policies/emirates-id', { payGate: 'authority', retainPct: 30 }, owner)
