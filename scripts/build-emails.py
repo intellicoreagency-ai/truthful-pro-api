@@ -136,19 +136,20 @@ CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون')
 REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
 DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
 BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
-def cell(lang, key, value, href, span=1):
-    rtl = lang in RTL; al = 'right' if rtl else 'left'
-    # the td carries the card look so both cells of a row always have the same height; nowrap keeps numbers whole
-    return ('<td colspan="%d" width="%d%%" valign="top" style="width:%d%%;background:#141414;border:1px solid #2a2a2a;border-radius:16px"><a href="%s" style="display:block;text-decoration:none;padding:12px 14px;text-align:%s">'
-            '<span style="display:block;font-size:11px;color:%s">%s</span><span dir="ltr" style="display:block;font-size:13px;line-height:1.5;color:#fff;font-weight:700;unicode-bidi:isolate;text-align:%s;white-space:nowrap">%s</span></a></td>') % (span, 50 * span, 50 * span, href, al, MUT, CELL[key][lang], al, value)
+def row(lang, key, value, href, last=False):
+    al = 'right' if lang in RTL else 'left'
+    bd = '' if last else 'border-bottom:1px solid #2a2a2a;'
+    return ('<tr><td style="%spadding:0"><a href="%s" style="display:block;text-decoration:none;padding:14px 18px;text-align:%s">'
+            '<span style="display:block;font-size:12px;line-height:1.4;color:%s">%s</span>'
+            '<span dir="ltr" style="display:block;margin-top:2px;font-size:15px;line-height:1.5;color:#fff;font-weight:700;unicode-bidi:isolate;text-align:%s">%s</span></a></td></tr>') % (bd, href, al, MUT, CELL[key][lang], al, value.replace('@', '@<wbr>'))
 
 def app_footer(lang):
-    two = [('tel', '+971 52 594 9522', 'tel:+971525949522'), ('wa', '+971 58 514 4005', WA)]
-    if lang in RTL: two.reverse()
-    full = [('mail', 'support@truthfulclearance.com', 'mailto:support@truthfulclearance.com'), ('addr', 'Al Qusais Plaza, Dubai', 'https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai')]
-    tr = '<tr>%s</tr>' % ''.join(cell(lang, k, v, h) for k, v, h in two) + ''.join('<tr>%s</tr>' % cell(lang, k, v, h, 2) for k, v, h in full)
+    items = [('tel', '+971 52 594 9522', 'tel:+971525949522'), ('wa', '+971 58 514 4005', WA),
+             ('mail', 'support@truthfulclearance.com', 'mailto:support@truthfulclearance.com'),
+             ('addr', 'Al Qusais Plaza, Dubai', 'https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai')]
+    rows = ''.join(row(lang, k, v, h, i == len(items) - 1) for i, (k, v, h) in enumerate(items))
     return ('<tr><td style="padding:26px 22px 0"><a href="%s"><img src="%s" width="536" alt="Truthful · Government &amp; PRO Services" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:16px"></a></td></tr>'
-            '<tr><td style="padding:8px 18px 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="8" style="table-layout:fixed;width:100%%">%s</table></td></tr>') % (SITE, BANNER, tr)
+            '<tr><td style="padding:14px 22px 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;background:#141414;border:1px solid #2a2a2a;border-radius:16px;border-collapse:separate;overflow:hidden">%s</table></td></tr>') % (SITE, BANNER, rows)
 
 # Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
 BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
@@ -172,7 +173,7 @@ def page(lang, name):
     if t['extra'] == 'booking':
         extra = '<div style="margin:6px 0 20px;padding:16px 18px;border-radius:14px;background:#15110c;border:1px solid #4a3418"><div style="font-size:14px;color:%s;font-weight:700">%s: <span dir="ltr" style="unicode-bidi:isolate;color:#ffc46b">{{ contact.SERVICE }}</span></div><div style="font-size:13px;color:%s;margin-top:6px;line-height:1.7">%s</div><div style="font-size:13px;color:%s;line-height:1.7">%s</div></div>' % ('#ffc46b', t['svc'][lang], TXT, t['hours'][lang], TXT, t['place'][lang])
         book_btn = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px"><tr><td style="background:%s;border-radius:12px" align="center"><a href="%s" style="display:block;padding:16px 12px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr><tr><td height="10" style="font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="border:1px solid %s;border-radius:12px" align="center"><a href="%s" style="display:block;padding:15px 12px;color:%s;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table><p style="margin:10px 0 0;color:%s;font-size:13px;line-height:1.8">%s</p>' % (OR, BOOK[0], ff, t['btn'][lang], OR, BOOK[1], OR, ff, t['btn2'][lang], MUT, t['note'][lang])
-    btn = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px"><tr><td style="background:%s;border-radius:12px"><a href="%s" style="display:inline-block;padding:15px 30px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table>' % (OR, t['url'], ff, t['btn'][lang])
+    btn = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;width:100%%"><tr><td align="center" style="background:%s;border-radius:14px"><a href="%s" style="display:block;padding:16px 20px;color:#0a0a0a;font-size:17px;line-height:1.4;font-weight:700;text-align:center;text-decoration:none;font-family:%s">%s</a></td></tr></table>' % (OR, t['url'], ff, t['btn'][lang])
     soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
     why = S['why_m' if marketing else 'why_t'][lang]
     unsub = '<p style="margin:12px 0 0"><a href="{{ unsubscribe }}" style="color:%s;font-size:13px">%s</a></p>' % (MUT, S['unsub'][lang]) if marketing else ''
