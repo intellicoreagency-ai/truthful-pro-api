@@ -14,7 +14,12 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://truthful-pro-api-v2.mrkmallah.workers.dev",
+        "EXPO_PUBLIC_ENVIRONMENT": "production"
+      }
     },
     "staging": {
       "distribution": "internal",
