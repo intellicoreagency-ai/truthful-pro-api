@@ -60,7 +60,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     setErrors(e);return Object.keys(e).length===0;
   };
   /** The session already exists (the WhatsApp confirmation signed the person in): save the consents, email, password and name. */
-  const social=(p:'google'|'apple')=>{setSaveError('');void socialSignIn(p).catch(()=>setSaveError(t.e_gen));};
+  const social=(p:'google'|'apple')=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSignedIn();}).catch(()=>setSaveError(t.e_gen));};
   const create=async()=>{
     if(!validate())return;
     setSaving(true);setSaveError('');
