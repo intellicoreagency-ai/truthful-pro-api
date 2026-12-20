@@ -154,7 +154,7 @@ function Spark({ days }: { days: number[] }) {
 function Sales({ s, go }: { s: NonNullable<Ov['sales']>; go: (h: string) => void }) {
   const { t, lang } = useI18n()
   const by = [['resident', s.requestsByApplicant.resident], ['visitor', s.requestsByApplicant.visitor], ['unset', s.requestsByApplicant.unset]] as const
-  const maxA = Math.max(1, ...by.map(([, n]) => n)), maxS = Math.max(1, ...s.topServices.map((x) => x.n))
+  const maxA = Math.max(1, ...by.map(([, n]) => n)), maxS = Math.max(1, ...s.topServices.map((x) => x.n)), maxSrc = Math.max(1, ...s.bySource.map((x) => x.requests))
   const name = (id: string) => { const x = SERVICE_NAMES.find((n) => n.id === id); return x ? x[lang] : id }
   return (
     <>
@@ -173,6 +173,11 @@ function Sales({ s, go }: { s: NonNullable<Ov['sales']>; go: (h: string) => void
             <div key={x.id} className="bar-row"><span>{name(x.id)}</span><span className="bar"><i style={{ width: `${(x.n / maxS) * 100}%` }} /></span><b>{x.n}</b></div>
           ))}
         </div>
+      </div>
+      <div className="card section"><h3>{t('bySource')}</h3>
+        {s.bySource.length === 0 ? <p className="muted">{t('noData')}</p> : s.bySource.map((x) => (
+          <div key={x.source} className="bar-row"><span>{x.source === 'direct' ? t('direct') : x.source}</span><span className="bar"><i style={{ width: `${(x.requests / maxSrc) * 100}%` }} /></span><b>{x.requests} · {x.completed} ✓</b></div>
+        ))}
       </div>
     </>
   )

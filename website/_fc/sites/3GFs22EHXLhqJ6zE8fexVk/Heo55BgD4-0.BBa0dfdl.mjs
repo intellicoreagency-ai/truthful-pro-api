@@ -1,0 +1,2 @@
+import{t as e}from"./rolldown-runtime.Bi-D_2cA.mjs";var t,n,r,i;function a(){return(a=e((()=>{t=`منزل`,n=`✦ تشغيل الفيديو ✦ تعرّف علينا ✦ جرين سكيب`,r=`✦ تشغيل الفيديو ✦ تعرّف علينا ✦ AGENCEE`,i={exports:{v0:{type:`variable`,annotations:{framerContractVersion:`1`}},v2:{type:`variable`,annotations:{framerContractVersion:`1`}},v1:{type:`variable`,annotations:{framerContractVersion:`1`}},__FramerMetadata__:{type:`variable`}}}})))()}a();export{i as __FramerMetadata__,t as v0,n as v1,r as v2};
+//# sourceMappingURL=Heo55BgD4-0.BBa0dfdl.mjs.map

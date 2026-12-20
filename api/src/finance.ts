@@ -54,8 +54,11 @@ export function parseItems(raw: unknown): { items: Item[]; total: number; gov: n
 export function parseGovUrl(env: Env, raw: unknown): string | null | undefined {
   if (raw === undefined || raw === null || raw === '') return null
   if (typeof raw !== 'string' || raw.length > 500) return undefined
+  const value = raw.trim()
+  // Compare a literal ASCII authority, before URL can normalize percent escapes or Unicode.
+  if (!/^https:\/\/[a-z0-9.-]+(?=\/|\?|#|$)/i.test(value) || /[\\\x00-\x20\x7f]/.test(value)) return undefined
   let u: URL
-  try { u = new URL(raw.trim()) } catch { return undefined }
+  try { u = new URL(value) } catch { return undefined }
   if (u.protocol !== 'https:' || u.username || u.password || u.port) return undefined
   const suffixes = ['.gov.ae', ...(env.GOV_PAY_HOSTS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter((x) => x.startsWith('.'))]
   const host = u.hostname.toLowerCase()

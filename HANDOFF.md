@@ -1,6 +1,6 @@
-# HANDOFF for Codex — 11 Dec 2026
+# HANDOFF for Codex — 12 Dec 2026
 
-Repo: `truthful-pro-api`. Work branch: `feat/backoffice-phase2` (HEAD `bcf4bef`). Staging deploys by pushing `deploy/staging`.
+Repo: `truthful-pro-api`. Work branch: `feat/backoffice-phase2` (HEAD `82113cf`; mirrored on `claude/loving-brown-7bbqas`). Staging deploys by pushing `deploy/staging`.
 Before each push: `git fetch origin +refs/heads/deploy/staging:refs/remotes/origin/deploy/staging && git merge origin/deploy/staging` (CI adds a "Staging URLs" commit).
 
 ## Owner rules (do not break)
@@ -11,6 +11,12 @@ Before each push: `git fetch origin +refs/heads/deploy/staging:refs/remotes/orig
 - Identity colours: navy, gold, silver. No beige, cream or brown.
 - `mobile/`: StyleSheet only, `Pressable` from `mobile/src/Touch.tsx`, no HTML, no NativeWind.
 - Reply to the owner in Arabic, concise.
+
+## Verified on 12 Dec (fresh install: `npm ci` in dashboard/ and mobile/, `npm install --no-save` in api/)
+- api: typecheck OK, 143/143 tests. mobile: typecheck OK, `npm test` OK. dashboard: typecheck OK, **17/18 tests, 1 FAILS**.
+- Failing: `dashboard/test/requestDetail.test.tsx` "saves a draft quote in integer fils…" (line ~74): `getByLabelText('المبلغ (درهم)')` finds two inputs (placeholders `350.50` and `620`). Likely the staged government-payments UI added a second amount field after the test was written. Scope the query (`within` the quote form) or use `getAllByLabelText(...)[n]`; confirm the page is right, not just the test.
+- `scripts/e2e-biometric.cjs` was **not run to completion** (interrupted). Run: `bash scripts/e2e-run.sh e2e-biometric.cjs` (needs Playwright + Chrome, see "How to run checks"). Must stay green.
+- Back-office phases (docs/BACKOFFICE_PHASE0.md): 1 (sign-in), 3 (owner home), 4 (VAT/invoices), 5 (marketing plan, doc only) are committed (`phase:` commits). **Phase 2 (design) is NOT closed**: needs the owner's written approval recorded in `docs/APP-OVERVIEW-FOR-REVIEW.md`; none found.
 
 ## Done (on staging, commit 9a18604)
 - Fees: `feeForCase` in `mobile/src/servicePrices.ts` is the single rule: 30% of each government fee per case, minimum AED 150; Ejari 5,000 all-in; legal translation Arabic→English 70 + 20/page, other→Arabic 170 + 30/page. `export-slots.mts` regenerates `api/src/prices.generated.json`, `slots.generated.json` and `dashboard/src/pricing.generated.json`.

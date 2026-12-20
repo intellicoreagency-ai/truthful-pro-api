@@ -1,11 +1,13 @@
-import {Platform,Share} from 'react-native';
+import {Alert,Linking,Platform,Share} from 'react-native';
 import {Directory,File,Paths} from 'expo-file-system';
 import * as Picker from 'expo-document-picker';
+import * as Camera from 'expo-image-picker';
+import {ImageManipulator,SaveFormat} from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 import type {ClientRequest,ClientFile} from './clientModel';
-import {makeId,validateFile,shareSummary} from './clientModel';
+import {makeId,validateFile,validateFileSignature,shareSummary} from './clientModel';
 import {downloadRemote,hasSession} from './api';
-import {tr} from './i18n';
+import {tr,type Lang} from './i18n';
 const key='truthful-client-workspace-v1';
 const db=()=>new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('truthful-client-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money):[]}catch{return []}}
@@ -17,7 +19,75 @@ export async function pruneOrphanFiles(records:ClientRequest[]){const keep=new S
 async function getLocalBytes(f:ClientFile):Promise<Blob>{if(Platform.OS!=='web'){const bytes=await new File(Paths.document,f.id).bytes();return new Blob([new Uint8Array(bytes)],{type:f.mime})}const d=await db();try{return await new Promise<Blob>((res,rej)=>{const t=d.transaction('files','readonly');const r=t.objectStore('files').get(f.id);r.onsuccess=()=>r.result?res(r.result):rej(Error('missing'));r.onerror=()=>rej(r.error)})}finally{d.close()}}
 /** Local copy first; falls back to the encrypted server copy (e.g. a request made on another device). */
 export async function getBytes(f:ClientFile):Promise<Blob>{try{return await getLocalBytes(f)}catch(e){if(f.remoteId&&hasSession())return await downloadRemote(f.remoteId);throw e}}
-export async function pickClientFile(label:ClientFile['label'],kind:ClientFile['kind']='source'):Promise<ClientFile|null>{const result=await Picker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png'],copyToCacheDirectory:true,multiple:false});if(result.canceled)return null;const a=result.assets[0];if(!a)return null;const id=makeId();let size=a.size??0;let blob:Blob|undefined;if(Platform.OS==='web'){blob=await (await fetch(a.uri)).blob();size=blob.size}else size=new File(a.uri).size;const mime=validateFile(a.name,a.mimeType??'',size);const bytes=Platform.OS==='web'?new Uint8Array(await blob!.slice(0,8).arrayBuffer()):new Uint8Array((await new File(a.uri).bytes()).slice(0,8));const valid=mime==='application/pdf'?String.fromCharCode(...bytes.slice(0,5))==='%PDF-':mime==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71;if(!valid)throw Error('format');if(Platform.OS==='web')await storeBytes(id,blob!);else await new File(a.uri).copy(new File(Paths.document,id));return {id,name:a.name,mime,size,kind,label,createdAt:new Date().toISOString()}}
+async function savePickedFile(uri:string,name:string,declaredMime:string,label:ClientFile['label'],kind:ClientFile['kind']):Promise<ClientFile>{
+  const id=makeId();
+  const blob=Platform.OS==='web'?await (await fetch(uri)).blob():undefined;
+  const source=blob?undefined:new File(uri);
+  const size=blob?.size??source!.size;
+  const mime=validateFile(name,declaredMime,size);
+  const bytes=blob?new Uint8Array(await blob.slice(0,8).arrayBuffer()):new Uint8Array((await source!.bytes()).slice(0,8));
+  validateFileSignature(mime,bytes);
+  if(blob)await storeBytes(id,blob);else source!.copy(new File(Paths.document,id));
+  return {id,name,mime,size,kind,label,createdAt:new Date().toISOString()};
+}
+
+export async function pickClientFile(label:ClientFile['label'],kind:ClientFile['kind']='source'):Promise<ClientFile|null>{
+  const result=await Picker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png'],copyToCacheDirectory:true,multiple:false});
+  const asset=result.canceled?undefined:result.assets[0];
+  return asset?savePickedFile(asset.uri,asset.name,asset.mimeType??'',label,kind):null;
+}
+
+const documentPickerCopy:Record<Lang,readonly string[]>={
+  ar:['إرفاق مستند','تصوير بالكاميرا','اختيار PDF أو صورة','إلغاء','الكاميرا غير متاحة. يمكنك اختيار ملف أو تفعيل الإذن في الإعدادات.','فتح الإعدادات'],
+  en:['Attach a document','Take a photo','Choose PDF or image','Cancel','Camera access is unavailable. You can choose a file or enable access in Settings.','Open settings'],
+  ru:['Прикрепить документ','Сделать фото','Выбрать PDF или изображение','Отмена','Камера недоступна. Выберите файл или разрешите доступ в настройках.','Открыть настройки'],
+  zh:['附加文件','拍照','选择 PDF 或图片','取消','无法访问相机。您可以选择文件或在设置中允许访问。','打开设置'],
+  fr:['Joindre un document','Prendre une photo','Choisir un PDF ou une image','Annuler','La caméra est inaccessible. Choisissez un fichier ou autorisez l’accès dans les réglages.','Ouvrir les réglages'],
+  ur:['دستاویز منسلک کریں','تصویر کھینچیں','PDF یا تصویر منتخب کریں','منسوخ کریں','کیمرہ دستیاب نہیں۔ فائل منتخب کریں یا ترتیبات میں رسائی دیں۔','ترتیبات کھولیں'],
+};
+
+async function takeDocumentPhoto(label:ClientFile['label'],lang:Lang):Promise<ClientFile|null>{
+  const [title,,choose,cancel,unavailable,settings]=documentPickerCopy[lang];
+  const permission=await Camera.requestCameraPermissionsAsync();
+  if(!permission.granted){
+    return new Promise((resolve,reject)=>{
+      Alert.alert(title,unavailable,[
+        {text:cancel,style:'cancel',onPress:()=>resolve(null)},
+        {text:choose,onPress:()=>{void pickClientFile(label).then(resolve,reject)}},
+        {text:settings,onPress:()=>{void Linking.openSettings().then(()=>resolve(null),reject)}},
+      ],{cancelable:true,onDismiss:()=>resolve(null)});
+    });
+  }
+  const result=await Camera.launchCameraAsync({mediaTypes:['images'],quality:0.8,exif:false});
+  const asset=result.canceled?undefined:result.assets[0];
+  if(!asset)return null;
+  let converted:string|undefined;
+  try{
+    const context=ImageManipulator.manipulate(asset.uri);
+    if(Math.max(asset.width,asset.height)>2000)context.resize(asset.width>=asset.height?{width:2000}:{height:2000});
+    const image=await context.renderAsync();
+    converted=(await image.saveAsync({format:SaveFormat.JPEG,compress:0.8})).uri;
+    return await savePickedFile(converted,'document.jpg','image/jpeg',label,'source');
+  }finally{
+    for(const uri of new Set([asset.uri,converted])){
+      if(uri?.startsWith(Paths.cache.uri+'/')){
+        try{new File(uri).delete()}catch{/* Cache cleanup is best effort. */}
+      }
+    }
+  }
+}
+
+export function attachClientDocument(label:ClientFile['label'],lang:Lang):Promise<ClientFile|null>{
+  if(Platform.OS==='web')return pickClientFile(label);
+  const [title,camera,choose,cancel]=documentPickerCopy[lang];
+  return new Promise((resolve,reject)=>{
+    Alert.alert(title,undefined,[
+      {text:cancel,style:'cancel',onPress:()=>resolve(null)},
+      {text:camera,onPress:()=>{void takeDocumentPhoto(label,lang).then(resolve,reject)}},
+      {text:choose,onPress:()=>{void pickClientFile(label).then(resolve,reject)}},
+    ],{cancelable:true,onDismiss:()=>resolve(null)});
+  });
+}
 export async function seedDemoFiles(records:ClientRequest[]){const r=records[1];if(Platform.OS==='web'){const f:ClientFile={id:'demo-delivery-'+makeId(),name:'sample-delivery.txt',mime:'text/plain',size:0,kind:'final',label:{ar:'ملف تسليم توضيحي',en:'Sample delivery file'},createdAt:new Date().toISOString()};const blob=new Blob(['TRUTHFUL PRO — DEMONSTRATION FILE ONLY. Not a government document.'],{type:'text/plain'});f.size=blob.size;await storeBytes(f.id,blob);r.files=[f]};return records;}
 async function shareNativeFile(f:ClientFile){const stored=new File(Paths.document,f.id);if(!stored.exists){if(!f.remoteId||!hasSession())throw Error('missing');const blob=await downloadRemote(f.remoteId);stored.create();stored.write(new Uint8Array(await blob.arrayBuffer()))}if(!await Sharing.isAvailableAsync())throw Error('share-unavailable');const safe=f.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(-120)||f.id;const copy=new File(Paths.cache,f.id+'-'+safe);if(copy.exists)copy.delete();stored.copySync(copy);await Sharing.shareAsync(copy.uri,{mimeType:f.mime,dialogTitle:f.name})}
 export async function downloadFile(f:ClientFile){if(Platform.OS!=='web'){await shareNativeFile(f);return}const blob=await getBytes(f);const uri=URL.createObjectURL(blob);const a=document.createElement('a');a.href=uri;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(uri),60000)}
