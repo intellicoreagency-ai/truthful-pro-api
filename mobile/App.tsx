@@ -27,7 +27,7 @@ import type {Audience} from './src/HomeScreen';
 const VISITOR_SERVICES=new Set(['residency-individuals','emirates-id','residency-fines','attestation-individuals','legal-translation-individuals','notary-individuals','company-formation']);
 import {pickClientFile,pruneOrphanFiles,readRequests,writeRequests,getBytes,saveDataExport} from './src/clientStorage';
 import {makeId,requestAlerts,type ClientRequest,type ClientFile} from './src/clientModel';
-import {initAttribution} from './src/attribution';
+import {initAttribution} from './src/attributionInit';
 import {HomeScreen} from './src/HomeScreen';
 import {ServicesScreen} from './src/services/ServicesScreen';
 import {ServiceDetailsScreen,StartRequestBar} from './src/services/ServiceDetailsScreen';
