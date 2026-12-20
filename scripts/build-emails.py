@@ -136,16 +136,19 @@ CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون')
 REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
 DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
 BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
-def cell(lang, key, value, href):
+def cell(lang, key, value, href, span=1):
     rtl = lang in RTL; al = 'right' if rtl else 'left'
-    return ('<td width="50%%" style="padding:4px"><a href="%s" style="display:block;text-decoration:none;background:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:12px 14px;text-align:%s">'
-            '<span style="display:block;font-size:11px;color:%s">%s</span><span dir="ltr" style="display:block;font-size:13px;color:#fff;font-weight:700;unicode-bidi:isolate;text-align:%s">%s</span></a></td>') % (href, al, MUT, CELL[key][lang], al, value)
+    # the td carries the card look so both cells of a row always have the same height; nowrap keeps numbers whole
+    return ('<td colspan="%d" width="%d%%" valign="top" style="width:%d%%;background:#141414;border:1px solid #2a2a2a;border-radius:16px"><a href="%s" style="display:block;text-decoration:none;padding:12px 14px;text-align:%s">'
+            '<span style="display:block;font-size:11px;color:%s">%s</span><span dir="ltr" style="display:block;font-size:13px;line-height:1.5;color:#fff;font-weight:700;unicode-bidi:isolate;text-align:%s;white-space:nowrap">%s</span></a></td>') % (span, 50 * span, 50 * span, href, al, MUT, CELL[key][lang], al, value)
+
 def app_footer(lang):
-    rows = [(('tel', '+971 52 594 9522', 'tel:+971525949522'), ('wa', '+971 58 514 4005', WA)), (('mail', 'support@truthfulclearance.com', 'mailto:support@truthfulclearance.com'), ('addr', 'Al Qusais Plaza, Dubai', 'https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai'))]
-    if lang in RTL: rows = [tuple(reversed(r)) for r in rows]
-    tr = ''.join('<tr>%s</tr>' % ''.join(cell(lang, k, v, h) for k, v, h in r) for r in rows)
+    two = [('tel', '+971 52 594 9522', 'tel:+971525949522'), ('wa', '+971 58 514 4005', WA)]
+    if lang in RTL: two.reverse()
+    full = [('mail', 'support@truthfulclearance.com', 'mailto:support@truthfulclearance.com'), ('addr', 'Al Qusais Plaza, Dubai', 'https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai')]
+    tr = '<tr>%s</tr>' % ''.join(cell(lang, k, v, h) for k, v, h in two) + ''.join('<tr>%s</tr>' % cell(lang, k, v, h, 2) for k, v, h in full)
     return ('<tr><td style="padding:26px 22px 0"><a href="%s"><img src="%s" width="536" alt="Truthful · Government &amp; PRO Services" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:16px"></a></td></tr>'
-            '<tr><td style="padding:8px 18px 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0">%s</table></td></tr>') % (SITE, BANNER, tr)
+            '<tr><td style="padding:8px 18px 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="8" style="table-layout:fixed;width:100%%">%s</table></td></tr>') % (SITE, BANNER, tr)
 
 # Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
 BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
