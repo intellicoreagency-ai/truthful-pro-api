@@ -79,9 +79,13 @@ export async function setPassword(password:string,currentPassword?:string){await
 /** Google/Apple. 'signed_in' stores the session; 'phone_required' keeps the link token until the WhatsApp confirmation gives a session (waPoll links it). */
 let pendingLink:string|null=null;
 export const socialPending=()=>pendingLink!==null;
+/** Name/email from the Google token, only to pre-fill the form (the server never trusts them). */
+let pendingProfile:{name:string;email:string}={name:'',email:''};
+export const socialProfile=()=>pendingProfile;
+function profileOf(idToken:string){try{const b=idToken.split('.')[1]??'';const j=JSON.parse(decodeURIComponent(escape(atob(b.replace(/-/g,'+').replace(/_/g,'/'))))) as {name?:unknown;email?:unknown};return {name:typeof j.name==='string'?j.name.slice(0,80):'',email:typeof j.email==='string'?j.email.slice(0,120):''}}catch{return {name:'',email:''}}}
 export async function socialAuth(provider:'google'|'apple',idToken:string,nonce:string){
   const j=await json<{status:'signed_in'|'phone_required';accessToken?:string;refreshToken?:string;linkToken?:string}>(await call('POST','/v1/auth/social',{auth:false,body:{provider,idToken,nonce}}));
-  if(j.status==='signed_in'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);else pendingLink=j.linkToken??null;
+  if(j.status==='signed_in'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);else{pendingLink=j.linkToken??null;pendingProfile=profileOf(idToken)}
   return {status:j.status};
 }
 /** undefined = no Google/Apple sign-in was waiting; otherwise whether the link worked (a failure is shown to the person, never swallowed). */

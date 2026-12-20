@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,View} from 'react-native';
-import {ApiError,logout,recordConsent,setPassword,setServerEmail,setServerName,socialPending} from '../api';
+import {ApiError,logout,recordConsent,setPassword,setServerEmail,setServerName,socialPending,socialProfile} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
 import {authCopy,type Lang} from './copy';
 import {e164From,isEmail} from './phone';
@@ -33,13 +33,14 @@ const strong=(p:string)=>p.length>=8&&/\p{L}/u.test(p)&&/\d/.test(p);
 export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onLegal}:Props){
   const t=pick(authCopy,lang),ar=isRTL(lang);
   const T=AText;
-  const [name,setName]=useState('');const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [phone,setPhone]=useState('');const [cc,setCc]=useState({iso:DEFAULT_COUNTRY.iso,dial:DEFAULT_COUNTRY.dial}); /* country code + local number */
+  const [viaGoogle,setViaGoogle]=useState(()=>mode==='register'&&socialPending()); // came from Google: name/email pre-filled, no password needed
+  const [name,setName]=useState(()=>viaGoogle?socialProfile().name:'');const [email,setEmail]=useState(()=>viaGoogle?socialProfile().email:'');const [pw,setPw]=useState('');const [phone,setPhone]=useState('');const [cc,setCc]=useState({iso:DEFAULT_COUNTRY.iso,dial:DEFAULT_COUNTRY.dial}); /* country code + local number */
     const [waBox,setWaBox]=useState(false);const [verified,setVerified]=useState(mode==='complete');const [existing,setExisting]=useState(false);
   const [errors,setErrors]=useState<{name?:string;email?:string;password?:string;phone?:string;consent?:string}>({});
   const [bioOn,setBioOn]=useState(false);const [bioCan,setBioCan]=useState(false);
   useEffect(()=>{let live=true;void biometricSupported().then(v=>{if(live)setBioCan(v)});return()=>{live=false};},[]);
   const [saveError,setSaveError]=useState('');const [saving,setSaving]=useState(false);
-  const wa=useWaVerification(lang,info=>{if(info.social==='linked'){onSignedIn(info.phone);return;}if(info.social==='failed')setSaveError(t.e_link);setVerified(true);setExisting(!info.isNewUser);setErrors(x=>({...x,phone:undefined}));});
+  const wa=useWaVerification(lang,info=>{if(info.social==='failed')setSaveError(t.e_link);setVerified(true);setExisting(!info.isNewUser);setErrors(x=>({...x,phone:undefined}));});
   const clear=(k:keyof typeof errors)=>setErrors(x=>({...x,[k]:undefined}));
 
   const toggleWa=()=>{
@@ -55,12 +56,12 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     const e:typeof errors={};
     if(name.trim().length<2)e.name=t.e_name;
     if(!email.trim())e.email=t.e_email_req;else if(!isEmail(email))e.email=t.e_email;
-    if(!strong(pw))e.password=t.e_weak;
+    if(!viaGoogle&&!strong(pw))e.password=t.e_weak;
     if(mode==='register'&&!verified)e.phone=e164From(cc.dial,phone)?t.waRequired:t.e_phone;
     setErrors(e);return Object.keys(e).length===0;
   };
   /** The session already exists (the WhatsApp confirmation signed the person in): save the consents, email, password and name. */
-  const social=(p:'google'|'apple')=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSignedIn();else if(r.status==='phone_required')setErrors(x=>({...x,phone:t.googleHint}));}).catch(()=>setSaveError(t.e_gen));};
+  const social=(p:'google'|'apple')=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSignedIn();else if(r.status==='phone_required'){setViaGoogle(true);setName(n=>n||socialProfile().name);setEmail(e=>e||socialProfile().email);setErrors(x=>({...x,phone:t.googleHint}));}}).catch(()=>setSaveError(t.e_gen));};
   const create=async()=>{
     if(!validate())return;
     setSaving(true);setSaveError('');
@@ -69,7 +70,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     catch(e){setSaving(false);setSaveError(net(e)?t.e_net:t.e_save);return;}
     try{await setServerEmail(email.trim());}
     catch(e){setSaving(false);if(e instanceof ApiError&&e.code==='email_taken')setErrors(x=>({...x,email:t.e_taken}));else setSaveError(net(e)?t.e_net:t.e_save);return;}
-    try{await setPassword(pw);}
+    try{if(!viaGoogle)await setPassword(pw);}
     catch(e){setSaving(false);if(e instanceof ApiError&&e.code==='weak_password')setErrors(x=>({...x,password:t.e_weak}));else setSaveError(net(e)?t.e_net:t.e_save);return;}
     try{await setServerName(name.trim());}catch{/* shown later in the profile */}
     if(bioOn)await enableBiometric(t.bioPrompt,t.bioCancel).catch(()=>false); // asks for one fingerprint check, then keeps the session for next time
@@ -92,7 +93,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
       <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr
         placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
         hint={t.emailHint} error={errors.email}/>
-      <PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>
+      {!viaGoogle&&<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
 
       {mode==='register'&&<View style={s.phoneBlock}>
         <PhoneField lang={lang} Text={T} label={t.phone} iso={cc.iso} dial={cc.dial} local={phone} editable={!waBox&&!verified} onChange={v=>{setCc({iso:v.iso,dial:v.dial});setPhone(v.local);clear('phone');}} error={errors.phone??(wa.error||null)}/>
