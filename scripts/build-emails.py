@@ -136,20 +136,18 @@ CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون')
 REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
 DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
 BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
-def row(lang, key, value, href, last=False):
-    al = 'right' if lang in RTL else 'left'
-    bd = '' if last else 'border-bottom:1px solid #2a2a2a;'
-    return ('<tr><td style="%spadding:0"><a href="%s" style="display:block;text-decoration:none;padding:14px 18px;text-align:%s">'
-            '<span style="display:block;font-size:12px;line-height:1.4;color:%s">%s</span>'
-            '<span dir="ltr" style="display:block;margin-top:2px;font-size:15px;line-height:1.5;color:#fff;font-weight:700;unicode-bidi:isolate;text-align:%s">%s</span></a></td></tr>') % (bd, href, al, MUT, CELL[key][lang], al, value.replace('@', '@<wbr>'))
-
 def app_footer(lang):
-    items = [('tel', '+971 52 594 9522', 'tel:+971525949522'), ('wa', '+971 58 514 4005', WA),
-             ('mail', 'support@truthfulclearance.com', 'mailto:support@truthfulclearance.com'),
-             ('addr', 'Al Qusais Plaza, Dubai', 'https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai')]
-    rows = ''.join(row(lang, k, v, h, i == len(items) - 1) for i, (k, v, h) in enumerate(items))
+    def pill(label, href):
+        return ('<td align="center" width="50%%" style="border:1px solid #ff991c;border-radius:12px"><a href="%s" style="display:block;padding:13px 6px;color:#ff991c;font-size:15px;line-height:1.3;font-weight:700;text-decoration:none;text-align:center">%s</a></td>') % (href, label)
+    pills = [pill(CELL['tel'][lang], 'tel:+971525949522'), pill(CELL['wa'][lang], WA)]
+    if lang in RTL: pills.reverse()
+    btns = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;table-layout:fixed"><tr>%s<td width="12" style="width:12px;font-size:0">&nbsp;</td>%s</tr></table>' % (pills[0], pills[1])
+    line = 'margin:0;font-size:14px;line-height:1.9;text-align:center;color:#cfcfcf'
+    info = ('<p style="%s"><a href="mailto:support@truthfulclearance.com" style="color:#ffffff;text-decoration:none;font-weight:600">support@<wbr>truthfulclearance.com</a></p>'
+            '<p style="%s"><a href="https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai" style="color:#cfcfcf;text-decoration:none">Al Qusais Plaza, Dubai</a></p>'
+            '<p dir="ltr" style="%s;color:%s;font-size:13px">+971 52 594 9522 &nbsp;·&nbsp; +971 58 514 4005</p>') % (line, line, line, MUT)
     return ('<tr><td style="padding:26px 22px 0"><a href="%s"><img src="%s" width="536" alt="Truthful · Government &amp; PRO Services" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:16px"></a></td></tr>'
-            '<tr><td style="padding:14px 22px 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;background:#141414;border:1px solid #2a2a2a;border-radius:16px;border-collapse:separate;overflow:hidden">%s</table></td></tr>') % (SITE, BANNER, rows)
+            '<tr><td style="padding:18px 22px 0">%s</td></tr><tr><td style="padding:14px 22px 0">%s</td></tr>') % (SITE, BANNER, btns, info)
 
 # Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
 BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
