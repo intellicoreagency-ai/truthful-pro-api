@@ -1,4 +1,6 @@
-import { beforeAll, afterAll, describe, expect, it } from 'vitest'
+import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
+import { exportJWK, generateKeyPair, SignJWT } from 'jose'
+import { sha256Hex } from '../src/crypto'
 import { getPlatformProxy } from 'wrangler'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -2318,4 +2320,115 @@ describe('dashboard contract', () => {
     const dash = [...(m?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1])
     expect(dash).toEqual([...REQUEST_STATUSES])
   })
+})
+
+
+describe('social authentication', () => {
+  let keys: Awaited<ReturnType<typeof generateKeyPair>>
+  const googleId = 'truthful-test.apps.googleusercontent.com'
+  const appleId = 'com.truthful.test'
+  const nonce = 'synthetic-apple-nonce'
+
+  beforeAll(async () => {
+    keys = await generateKeyPair('RS256')
+    const jwk = { ...await exportJWK(keys.publicKey), kid: 'social-test', alg: 'RS256' }
+    const fetchReal = globalThis.fetch
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url === 'https://www.googleapis.com/oauth2/v3/certs' || url === 'https://appleid.apple.com/auth/keys') {
+        return Promise.resolve(new Response(JSON.stringify({ keys: [jwk] }), { status: 200 }))
+      }
+      return fetchReal(input, init)
+    })
+  })
+  afterAll(() => vi.unstubAllGlobals())
+
+  async function token(subject: string, options: { apple?: boolean; audience?: string; expires?: number; wrongKey?: boolean } = {}) {
+    const key = options.wrongKey ? (await generateKeyPair('RS256')).privateKey : keys.privateKey
+    return new SignJWT(options.apple ? { nonce: await sha256Hex(nonce) } : {})
+      .setProtectedHeader({ alg: 'RS256', kid: 'social-test' })
+      .setSubject(subject).setIssuer(options.apple ? 'https://appleid.apple.com' : 'https://accounts.google.com')
+      .setAudience(options.audience ?? (options.apple ? appleId : googleId))
+      .setExpirationTime(options.expires ?? Math.floor(Date.now() / 1000) + 600).sign(key)
+  }
+  function staging<T>(run: () => Promise<T>) {
+    const previous = env
+    env = { ...env, ENVIRONMENT: 'staging', GOOGLE_CLIENT_IDS: googleId, APPLE_CLIENT_IDS: appleId }
+    return run().finally(() => { env = previous })
+  }
+  async function signIn(idToken: string, ip?: string) {
+    return call('POST', '/v1/auth/social', { ip, body: { provider: 'google', idToken } })
+  }
+  async function linkTokenFor(subject: string) {
+    const response = await signIn(await token(subject))
+    expect(response.status).toBe(200)
+    const data = await response.json() as { status: string; linkToken: string }
+    expect(data.status).toBe('phone_required')
+    return data.linkToken
+  }
+  function link(session: string, linkToken: string) {
+    return call('POST', '/v1/auth/social/link', { token: session, body: { linkToken } })
+  }
+
+  it('does not enable social sign-in in production even with configured audiences', async () => {
+    const response = await app.fetch(new Request('https://api.test/v1/auth/social', { method: 'POST' }),
+      { ...env, ENVIRONMENT: 'production', GOOGLE_CLIENT_IDS: googleId })
+    expect(response.status).toBe(404)
+  })
+
+  it('rejects a mismatched signature, audience, expiration and Apple nonce', () => staging(async () => {
+    for (const opts of [{ wrongKey: true }, { audience: 'another-project' }, { expires: 100 }]) {
+      const response = await signIn(await token('invalid', opts))
+      expect(response.status).toBe(401)
+      expect(await response.json()).toEqual({ error: 'invalid_token' })
+    }
+    const idToken = await token('apple-nonce', { apple: true })
+    const response = await call('POST', '/v1/auth/social', { body: { provider: 'apple', idToken, nonce: 'incorrect-apple-nonce' } })
+    expect(response.status).toBe(401)
+    expect((await call('POST', '/v1/auth/social', { body: { provider: 'apple', idToken, nonce } })).status).toBe(200)
+  }))
+
+  it('links once after phone sign-in, signs in the same user, and deletes the identity with the account', async () => {
+    const { json } = await login('+971521119901')
+    await staging(async () => {
+      const before = await env.DB.prepare('SELECT count(*) AS count FROM users').first()
+      const linkToken = await linkTokenFor('social-owned')
+      expect(await env.DB.prepare('SELECT count(*) AS count FROM users').first()).toEqual(before)
+      expect((await call('POST', '/v1/auth/social/link', { body: { linkToken } })).status).toBe(401)
+      const claims = await Promise.all([link(json.accessToken, linkToken), link(json.accessToken, linkToken)])
+      expect(claims.map((response) => response.status).sort()).toEqual([200, 401])
+      const profile = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string; identities: string[] } }
+      expect(profile.user.identities).toEqual(['google'])
+      const signed = await (await signIn(await token('social-owned'))).json() as { status: string; accessToken: string }
+      expect(signed.status).toBe('signed_in')
+      const signedProfile = await (await call('GET', '/v1/me', { token: signed.accessToken })).json() as { user: { id: string } }
+      expect(signedProfile.user.id).toBe(profile.user.id)
+      expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE' } })).status).toBe(200)
+      expect(await env.DB.prepare("SELECT user_id FROM user_identities WHERE subject='social-owned'").first()).toBeNull()
+    })
+  })
+
+  it('rejects expired tokens and prevents reassignment of a linked identity', async () => {
+    const first = (await login('+971521119902')).json
+    const second = (await login('+971521119903')).json
+    await staging(async () => {
+      const expired = await linkTokenFor('social-expired')
+      await env.DB.prepare("UPDATE social_link_tokens SET expires_at=0 WHERE subject='social-expired'").run()
+      expect((await link(first.accessToken, expired)).status).toBe(401)
+      const tokenA = await linkTokenFor('social-conflict')
+      const tokenB = await linkTokenFor('social-conflict')
+      expect((await link(first.accessToken, tokenA)).status).toBe(200)
+      const conflict = await link(second.accessToken, tokenB)
+      expect(conflict.status).toBe(409)
+      expect(await conflict.json()).toEqual({ error: 'identity_taken' })
+    })
+  })
+
+  it('rate-limits repeated social requests by IP and subject', () => staging(async () => {
+    const idToken = await token('social-rate-limit')
+    for (let i = 0; i < 10; i++) expect((await signIn(idToken, `10.80.0.${i}`)).status).toBe(200)
+    expect((await signIn(idToken, '10.80.0.50')).status).toBe(429)
+    for (let i = 0; i < 30; i++) expect((await signIn('invalid-token', '10.80.0.99')).status).toBe(401)
+    expect((await signIn('invalid-token', '10.80.0.99')).status).toBe(429)
+  }))
 })

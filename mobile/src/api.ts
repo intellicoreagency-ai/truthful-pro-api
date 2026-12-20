@@ -74,6 +74,26 @@ export async function passwordLogin(email:string,password:string){
   const j=await json<{accessToken:string;refreshToken:string}>(await call('POST','/v1/auth/login',{auth:false,body:{email:email.trim(),password}}));
   await saveTokens(j.accessToken,j.refreshToken);
 }
+export type SocialIdentityProvider='google'|'apple';
+type SocialAuthResponse=
+  | {status:'signed_in';accessToken:string;refreshToken:string;isNewUser:false}
+  | {status:'phone_required';linkToken:string};
+
+/** Called by the platform sign-in adapter after it obtains an ID token. */
+export async function exchangeSocialIdentity(provider:SocialIdentityProvider,idToken:string,nonce?:string){
+  const result=await json<SocialAuthResponse>(await call('POST','/v1/auth/social',{auth:false,body:{provider,idToken,nonce}}));
+  if(result.status==='signed_in'){
+    await saveTokens(result.accessToken,result.refreshToken);
+    return {status:result.status} as const;
+  }
+  return result;
+}
+
+/** Account ownership is established by the existing phone-verified session. */
+export async function linkSocialIdentity(linkToken:string){
+  await call('POST','/v1/auth/social/link',{body:{linkToken}});
+}
+
 /** Sets or changes the password. currentPassword is needed only when changing it long after signing in. Errors: weak_password, current_password_required. */
 export async function setPassword(password:string,currentPassword?:string){await call('POST','/v1/me/password',{body:{password,...(currentPassword?{currentPassword}:{})}})}
 export async function waPoll(phone:string,c:Pick<WaChallenge,'challengeId'|'pollToken'>):Promise<{status:'pending'|'expired'|'verified';isNewUser?:boolean}>{

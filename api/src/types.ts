@@ -1,4 +1,6 @@
 export interface Env {
+  GOOGLE_CLIENT_IDS?: string
+  APPLE_CLIENT_IDS?: string
   DB: D1Database
   DOCS: R2Bucket
   ENVIRONMENT: string

@@ -4,6 +4,7 @@ import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword
 import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
 import { sendOtp } from './sms'
+import { linkSocialIdentity, socialSignIn } from './socialAuth'
 import { staff } from './staff'
 import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
 import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, requiredFileSlots, documentExpiry } from './docMatch'
@@ -223,6 +224,8 @@ app.post('/v1/auth/login', async (c) => {
   return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
 })
 
+app.post('/v1/auth/social', socialSignIn(issueSession))
+
 app.post('/v1/auth/refresh', async (c) => {
   const body = await jsonBody(c)
   const token = typeof body?.refreshToken === 'string' ? body.refreshToken : ''
@@ -246,6 +249,8 @@ app.post('/v1/auth/refresh', async (c) => {
 const authed = new Hono<{ Bindings: Env; Variables: Vars }>()
 authed.use('*', requireAuth)
 
+authed.post('/auth/social/link', linkSocialIdentity)
+
 authed.post('/auth/logout', async (c) => {
   await c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE id=?').bind(Date.now(), c.get('sessionId')).run()
   return c.json({ ok: true })
@@ -254,7 +259,8 @@ authed.post('/auth/logout', async (c) => {
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
   const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pw: number }>()
-  return c.json({ user: u ? { ...u, email_set: !!u.has_email, email_verified: !!u.email_verified_at, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pw: undefined } : u })
+  const identities = u ? await c.env.DB.prepare('SELECT DISTINCT provider FROM user_identities WHERE user_id=? ORDER BY provider').bind(c.get('userId')).all<{ provider: string }>() : null
+  return c.json({ user: u ? { ...u, identities: identities?.results.map(({ provider }) => provider) ?? [], email_set: !!u.has_email, email_verified: !!u.email_verified_at, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pw: undefined } : u })
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
@@ -354,6 +360,7 @@ authed.delete('/me', async (c) => {
     c.env.DB.prepare('UPDATE request_files SET deleted_at=?, name=?, r2_key=? WHERE user_id=?').bind(now, 'deleted', 'deleted', uid),
     c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE user_id=?").bind(now, uid),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=?').bind(now, uid),
+    c.env.DB.prepare('DELETE FROM user_identities WHERE user_id=?').bind(uid),
     c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
   ])
   await audit(c, 'privacy.delete', uid)
