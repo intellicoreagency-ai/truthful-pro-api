@@ -2319,3 +2319,55 @@ describe('dashboard contract', () => {
     expect(dash).toEqual([...REQUEST_STATUSES])
   })
 })
+
+describe('Google sign-in', () => {
+  const GID = 'test-client.apps.googleusercontent.com'
+  let kp: CryptoKeyPair, jwk: JsonWebKey & { kid: string }
+  const b64u = (x: string | ArrayBuffer) => Buffer.from(typeof x === 'string' ? x : new Uint8Array(x)).toString('base64url')
+  async function idToken(over: Record<string, unknown> = {}, sub = 'g-1') {
+    const h = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1' }))
+    const p = b64u(JSON.stringify({ iss: 'https://accounts.google.com', aud: GID, sub, exp: Math.floor(Date.now() / 1000) + 600, nonce: 'n-1', ...over }))
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(`${h}.${p}`))
+    return `${h}.${p}.${b64u(sig)}`
+  }
+  const social = (idt: string, nonce = 'n-1') => call('POST', '/v1/auth/social', { body: { provider: 'google', idToken: idt, nonce } })
+  const realFetch = globalThis.fetch
+  beforeAll(async () => {
+    kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair
+    jwk = { ...(await crypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1' } as JsonWebKey & { kid: string }
+    globalThis.fetch = (async (u: unknown) => String(u).includes('googleapis.com/oauth2/v3/certs') ? new Response(JSON.stringify({ keys: [jwk] })) : realFetch(u as string)) as typeof fetch
+    env = { ...env, GOOGLE_CLIENT_IDS: GID } as Env
+  })
+  afterAll(() => { globalThis.fetch = realFetch })
+
+  it('a new Google identity needs the phone first, then links, then signs in on its own', async () => {
+    const first = await (await social(await idToken())).json() as { status: string; linkToken: string }
+    expect(first.status).toBe('phone_required')
+    const { json: me } = await login('+971501119990')
+    expect((await call('POST', '/v1/auth/social/link', { token: me.accessToken, body: { linkToken: first.linkToken } })).status).toBe(200)
+    const again = await (await social(await idToken())).json() as { status: string; accessToken: string }
+    expect(again.status).toBe('signed_in')
+    const profile = await (await call('GET', '/v1/me', { token: again.accessToken })).json() as { user: { identities: string[] } }
+    expect(profile.user.identities).toEqual(['google'])
+  })
+  it('refuses a token with a wrong audience, a wrong nonce, an expired time or a forged signature', async () => {
+    expect((await social(await idToken({ aud: 'other' }))).status).toBe(401)
+    expect((await social(await idToken(), 'different')).status).toBe(401)
+    expect((await social(await idToken({ exp: 1 }))).status).toBe(401)
+    const t = (await idToken()).split('.'); t[2] = b64u('forged-signature-bytes'.repeat(15))
+    expect((await social(t.join('.'))).status).toBe(401)
+  })
+  it('does not let a second user take an identity that is already linked', async () => {
+    const first = await (await social(await idToken({}, 'g-2'))).json() as { linkToken: string }
+    const a = (await login('+971501119991')).json, b = (await login('+971501119992')).json
+    expect((await call('POST', '/v1/auth/social/link', { token: a.accessToken, body: { linkToken: first.linkToken } })).status).toBe(200)
+    expect((await call('POST', '/v1/auth/social/link', { token: b.accessToken, body: { linkToken: first.linkToken } })).status).toBe(409)
+    expect((await call('POST', '/v1/auth/social/link', { token: b.accessToken, body: { linkToken: 'junk' } })).status).toBe(401)
+  })
+  it('is refused as not configured when no client id is set', async () => {
+    const saved = env
+    env = { ...env, GOOGLE_CLIENT_IDS: '' } as Env
+    expect((await social(await idToken())).status).toBe(503)
+    env = saved
+  })
+})

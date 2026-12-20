@@ -17,6 +17,7 @@ ENVIRONMENT = "production"
 PUBLIC_BASE_URL = "https://truthful-pro-api-v2.mrkmallah.workers.dev"
 ALLOWED_ORIGINS = "https://app.truthfulclearance.com,https://truthful-pro-app.pages.dev"
 OTP_TTL_SECONDS = "300"
+GOOGLE_CLIENT_IDS = "6735078239-fq0bb75hgu4go783i1vhme5vn6qtemrg.apps.googleusercontent.com"   # public OAuth client id (Web); add Android/iOS ids comma-separated
 WA_BUSINESS_NUMBER = "971585144005"   # public: customers send their verification message here
 # WA_PHONE_NUMBER_ID = ""           # optional, from Meta, only for the free confirmation reply
 
