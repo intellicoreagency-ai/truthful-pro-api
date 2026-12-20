@@ -9,7 +9,7 @@ import {pick} from '../i18n';
  * the ready-made message (free for them); the server verifies the signed webhook and we poll until it says "verified", then sign in
  * automatically. The session tokens are saved by the API client in expo-secure-store (Keychain / Keystore).
  */
-export function useWaVerification(lang:Lang,onVerified:(info:{isNewUser:boolean;phone:string})=>void){
+export function useWaVerification(lang:Lang,onVerified:(info:{isNewUser:boolean;phone:string;social?:'linked'|'failed'})=>void){
   const t=pick(authCopy,lang);
   const [challenge,setChallenge]=useState<(WaChallenge&{phone:string;expiresAt:number})|null>(null);
   const [busy,setBusy]=useState(false);
@@ -44,14 +44,14 @@ export function useWaVerification(lang:Lang,onVerified:(info:{isNewUser:boolean;
       if(stop||!alive.current)return;
       try{
         const r=await waPoll(challenge.phone,challenge);
-        if(r.status==='verified'){stop=true;if(alive.current)done.current({isNewUser:!!r.isNewUser,phone:challenge.phone});return;}
+        if(r.status==='verified'){stop=true;if(alive.current)done.current({isNewUser:!!r.isNewUser,phone:challenge.phone,social:r.social});return;}
         if(r.status==='expired'||Date.now()>until){stop=true;if(alive.current){setChallenge(null);setError(t.e_expired);}return;}
       }catch(e){
         if(e instanceof ApiError&&e.status>=400&&e.status<500&&e.status!==429){stop=true;if(alive.current){setChallenge(null);setError(message(e));}return;}
       }
-      if(!stop)timer=setTimeout(tick,2000);
+      if(!stop)timer=setTimeout(tick,1000);
     };
-    timer=setTimeout(tick,2000);
+    timer=setTimeout(tick,1000);
     // JS timers pause while WhatsApp is in front: check at once when the customer returns to the app
     const sub=AppState.addEventListener('change',st=>{if(st==='active'&&!stop){clearTimeout(timer);void tick();}});
     return()=>{stop=true;clearTimeout(timer);sub.remove();};

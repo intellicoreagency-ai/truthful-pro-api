@@ -78,16 +78,19 @@ export async function passwordLogin(email:string,password:string){
 export async function setPassword(password:string,currentPassword?:string){await call('POST','/v1/me/password',{body:{password,...(currentPassword?{currentPassword}:{})}})}
 /** Google/Apple. 'signed_in' stores the session; 'phone_required' keeps the link token until the WhatsApp confirmation gives a session (waPoll links it). */
 let pendingLink:string|null=null;
+export const socialPending=()=>pendingLink!==null;
 export async function socialAuth(provider:'google'|'apple',idToken:string,nonce:string){
   const j=await json<{status:'signed_in'|'phone_required';accessToken?:string;refreshToken?:string;linkToken?:string}>(await call('POST','/v1/auth/social',{auth:false,body:{provider,idToken,nonce}}));
   if(j.status==='signed_in'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);else pendingLink=j.linkToken??null;
   return {status:j.status};
 }
-async function linkPending(){if(!pendingLink)return;const t=pendingLink;pendingLink=null;try{await call('POST','/v1/auth/social/link',{body:{linkToken:t}})}catch{}}
-export async function waPoll(phone:string,c:Pick<WaChallenge,'challengeId'|'pollToken'>):Promise<{status:'pending'|'expired'|'verified';isNewUser?:boolean}>{
+/** undefined = no Google/Apple sign-in was waiting; otherwise whether the link worked (a failure is shown to the person, never swallowed). */
+async function linkPending():Promise<'linked'|'failed'|undefined>{if(!pendingLink)return undefined;const t=pendingLink;pendingLink=null;try{await call('POST','/v1/auth/social/link',{body:{linkToken:t}});return 'linked'}catch{return 'failed'}}
+export async function waPoll(phone:string,c:Pick<WaChallenge,'challengeId'|'pollToken'>):Promise<{status:'pending'|'expired'|'verified';isNewUser?:boolean;social?:'linked'|'failed'}>{
+  let social:'linked'|'failed'|undefined;
   const j=await json<{status:'pending'|'expired'|'verified';isNewUser?:boolean;accessToken?:string;refreshToken?:string}>(await call('POST','/v1/auth/wa/poll',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
-  if(j.status==='verified'&&j.accessToken&&j.refreshToken){await saveTokens(j.accessToken,j.refreshToken);await linkPending();}
-  return {status:j.status,isNewUser:j.isNewUser};
+  if(j.status==='verified'&&j.accessToken&&j.refreshToken){await saveTokens(j.accessToken,j.refreshToken);social=await linkPending();}
+  return {status:j.status,isNewUser:j.isNewUser,social};
 }
 /** Display name for the account (the server stores it with the profile). */
 export async function setServerName(displayName:string){await call('PATCH','/v1/me',{body:{displayName}})}

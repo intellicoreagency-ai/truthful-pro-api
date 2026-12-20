@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,View} from 'react-native';
-import {ApiError,logout,recordConsent,setPassword,setServerEmail,setServerName} from '../api';
+import {ApiError,logout,recordConsent,setPassword,setServerEmail,setServerName,socialPending} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
 import {authCopy,type Lang} from './copy';
 import {e164From,isEmail} from './phone';
@@ -39,7 +39,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
   const [bioOn,setBioOn]=useState(false);const [bioCan,setBioCan]=useState(false);
   useEffect(()=>{let live=true;void biometricSupported().then(v=>{if(live)setBioCan(v)});return()=>{live=false};},[]);
   const [saveError,setSaveError]=useState('');const [saving,setSaving]=useState(false);
-  const wa=useWaVerification(lang,info=>{setVerified(true);setExisting(!info.isNewUser);setErrors(x=>({...x,phone:undefined}));});
+  const wa=useWaVerification(lang,info=>{if(info.social==='linked'){onSignedIn(info.phone);return;}if(info.social==='failed')setSaveError(t.e_link);setVerified(true);setExisting(!info.isNewUser);setErrors(x=>({...x,phone:undefined}));});
   const clear=(k:keyof typeof errors)=>setErrors(x=>({...x,[k]:undefined}));
 
   const toggleWa=()=>{
@@ -60,7 +60,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     setErrors(e);return Object.keys(e).length===0;
   };
   /** The session already exists (the WhatsApp confirmation signed the person in): save the consents, email, password and name. */
-  const social=(p:'google'|'apple')=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSignedIn();}).catch(()=>setSaveError(t.e_gen));};
+  const social=(p:'google'|'apple')=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSignedIn();else if(r.status==='phone_required')setErrors(x=>({...x,phone:t.googleHint}));}).catch(()=>setSaveError(t.e_gen));};
   const create=async()=>{
     if(!validate())return;
     setSaving(true);setSaveError('');
@@ -79,6 +79,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
   const row={flexDirection:(ar?'row-reverse':'row') as 'row'|'row-reverse'};
   const align={textAlign:(ar?'right':'left') as 'right'|'left'};
   const sentence=(txt:string)=>`${t.agree} ${txt}`;
+  useEffect(()=>{if(mode==='register'&&socialPending())setErrors(x=>({...x,phone:t.googleHint}));},[]); // arrived here from Google on the login screen
   const waiting=waBox&&!verified&&!!wa.challenge;
   const [slow,setSlow]=useState(false); // after 30 s without confirmation, say what usually went wrong
   useEffect(()=>{setSlow(false);if(!waiting)return;const id=setTimeout(()=>setSlow(true),30000);return()=>clearTimeout(id);},[waiting,wa.challenge?.challengeId]);
