@@ -117,3 +117,13 @@ export const authCopy={
     back:"واپس",
   },
 } as const;
+
+/** Welcome + two-step registration (owner, 21 Dec 2026). */
+export const flowCopy:Record<Lang,{wTitle:string;wSub:string;newAcc:string;haveAcc:string;step:string;step1:string;step2:string;s1Sub:string;s2Sub:string}>={
+  ar:{wTitle:'أهلاً بك',wSub:'خلّص معاملاتك الحكومية من جوالك وتابعها خطوة بخطوة.',newAcc:'إنشاء حساب جديد',haveAcc:'لديّ حساب · تسجيل الدخول',step:'الخطوة',step1:'الخطوة 1 من 2 · تأكيد رقم جوالك',step2:'الخطوة 2 من 2 · بياناتك',s1Sub:'خطوتان فقط. أولاً: رقم جوالك.',s2Sub:'تم تأكيد رقمك. أكمل بياناتك.'},
+  en:{wTitle:'Welcome',wSub:'Clear your government transactions from your phone and follow them step by step.',newAcc:'Create new account',haveAcc:'I have an account · Sign in',step:'Step',step1:'Step 1 of 2 · Confirm your mobile number',step2:'Step 2 of 2 · Your details',s1Sub:'Just two steps. First: your mobile number.',s2Sub:'Number confirmed. Complete your details.'},
+  ru:{wTitle:'Добро пожаловать',wSub:'Оформляйте госуслуги с телефона и следите за ними шаг за шагом.',newAcc:'Создать аккаунт',haveAcc:'У меня есть аккаунт · Войти',step:'Шаг',step1:'Шаг 1 из 2 · Подтвердите номер',step2:'Шаг 2 из 2 · Ваши данные',s1Sub:'Всего два шага. Сначала: ваш номер.',s2Sub:'Номер подтверждён. Заполните данные.'},
+  zh:{wTitle:'欢迎',wSub:'用手机办理政府事务，并逐步跟进。',newAcc:'创建新账户',haveAcc:'我已有账户 · 登录',step:'步骤',step1:'第 1 步（共 2 步）· 确认手机号',step2:'第 2 步（共 2 步）· 您的信息',s1Sub:'只需两步。首先：您的手机号。',s2Sub:'手机号已确认。请填写信息。'},
+  fr:{wTitle:'Bienvenue',wSub:'Réglez vos démarches administratives depuis votre téléphone et suivez-les pas à pas.',newAcc:'Créer un compte',haveAcc:"J'ai un compte · Se connecter",step:'Étape',step1:'Étape 1 sur 2 · Confirmez votre numéro',step2:'Étape 2 sur 2 · Vos informations',s1Sub:"Deux étapes seulement. D'abord : votre numéro.",s2Sub:'Numéro confirmé. Complétez vos informations.'},
+  ur:{wTitle:'خوش آمدید',wSub:'اپنے سرکاری معاملات فون سے نمٹائیں اور قدم بہ قدم دیکھیں۔',newAcc:'نیا اکاؤنٹ بنائیں',haveAcc:'میرا اکاؤنٹ ہے · لاگ ان',step:'مرحلہ',step1:'مرحلہ 1 از 2 · اپنے نمبر کی تصدیق',step2:'مرحلہ 2 از 2 · آپ کی معلومات',s1Sub:'صرف دو مرحلے۔ پہلے: آپ کا نمبر۔',s2Sub:'نمبر کی تصدیق ہو گئی۔ معلومات مکمل کریں۔'},
+};

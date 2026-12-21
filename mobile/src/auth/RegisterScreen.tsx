@@ -2,11 +2,10 @@ import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,View} from 'react-native';
 import {ApiError,logout,recordConsent,setPassword,setServerEmail,setServerName,socialPending,socialProfile} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
-import {authCopy,type Lang} from './copy';
+import {authCopy,flowCopy,type Lang} from './copy';
 import {e164From,isEmail} from './phone';
 import {PhoneField} from './PhoneField';
 import {DEFAULT_COUNTRY} from './countries';
-import {SocialButtons} from './SocialButtons';
 import {socialSignIn} from './social';
 import {biometricSupported,enableBiometric} from './biometric';
 import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,SecondaryButton,TextLink,type AuthText,AText} from './AuthKit';
@@ -81,26 +80,23 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
   const align={textAlign:(ar?'right':'left') as 'right'|'left'};
   const sentence=(txt:string)=>`${t.agree} ${txt}`;
   useEffect(()=>{if(mode==='register'&&socialPending())setErrors(x=>({...x,phone:t.googleHint}));},[]); // arrived here from Google on the login screen
+  const reg=mode==='register',step2=!reg||verified,f=pick(flowCopy,lang);
   const waiting=waBox&&!verified&&!!wa.challenge;
   const [slow,setSlow]=useState(false); // after 30 s without confirmation, say what usually went wrong
   useEffect(()=>{setSlow(false);if(!waiting)return;const id=setTimeout(()=>setSlow(true),30000);return()=>clearTimeout(id);},[waiting,wa.challenge?.challengeId]);
   return <AuthScaffold lang={lang} onLanguage={onLanguage} logo={logo} Text={T}
-    title={mode==='complete'?t.completeTitle:t.registerTitle} subtitle={mode==='complete'?t.completeSub:t.registerSub2}
-    footer={mode==='register'?<View style={[s.row,row]}><T lang={lang} style={s.muted}>{t.haveAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toLogin} onPress={onLogin}/></View>:null}>
+    title={mode==='complete'?t.completeTitle:t.registerTitle} subtitle={mode==='complete'?t.completeSub:verified?f.s2Sub:f.s1Sub}
+    footer={mode==='register'&&!verified?<View style={[s.row,row]}><T lang={lang} style={s.muted}>{t.haveAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toLogin} onPress={onLogin}/></View>:null}>
     <View style={s.form}>
-      <RoundedField lang={lang} Text={T} inputFont={inputFont} label={t.name} icon="user" value={name} onChangeText={v=>{setName(v);clear('name');}}
-        placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
-      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr
-        placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
-        hint={t.emailHint} error={errors.email}/>
-      {!viaGoogle&&<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
+      {reg?<View style={s.steps} accessibilityLabel={`${f.step} ${verified?2:1}/2`}><View style={[s.bar,s.barOn]}/><View style={[s.bar,verified&&s.barOn]}/></View>:null}
+      {reg?<T lang={lang} style={[s.stepLabel,align]}>{verified?f.step2:f.step1}</T>:null}
 
-      {mode==='register'&&<View style={s.phoneBlock}>
-        <PhoneField lang={lang} Text={T} label={t.phone} iso={cc.iso} dial={cc.dial} local={phone} editable={!waBox&&!verified} onChange={v=>{setCc({iso:v.iso,dial:v.dial});setPhone(v.local);clear('phone');}} error={errors.phone??(wa.error||null)}/>
+      {reg&&<View style={s.phoneBlock}>
+        {!verified&&<PhoneField lang={lang} Text={T} label={t.phone} iso={cc.iso} dial={cc.dial} local={phone} editable={!waBox} onChange={v=>{setCc({iso:v.iso,dial:v.dial});setPhone(v.local);clear('phone');}} error={errors.phone??(wa.error||null)}/>}
         {verified
           ?<View style={[s.done,row]} accessibilityLiveRegion="polite"><Icon name="check" size={18} color="#B9F2CF"/><T lang={lang} style={[s.doneText,align]}>{t.waDone}</T></View>
-          :(waBox?null:<SecondaryButton lang={lang} Text={T} label={t.confirmWa} onPress={toggleWa}/>)}
-        {!waBox&&!verified&&<T lang={lang} style={[s.hint,align]}>{t.waBtnHint}</T>}
+          :(waBox?null:<PrimaryButton lang={lang} Text={T} label={t.confirmWa} onPress={toggleWa}/>)}
+        {!waBox&&!verified&&<View style={s.waHow}><T lang={lang} style={[s.hint,align]}>{t.waBtnHint}</T></View>}
         {waBox&&!verified&&<View style={s.waCard}>
           {wa.busy&&!wa.challenge?<ActivityIndicator color={authGlass.link}/>:null}
           {waiting&&<>
@@ -115,14 +111,22 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
         {verified&&existing?<T lang={lang} style={[s.hint,align]}>{t.existing}</T>:null}
       </View>}
 
-      {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
-      {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
-      <PrimaryButton lang={lang} Text={T} label={mode==='complete'?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>
-      <T lang={lang} style={[s.notice,align]}>{t.regNotice}</T>
-      <View style={[s.row,row,{justifyContent:'center'}]}>
-        <TextLink lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/><TextLink lang={lang} Text={T} label={t.privacyLink} onPress={()=>onLegal('privacy')}/>
-      </View>
-      {mode==='register'?<SocialButtons lang={lang} Text={T} mode="register" onPress={social}/>:null}
+      {step2&&<>
+        <RoundedField lang={lang} Text={T} inputFont={inputFont} label={t.name} icon="user" value={name} onChangeText={v=>{setName(v);clear('name');}}
+          placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
+        <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr
+          placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
+          hint={t.emailHint} error={errors.email}/>
+        {!viaGoogle&&<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
+        {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
+        {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
+        <PrimaryButton lang={lang} Text={T} label={mode==='complete'?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>
+        <T lang={lang} style={[s.notice,align]}>{t.regNotice}</T>
+        <View style={[s.row,row,{justifyContent:'center'}]}>
+          <TextLink lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/><TextLink lang={lang} Text={T} label={t.privacyLink} onPress={()=>onLegal('privacy')}/>
+        </View>
+      </>}
+      {!step2&&saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
     </View>
   </AuthScaffold>;
 }
@@ -130,7 +134,9 @@ const s=StyleSheet.create({
   form:{gap:space.lg},
   row:{alignItems:'center',gap:space.xs,flexWrap:'wrap'},
   muted:{fontSize:type.callout,color:glass.textSoft},
-  phoneBlock:{gap:space.sm},
+  phoneBlock:{gap:space.md},
+  steps:{flexDirection:'row',gap:6},bar:{flex:1,height:5,borderRadius:3,backgroundColor:'rgba(255,255,255,0.3)'},barOn:{backgroundColor:'#F1DDAA'},
+  stepLabel:{fontSize:type.footnote,fontWeight:'600',color:authGlass.link},waHow:{paddingHorizontal:space.xs},
   hint:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.soft},
   waCard:{gap:space.sm,padding:space.md,borderRadius:16,backgroundColor:authGlass.field,borderWidth:1,borderColor:authGlass.border},
   waStatus:{alignItems:'center',gap:space.sm},
