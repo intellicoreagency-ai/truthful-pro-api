@@ -57,6 +57,17 @@ export async function setCustomerEmail(env: Env, userId: string, email: string):
 }
 const pendingToken = new Map<string, string>()
 
+/** One-time code email (password reset). Built-in bilingual HTML; no template needed. Returns false when email is not configured or the send failed. */
+export async function sendCodeEmail(env: Env, to: string, lang: string, code: string): Promise<boolean> {
+  const co = env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC'
+  return transmit(env, {
+    to, lang, subject: `رمز التحقق ${code} · Your code ${code}`,
+    html: wrap(env, `<h2>رمز التحقق</h2><p>أدخل هذا الرمز في التطبيق لتعيين كلمة مرور جديدة. صالح لمدة 10 دقائق. إن لم تطلبه فتجاهل هذه الرسالة.</p><p style="font-size:32px;letter-spacing:6px;font-weight:bold;direction:ltr">${esc(code)}</p>`,
+      `<h2>Your code</h2><p>Enter this code in the app to set a new password. Valid for 10 minutes. If you did not ask for it, ignore this email.</p><p style="font-size:32px;letter-spacing:6px;font-weight:bold">${esc(code)}</p>`),
+    text: `${co}: ${code}`,
+  })
+}
+
 export async function enqueueInvoiceEmail(env: Env, userId: string, docId: string): Promise<void> {
   await env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,'invoice',?,?)").bind(newId(), userId, docId, Date.now()).run()
   await flushUser(env, userId).catch(() => null)
