@@ -13,7 +13,8 @@
       "icon": "./assets/app/icon.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.truthfulclearance.pro",
@@ -31,6 +32,7 @@
       ]
     },
     "plugins": [
+      "expo-apple-authentication",
       "expo-document-picker",
       [
         "expo-image-picker",
