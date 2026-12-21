@@ -25,7 +25,7 @@ export function AuthFlow(p:Props){
     void me().then(r=>r.user.email_set===false?setScreen('contact'):p.onSignedIn(info.phone)).catch(()=>p.onSignedIn(info.phone));};
   return <View style={s.fill}>
     {screen==='welcome'
-      ?<WelcomeScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} onRegister={()=>setScreen('register')} onLogin={()=>setScreen('login')} onSignedIn={()=>enter({isNewUser:false})} onLegal={p.onLegal}/>
+      ?<WelcomeScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} onRegister={()=>setScreen('register')} onLogin={()=>setScreen('login')} onSignedIn={isNew=>enter({isNewUser:isNew})} onLegal={p.onLegal}/>
       :screen==='login'
       ?<LoginScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} Text={AText} inputFont={inputFontFor(p.lang)}
           // a number with no account yet: finish registration (name + consents) before entering the app

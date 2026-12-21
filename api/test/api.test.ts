@@ -2340,6 +2340,19 @@ describe('Google sign-in', () => {
   })
   afterAll(() => { globalThis.fetch = realFetch })
 
+  it('Google with a verified email creates the account at once (no phone), and signs in again', async () => {
+    const t = await idToken({ email: 'New.Person@Example.com', email_verified: true, name: 'New Person' }, 'g-direct')
+    const first = await (await social(t)).json() as { status: string; isNewUser: boolean; accessToken: string }
+    expect(first.status).toBe('signed_in'); expect(first.isNewUser).toBe(true)
+    const me = await (await call('GET', '/v1/me', { token: first.accessToken })).json() as { user: { display_name: string; email_set: boolean; email_verified: boolean } }
+    expect(me.user).toMatchObject({ display_name: 'New Person', email_set: true, email_verified: true })
+    const again = await (await social(await idToken({ email: 'new.person@example.com', email_verified: true }, 'g-direct'))).json() as { status: string; isNewUser: boolean }
+    expect(again).toMatchObject({ status: 'signed_in', isNewUser: false })
+  })
+  it('an unverified email claim never creates or takes an account', async () => {
+    const r = await (await social(await idToken({ email: 'x@example.com', email_verified: false }, 'g-unv'))).json() as { status: string }
+    expect(r.status).toBe('phone_required')
+  })
   it('a new Google identity needs the phone first, then links, then signs in on its own', async () => {
     const first = await (await social(await idToken())).json() as { status: string; linkToken: string }
     expect(first.status).toBe('phone_required')

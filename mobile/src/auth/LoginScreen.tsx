@@ -54,7 +54,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
       ],{cancelable:false});
     })();
   });
-  const social=(p:'google'|'apple')=>{setError(null);void socialSignIn(p).then(r=>{if(r.status==='signed_in')onVerified({isNewUser:false});else if(r.status==='phone_required')onRegister();}).catch(()=>setError(t.e_gen));};
+  const social=(p:'google'|'apple')=>{setError(null);void socialSignIn(p).then(r=>{if(r.status==='signed_in')onVerified({isNewUser:r.isNewUser});else if(r.status==='phone_required')onRegister();}).catch(e=>setError(e instanceof ApiError&&e.code==='email_taken'?t.e_taken:t.e_gen));};
   const signIn=async()=>{
     if(!isEmail(email)){setError(t.e_email);return;}
     if(!password){setError(t.e_cred);return;}
