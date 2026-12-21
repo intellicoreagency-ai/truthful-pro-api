@@ -225,7 +225,7 @@ app.post('/v1/auth/login', async (c) => {
 })
 
 
-// ---------- Google / Apple sign-in. A new identity never creates an account: the phone (WhatsApp) is confirmed first, then /auth/social/link ----------
+// ---------- Google / Apple sign-in. Google with a verified email signs in or creates the account directly; anything else confirms the phone (WhatsApp) first, then /auth/social/link ----------
 app.post('/v1/auth/social', async (c) => {
   const b = await jsonBody(c)
   const provider = b?.provider, idToken = typeof b?.idToken === 'string' ? b.idToken : '', nonce = typeof b?.nonce === 'string' ? b.nonce : ''
@@ -235,9 +235,27 @@ app.post('/v1/auth/social', async (c) => {
   const v = await verifyIdToken(c.env, provider, idToken, nonce)
   if (!v) { await audit(c, 'auth.social_fail', null); return c.json({ error: 'invalid_token' }, 401) }
   const u = await c.env.DB.prepare('SELECT u.id FROM user_identities i JOIN users u ON u.id=i.user_id WHERE i.provider=? AND i.subject=? AND u.deleted_at IS NULL').bind(provider, v.sub).first<{ id: string }>()
-  if (!u) return c.json({ status: 'phone_required', linkToken: await makeLinkToken(c.env, provider, v.sub) })
-  await audit(c, 'auth.social_login', u.id)
-  return c.json({ status: 'signed_in', isNewUser: false, ...(await issueSession(c, u.id)) })
+  if (u) { await audit(c, 'auth.social_login', u.id); return c.json({ status: 'signed_in', isNewUser: false, ...(await issueSession(c, u.id)) }) }
+  // Google proved the email: no phone step. Sign in to the account that already owns this (confirmed) email, or create one.
+  if (provider === 'google' && v.email && validEmail(v.email)) {
+    const emailHash = await hmacHex(c.env.PEPPER, `email:${v.email}`)
+    const same = await c.env.DB.prepare('SELECT id,email_verified_at FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; email_verified_at: number | null }>()
+    // an unconfirmed address could have been typed by someone else: never hand that account to the Google owner
+    if (same && !same.email_verified_at) return c.json({ error: 'email_taken' }, 409)
+    const now = Date.now()
+    let uid = same?.id ?? ''
+    const isNew = !same
+    if (!uid) {
+      uid = newId()
+      // phone is optional for Google accounts: a placeholder keeps the unique phone column valid and reads as "no phone" everywhere
+      await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,email_enc,email_hash,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(uid, await hmacHex(c.env.PEPPER, `nophone:${uid}`), await sealText(c.env.DATA_KEY, 'user-phone', ''), v.name || null, await sealText(c.env.DATA_KEY, `user-email:${uid}`, v.email), emailHash, now, now).run()
+    }
+    await c.env.DB.prepare('INSERT INTO user_identities (id,user_id,provider,subject,created_at) VALUES (?,?,?,?,?)').bind(newId(), uid, provider, v.sub, now).run()
+    await audit(c, isNew ? 'user.create_social' : 'auth.social_link_email', uid)
+    return c.json({ status: 'signed_in', isNewUser: isNew, ...(await issueSession(c, uid)) })
+  }
+  return c.json({ status: 'phone_required', linkToken: await makeLinkToken(c.env, provider, v.sub) })
 })
 
 app.post('/v1/auth/refresh', async (c) => {

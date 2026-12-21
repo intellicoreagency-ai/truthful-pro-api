@@ -12,7 +12,7 @@ import {socialAuth} from '../api';
 WebBrowser.maybeCompleteAuthSession(); // the popup lands back on the app: hand the result to the opener and close
 
 export type SocialProvider='google'|'apple';
-export type SocialResult={status:'signed_in'}|{status:'phone_required'}|{status:'cancelled'};
+export type SocialResult={status:'signed_in';isNewUser:boolean}|{status:'phone_required'}|{status:'cancelled'};
 
 /** Public OAuth client ids (Google Cloud → Auth Platform → Clients). Android/iOS stay empty until those clients exist. */
 const GOOGLE={web:'6735078239-fq0bb75hgu4go783i1vhme5vn6qtemrg.apps.googleusercontent.com',android:'',ios:''};
@@ -35,5 +35,5 @@ export async function socialSignIn(p:SocialProvider):Promise<SocialResult>{
     idToken=t.idToken??'';
   }
   if(!idToken)throw new Error('social_no_token');
-  return {status:(await socialAuth(p,idToken,nonce)).status};
+  const r=await socialAuth(p,idToken,nonce);return r.status==='signed_in'?{status:'signed_in',isNewUser:r.isNewUser}:{status:'phone_required'};
 }

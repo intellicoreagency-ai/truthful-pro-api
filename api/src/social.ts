@@ -24,7 +24,7 @@ async function keysFor(p: SocialProvider, force = false): Promise<Jwk[]> {
 const part = (s: string): Record<string, unknown> | null => { try { return JSON.parse(new TextDecoder().decode(unb64(s.replace(/-/g, '+').replace(/_/g, '/')))) } catch { return null } }
 
 /** Verifies a Google / Apple ID token (RS256 signature, issuer, audience, expiry, nonce). Returns the stable subject or null. */
-export async function verifyIdToken(env: Env, p: SocialProvider, token: string, nonce: string): Promise<{ sub: string } | null> {
+export async function verifyIdToken(env: Env, p: SocialProvider, token: string, nonce: string): Promise<{ sub: string; email?: string; name?: string } | null> {
   const ids = clientIds(env, p), seg = token.split('.')
   const [h64, b64s, s64] = seg
   if (!ids.length || seg.length !== 3 || !h64 || !b64s || !s64) return null
@@ -42,7 +42,11 @@ export async function verifyIdToken(env: Env, p: SocialProvider, token: string, 
   if (typeof body.sub !== 'string' || !body.sub || body.sub.length > 255) return null
   const want = p === 'apple' ? await sha256Hex(nonce) : nonce // Apple's token carries the SHA-256 the client sent
   if (!nonce || !(body.nonce === nonce || body.nonce === want)) return null
-  return { sub: body.sub }
+  // Google states whether it verified the address itself; only then may the email be trusted
+  const verified = body.email_verified === true || body.email_verified === 'true'
+  const email = verified && typeof body.email === 'string' && body.email.length <= 120 ? body.email.trim().toLowerCase() : undefined
+  const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : undefined
+  return { sub: body.sub, email, name }
 }
 
 /** Stateless one-time-ish link token (10 min): proves "this Google/Apple identity was verified", used after the phone is confirmed. */

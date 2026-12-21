@@ -32,7 +32,7 @@ const strong=(p:string)=>p.length>=8&&/\p{L}/u.test(p)&&/\d/.test(p);
 export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onLegal}:Props){
   const t=pick(authCopy,lang),ar=isRTL(lang);
   const T=AText;
-  const [viaGoogle,setViaGoogle]=useState(()=>mode==='register'&&socialPending()); // came from Google: name/email pre-filled, no password needed
+  const [viaGoogle,setViaGoogle]=useState(()=>(mode==='register'&&socialPending())||(mode==='complete'&&socialProfile().email!=='')); // came from Google: name/email pre-filled, no password needed
   const [name,setName]=useState(()=>viaGoogle?socialProfile().name:'');const [email,setEmail]=useState(()=>viaGoogle?socialProfile().email:'');const [pw,setPw]=useState('');const [phone,setPhone]=useState('');const [cc,setCc]=useState({iso:DEFAULT_COUNTRY.iso,dial:DEFAULT_COUNTRY.dial}); /* country code + local number */
     const [waBox,setWaBox]=useState(false);const [verified,setVerified]=useState(mode==='complete');const [existing,setExisting]=useState(false);
   const [errors,setErrors]=useState<{name?:string;email?:string;password?:string;phone?:string;consent?:string}>({});
@@ -67,7 +67,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     const net=(e:unknown)=>e instanceof ApiError&&e.code==='network';
     try{await Promise.all([recordConsent('terms',LEGAL_VERSION,true),recordConsent('privacy',PRIVACY_VERSION,true),recordConsent('document_processing',LEGAL_VERSION,true)]);}
     catch(e){setSaving(false);setSaveError(net(e)?t.e_net:t.e_save);return;}
-    try{await setServerEmail(email.trim());}
+    try{if(!(viaGoogle&&mode==='complete'&&email.trim().toLowerCase()===socialProfile().email.toLowerCase()))await setServerEmail(email.trim());}
     catch(e){setSaving(false);if(e instanceof ApiError&&e.code==='email_taken')setErrors(x=>({...x,email:t.e_taken}));else setSaveError(net(e)?t.e_net:t.e_save);return;}
     try{if(!viaGoogle)await setPassword(pw);}
     catch(e){setSaving(false);if(e instanceof ApiError&&e.code==='weak_password')setErrors(x=>({...x,password:t.e_weak}));else setSaveError(net(e)?t.e_net:t.e_save);return;}
