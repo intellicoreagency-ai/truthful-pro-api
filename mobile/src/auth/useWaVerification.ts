@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {AppState,Linking} from 'react-native';
+import {AppState,Linking,Platform} from 'react-native';
 import {ApiError,waPoll,waStagingConfirm,waStart,type WaChallenge} from './../api';
 import {authCopy,type Lang} from './copy';
 import {pick} from '../i18n';
@@ -26,8 +26,14 @@ export function useWaVerification(lang:Lang,onVerified:(info:{isNewUser:boolean;
   /** open: also open WhatsApp right away (the person just asked for it, e.g. by ticking the WhatsApp box). */
   const start=useCallback(async(phone:string,opts:{open?:boolean}={})=>{
     setError('');setBusy(true);
-    try{const c=await waStart(phone,lang); /* the ready-made WhatsApp message is written in the app language */setChallenge({...c,phone,expiresAt:Date.now()+c.expiresIn*1000});if(opts.open&&!c.stagingConfirm)void Linking.openURL(c.link).catch(()=>{});}
-    catch(e){setError(message(e));}
+    // Web: browsers only allow a new tab inside the tap itself, and the code comes from the server a moment later. Open a blank tab now, send it to WhatsApp when the code is ready.
+    const tab=opts.open&&Platform.OS==='web'&&typeof window!=='undefined'?window.open('','_blank'):null;
+    try{const c=await waStart(phone,lang); /* the ready-made WhatsApp message is written in the app language */setChallenge({...c,phone,expiresAt:Date.now()+c.expiresIn*1000});
+      if(opts.open&&!c.stagingConfirm){
+        if(tab&&!tab.closed){tab.location.href=c.link;setTimeout(()=>{try{tab.close();}catch{/* already closed */}},2500);}
+        else void Linking.openURL(c.link).catch(()=>{});
+      }else tab?.close();}
+    catch(e){tab?.close();setError(message(e));}
     finally{if(alive.current)setBusy(false);}
   },[lang,message]);
 
