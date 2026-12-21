@@ -63,22 +63,25 @@ export async function verifyOtp(phone:string,challengeId:string,code:string){
   const j=await json<{accessToken:string;refreshToken:string;isNewUser:boolean}>(await call('POST','/v1/auth/otp/verify',{auth:false,body:{phone,challengeId,code}}));
   await saveTokens(j.accessToken,j.refreshToken);return j.isNewUser;
 }
-/** stagingConfirm: only a STAGING server with this number on its tester list sets it (never production). */
-export type WaChallenge={challengeId:string;pollToken:string;code:string;expiresIn:number;link:string;stagingConfirm?:boolean};
-export const waStart=async(phone:string,language:import('./i18n').Lang)=>json<WaChallenge>(await call('POST','/v1/auth/wa/start',{auth:false,body:{phone,language}}));
-/** STAGING ONLY: an allow-listed tester confirms without sending a WhatsApp message (the server refuses it everywhere else). */
-export async function waStagingConfirm(phone:string,c:Pick<WaChallenge,'challengeId'|'pollToken'>){await call('POST','/v1/auth/wa/staging-confirm',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}})}
-/** Resolves 'pending' | 'expired' | 'verified' (+ whether the number had no account yet). On 'verified' the session tokens are stored in the device keychain/keystore (expo-secure-store). */
 /** Email + password sign-in. Errors: invalid_credentials, too_many_requests, network. */
 export async function passwordLogin(email:string,password:string){
   const j=await json<{accessToken:string;refreshToken:string}>(await call('POST','/v1/auth/login',{auth:false,body:{email:email.trim(),password}}));
   await saveTokens(j.accessToken,j.refreshToken);
 }
+/** Create an account with email + password (no phone or WhatsApp step). Errors: email_taken, weak_password, too_many_requests, network. */
+export async function registerEmail(name:string,email:string,password:string,language:string){
+  const j=await json<{accessToken:string;refreshToken:string}>(await call('POST','/v1/auth/register',{auth:false,body:{name:name.trim(),email:email.trim(),password,language}}));
+  await saveTokens(j.accessToken,j.refreshToken);
+}
+/** Password reset: a 6-digit code is emailed (always answers ok), then code + new password sign the person in. Errors: invalid_code, weak_password, too_many_requests. */
+export const resetRequest=async(email:string)=>{await call('POST','/v1/auth/reset/request',{auth:false,body:{email:email.trim()}})};
+export async function resetConfirm(email:string,code:string,password:string){
+  const j=await json<{accessToken:string;refreshToken:string}>(await call('POST','/v1/auth/reset/confirm',{auth:false,body:{email:email.trim(),code:code.trim(),password}}));
+  await saveTokens(j.accessToken,j.refreshToken);
+}
 /** Sets or changes the password. currentPassword is needed only when changing it long after signing in. Errors: weak_password, current_password_required. */
 export async function setPassword(password:string,currentPassword?:string){await call('POST','/v1/me/password',{body:{password,...(currentPassword?{currentPassword}:{})}})}
-/** Google/Apple. 'signed_in' stores the session; 'phone_required' keeps the link token until the WhatsApp confirmation gives a session (waPoll links it). */
-let pendingLink:string|null=null;
-export const socialPending=()=>pendingLink!==null;
+/** Google/Apple. A verified email signs in or creates the account at once ('signed_in'); a token without a verified email answers 'phone_required' and cannot continue. */
 /** Name/email from the Google token, only to pre-fill the form (the server never trusts them). */
 let pendingProfile:{name:string;email:string}={name:'',email:''};
 export const socialProfile=()=>pendingProfile;
@@ -86,16 +89,8 @@ function profileOf(idToken:string){try{const b=idToken.split('.')[1]??'';const j
 export async function socialAuth(provider:'google'|'apple',idToken:string,nonce:string){
   const j=await json<{status:'signed_in'|'phone_required';isNewUser?:boolean;accessToken?:string;refreshToken?:string;linkToken?:string}>(await call('POST','/v1/auth/social',{auth:false,body:{provider,idToken,nonce}}));
   pendingProfile=profileOf(idToken);
-  if(j.status==='signed_in'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);else pendingLink=j.linkToken??null;
+  if(j.status==='signed_in'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);
   return {status:j.status,isNewUser:!!j.isNewUser};
-}
-/** undefined = no Google/Apple sign-in was waiting; otherwise whether the link worked (a failure is shown to the person, never swallowed). */
-async function linkPending():Promise<'linked'|'failed'|undefined>{if(!pendingLink)return undefined;const t=pendingLink;pendingLink=null;try{await call('POST','/v1/auth/social/link',{body:{linkToken:t}});return 'linked'}catch{return 'failed'}}
-export async function waPoll(phone:string,c:Pick<WaChallenge,'challengeId'|'pollToken'>):Promise<{status:'pending'|'expired'|'verified';isNewUser?:boolean;social?:'linked'|'failed'}>{
-  let social:'linked'|'failed'|undefined;
-  const j=await json<{status:'pending'|'expired'|'verified';isNewUser?:boolean;accessToken?:string;refreshToken?:string}>(await call('POST','/v1/auth/wa/poll',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
-  if(j.status==='verified'&&j.accessToken&&j.refreshToken){await saveTokens(j.accessToken,j.refreshToken);social=await linkPending();}
-  return {status:j.status,isNewUser:j.isNewUser,social};
 }
 /** Display name for the account (the server stores it with the profile). */
 export async function setServerName(displayName:string){await call('PATCH','/v1/me',{body:{displayName}})}

@@ -1526,6 +1526,32 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
       }
     } finally { globalThis.fetch = real }
   })
+  it('email registration without a phone, login, and password reset by an emailed code', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const P = (path: string, body: unknown) => asEnv(e, 'POST', path, '', new TextEncoder().encode(JSON.stringify(body)), { 'content-type': 'application/json' })
+    const reg = await P('/v1/auth/register', { name: 'Sara Ali', email: 'Sara.Ali@Example.com', password: 'First1234', language: 'en' })
+    expect(reg.status).toBe(200)
+    const s1 = await reg.json() as { accessToken: string; isNewUser: boolean }
+    expect(s1.isNewUser).toBe(true)
+    expect(((await (await hit('GET', '/v1/me', undefined, s1.accessToken)).json()) as { user: { display_name: string; email_set: boolean } }).user).toMatchObject({ display_name: 'Sara Ali', email_set: true })
+    expect(mailbox.some((m) => m.to === 'sara.ali@example.com' && m.subject.includes('Welcome'))).toBe(true)
+    expect((await P('/v1/auth/register', { name: 'Other', email: 'sara.ali@example.com', password: 'Second1234' })).status).toBe(409)
+    expect((await P('/v1/auth/register', { name: 'Weak', email: 'weak@example.com', password: 'abc' })).status).toBe(400)
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(200)
+    mailbox.length = 0
+    expect((await P('/v1/auth/reset/request', { email: 'nobody@example.com' })).status).toBe(200) // same answer for an unknown address
+    expect(mailbox).toHaveLength(0)
+    expect((await P('/v1/auth/reset/request', { email: 'sara.ali@example.com' })).status).toBe(200)
+    const code = /\b(\d{6})\b/.exec(mailbox[0]!.text)![1]!
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code: code === '000000' ? '111111' : '000000', password: 'Newpass123' })).status).toBe(401)
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'abc' })).status).toBe(400)
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Newpass123' })).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'Newpass123' })).status).toBe(200)
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Another1234' })).status).toBe(401) // a used code never works twice
+  })
   it('email: welcome email first with a confirmation link; the invoice is emailed once the customer accepts the quotation, only to a confirmed address', async () => {
     const { mailbox } = await import('../src/mail')
     mailbox.length = 0

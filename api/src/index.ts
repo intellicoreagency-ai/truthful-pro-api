@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
+import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
@@ -225,6 +225,65 @@ app.post('/v1/auth/login', async (c) => {
 })
 
 
+// ---------- Email registration and password reset (no phone / WhatsApp step: owner decision, 22 Dec 2026) ----------
+/** Accounts without a phone keep the unique phone column valid with a placeholder; it reads as "no phone" everywhere. */
+const noPhone = async (c: C, id: string) => ({ hash: await hmacHex(c.env.PEPPER, `nophone:${id}`), enc: await sealText(c.env.DATA_KEY, 'user-phone', '') })
+app.post('/v1/auth/register', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const name = typeof b?.name === 'string' ? b.name.trim().slice(0, 80) : ''
+  const lang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : 'ar'
+  if (!(await allow(c.env, `reg:i:${clientIp(c)}`, 10, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (name.length < 2 || !validEmail(email)) return c.json({ error: 'invalid_request' }, 400)
+  if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (await c.env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first()) return c.json({ error: 'email_taken' }, 409)
+  const id = newId(), now = Date.now(), ph = await noPhone(c, id)
+  await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,language,email_lang,password_hash,password_set_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(id, ph.hash, ph.enc, name, lang === 'en' ? 'en' : 'ar', lang, await hashPassword(b.password), now, now).run()
+  try { await setCustomerEmail(c.env, id, email) } catch { await c.env.DB.prepare('UPDATE users SET deleted_at=? WHERE id=?').bind(now, id).run(); return c.json({ error: 'email_taken' }, 409) }
+  await audit(c, 'user.create_email', id)
+  return c.json({ ...(await issueSession(c, id)), isNewUser: true })
+})
+
+const RESET_WINDOW = 10 * 60 * 1000
+/** Stateless 6-digit code: HMAC of the account, its current password hash and a 10-minute window. A used code stops working because the password hash changes. */
+async function resetCode(env: Env, userId: string, pwHash: string | null, win: number) {
+  const h = await hmacHex(env.PEPPER, `reset:${userId}:${pwHash ?? ''}:${win}`)
+  return String(parseInt(h.slice(0, 8), 16) % 1_000_000).padStart(6, '0')
+}
+app.post('/v1/auth/reset/request', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  if (!validEmail(email)) return c.json({ ok: true })
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (!(await allow(c.env, `rst:i:${clientIp(c)}`, 10, 600)) || !(await allow(c.env, `rst:e:${emailHash}`, 3, 900))) return c.json({ error: 'too_many_requests' }, 429)
+  const u = await c.env.DB.prepare('SELECT id,password_hash,language,email_lang FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null; language: string; email_lang: string | null }>()
+  // the same answer whether or not the address has an account
+  if (u) await sendCodeEmail(c.env, email, u.email_lang ?? u.language, await resetCode(c.env, u.id, u.password_hash, Math.floor(Date.now() / RESET_WINDOW))).catch(() => false)
+  return c.json({ ok: true })
+})
+app.post('/v1/auth/reset/confirm', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const code = typeof b?.code === 'string' ? b.code.trim() : ''
+  if (!validEmail(email) || !/^\d{6}$/.test(code)) return c.json({ error: 'invalid_code' }, 401)
+  if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (!(await allow(c.env, `rstc:i:${clientIp(c)}`, 30, 600)) || !(await allow(c.env, `rstc:e:${emailHash}`, 5, 900))) return c.json({ error: 'too_many_requests' }, 429)
+  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
+  const win = Math.floor(Date.now() / RESET_WINDOW)
+  const ok = !!u && ((await Promise.all([win, win - 1].map((w) => resetCode(c.env, u.id, u.password_hash, w)))).some((x) => timingSafeEqual(x, code)))
+  if (!u || !ok) { await audit(c, 'auth.reset_fail', u?.id ?? null); return c.json({ error: 'invalid_code' }, 401) }
+  const now = Date.now()
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=?, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(await hashPassword(b.password), now, now, u.id),
+    c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, u.id),
+  ])
+  await audit(c, 'auth.reset_password', u.id)
+  return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
+})
+
 // ---------- Google / Apple sign-in. Google with a verified email signs in or creates the account directly; anything else confirms the phone (WhatsApp) first, then /auth/social/link ----------
 app.post('/v1/auth/social', async (c) => {
   const b = await jsonBody(c)
@@ -237,12 +296,15 @@ app.post('/v1/auth/social', async (c) => {
   const u = await c.env.DB.prepare('SELECT u.id FROM user_identities i JOIN users u ON u.id=i.user_id WHERE i.provider=? AND i.subject=? AND u.deleted_at IS NULL').bind(provider, v.sub).first<{ id: string }>()
   if (u) { await audit(c, 'auth.social_login', u.id); return c.json({ status: 'signed_in', isNewUser: false, ...(await issueSession(c, u.id)) }) }
   // Google proved the email: no phone step. Sign in to the account that already owns this (confirmed) email, or create one.
-  if (provider === 'google' && v.email && validEmail(v.email)) {
+  if (v.email && validEmail(v.email)) {
     const emailHash = await hmacHex(c.env.PEPPER, `email:${v.email}`)
     const same = await c.env.DB.prepare('SELECT id,email_verified_at FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; email_verified_at: number | null }>()
-    // an unconfirmed address could have been typed by someone else: never hand that account to the Google owner
-    if (same && !same.email_verified_at) return c.json({ error: 'email_taken' }, 409)
     const now = Date.now()
+    // an unconfirmed address may have been typed by someone else: Google proves who owns it, so cut off whoever registered it first
+    if (same && !same.email_verified_at) await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE users SET password_hash=NULL, email_verified_at=? WHERE id=?').bind(now, same.id),
+      c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, same.id),
+    ])
     let uid = same?.id ?? ''
     const isNew = !same
     if (!uid) {
