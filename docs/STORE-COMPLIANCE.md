@@ -29,6 +29,6 @@ Data linked to the user, used only for App Functionality: Name, Email, Phone, Ph
 - Payments are not collected in the app (fees paid by bank transfer for real-world services, guideline 3.1.3(e)).
 
 ## Before submit
-- Remove government logos (Amer, Tas-heel, Dubai Police, Courts) from store screenshots/banners unless an official authorisation exists.
+- Government logos (owner decision, 22 Dec): shown only as "authorities we deal with" (never as app icon, never as the main visual of a screenshot), always with the non-affiliation line. Mention in the review notes: "We process transactions at these authorities for customers; logos identify them and imply no affiliation." If the company holds an Amer/Tas-heel centre licence or written permission, attach it to the review notes.
 - Store description must include: "Private company, not affiliated with any government authority."
 - iOS: EAS build needs the owner's Expo/Apple login; Apple Services ID only for the web button.
