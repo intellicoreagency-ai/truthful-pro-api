@@ -1,4 +1,5 @@
 import type { Env } from './types'
+import { COPY, RTL, fill, langOf, type Lang } from './mailtext'
 import { hmacHex, newId, openText, randomToken, sha256Hex, sealText } from './crypto'
 
 // Customer email: a welcome email (with the confirmation link) first, then the invoice when the customer starts the transaction.
@@ -37,15 +38,33 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
   } catch { return false }
 }
 
+
 const APP = 'https://app.truthfulclearance.com'
 type Header = 'dubai' | 'welcome' | 'confirmed' | 'request' | 'docs' | 'invoice'
-// Each email has its own gold Dubai header (hosted with the web app: mobile/public/email); every email ends with the same contact footer.
-const wrap = (env: Env, ar: string, en: string, header: Header = 'dubai') => {
+// One complete email per app language (see mailtext.ts). Cairo for Arabic/Urdu and Latin text; web fonts load in Apple Mail and most apps, other clients fall back to the system font of the language.
+const FONT = "'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic','Noto Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif"
+const GOLD = 'background:linear-gradient(135deg,#D4AF37 0%,#B58E2A 100%);background-color:#C59B27'
+const ui = {
+  h: (t: string) => `<h1 style="margin:0 0 10px 0;font-size:24px;font-weight:800;color:#8C6D1F;line-height:1.4">${esc(t)}</h1>`,
+  p: (t: string, extra = '') => `<p style="margin:0 0 18px 0;font-size:15px;color:#2C2C2C;line-height:1.8;${extra}">${esc(t)}</p>`,
+  btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 4px 0"><tr><td align="center" style="border-radius:50px;${GOLD}"><a href="${esc(url)}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:15px;font-weight:700;color:#111111;text-decoration:none;border-radius:50px">${esc(t)}</a></td></tr></table>`,
+  badge: (t: string) => `<div style="margin:0 0 14px 0"><span style="display:inline-block;padding:5px 14px;border-radius:8px;background:#FBEAE7;border:1px solid #E5A99F;color:#8B1A10;font-size:12px;font-weight:700">${esc(t)}</span></div>`,
+  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0">${items.map((x, i) => `<tr><td width="34" valign="top" style="padding-bottom:12px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background-color:#C59B27;color:#FFFFFF;font-size:12px;font-weight:700">${i + 1}</span></td><td valign="top" style="padding-bottom:12px;font-size:14px;color:#2C2C2C;line-height:1.7">${esc(x)}</td></tr>`).join('')}</table>`,
+  rows: (items: [string, string, boolean?][]) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px 0">${items.map(([k, v, hl]) => `<tr><td style="padding:5px 0;font-size:13px;color:#7A6A3A;white-space:nowrap">${esc(k)}</td><td style="padding:5px 14px;font-size:15px;color:#1A1A1A;font-weight:700"><span dir="ltr"${hl ? ' style="background:#F7EFD3;border:1px solid #E0CE8E;border-radius:6px;padding:3px 10px;color:#7A5A12"' : ''}>${esc(v)}</span></td></tr>`).join('')}</table>`,
+  list: (items: string[]) => items.length ? `<ul style="margin:0 0 18px 0;padding:0 22px;font-size:14px;color:#2C2C2C;line-height:1.8">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '',
+}
+const layout = (env: Env, lang: Lang, header: Header, inner: string): string => {
   const co = [env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC']
-  const head = `<a href="https://truthfulclearance.com"><img src="${APP}/email/header-${header}.jpg" width="560" alt="Truthful · Document Clearing Services" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:14px 14px 0 0"></a>`
-  const pill = 'display:inline-block;margin:4px 3px;padding:8px 16px;border:1px solid #3a3a3a;border-radius:999px;color:#f2f2f2;text-decoration:none;font-size:13px;line-height:1.2'
-  const foot = `<div style="background:#0a0a0a;border-radius:0 0 14px 14px;padding:30px 20px 26px;text-align:center;color:#9a9a9a;font-size:12px;line-height:1.7"><div dir="rtl" style="color:#ff991c;font-weight:700;font-size:16px;letter-spacing:.2px">${esc(co[0]!)}</div><div style="color:#d6d6d6;font-size:13px;margin-top:2px">${esc(co[1]!)}</div><div style="width:44px;height:2px;background:#ff991c;margin:16px auto 14px;border-radius:2px"></div><div dir="ltr"><a href="https://wa.me/971525949522" style="${pill}">WhatsApp</a><a href="tel:+971525949522" style="${pill}">+971 52 594 9522</a><a href="mailto:support@truthfulclearance.com" style="${pill}">support@truthfulclearance.com</a></div><div style="margin-top:14px;color:#8a8a8a">Al Qusais Plaza, Dubai · truthfulclearance.com</div></div>`
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222;background:#ffffff;border:1px solid #e4e4e4;border-radius:14px;overflow:hidden">${head}<div style="padding:22px 20px 24px"><div dir="rtl" style="text-align:right">${ar}</div><hr style="margin:18px 0;border:0;border-top:1px solid #ddd"><div dir="ltr" style="text-align:left">${en}</div></div>${foot}</div>`
+  const dir = RTL.has(lang) ? 'rtl' : 'ltr', al = dir === 'rtl' ? 'right' : 'left'
+  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;display=swap" rel="stylesheet"><title>Truthful Clearance</title></head>`
+    + `<body style="margin:0;padding:0;background-color:#F4F1EA;font-family:${FONT};-webkit-font-smoothing:antialiased"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4F1EA;padding:24px 12px"><tr><td align="center">`
+    + `<table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(20,20,20,0.08);border:1px solid #E6DEC8">`
+    + `<tr><td align="center" style="background-color:#111111;padding:18px 24px 12px 24px"><div dir="rtl" style="color:#D4AF37;font-size:16px;font-weight:700">${esc(co[0]!)}</div><div style="color:#C8B98E;font-size:12px;letter-spacing:1px;margin-top:2px">${esc(co[1]!)}</div></td></tr>`
+    + `<tr><td style="background-color:#111111;border-bottom:3px solid #D4AF37;line-height:0"><a href="https://truthfulclearance.com"><img src="${APP}/email/header-${header}.jpg" width="600" alt="Truthful Clearance" style="width:100%;max-width:600px;height:auto;display:block;border:0"></a></td></tr>`
+    + `<tr><td dir="${dir}" align="${al}" style="padding:34px 36px 32px 36px;text-align:${al}">${inner}</td></tr>`
+    + `<tr><td align="center" style="background-color:#141414;border-top:3px solid #D4AF37;padding:28px 24px;text-align:center"><div dir="rtl" style="color:#D4AF37;font-size:15px;font-weight:700">${esc(co[0]!)}</div><div style="color:#E5D39B;font-size:13px;font-weight:600;margin-top:3px">${esc(co[1]!)}</div>`
+    + `<div dir="ltr" style="color:#D0D0D0;font-size:13px;margin-top:12px;line-height:1.8"><a href="https://wa.me/971525949522" style="color:#FFFFFF;text-decoration:none">+971 52 594 9522</a> &middot; <span style="color:#D4AF37">WhatsApp</span><br><a href="mailto:support@truthfulclearance.com" style="color:#FFFFFF;text-decoration:none">support@truthfulclearance.com</a><br><span style="color:#B0B0B0">Al Qusais Plaza, Dubai</span></div></td></tr>`
+    + `</table></td></tr></table></body></html>`
 }
 
 /** Sets (or replaces) the customer's email, un-confirms it and queues the welcome email that carries the confirmation link. */
@@ -64,14 +83,13 @@ export async function setCustomerEmail(env: Env, userId: string, email: string):
 }
 const pendingToken = new Map<string, string>()
 
-/** One-time code email (password reset). Built-in bilingual HTML; no template needed. Returns false when email is not configured or the send failed. */
+/** One-time code email (password reset), in the customer's language. Returns false when email is not configured or the send failed. */
 export async function sendCodeEmail(env: Env, to: string, lang: string, code: string): Promise<boolean> {
-  const co = env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC'
+  const l = langOf(lang), c = COPY[l].code
   return transmit(env, {
-    to, lang, subject: `رمز التحقق ${code} · Your code ${code}`,
-    html: wrap(env, `<h2>رمز التحقق</h2><p>أدخل هذا الرمز في التطبيق لتعيين كلمة مرور جديدة. صالح لمدة 10 دقائق. إن لم تطلبه فتجاهل هذه الرسالة.</p><p style="font-size:32px;letter-spacing:6px;font-weight:bold;direction:ltr">${esc(code)}</p>`,
-      `<h2>Your code</h2><p>Enter this code in the app to set a new password. Valid for 10 minutes. If you did not ask for it, ignore this email.</p><p style="font-size:32px;letter-spacing:6px;font-weight:bold">${esc(code)}</p>`),
-    text: `${co}: ${code}`,
+    to, lang: l, subject: fill(c.s, { code }),
+    html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}<p dir="ltr" style="margin:0 0 6px 0;font-size:34px;letter-spacing:8px;font-weight:800;color:#8C6D1F;text-align:center">${esc(code)}</p>`),
+    text: `${c.t}: ${code}`,
   })
 }
 
@@ -103,14 +121,12 @@ async function sendConfirmedMail(env: Env, userId: string): Promise<void> {
   const u = await env.DB.prepare('SELECT email_enc,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; language: string; email_lang: string | null }>()
   if (!u?.email_enc) return
   const to = await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc)
-  const app = APP
-  const btn = (t: string) => `<p><a href="${app}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${t}</a></p>`
+  const l = langOf(u.email_lang ?? u.language), c = COPY[l].confirmed
   await transmit(env, {
-    to, lang: u.email_lang && LANGS.includes(u.email_lang) ? u.email_lang : u.language, subject: 'تم تأكيد بريدك · Your email is confirmed',
-    html: wrap(env, `<h2>تم تأكيد بريدك الإلكتروني</h2><p>أصبح حسابك جاهزًا. هذه خطواتك:</p><ol><li>افتح التطبيق واختر الخدمة التي تحتاجها.</li><li>أدخل بياناتك وارفع المستندات المطلوبة (جواز أو هوية أو غيرها).</li><li>نراجع طلبك ونتابع المعاملة مع الجهات الحكومية.</li><li>نخبرك بكل مرحلة هنا وفي التطبيق، وتصلك الفاتورة على بريدك.</li></ol>${btn('افتح التطبيق')}`,
-      `<h2>Your email is confirmed</h2><p>Your account is ready. Here is what happens next:</p><ol><li>Open the app and choose the service you need.</li><li>Enter your details and upload the required documents (passport, ID, etc.).</li><li>We review your request and follow the transaction with the authorities.</li><li>We update you at every stage here and in the app, and your invoice arrives by email.</li></ol>${btn('Open the app')}`, 'confirmed'),
-    text: `Your email is confirmed. Open the app: ${app}`,
-    template: { kind: 'confirmed', params: { app_url: app } },
+    to, lang: l, subject: c.s,
+    html: layout(env, l, 'confirmed', `${ui.h(c.t)}${ui.p(c.lead, 'font-weight:600')}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`),
+    text: `${c.t}. ${APP}`,
+    template: { kind: 'confirmed', params: { app_url: APP } },
   })
 }
 
@@ -124,8 +140,8 @@ export async function flushUser(env: Env, userId: string): Promise<void> {
   const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
   for (const row of rows) {
     if (row.kind !== 'welcome' && !u.email_verified_at) continue // wait until the address is confirmed
-    const lang = u.email_lang && LANGS.includes(u.email_lang) ? u.email_lang : u.language
-    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to) : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, true) : await journeyMail(env, row.kind as JourneyKind, row.ref_id, to, lang)
+    const lang = langOf(u.email_lang ?? u.language)
+    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to, lang) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang) : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true) : await journeyMail(env, row.kind as JourneyKind, row.ref_id, to, lang)
     if (mail) mail.lang = lang
     if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
     const ok = await transmit(env, mail)
@@ -140,7 +156,8 @@ export async function flushAll(env: Env): Promise<void> {
   for (const u of users.results) await flushUser(env, u.user_id).catch(() => null)
 }
 
-async function welcomeMail(env: Env, userId: string, to: string): Promise<Mail | null> {
+
+async function welcomeMail(env: Env, userId: string, to: string, lang: Lang): Promise<Mail | null> {
   let token = pendingToken.get(userId)
   if (!token) { // retry after a restart: issue a fresh confirmation link
     token = randomToken(32)
@@ -149,17 +166,16 @@ async function welcomeMail(env: Env, userId: string, to: string): Promise<Mail |
   const base = (env.PUBLIC_BASE_URL ?? '').replace(/\/$/, '')
   const link = `${base}/v1/email/confirm?token=${encodeURIComponent(token)}`
   pendingToken.delete(userId)
-  const co = env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC'
+  const c = COPY[lang].welcome
   return {
-    to, subject: `مرحباً بك في تروثفل · Welcome to ${co}`,
-    html: wrap(env, `<h2>مرحباً بك!</h2><p>شكراً لتسجيلك لدينا. يرجى تأكيد بريدك الإلكتروني ليصلك عليه إصدار فواتير أتعابنا.</p><p><a href="${esc(link)}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">تأكيد البريد الإلكتروني</a></p>`,
-      `<h2>Welcome!</h2><p>Thank you for registering. Please confirm your email so we can send you the invoice for our fee.</p><p><a href="${esc(link)}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Confirm my email</a></p>`, 'welcome'),
-    text: `Welcome to ${co}. Confirm your email: ${link}`,
+    to, lang, subject: c.s,
+    html: layout(env, lang, 'welcome', `${ui.h(c.t)}${ui.p(c.b)}${ui.btn(c.btn, link)}`),
+    text: `${c.t} ${c.b} ${link}`,
     template: { kind: 'welcome', params: { confirm_url: link } },
   }
 }
 
-async function invoiceMail(env: Env, userId: string, docId: string, to: string, reminder = false): Promise<Mail | null> {
+async function invoiceMail(env: Env, userId: string, docId: string, to: string, lang: Lang, reminder = false): Promise<Mail | null> {
   const d = await env.DB.prepare("SELECT number,total_fils,snapshot,status FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(docId).first<{ number: string; total_fils: number; snapshot: string; status: string }>()
   if (!d || d.status !== 'issued') return null // voided or missing: nothing to send
   if (reminder) { // only while the invoice is still unpaid
@@ -169,24 +185,24 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   let s: any = {}; try { s = JSON.parse(d.snapshot) } catch { /* */ }
   const aed = `AED ${(d.total_fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const title = s.requestTitle ?? {}
-  const test = '<p style="color:#a3261a"><b>TEST COPY / نسخة تجريبية</b></p>'
-  const bank = env.COMPANY_PAYMENT_NOTE ? esc(env.COMPANY_PAYMENT_NOTE) : ''
+  const rtitle = String((RTL.has(lang) ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
+  const C = COPY[lang], iv = C.invoice
+  const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
+  const params = { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
   if (reminder) {
-    const btn = (t: string) => `<p><a href="${APP}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${t}</a></p>`
+    const r = C.reminder
     return {
-      to, subject: `تذكير بفاتورة الأتعاب ${d.number} · Invoice reminder ${d.number}`,
-      html: wrap(env, `${test}<h2>تذكير بفاتورة أتعاب الشركة</h2><p>نذكّرك بأن الفاتورة رقم <b dir="ltr">${esc(d.number)}</b> بقيمة <b dir="ltr">${aed}</b> لا تزال بانتظار السداد لنبدأ أو نواصل متابعة معاملتك.</p><p>${bank}</p>${btn('عرض الفاتورة وسدادها')}`,
-        `${test}<h2>Company fee invoice reminder</h2><p>A friendly reminder that invoice <b>${esc(d.number)}</b> for <b>${aed}</b> is still pending payment so we can start or continue your transaction.</p><p>${bank}</p>${btn('View &amp; pay invoice')}`, 'invoice'),
-      text: `Reminder: invoice ${d.number} for ${aed} is still unpaid. ${APP}`,
-      template: { kind: 'payment_reminder', params: { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', app_url: APP } },
+      to, lang, subject: fill(r.s, { n: d.number }),
+      html: layout(env, lang, 'invoice', `${ui.badge(iv.test)}${ui.h(r.t)}${ui.p(fill(r.b, { n: d.number, amt: aed }))}${bank}${ui.btn(r.btn, APP)}`),
+      text: `${fill(r.b, { n: d.number, amt: aed })} ${APP}`,
+      template: { kind: 'payment_reminder', params: { ...params, app_url: APP } },
     }
   }
   return {
-    to, subject: `فاتورة ${d.number} · Invoice ${d.number}`,
-    html: wrap(env, `${test}<h2>فاتورة أتعاب الشركة</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b><br>رقم الفاتورة: <b dir="ltr">${esc(d.number)}</b><br>المبلغ المستحق: <b dir="ltr">${aed}</b></p><p>الدفع مقدماً بالتحويل البنكي أو نقداً. ${bank}</p><p>الرسوم الحكومية تُدفع مباشرة للجهة عبر رابطها الرسمي ولا تشملها هذه الفاتورة. تجد الفاتورة الكاملة في التطبيق.</p>`,
-      `${test}<h2>Invoice for the Company fee</h2><p>Request: <b>${esc(title.en ?? '')}</b><br>Invoice: <b>${esc(d.number)}</b><br>Amount due: <b>${aed}</b></p><p>Payable in advance by bank transfer or cash. ${bank}</p><p>Government fees are paid directly to the authority through its official link and are not part of this invoice. The full invoice is in the app.</p>`, 'invoice'),
-    text: `Invoice ${d.number}: ${aed}. Payable in advance by bank transfer or cash. Government fees are paid directly to the authority.`,
-    template: { kind: 'invoice', params: { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true } },
+    to, lang, subject: fill(iv.s, { n: d.number }),
+    html: layout(env, lang, 'invoice', `${ui.badge(iv.test)}${ui.h(iv.t)}${ui.rows([[iv.req, rtitle], [iv.inv, d.number], [iv.amt, aed, true]])}${ui.p(iv.pay)}${bank}${ui.p(iv.gov, 'font-size:13px;color:#555')}`),
+    text: `${iv.s.replace('{n}', d.number)}: ${aed}. ${iv.pay}`,
+    template: { kind: 'invoice', params },
   }
 }
 
@@ -199,18 +215,8 @@ export async function enqueueJourneyEmail(env: Env, requestId: string, kind: Jou
   await flushUser(env, r.user_id).catch(() => null)
 }
 
-const J: Record<string, Record<JourneyKind, { subject: string; title: string; body: string }>> = {
-  ar: { request_received: { subject: 'استلمنا طلبك · تروثفول', title: 'استلمنا طلبك', body: 'سيراجع فريقنا طلبك ويخبرك بالخطوة التالية. يمكنك متابعة الحالة في التطبيق.' },
-        under_review: { subject: 'طلبك قيد المراجعة · تروثفول', title: 'نراجع طلبك الآن', body: 'تم استلام مستنداتك بنجاح، ويعمل فريقنا على متابعة معاملتك مع الجهات الحكومية المختصة.' },
-        completed: { subject: 'تم إنجاز معاملتك · تروثفول', title: 'اكتملت معاملتك بنجاح', body: 'يسعدنا إبلاغك بأن طلبك قد تم إنجازه بالكامل. يمكنك عرض المستندات النهائية وتحميلها من التطبيق.' },
-        documents_needed: { subject: 'مستندات مطلوبة لطلبك · تروثفول', title: 'نحتاج مستندات إضافية', body: 'لمتابعة طلبك نحتاج المستندات التالية. ارفعها من التطبيق.' } },
-  en: { request_received: { subject: 'We received your request · Truthful', title: 'We received your request', body: 'Our team will review your request and tell you the next step. You can follow the status in the app.' },
-        under_review: { subject: 'Your request is under review · Truthful', title: 'Your request is under review', body: 'We have received your documents and our specialists are following up on your transaction with the relevant authorities.' },
-        completed: { subject: 'Your transaction is complete · Truthful', title: 'Your transaction is complete', body: 'We are pleased to confirm that your request has been completed. You can view and download your final documents in the app.' },
-        documents_needed: { subject: 'Documents needed for your request · Truthful', title: 'We need more documents', body: 'To continue your request we need the documents below. Upload them in the app.' } },
-}
-/** Built-in HTML (Arabic + English); the designed per-language versions are Brevo templates (EMAIL_TEMPLATES) fed with the same params. */
-async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string, lang: string): Promise<Mail | null> {
+/** Built-in HTML in the customer's language; the Brevo templates (EMAIL_TEMPLATES) are fed with the same params. */
+async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string, lang: Lang): Promise<Mail | null> {
   const requestId = ref.split(':')[0] as string
   const r = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND deleted_at IS NULL").bind(requestId).first<{ data: string; status: string }>()
   if (!r) return null
@@ -220,14 +226,17 @@ async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string,
   const docs = kind === 'documents_needed'
     ? (await env.DB.prepare('SELECT label_ar,label_en,note_ar,note_en FROM missing_documents WHERE request_id=? AND resolved_at IS NULL ORDER BY created_at').bind(requestId).all<{ label_ar: string; label_en: string; note_ar: string; note_en: string }>()).results
     : []
-  const ar = J.ar![kind], en = J.en![kind]
-  const list = (k: 'ar' | 'en') => docs.length ? `<ul>${docs.map((x) => `<li>${esc(k === 'ar' ? x.label_ar : x.label_en)}${(k === 'ar' ? x.note_ar : x.note_en) ? ` — ${esc(k === 'ar' ? x.note_ar : x.note_en)}` : ''}</li>`).join('')}</ul>` : ''
-  const jbtn = (k: JourneyKind, l: 'ar' | 'en') => k === 'under_review' || k === 'completed' ? `<p><a href="${APP}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${l === 'ar' ? (k === 'completed' ? 'عرض وتحميل المستندات' : 'متابعة حالة الطلب') : (k === 'completed' ? 'View &amp; download documents' : 'Track request')}</a></p>` : ''
-  const label = (x: { label_ar: string; label_en: string }) => (lang === 'ar' || lang === 'ur' ? x.label_ar : x.label_en)
+  const C = COPY[lang], ar = RTL.has(lang)
+  const c = kind === 'request_received' ? C.received : kind === 'documents_needed' ? C.docs : kind === 'under_review' ? C.review : C.done
+  const btn = kind === 'under_review' ? C.review.btn : kind === 'completed' ? C.done.btn : ''
+  const ref8 = requestId.slice(0, 8).toUpperCase()
+  const rtitle = String((ar ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
+  const label = (x: { label_ar: string; label_en: string; note_ar: string; note_en: string }) => { const n = ar ? x.note_ar : x.note_en; return `${ar ? x.label_ar : x.label_en}${n ? ` — ${n}` : ''}` }
   return {
-    to, subject: `${ar.subject} · ${en.subject.split(' · ')[0]}`,
-    html: wrap(env, `<h2>${ar.title}</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b> <span dir="ltr">#${esc(requestId.slice(0, 8).toUpperCase())}</span></p><p>${ar.body}</p>${list('ar')}${jbtn(kind, 'ar')}`, `<h2>${en.title}</h2><p>Request: <b>${esc(title.en ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${en.body}</p>${list('en')}${jbtn(kind, 'en')}`, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'confirmed' : 'request'),
-    text: `${en.title}. ${en.body}`,
-    template: { kind, params: { request_ref: requestId.slice(0, 8).toUpperCase(), request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map(label).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
+    to, lang, subject: c.s,
+    html: layout(env, lang, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'confirmed' : 'request',
+      `${ui.h(c.t)}${ui.rows([[C.invoice.req, rtitle], ['#', ref8]])}${ui.p(c.b)}${ui.list(docs.map(label))}${btn ? ui.btn(btn, APP) : ''}`),
+    text: `${c.t}. ${c.b}`,
+    template: { kind, params: { request_ref: ref8, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
   }
 }
