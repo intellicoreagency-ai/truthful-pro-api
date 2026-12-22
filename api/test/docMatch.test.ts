@@ -31,11 +31,43 @@ describe('document content rules', () => {
   it('sends unreadable or unclear files to a person instead of accepting them', () => {
     expect(decide('passport', '', true)).toEqual({ status: 'unrecognised' }) // a random photo in the passport slot is refused (owner, 11 Dec)
     expect(decide('passport', 'blurry ### ~~', true)).toEqual({ status: 'unrecognised' })
-    expect(decide('core-ejari', '', true)).toEqual({ status: 'review', reason: 'unreadable' })
+    expect(decide('core-ejari', '', true)).toEqual({ status: 'unrecognised' }) // every typed slot refuses a file with no sign of its document (owner, 22 Dec)
     expect(decide('passport', 'some long letter about a visit to the office with no document fields at all in it here', false)).toEqual({ status: 'unrecognised' })
-    expect(decide('core-ejari', 'some long letter about a visit to the office with no document fields at all in it here', false)).toEqual({ status: 'review', reason: 'fields_not_found' })
+    expect(decide('core-licence', 'some long letter about a visit to the office with no document fields at all in it here', false)).toEqual({ status: 'unrecognised' })
     expect(decide('passport', null, false)).toEqual({ status: 'review', reason: 'inspector_unavailable' })
     expect(decide(null, PASSPORT, false)).toEqual({ status: 'review', reason: 'no_slot' })
+  })
+  it('recognises the other typed documents in their slots and refuses anything else', () => {
+    const SAMPLES: Record<string, [string, string]> = {
+      employment: ['MOHRE Employment Contract\nEmployer Test Co\nEmployee Test Sample\nBasic salary 5000 AED\nProbation 6 months', 'employment'],
+      'police-clearance': ['Certificate of Good Conduct\nPolice Clearance Certificate\nNo criminal record\nDubai Police', 'police-clearance'],
+      'establishment-card': ['Establishment Card\nEstablishment No 1234\nCompany Code 99\nMinistry of Human Resources', 'establishment-card'],
+      certificate: ['TEST UNIVERSITY\nThis certifies that Test Sample has completed the Bachelor degree\nGraduation 2020\nCertificate', 'certificate'],
+      birth: ['Birth Certificate\nDate of birth 01/01/2026\nPlace of birth Dubai\nFather Test\nMother Test', 'birth'],
+      marriage: ['Marriage Certificate\nHusband Test Sample\nWife Test Sample\nMarriage contract', 'marriage'],
+      medical: ['Medical Fitness Certificate\nMedical examination\nHIV negative\nChest X-ray normal\nFit for residence', 'medical'],
+      vehicle: ['Vehicle Registration\nTraffic File No 123\nChassis No ABC123\nPlate No A 12345', 'vehicle'],
+      ticket: ['E-ticket Itinerary\nPassenger Test Sample\nFlight EK 001 Departure Dubai Arrival London\nBooking reference ABC123', 'ticket'],
+      'company-noc': ['To whom it may concern\nNo Objection Certificate NOC\nThe company has no objection to the employee', 'company-noc'],
+      declaration: ['Customs Declaration\nBill of entry\nImporter Test Trading\nHS code 8471\nConsignment shipment cargo', 'declaration'],
+    }
+    for (const [slot, [text]] of Object.entries(SAMPLES)) {
+      expect(decide(slot, text, false).status, slot).toBe('match')
+      expect(decide(slot, INVOICE, false).status, `${slot} refuses an invoice`).toBe('mismatch')
+      expect(decide(slot, 'some long letter about a visit to the office with no document fields at all in it here', false).status, `${slot} refuses random text`).toBe('unrecognised')
+      expect(decide(slot, '', true).status, `${slot} refuses a blank image`).toBe('unrecognised')
+    }
+  })
+  it('recognises licences from the other emirates and free zones, Tawtheeq contracts, and refuses ordinary text', () => {
+    const AD = 'Abu Dhabi Department of Economic Development\nCommercial License\nLicense No CN-1234567\nLegal form Limited Liability Company\nTAMM'
+    const DMCC = 'DMCC Free Zone\nBusiness License\nLicense No 1234\nLegal form Free Zone Company'
+    const SHJ = 'حكومة الشارقة دائرة التنمية الاقتصادية\nرخصة تجارية\nرقم الرخصة 123\nالشكل القانوني'
+    const TAW = 'Tawtheeq Tenancy Contract\nLessor Test Owner\nLessee Test Sample\nContract period 1 year\nPremises No 12'
+    for (const t of [AD, DMCC, SHJ]) expect(decide('core-licence', t, false).status).toBe('match')
+    expect(decide('core-ejari', TAW, false).status).toBe('match')
+    const NEWS = 'We added a new menu to the restaurant last week and the free zone shuttle was moved because the road was closed for the issue date announcement.'
+    expect(decide('core-licence', NEWS, false).status).toBe('unrecognised')
+    expect(decide('core-ejari', NEWS, false).status).toBe('unrecognised')
   })
   it('photos: another document is refused, anything else is looked at by a person', () => {
     expect(decide('photo', INVOICE, false)).toEqual({ status: 'mismatch', detected: 'invoice' })
