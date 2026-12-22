@@ -4,7 +4,7 @@ import { hmacHex, newId, openText, randomToken, sha256Hex, sealText } from './cr
 // Customer email: a welcome email (with the confirmation link) first, then the invoice when the customer starts the transaction.
 // Nothing is sent unless EMAIL_MODE is configured ('brevo'); tests use 'capture'. Invoices go only to a CONFIRMED address.
 export type Mail = { to: string; subject: string; html: string; text: string; lang?: string; template?: { kind: MailKind; params: Record<string, string | boolean> } }
-export type MailKind = 'welcome' | 'invoice' | 'request_received' | 'documents_needed'
+export type MailKind = 'welcome' | 'confirmed' | 'invoice' | 'request_received' | 'documents_needed'
 const LANGS = ['ar', 'en', 'ru', 'zh', 'fr', 'ur']
 export const mailbox: Mail[] = [] // 'capture' mode only (never used in production)
 
@@ -36,9 +36,12 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
   } catch { return false }
 }
 
+const HEADER_IMG = 'https://app.truthfulclearance.com/email/header-dubai.jpg' // hosted with the web app (mobile/public/email)
+const HEADER_LINK = 'https://truthfulclearance.com'
 const wrap = (env: Env, ar: string, en: string) => {
   const co = [env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC']
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222"><div dir="rtl" style="text-align:right">${ar}</div><hr style="margin:18px 0;border:0;border-top:1px solid #ddd"><div dir="ltr" style="text-align:left">${en}</div><p style="color:#888;font-size:12px;margin-top:24px">${esc(co[0]!)} · ${esc(co[1]!)}</p></div>`
+  const head = `<a href="${HEADER_LINK}"><img src="${HEADER_IMG}" width="560" alt="Truthful · Document Clearing Services" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px 12px 0 0"></a>`
+  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222">${head}<div style="padding:18px 6px 0"><div dir="rtl" style="text-align:right">${ar}</div><hr style="margin:18px 0;border:0;border-top:1px solid #ddd"><div dir="ltr" style="text-align:left">${en}</div><p style="color:#888;font-size:12px;margin-top:24px">${esc(co[0]!)} · ${esc(co[1]!)}</p></div></div>`
 }
 
 /** Sets (or replaces) the customer's email, un-confirms it and queues the welcome email that carries the confirmation link. */
@@ -81,7 +84,25 @@ export async function confirmEmail(env: Env, token: string): Promise<boolean> {
   const r = await env.DB.prepare('UPDATE users SET email_verified_at=?, email_token_hash=NULL WHERE id=? AND email_token_hash=?').bind(Date.now(), u.id, h).run()
   if (!r.meta.changes) return false
   await flushUser(env, u.id).catch(() => null)
+  await sendConfirmedMail(env, u.id).catch(() => null)
   return true
+}
+
+/** After the address is confirmed: what happens next, in four steps (the journey's second message). */
+async function sendConfirmedMail(env: Env, userId: string): Promise<void> {
+  if (emailMode(env) === 'none') return
+  const u = await env.DB.prepare('SELECT email_enc,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; language: string; email_lang: string | null }>()
+  if (!u?.email_enc) return
+  const to = await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc)
+  const app = 'https://app.truthfulclearance.com'
+  const btn = (t: string) => `<p><a href="${app}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${t}</a></p>`
+  await transmit(env, {
+    to, lang: u.email_lang && LANGS.includes(u.email_lang) ? u.email_lang : u.language, subject: 'تم تأكيد بريدك · Your email is confirmed',
+    html: wrap(env, `<h2>تم تأكيد بريدك الإلكتروني</h2><p>أصبح حسابك جاهزًا. هذه خطواتك:</p><ol><li>افتح التطبيق واختر الخدمة التي تحتاجها.</li><li>أدخل بياناتك وارفع المستندات المطلوبة (جواز أو هوية أو غيرها).</li><li>نراجع طلبك ونتابع المعاملة مع الجهات الحكومية.</li><li>نخبرك بكل مرحلة هنا وفي التطبيق، وتصلك الفاتورة على بريدك.</li></ol>${btn('افتح التطبيق')}`,
+      `<h2>Your email is confirmed</h2><p>Your account is ready. Here is what happens next:</p><ol><li>Open the app and choose the service you need.</li><li>Enter your details and upload the required documents (passport, ID, etc.).</li><li>We review your request and follow the transaction with the authorities.</li><li>We update you at every stage here and in the app, and your invoice arrives by email.</li></ol>${btn('Open the app')}`),
+    text: `Your email is confirmed. Open the app: ${app}`,
+    template: { kind: 'confirmed', params: { app_url: app } },
+  })
 }
 
 type Row = { id: string; kind: string; ref_id: string; attempts: number }

@@ -109,6 +109,17 @@ APP = 'https://truthfulclearance.com'
 def tl(ar, en, ru, zh, fr, ur): return {'ar': ar, 'en': en, 'ru': ru, 'zh': zh, 'fr': fr, 'ur': ur}
 T['app-welcome'] = dict(T['welcome-confirm'])
 T['app-invoice'] = dict(T['invoice'])
+T['app-confirmed'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': None,
+ 'subject': tl('تم تأكيد بريدك · هذه خطواتك التالية', 'Your email is confirmed · what happens next', 'Email подтверждён · что дальше', '邮箱已确认 · 接下来怎么办', 'E-mail confirmé · la suite', 'ای میل تصدیق شدہ · آگے کیا ہوگا'),
+ 'pre': tl('حسابك جاهز. أربع خطوات بسيطة.', 'Your account is ready. Four simple steps.', 'Аккаунт готов. Четыре простых шага.', '账户已就绪。四个简单步骤。', 'Votre compte est prêt. Quatre étapes simples.', 'آپ کا اکاؤنٹ تیار ہے۔ چار آسان مراحل۔'),
+ 'title': tl('تم تأكيد بريدك الإلكتروني', 'Your email is confirmed', 'Email подтверждён', '邮箱已确认', 'Votre e-mail est confirmé', 'آپ کی ای میل تصدیق شدہ ہے'),
+ 'body': {'ar': ['أصبح حسابك جاهزًا. هذه خطواتك:', '١) افتح التطبيق واختر الخدمة. ٢) أدخل بياناتك وارفع المستندات المطلوبة. ٣) نراجع طلبك ونتابعه مع الجهات الحكومية. ٤) نخبرك بكل مرحلة، وتصلك الفاتورة على بريدك.'],
+          'en': ['Your account is ready. Here is what happens next:', '1) Open the app and choose the service. 2) Enter your details and upload the required documents. 3) We review your request and follow it with the authorities. 4) We update you at every stage, and your invoice arrives by email.'],
+          'ru': ['Аккаунт готов. Дальше:', '1) Откройте приложение и выберите услугу. 2) Введите данные и загрузите документы. 3) Мы проверим заявку и поведём её в госорганах. 4) Сообщаем о каждом этапе, счёт придёт на email.'],
+          'zh': ['您的账户已就绪。接下来：', '1) 打开应用并选择服务。2) 填写资料并上传所需文件。3) 我们审核并向政府部门办理。4) 每个阶段都会通知您，发票将发送到邮箱。'],
+          'fr': ['Votre compte est prêt. La suite :', '1) Ouvrez l\'application et choisissez le service. 2) Saisissez vos informations et envoyez les documents. 3) Nous examinons et suivons votre demande auprès des autorités. 4) Nous vous informons à chaque étape, la facture arrive par e-mail.'],
+          'ur': ['آپ کا اکاؤنٹ تیار ہے۔ آگے:', '۱) ایپ کھولیں اور سروس چنیں۔ ۲) تفصیلات درج کریں اور مطلوبہ دستاویزات اپ لوڈ کریں۔ ۳) ہم درخواست کا جائزہ لے کر سرکاری اداروں میں پیروی کرتے ہیں۔ ۴) ہر مرحلے پر اطلاع ملے گی، انوائس ای میل پر آئے گی۔']},
+ 'btn': tl('افتح التطبيق', 'Open the app', 'Открыть приложение', '打开应用', 'Ouvrir l\'application', 'ایپ کھولیں')}
 T['app-request-received'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': 'ref',
  'subject': tl('استلمنا طلبك #{{ params.request_ref }} · تروثفول', 'We received your request #{{ params.request_ref }} · Truthful', 'Мы получили вашу заявку #{{ params.request_ref }} · Truthful', '我们已收到您的申请 #{{ params.request_ref }} · Truthful', 'Nous avons reçu votre demande #{{ params.request_ref }} · Truthful', 'ہمیں آپ کی درخواست #{{ params.request_ref }} مل گئی · ٹروتھفل'),
  'pre': tl('طلبك قيد المراجعة.', 'Your request is under review.', 'Ваша заявка на рассмотрении.', '您的申请正在审核中。', 'Votre demande est en cours d\'examen.', 'آپ کی درخواست زیرِ جائزہ ہے۔'),
@@ -136,6 +147,7 @@ CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون')
 REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
 DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
 BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
+HEADER = 'https://app.truthfulclearance.com/email/header-dubai.jpg'  # hosted with the web app (mobile/public/email)
 def app_footer(lang):
     def pill(label, href):
         return ('<td align="center" width="50%%" style="border:1px solid #ff991c;border-radius:12px"><a href="%s" style="display:block;padding:13px 6px;color:#ff991c;font-size:15px;line-height:1.3;font-weight:700;text-decoration:none;text-align:center">%s</a></td>') % (href, label)
@@ -146,8 +158,7 @@ def app_footer(lang):
     info = ('<p style="%s"><a href="mailto:support@truthfulclearance.com" style="color:#ffffff;text-decoration:none;font-weight:600">support@<wbr>truthfulclearance.com</a></p>'
             '<p style="%s"><a href="https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai" style="color:#cfcfcf;text-decoration:none">Al Qusais Plaza, Dubai</a></p>'
             '<p dir="ltr" style="%s;color:%s;font-size:13px">+971 52 594 9522 &nbsp;·&nbsp; +971 58 514 4005</p>') % (line, line, line, MUT)
-    return ('<tr><td style="padding:26px 22px 0"><a href="%s"><img src="%s" width="536" alt="Truthful · Government &amp; PRO Services" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:16px"></a></td></tr>'
-            '<tr><td style="padding:18px 22px 0">%s</td></tr><tr><td style="padding:14px 22px 0">%s</td></tr>') % (SITE, BANNER, btns, info)
+    return ('<tr><td style="padding:26px 22px 0">%s</td></tr><tr><td style="padding:14px 22px 0">%s</td></tr>') % (btns, info)
 
 # Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
 BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
@@ -183,7 +194,7 @@ def page(lang, name):
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{BG}">{t['pre'][lang]}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:{CARD};border:1px solid #2a2a2a;border-radius:20px;font-family:{ff};direction:{d};text-align:{al}">
-<tr><td style="padding:30px 22px 0"><div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
+<tr><td style="padding:0"><a href="{SITE}"><img src="{HEADER}" width="600" alt="{S['brand'][lang]} · {S['tag'][lang]}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:19px 19px 0 0"></a></td></tr>
 <tr><td style="padding:26px 22px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{book_btn if t['extra']=='booking' else btn}</td></tr>
 <tr><td style="padding:22px 22px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
 {foot}
