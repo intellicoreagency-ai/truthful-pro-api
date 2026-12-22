@@ -1,6 +1,6 @@
 import PRICES from './prices.generated.json'
 import type { Env } from './types'
-import { enqueueInvoiceEmail } from './mail'
+import { enqueueInvoiceEmail, enqueueInvoiceReminder } from './mail'
 import { LOGO_DATA_URI } from './logo'
 import { sha256Hex } from './crypto'
 
@@ -320,6 +320,7 @@ export async function acceptQuote(env: Env, p: { requestId: string; quoteId: str
     return again?.status === 'accepted' && again.document_id ? { ok: true, invoiceId: again.document_id, replay: true } : { ok: false, error: 'conflict' }
   }
   await enqueueInvoiceEmail(env, p.userId, invId).catch(() => null) // emailed once the customer's address is confirmed
+  await enqueueInvoiceReminder(env, p.userId, invId).catch(() => null) // reminder 3 days later if still unpaid
   return { ok: true, invoiceId: invId, replay: false }
 }
 

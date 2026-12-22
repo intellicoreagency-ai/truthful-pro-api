@@ -21,7 +21,7 @@ export async function recordTransition(env: Env, p: { requestId: string; from: s
     env.DB.prepare('UPDATE requests SET follow_up_at=? WHERE id=?').bind(fu, p.requestId),
   ])
   // App journey emails (best effort; they never block or fail the status change).
-  if (p.from !== p.to && (p.to === 'submitted' || p.to === 'needs_documents')) await enqueueJourneyEmail(env, p.requestId, p.to === 'submitted' ? 'request_received' : 'documents_needed').catch(() => null)
+  if (p.from !== p.to && (p.to === 'submitted' || p.to === 'needs_documents' || p.to === 'review' || p.to === 'completed')) await enqueueJourneyEmail(env, p.requestId, p.to === 'submitted' ? 'request_received' : p.to === 'needs_documents' ? 'documents_needed' : p.to === 'review' ? 'under_review' : 'completed').catch(() => null)
 }
 
 /** A filing with the authority: a new row each time (history is kept); the reference and date are the evidence. */

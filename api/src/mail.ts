@@ -4,7 +4,8 @@ import { hmacHex, newId, openText, randomToken, sha256Hex, sealText } from './cr
 // Customer email: a welcome email (with the confirmation link) first, then the invoice when the customer starts the transaction.
 // Nothing is sent unless EMAIL_MODE is configured ('brevo'); tests use 'capture'. Invoices go only to a CONFIRMED address.
 export type Mail = { to: string; subject: string; html: string; text: string; lang?: string; template?: { kind: MailKind; params: Record<string, string | boolean> } }
-export type MailKind = 'welcome' | 'confirmed' | 'invoice' | 'request_received' | 'documents_needed'
+export type MailKind = 'welcome' | 'confirmed' | 'invoice' | 'request_received' | 'documents_needed' | 'under_review' | 'completed' | 'payment_reminder'
+type JourneyKind = 'request_received' | 'documents_needed' | 'under_review' | 'completed'
 const LANGS = ['ar', 'en', 'ru', 'zh', 'fr', 'ur']
 export const mailbox: Mail[] = [] // 'capture' mode only (never used in production)
 
@@ -79,6 +80,11 @@ export async function enqueueInvoiceEmail(env: Env, userId: string, docId: strin
   await flushUser(env, userId).catch(() => null)
 }
 
+/** Payment reminder: due 3 days after the invoice; skipped at send time if the invoice was paid or voided. */
+export async function enqueueInvoiceReminder(env: Env, userId: string, docId: string): Promise<void> {
+  await env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at,due_at) VALUES (?,?,'payment_reminder',?,?,?)").bind(newId(), userId, docId, Date.now(), Date.now() + 3 * 86400000).run()
+}
+
 /** Confirms the address from the link in the welcome email, then sends anything that was waiting. */
 export async function confirmEmail(env: Env, token: string): Promise<boolean> {
   const h = await sha256Hex(token)
@@ -115,11 +121,11 @@ export async function flushUser(env: Env, userId: string): Promise<void> {
   const u = await env.DB.prepare('SELECT email_enc,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
   if (!u?.email_enc) return
   const to = await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc)
-  const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId).all<Row>()).results
+  const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
   for (const row of rows) {
     if (row.kind !== 'welcome' && !u.email_verified_at) continue // wait until the address is confirmed
     const lang = u.email_lang && LANGS.includes(u.email_lang) ? u.email_lang : u.language
-    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to) : await journeyMail(env, row.kind as 'request_received' | 'documents_needed', row.ref_id, to, lang)
+    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to) : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, true) : await journeyMail(env, row.kind as JourneyKind, row.ref_id, to, lang)
     if (mail) mail.lang = lang
     if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
     const ok = await transmit(env, mail)
@@ -130,7 +136,7 @@ export async function flushUser(env: Env, userId: string): Promise<void> {
 
 /** Retry job (cron): everything still pending. */
 export async function flushAll(env: Env): Promise<void> {
-  const users = await env.DB.prepare("SELECT DISTINCT user_id FROM email_outbox WHERE status='pending' AND attempts<6 LIMIT 50").all<{ user_id: string }>()
+  const users = await env.DB.prepare("SELECT DISTINCT user_id FROM email_outbox WHERE status='pending' AND attempts<6 AND due_at<=? LIMIT 50").bind(Date.now()).all<{ user_id: string }>()
   for (const u of users.results) await flushUser(env, u.user_id).catch(() => null)
 }
 
@@ -153,14 +159,28 @@ async function welcomeMail(env: Env, userId: string, to: string): Promise<Mail |
   }
 }
 
-async function invoiceMail(env: Env, userId: string, docId: string, to: string): Promise<Mail | null> {
+async function invoiceMail(env: Env, userId: string, docId: string, to: string, reminder = false): Promise<Mail | null> {
   const d = await env.DB.prepare("SELECT number,total_fils,snapshot,status FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(docId).first<{ number: string; total_fils: number; snapshot: string; status: string }>()
   if (!d || d.status !== 'issued') return null // voided or missing: nothing to send
+  if (reminder) { // only while the invoice is still unpaid
+    const paid = (await env.DB.prepare('SELECT COALESCE(SUM(amount_fils),0) n FROM allocations WHERE invoice_id=?').bind(docId).first<{ n: number }>())?.n ?? 0
+    if (paid >= d.total_fils) return null
+  }
   let s: any = {}; try { s = JSON.parse(d.snapshot) } catch { /* */ }
   const aed = `AED ${(d.total_fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const title = s.requestTitle ?? {}
   const test = '<p style="color:#a3261a"><b>TEST COPY / نسخة تجريبية</b></p>'
   const bank = env.COMPANY_PAYMENT_NOTE ? esc(env.COMPANY_PAYMENT_NOTE) : ''
+  if (reminder) {
+    const btn = (t: string) => `<p><a href="${APP}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${t}</a></p>`
+    return {
+      to, subject: `تذكير بفاتورة الأتعاب ${d.number} · Invoice reminder ${d.number}`,
+      html: wrap(env, `${test}<h2>تذكير بفاتورة أتعاب الشركة</h2><p>نذكّرك بأن الفاتورة رقم <b dir="ltr">${esc(d.number)}</b> بقيمة <b dir="ltr">${aed}</b> لا تزال بانتظار السداد لنبدأ أو نواصل متابعة معاملتك.</p><p>${bank}</p>${btn('عرض الفاتورة وسدادها')}`,
+        `${test}<h2>Company fee invoice reminder</h2><p>A friendly reminder that invoice <b>${esc(d.number)}</b> for <b>${aed}</b> is still pending payment so we can start or continue your transaction.</p><p>${bank}</p>${btn('View &amp; pay invoice')}`, 'invoice'),
+      text: `Reminder: invoice ${d.number} for ${aed} is still unpaid. ${APP}`,
+      template: { kind: 'payment_reminder', params: { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', app_url: APP } },
+    }
+  }
   return {
     to, subject: `فاتورة ${d.number} · Invoice ${d.number}`,
     html: wrap(env, `${test}<h2>فاتورة أتعاب الشركة</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b><br>رقم الفاتورة: <b dir="ltr">${esc(d.number)}</b><br>المبلغ المستحق: <b dir="ltr">${aed}</b></p><p>الدفع مقدماً بالتحويل البنكي أو نقداً. ${bank}</p><p>الرسوم الحكومية تُدفع مباشرة للجهة عبر رابطها الرسمي ولا تشملها هذه الفاتورة. تجد الفاتورة الكاملة في التطبيق.</p>`,
@@ -171,7 +191,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string):
 }
 
 /** App journey: queued by status changes (see recordTransition). Sent to a confirmed address only, once per event. */
-export async function enqueueJourneyEmail(env: Env, requestId: string, kind: 'request_received' | 'documents_needed'): Promise<void> {
+export async function enqueueJourneyEmail(env: Env, requestId: string, kind: JourneyKind): Promise<void> {
   const r = await env.DB.prepare('SELECT user_id FROM requests WHERE id=? AND deleted_at IS NULL').bind(requestId).first<{ user_id: string }>()
   if (!r) return
   const ref = kind === 'request_received' ? requestId : `${requestId}:${Date.now()}`
@@ -179,14 +199,18 @@ export async function enqueueJourneyEmail(env: Env, requestId: string, kind: 're
   await flushUser(env, r.user_id).catch(() => null)
 }
 
-const J: Record<string, Record<'request_received' | 'documents_needed', { subject: string; title: string; body: string }>> = {
+const J: Record<string, Record<JourneyKind, { subject: string; title: string; body: string }>> = {
   ar: { request_received: { subject: 'استلمنا طلبك · تروثفول', title: 'استلمنا طلبك', body: 'سيراجع فريقنا طلبك ويخبرك بالخطوة التالية. يمكنك متابعة الحالة في التطبيق.' },
+        under_review: { subject: 'طلبك قيد المراجعة · تروثفول', title: 'نراجع طلبك الآن', body: 'تم استلام مستنداتك بنجاح، ويعمل فريقنا على متابعة معاملتك مع الجهات الحكومية المختصة.' },
+        completed: { subject: 'تم إنجاز معاملتك · تروثفول', title: 'اكتملت معاملتك بنجاح', body: 'يسعدنا إبلاغك بأن طلبك قد تم إنجازه بالكامل. يمكنك عرض المستندات النهائية وتحميلها من التطبيق.' },
         documents_needed: { subject: 'مستندات مطلوبة لطلبك · تروثفول', title: 'نحتاج مستندات إضافية', body: 'لمتابعة طلبك نحتاج المستندات التالية. ارفعها من التطبيق.' } },
   en: { request_received: { subject: 'We received your request · Truthful', title: 'We received your request', body: 'Our team will review your request and tell you the next step. You can follow the status in the app.' },
+        under_review: { subject: 'Your request is under review · Truthful', title: 'Your request is under review', body: 'We have received your documents and our specialists are following up on your transaction with the relevant authorities.' },
+        completed: { subject: 'Your transaction is complete · Truthful', title: 'Your transaction is complete', body: 'We are pleased to confirm that your request has been completed. You can view and download your final documents in the app.' },
         documents_needed: { subject: 'Documents needed for your request · Truthful', title: 'We need more documents', body: 'To continue your request we need the documents below. Upload them in the app.' } },
 }
 /** Built-in HTML (Arabic + English); the designed per-language versions are Brevo templates (EMAIL_TEMPLATES) fed with the same params. */
-async function journeyMail(env: Env, kind: 'request_received' | 'documents_needed', ref: string, to: string, lang: string): Promise<Mail | null> {
+async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string, lang: string): Promise<Mail | null> {
   const requestId = ref.split(':')[0] as string
   const r = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND deleted_at IS NULL").bind(requestId).first<{ data: string; status: string }>()
   if (!r) return null
@@ -198,10 +222,11 @@ async function journeyMail(env: Env, kind: 'request_received' | 'documents_neede
     : []
   const ar = J.ar![kind], en = J.en![kind]
   const list = (k: 'ar' | 'en') => docs.length ? `<ul>${docs.map((x) => `<li>${esc(k === 'ar' ? x.label_ar : x.label_en)}${(k === 'ar' ? x.note_ar : x.note_en) ? ` — ${esc(k === 'ar' ? x.note_ar : x.note_en)}` : ''}</li>`).join('')}</ul>` : ''
+  const jbtn = (k: JourneyKind, l: 'ar' | 'en') => k === 'under_review' || k === 'completed' ? `<p><a href="${APP}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${l === 'ar' ? (k === 'completed' ? 'عرض وتحميل المستندات' : 'متابعة حالة الطلب') : (k === 'completed' ? 'View &amp; download documents' : 'Track request')}</a></p>` : ''
   const label = (x: { label_ar: string; label_en: string }) => (lang === 'ar' || lang === 'ur' ? x.label_ar : x.label_en)
   return {
     to, subject: `${ar.subject} · ${en.subject.split(' · ')[0]}`,
-    html: wrap(env, `<h2>${ar.title}</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${ar.body}</p>${list('ar')}`, `<h2>${en.title}</h2><p>Request: <b>${esc(title.en ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${en.body}</p>${list('en')}`, kind === 'documents_needed' ? 'docs' : 'request'),
+    html: wrap(env, `<h2>${ar.title}</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b> <span dir="ltr">#${esc(requestId.slice(0, 8).toUpperCase())}</span></p><p>${ar.body}</p>${list('ar')}${jbtn(kind, 'ar')}`, `<h2>${en.title}</h2><p>Request: <b>${esc(title.en ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${en.body}</p>${list('en')}${jbtn(kind, 'en')}`, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'confirmed' : 'request'),
     text: `${en.title}. ${en.body}`,
     template: { kind, params: { request_ref: requestId.slice(0, 8).toUpperCase(), request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map(label).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
   }
