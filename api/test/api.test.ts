@@ -1593,11 +1593,11 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
     await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
     expect(mailbox.slice(4).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
-    expect(mailbox[4]!.html).toContain('header-request.jpg'); expect(mailbox[5]!.html).toContain('header-confirmed.jpg')
+    expect(mailbox[4]!.html).toContain('header-review.jpg'); expect(mailbox[5]!.html).toContain('header-completed.jpg')
     await flushUser(e, uid); expect(mailbox).toHaveLength(6) // reminder not due yet
     await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
     await flushUser(e, uid)
-    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-invoice.jpg')
+    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-reminder.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')

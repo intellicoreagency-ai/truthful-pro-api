@@ -40,35 +40,36 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
 
 
 const APP = 'https://app.truthfulclearance.com'
-type Header = 'dubai' | 'welcome' | 'confirmed' | 'request' | 'docs' | 'invoice'
+type Header = 'dubai' | 'welcome' | 'confirmed' | 'request' | 'docs' | 'invoice' | 'review' | 'completed' | 'reminder'
 // One complete email per app language (see mailtext.ts). Cairo for Arabic/Urdu and Latin text; web fonts load in Apple Mail and most apps, other clients fall back to the system font of the language.
 const FONT = "'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic','Noto Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif"
-const GOLD = 'background:linear-gradient(135deg,#D4AF37 0%,#B58E2A 100%);background-color:#C59B27'
+const GOLD = '#D3AD4D'
+const INK = '#111C2C'
 const ui = {
-  h: (t: string) => `<h1 style="margin:0 0 10px 0;font-size:24px;font-weight:800;color:#9A7618;line-height:1.4">${esc(t)}</h1>`,
-  p: (t: string, extra = '') => `<p style="margin:0 0 18px 0;font-size:15px;color:#2C2C2C;line-height:1.8;${extra}">${esc(t)}</p>`,
-  btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 4px 0"><tr><td align="center" style="border-radius:50px;${GOLD}"><a href="${esc(url)}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:15px;font-weight:700;color:#111111;text-decoration:none;border-radius:50px">${esc(t)}</a></td></tr></table>`,
-  badge: (t: string) => `<div style="margin:0 0 14px 0"><span style="display:inline-block;padding:5px 14px;border-radius:8px;background:#FBEAE7;border:1px solid #E5A99F;color:#8B1A10;font-size:12px;font-weight:700">${esc(t)}</span></div>`,
-  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0">${items.map((x, i) => `<tr><td width="34" valign="top" style="padding-bottom:12px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background-color:#B58E2A;color:#FFFFFF;font-size:12px;font-weight:700">${i + 1}</span></td><td valign="top" style="padding-bottom:12px;font-size:14px;color:#2C2C2C;line-height:1.7">${esc(x)}</td></tr>`).join('')}</table>`,
-  rows: (items: [string, string, boolean?][]) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px 0">${items.map(([k, v, hl]) => `<tr><td style="padding:5px 0;font-size:13px;color:#7A6A3A;white-space:nowrap">${esc(k)}</td><td style="padding:5px 14px;font-size:15px;color:#1A1A1A;font-weight:700"><span dir="ltr"${hl ? ' style="background:#F7EFD3;border:1px solid #E0CE8E;border-radius:6px;padding:3px 10px;color:#7A5A12"' : ''}>${esc(v)}</span></td></tr>`).join('')}</table>`,
-  list: (items: string[]) => items.length ? `<ul style="margin:0 0 18px 0;padding:0 22px;font-size:14px;color:#2C2C2C;line-height:1.8">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '',
+  h: (t: string) => `<h1 style="margin:0 0 14px;font-family:${FONT};font-size:30px;font-weight:800;color:#725619;line-height:1.35">${esc(t)}</h1>`,
+  p: (t: string, extra = '') => `<p style="margin:0 0 18px;font-size:16px;color:#394656;line-height:1.8;${extra}">${esc(t)}</p>`,
+  btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0 0"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:24px"><a href="${esc(url)}" target="_blank" style="display:block;padding:10px 18px;font-size:15px;font-weight:700;line-height:1.5;color:#201809;text-decoration:none">${esc(t)}</a></td></tr></table>`,
+  badge: (t: string) => `<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border:1px solid #E4C0B1;border-radius:4px;background:#FFF4EF;color:#873B28;font-size:12px;font-weight:700">${esc(t)}</span></p>`,
+  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 10px">${items.map((x, i) => `<tr><td width="42" valign="top" style="padding:8px 0"><span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:4px;background:#E9EDF3;color:${INK};font-size:13px;font-weight:800">${String(i + 1).padStart(2, '0')}</span></td><td valign="top" style="padding:8px 0;font-size:15px;color:#394656;line-height:1.7">${esc(x)}</td></tr>`).join('')}</table>`,
+  rows: (items: [string, string, boolean?][]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;border:1px solid #DDE3EA;border-radius:6px;background:#F4F6F9">${items.map(([k, v, hl], i) => `<tr><td style="padding:10px 12px;font-size:13px;line-height:1.5;color:#4D5869;${i ? 'border-top:1px solid #DDE3EA' : ''}">${esc(k)}</td><td style="padding:10px 12px;font-size:${hl ? 19 : 15}px;line-height:1.5;color:${INK};font-weight:800;overflow-wrap:anywhere;${i ? 'border-top:1px solid #DDE3EA' : ''}"><bdi dir="${hl || /^[#A-Z0-9-]+$/.test(v) ? 'ltr' : 'auto'}">${esc(v)}</bdi></td></tr>`).join('')}</table>`,
+  list: (items: string[]) => items.length ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px;border:1px solid #DFCCA3;border-radius:6px;background:#FFFBF3">${items.map((x, i) => `<tr><td style="padding:11px 14px;font-size:15px;color:${INK};line-height:1.6;${i ? 'border-top:1px solid #EDE0C5' : ''}">${esc(x)}</td></tr>`).join('')}</table>` : '',
+  code: (value: string) => `<div dir="ltr" style="padding:16px 8px;border:1px solid #DDE3EA;border-radius:6px;background:#F4F6F9;font-family:Consolas,monospace;font-size:30px;letter-spacing:5px;font-weight:800;color:${INK};text-align:center">${esc(value)}</div>`,
 }
 const layout = (env: Env, lang: Lang, header: Header, inner: string): string => {
-  const co = [env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC']
-  const dir = RTL.has(lang) ? 'rtl' : 'ltr', al = dir === 'rtl' ? 'right' : 'left'
-  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;display=swap" rel="stylesheet"><title>Truthful Clearance</title></head>`
-    + `<body style="margin:0;padding:0;background-color:#F4F1EA;font-family:${FONT};-webkit-font-smoothing:antialiased"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4F1EA;padding:24px 12px"><tr><td align="center">`
-    + `<table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(20,20,20,0.08);border:1px solid #E6DEC8">`
-    + `<tr><td align="center" style="background-color:#111111;padding:18px 24px 12px 24px"><div dir="rtl" style="color:#D4AF37;font-size:16px;font-weight:700">${esc(co[0]!)}</div><div style="color:#D4AF37;font-size:12px;letter-spacing:1px;margin-top:2px">${esc(co[1]!)}</div></td></tr>`
-    + `<tr><td style="background-color:#111111;border-bottom:3px solid #D4AF37;line-height:0"><a href="https://truthfulclearance.com"><img src="${APP}/email/header-${header}.jpg" width="600" alt="Truthful Clearance" style="width:100%;max-width:600px;height:auto;display:block;border:0"></a></td></tr>`
-    + `<tr><td dir="${dir}" align="${al}" style="padding:34px 36px 32px 36px;text-align:${al}">${inner}</td></tr>`
-    + `<tr><td align="center" style="background-color:#141414;border-top:3px solid #D4AF37;padding:28px 24px;text-align:center;color:#D4AF37"><div dir="rtl" style="color:#D4AF37;font-size:15px;font-weight:700">${esc(co[0]!)}</div><div style="color:#D4AF37;font-size:13px;margin-top:3px">${esc(co[1]!)}</div>`
-    + `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" dir="ltr" style="margin:18px auto 14px auto;width:100%;max-width:340px;border:1px solid #D4AF37;border-radius:14px;overflow:hidden">`
-    + `<tr><td align="center" style="background-color:#D4AF37;border-bottom:1px solid #D4AF37"><a href="https://wa.me/971525949522" style="display:block;padding:12px 10px;font-size:14px;font-weight:700;color:#111111;text-decoration:none">WhatsApp</a></td></tr>`
-    + `<tr><td align="center" style="border-bottom:1px solid #4A3F1C"><a href="tel:+971525949522" style="display:block;padding:12px 10px;font-size:14px;color:#D4AF37;text-decoration:none">+971 52 594 9522</a></td></tr>`
-    + `<tr><td align="center"><a href="mailto:support@truthfulclearance.com" style="display:block;padding:12px 10px;font-size:14px;color:#D4AF37;text-decoration:none">support@truthfulclearance.com</a></td></tr></table>`
-    + `<div dir="ltr" style="font-size:13px;color:#D4AF37">Al Qusais Plaza, Dubai</div></td></tr>`
-    + `</table></td></tr></table></body></html>`
+  const rtl = RTL.has(lang), dir = rtl ? 'rtl' : 'ltr', align = rtl ? 'right' : 'left'
+  const ar = lang === 'ar'
+  const company = ar ? env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م' : env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC'
+  const privacy = { ar: 'الخصوصية', en: 'Privacy', ru: 'Конфиденциальность', zh: '隐私政策', fr: 'Confidentialité', ur: 'رازداری' }[lang]
+  const font = rtl ? FONT : lang === 'zh' ? FONT : "'Inter','Segoe UI',Arial,sans-serif"
+  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><style>@media screen and (max-width:480px){.mail-pad{padding:24px 18px!important}.brand-pad{padding:14px 18px!important}}</style><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&amp;family=Inter:wght@400;700;800&amp;display=swap" rel="stylesheet"><title>Truthful Clearance</title></head>`
+    + `<body style="margin:0;padding:0;background:#E9EDF3;font-family:${FONT};-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#E9EDF3"><tr><td align="center" style="padding:18px 8px">`
+    + `<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]--><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="max-width:600px;border:1px solid #DDE3EA;font-family:${FONT}">`
+    + `<tr><td bgcolor="${INK}" style="line-height:0;border-bottom:3px solid ${GOLD}"><img src="${APP}/email/header-${header}.jpg" width="600" alt="Truthful Clearance Services LLC" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>`
+    + `<tr><td bgcolor="#F8F7F3" style="padding:22px 18px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="border:1px solid #E6D8B6;border-radius:12px"><tr><td class="mail-pad" dir="${dir}" align="${align}" style="padding:24px 26px;text-align:${align};font-family:${font}">${inner}</td></tr></table></td></tr>`
+    + `<tr><td class="mail-pad" dir="${dir}" align="center" bgcolor="#171514" style="padding:18px 12px;border-top:3px solid ${GOLD};color:#FFFFFF;font-size:13px;line-height:1.8;font-family:${font}"><strong style="color:#E1C272">${esc(company)}</strong><br>`
+    + `<a dir="ltr" href="mailto:support@truthfulclearance.com" style="color:#FFFFFF;text-decoration:underline">support@truthfulclearance.com</a> &nbsp;·&nbsp; <a dir="ltr" href="tel:+971525949522" style="color:#FFFFFF;text-decoration:underline">+971 52 594 9522</a><br>`
+    + `<a href="https://wa.me/971585144005" style="color:#FFFFFF;text-decoration:underline"><img src="${APP}/email/whatsapp-icon.png" width="15" height="15" alt="" style="border:0;vertical-align:middle"> ${ar ? 'واتساب' : 'WhatsApp'}</a> &nbsp;·&nbsp; <a href="https://www.google.com/maps/search/?api=1&amp;query=Al+Qusais+Plaza+Dubai" style="color:#FFFFFF;text-decoration:underline">${ar ? 'القصيص بلازا، دبي' : 'Al Qusais Plaza, Dubai'}</a> &nbsp;·&nbsp; <a href="https://truthfulclearance.com/privacy" style="color:#FFFFFF;text-decoration:underline">${privacy}</a></td></tr>`
+    + `</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`
 }
 
 /** Sets (or replaces) the customer's email, un-confirms it and queues the welcome email that carries the confirmation link. */
@@ -92,7 +93,7 @@ export async function sendCodeEmail(env: Env, to: string, lang: string, code: st
   const l = langOf(lang), c = COPY[l].code
   return transmit(env, {
     to, lang: l, subject: fill(c.s, { code }),
-    html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}<p dir="ltr" style="margin:0 0 6px 0;font-size:34px;letter-spacing:8px;font-weight:800;color:#9A7618;text-align:center">${esc(code)}</p>`),
+    html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}${ui.code(code)}`),
     text: `${c.t}: ${code}`,
   })
 }
@@ -197,7 +198,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
     const r = C.reminder
     return {
       to, lang, subject: fill(r.s, { n: d.number }),
-      html: layout(env, lang, 'invoice', `${ui.badge(iv.test)}${ui.h(r.t)}${ui.p(fill(r.b, { n: d.number, amt: aed }))}${bank}${ui.btn(r.btn, APP)}`),
+      html: layout(env, lang, 'reminder', `${ui.badge(iv.test)}${ui.h(r.t)}${ui.p(fill(r.b, { n: d.number, amt: aed }))}${bank}${ui.btn(r.btn, APP)}`),
       text: `${fill(r.b, { n: d.number, amt: aed })} ${APP}`,
       template: { kind: 'payment_reminder', params: { ...params, app_url: APP } },
     }
@@ -238,7 +239,7 @@ async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string,
   const label = (x: { label_ar: string; label_en: string; note_ar: string; note_en: string }) => { const n = ar ? x.note_ar : x.note_en; return `${ar ? x.label_ar : x.label_en}${n ? ` — ${n}` : ''}` }
   return {
     to, lang, subject: c.s,
-    html: layout(env, lang, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'confirmed' : 'request',
+    html: layout(env, lang, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'completed' : kind === 'under_review' ? 'review' : 'request',
       `${ui.h(c.t)}${ui.rows([[C.invoice.req, rtitle], ['#', ref8]])}${ui.p(c.b)}${ui.list(docs.map(label))}${btn ? ui.btn(btn, APP) : ''}`),
     text: `${c.t}. ${c.b}`,
     template: { kind, params: { request_ref: ref8, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
