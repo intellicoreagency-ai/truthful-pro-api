@@ -1586,7 +1586,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
     expect(mailbox).toHaveLength(4)
-    expect(mailbox[3]!.html).toContain('header-dubai.jpg')
+    expect(mailbox[3]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
