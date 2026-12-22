@@ -45,11 +45,11 @@ type Header = 'dubai' | 'welcome' | 'confirmed' | 'request' | 'docs' | 'invoice'
 const FONT = "'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic','Noto Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif"
 const GOLD = 'background:linear-gradient(135deg,#D4AF37 0%,#B58E2A 100%);background-color:#C59B27'
 const ui = {
-  h: (t: string) => `<h1 style="margin:0 0 10px 0;font-size:24px;font-weight:800;color:#8C6D1F;line-height:1.4">${esc(t)}</h1>`,
+  h: (t: string) => `<h1 style="margin:0 0 10px 0;font-size:24px;font-weight:800;color:#9A7618;line-height:1.4">${esc(t)}</h1>`,
   p: (t: string, extra = '') => `<p style="margin:0 0 18px 0;font-size:15px;color:#2C2C2C;line-height:1.8;${extra}">${esc(t)}</p>`,
   btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 4px 0"><tr><td align="center" style="border-radius:50px;${GOLD}"><a href="${esc(url)}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:15px;font-weight:700;color:#111111;text-decoration:none;border-radius:50px">${esc(t)}</a></td></tr></table>`,
   badge: (t: string) => `<div style="margin:0 0 14px 0"><span style="display:inline-block;padding:5px 14px;border-radius:8px;background:#FBEAE7;border:1px solid #E5A99F;color:#8B1A10;font-size:12px;font-weight:700">${esc(t)}</span></div>`,
-  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0">${items.map((x, i) => `<tr><td width="34" valign="top" style="padding-bottom:12px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background-color:#C59B27;color:#FFFFFF;font-size:12px;font-weight:700">${i + 1}</span></td><td valign="top" style="padding-bottom:12px;font-size:14px;color:#2C2C2C;line-height:1.7">${esc(x)}</td></tr>`).join('')}</table>`,
+  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0">${items.map((x, i) => `<tr><td width="34" valign="top" style="padding-bottom:12px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background-color:#B58E2A;color:#FFFFFF;font-size:12px;font-weight:700">${i + 1}</span></td><td valign="top" style="padding-bottom:12px;font-size:14px;color:#2C2C2C;line-height:1.7">${esc(x)}</td></tr>`).join('')}</table>`,
   rows: (items: [string, string, boolean?][]) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px 0">${items.map(([k, v, hl]) => `<tr><td style="padding:5px 0;font-size:13px;color:#7A6A3A;white-space:nowrap">${esc(k)}</td><td style="padding:5px 14px;font-size:15px;color:#1A1A1A;font-weight:700"><span dir="ltr"${hl ? ' style="background:#F7EFD3;border:1px solid #E0CE8E;border-radius:6px;padding:3px 10px;color:#7A5A12"' : ''}>${esc(v)}</span></td></tr>`).join('')}</table>`,
   list: (items: string[]) => items.length ? `<ul style="margin:0 0 18px 0;padding:0 22px;font-size:14px;color:#2C2C2C;line-height:1.8">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '',
 }
@@ -92,7 +92,7 @@ export async function sendCodeEmail(env: Env, to: string, lang: string, code: st
   const l = langOf(lang), c = COPY[l].code
   return transmit(env, {
     to, lang: l, subject: fill(c.s, { code }),
-    html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}<p dir="ltr" style="margin:0 0 6px 0;font-size:34px;letter-spacing:8px;font-weight:800;color:#8C6D1F;text-align:center">${esc(code)}</p>`),
+    html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}<p dir="ltr" style="margin:0 0 6px 0;font-size:34px;letter-spacing:8px;font-weight:800;color:#9A7618;text-align:center">${esc(code)}</p>`),
     text: `${c.t}: ${code}`,
   })
 }
