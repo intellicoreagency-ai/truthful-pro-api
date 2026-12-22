@@ -2317,10 +2317,12 @@ describe('document slot content check (synthetic samples only)', () => {
     expect(r.status).toBe(422)
     expect((await r.json() as { error: string }).error).toBe('wrong_document')
   })
-  it('stores an unreadable image for review in a non-identity slot, without accepting it', async () => {
+  it('refuses an image with no sign of the document in any typed slot, not only identity papers (owner, 22 Dec)', async () => {
+    const before = await files()
     const r = await put(jpeg(), { 'x-doc-slot': 'core-ejari', 'x-file-name': 'e.jpg' })
-    expect(r.status).toBe(201)
-    expect((await r.json() as { check: string; reason: string })).toMatchObject({ check: 'review', reason: 'unreadable' })
+    expect(r.status).toBe(422)
+    expect((await r.json() as { error: string }).error).toBe('wrong_document')
+    expect(await files()).toBe(before)
   })
   it('takes a payment receipt on any request without a type check', async () => {
     const r = await put(doc(INVOICE), { 'x-doc-slot': 'payment-proof' })

@@ -5,6 +5,8 @@ import { applicantOf } from './validate'
 
 export type DocType = 'passport' | 'emirates_id' | 'trade_licence' | 'driving_licence' | 'visa' | 'residence' | 'tenancy' | 'moa'
   | 'poa' | 'bank_statement' | 'invoice' | 'photo'
+  | 'employment' | 'work_permit' | 'police_clearance' | 'establishment_card' | 'academic' | 'birth' | 'marriage' | 'medical'
+  | 'vehicle' | 'court' | 'customs' | 'ticket' | 'noc' | 'fine_letter' | 'mohre_form' | 'audit'
 export type MatchStatus = 'match' | 'review' | 'not_checked'
 export type Verdict =
   | { status: 'match'; type: DocType }
@@ -34,6 +36,13 @@ export const SLOT_TYPES: Record<string, DocType[]> = {
   'core-poa': ['poa'], 'core-poa-notarial': ['poa'], poa: ['poa'], authority: ['poa'],
   'core-bank': ['bank_statement'],
   invoice: ['invoice'],
+  // Owner, 22 Dec 2026: every typed document is recognised, not only identity papers. Slots left out below (originals to translate or notarise, evidence, "other") stay generic.
+  'bank-statement': ['bank_statement'], lease: ['tenancy'], ejari: ['tenancy'], visa: ['visa'], 'employee-id': ['emirates_id'], renewal: ['residence', 'visa', 'emirates_id'],
+  employment: ['employment'], offer: ['employment'], 'employment-contract': ['employment'], 'sponsor-contract': ['employment'],
+  permit: ['work_permit'], 'police-clearance': ['police_clearance'], 'establishment-card': ['establishment_card'], 'icp-card': ['establishment_card'], establishment: ['establishment_card'],
+  certificate: ['academic'], degree: ['academic'], birth: ['birth'], 'newborn-birth': ['birth'], marriage: ['marriage'], medical: ['medical'],
+  vehicle: ['vehicle'], notice: ['court'], declaration: ['customs'], shipment: ['customs'], ticket: ['ticket'], 'company-noc': ['noc'], 'fine-letter': ['fine_letter'],
+  'cancel-form': ['mohre_form'], audit: ['audit'],
 }
 
 export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
@@ -42,6 +51,12 @@ export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
   visa: { ar: 'التأشيرة', en: 'visa' }, residence: { ar: 'الإقامة', en: 'residence' }, tenancy: { ar: 'عقد الإيجار / إيجاري', en: 'tenancy contract / Ejari' },
   moa: { ar: 'عقد التأسيس', en: 'memorandum of association' }, poa: { ar: 'الوكالة', en: 'power of attorney' },
   bank_statement: { ar: 'كشف الحساب البنكي', en: 'bank statement' }, invoice: { ar: 'فاتورة', en: 'invoice' }, photo: { ar: 'صورة شخصية', en: 'personal photo' },
+  employment: { ar: 'عقد العمل أو عرض العمل', en: 'employment contract or job offer' }, work_permit: { ar: 'تصريح العمل', en: 'work permit' },
+  police_clearance: { ar: 'شهادة حسن السيرة والسلوك', en: 'police clearance certificate' }, establishment_card: { ar: 'بطاقة المنشأة', en: 'establishment card' },
+  academic: { ar: 'الشهادة الدراسية', en: 'academic certificate' }, birth: { ar: 'شهادة الميلاد', en: 'birth certificate' }, marriage: { ar: 'عقد الزواج', en: 'marriage certificate' },
+  medical: { ar: 'شهادة اللياقة الطبية', en: 'medical fitness certificate' }, vehicle: { ar: 'ملكية المركبة', en: 'vehicle registration' }, court: { ar: 'إشعار المحكمة', en: 'court notice' },
+  customs: { ar: 'مستند الجمارك أو الشحنة', en: 'customs or shipment document' }, ticket: { ar: 'تذكرة السفر', en: 'flight ticket' }, noc: { ar: 'رسالة عدم الممانعة', en: 'no-objection letter' },
+  fine_letter: { ar: 'خطاب المخالفة', en: 'fine letter' }, mohre_form: { ar: 'نموذج الوزارة', en: 'ministry form' }, audit: { ar: 'تقرير مدقق الحسابات', en: 'auditor\'s report' },
 }
 
 /** The slot belongs to this request: it is one of the documents its service (and transaction, when known) asks for. */
@@ -80,6 +95,12 @@ export function slotFromLabel(labelAr: string, labelEn: string): string | null {
   if (has('memorandum', 'moa', 'عقد التأسيس', 'عقد التاسيس')) return 'core-moa'
   if (has('power of attorney', 'وكالة')) return 'core-poa'
   if (has('bank statement', 'كشف حساب')) return 'core-bank'
+  if (has('police clearance', 'good conduct', 'حسن السيرة', 'حسن السيره')) return 'police-clearance'
+  if (has('no objection', 'noc', 'عدم ممانعة', 'عدم ممانعه')) return 'company-noc'
+  if (has('establishment card', 'بطاقة المنشأة', 'بطاقه المنشاه')) return 'establishment-card'
+  if (has('birth certificate', 'شهادة ميلاد', 'شهاده ميلاد')) return 'birth'
+  if (has('marriage', 'عقد الزواج', 'شهادة زواج')) return 'marriage'
+  if (has('flight ticket', 'تذكرة سفر', 'تذكره سفر')) return 'ticket'
   return null
 }
 
@@ -117,20 +138,38 @@ type Score = Record<DocType, number>
 /** Points per type from the text. 0 = no sign; 3+ = clear. Words are checked in normalized form (Arabic and English). */
 export function scoreTypes(raw: string): Score {
   const t = normalize(raw), lines = t.split('\n')
-  const count = (words: string[]) => words.reduce((n, w) => n + (t.includes(normalize(w)) ? 1 : 0), 0)
+  // Short Latin words (FINE, NOC, PNR, ICP…) must stand alone, or "defined" would count as "fine".
+  const has = (w: string) => { const n = normalize(w); return /^[A-Z0-9]{1,5}$/.test(n) ? new RegExp(`(^|[^A-Z0-9])${n}([^A-Z0-9]|$)`).test(t) : t.includes(n) }
+  const count = (words: string[]) => words.reduce((n, w) => n + (has(w) ? 1 : 0), 0)
   const s = {} as Score
   const pm = passportMrz(lines)
   s.passport = (pm === 'strong' ? 4 : pm === 'weak' ? 2 : 0) + count(['PASSPORT', 'جواز سفر', 'جواز السفر', 'PASSPORT NO', 'DATE OF EXPIRY', 'PLACE OF BIRTH', 'COUNTRY CODE'])
-  s.emirates_id = (EID_NO.test(t) ? 3 : 0) + (idMrz(t) ? 3 : 0) + count(['IDENTITY CARD', 'ID NUMBER', 'بطاقه هويه', 'رقم الهويه', 'FEDERAL AUTHORITY FOR IDENTITY'])
-  s.trade_licence = count(['TRADE LICENSE', 'TRADE LICENCE', 'COMMERCIAL LICENSE', 'رخصه تجاريه', 'الرخصه التجاريه', 'DEPARTMENT OF ECONOMY', 'دائره الاقتصاد', 'LICENSE NO', 'رقم الرخصه', 'LEGAL FORM', 'الشكل القانوني'])
+  s.emirates_id = (EID_NO.test(t) ? 3 : 0) + (idMrz(t) ? 3 : 0) + count(['IDENTITY CARD', 'ID NUMBER', 'بطاقه هويه', 'رقم الهويه', 'FEDERAL AUTHORITY FOR IDENTITY', 'CARD NUMBER', 'ISSUING DATE', 'ISSUING PLACE', 'رقم البطاقه', 'تاريخ الاصدار', 'UNITED ARAB EMIRATES RESIDENT'])
+  s.trade_licence = count(['TRADE LICENSE', 'TRADE LICENCE', 'COMMERCIAL LICENSE', 'رخصه تجاريه', 'الرخصه التجاريه', 'DEPARTMENT OF ECONOMY', 'دائره الاقتصاد', 'LICENSE NO', 'رقم الرخصه', 'LEGAL FORM', 'الشكل القانوني', 'GOVERNMENT OF DUBAI', 'BUSINESS LICENSE', 'BUSINESS LICENCE', 'COMMERCIAL LICENCE', 'ABU DHABI DEPARTMENT OF ECONOMIC DEVELOPMENT', 'TAMM', 'SHARJAH ECONOMIC DEVELOPMENT', 'AJMAN DEPARTMENT OF ECONOMIC DEVELOPMENT', 'FREE ZONE', 'DMCC', 'JAFZA', 'IFZA', 'RAKEZ', 'DIFC', 'ADGM', 'MEYDAN', 'SHAMS', 'دائره التنميه الاقتصاديه', 'حكومه دبي', 'رخصه مهنيه', 'رخصه صناعيه', 'المنطقه الحره', 'الاسم التجاري', 'الانشطه'])
   s.driving_licence = count(['DRIVING LICENSE', 'DRIVING LICENCE', 'رخصه قياده', 'رخصه القياده', 'TRAFFIC CODE', 'LICENSING AUTHORITY'])
   s.visa = (visaMrz(t) ? 3 : 0) + count(['ENTRY PERMIT', 'اذن دخول', 'VISIT VISA', 'تاشيره', 'تاشيره زياره', 'UID NO', 'FILE NO', 'VALID UNTIL'])
   s.residence = count(['RESIDENCE PERMIT', 'RESIDENCE VISA', 'اقامه', 'تصريح اقامه', 'SPONSOR', 'الكفيل'])
-  s.tenancy = count(['EJARI', 'ايجاري', 'TENANCY CONTRACT', 'عقد ايجار', 'LANDLORD', 'TENANT', 'المؤجر', 'المستاجر', 'ANNUAL RENT'])
+  s.tenancy = count(['EJARI', 'ايجاري', 'TENANCY CONTRACT', 'عقد ايجار', 'LANDLORD', 'TENANT', 'المؤجر', 'المستاجر', 'ANNUAL RENT', 'E-CONTRACT REGISTRATION', 'REGISTRATION CERTIFICATE', 'TAWTHEEQ', 'توثيق', 'TASDEEQ', 'DUBAI LAND DEPARTMENT', 'دائره الاراضي والاملاك', 'LESSOR', 'LESSEE', 'PREMISES NO', 'PROPERTY USAGE', 'CONTRACT PERIOD', 'SECURITY DEPOSIT', 'PLOT NO', 'MAKANI', 'عقد الايجار الموحد', 'مده العقد', 'قيمه الايجار'])
   s.moa = count(['MEMORANDUM OF ASSOCIATION', 'ARTICLES OF ASSOCIATION', 'عقد التاسيس', 'SHAREHOLDERS', 'الشركاء', 'SHARE CAPITAL', 'راس المال'])
   s.poa = count(['POWER OF ATTORNEY', 'وكاله', 'NOTARY PUBLIC', 'كاتب العدل', 'ATTORNEY', 'الوكيل', 'الموكل'])
   s.bank_statement = count(['STATEMENT OF ACCOUNT', 'ACCOUNT STATEMENT', 'كشف حساب', 'IBAN', 'OPENING BALANCE', 'CLOSING BALANCE', 'الرصيد'])
   s.invoice = count(['INVOICE', 'فاتوره', 'TAX INVOICE', 'فاتوره ضريبيه', 'SUBTOTAL', 'AMOUNT DUE', 'TOTAL DUE', 'BILL TO', 'VAT', 'TRN'])
+  s.employment = count(['EMPLOYMENT CONTRACT', 'JOB OFFER', 'OFFER OF EMPLOYMENT', 'LABOUR CONTRACT', 'LABOR CONTRACT', 'عقد عمل', 'عرض عمل', 'العرض الوظيفي', 'BASIC SALARY', 'SALARY', 'الراتب', 'EMPLOYER', 'EMPLOYEE', 'صاحب العمل', 'العامل', 'PROBATION', 'MINISTRY OF HUMAN RESOURCES', 'MOHRE', 'وزاره الموارد'])
+  s.work_permit = count(['WORK PERMIT', 'تصريح عمل', 'تصريح العمل', 'LABOUR CARD', 'LABOR CARD', 'MB NUMBER', 'PERSON CODE', 'JOB TITLE', 'MOHRE', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'PERMIT NO'])
+  s.police_clearance = count(['POLICE CLEARANCE', 'GOOD CONDUCT', 'CERTIFICATE OF GOOD CONDUCT', 'حسن السيره', 'شهاده حسن', 'CRIMINAL RECORD', 'NO CRIMINAL', 'سجل جنائي', 'POLICE', 'الشرطه'])
+  s.establishment_card = count(['ESTABLISHMENT CARD', 'بطاقه المنشاه', 'بطاقه منشاه', 'ESTABLISHMENT NO', 'رقم المنشاه', 'COMPANY CODE', 'رمز المنشاه', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'FEDERAL AUTHORITY', 'ICP', 'ESTABLISHMENT'])
+  s.academic = count(['CERTIFICATE', 'DEGREE', 'BACHELOR', 'MASTER', 'DIPLOMA', 'UNIVERSITY', 'COLLEGE', 'GRADUATION', 'شهاده', 'جامعه', 'بكالوريوس', 'ماجستير', 'دبلوم', 'كليه', 'يشهد'])
+  s.birth = count(['BIRTH CERTIFICATE', 'CERTIFICATE OF BIRTH', 'NOTIFICATION OF BIRTH', 'شهاده ميلاد', 'شهاده الميلاد', 'DATE OF BIRTH', 'PLACE OF BIRTH', 'FATHER', 'MOTHER', 'الاب', 'الام', 'مولود', 'NEWBORN', 'MINISTRY OF HEALTH AND PREVENTION', 'وزاره الصحه ووقايه المجتمع', 'DUBAI HEALTH', 'DEPARTMENT OF HEALTH', 'BIRTH REGISTRATION', 'اشعار ولاده', 'ولاده', 'HOSPITAL', 'المستشفي'])
+  s.marriage = count(['MARRIAGE CERTIFICATE', 'MARRIAGE CONTRACT', 'CERTIFICATE OF MARRIAGE', 'عقد زواج', 'عقد الزواج', 'شهاده زواج', 'HUSBAND', 'WIFE', 'الزوج', 'الزوجه', 'SPOUSE'])
+  s.medical = count(['MEDICAL FITNESS', 'FITNESS CERTIFICATE', 'MEDICAL EXAMINATION', 'لياقه طبيه', 'فحص طبي', 'الفحص الطبي', 'MEDICALLY FIT', 'FIT FOR', 'HEALTH AUTHORITY', 'وزاره الصحه', 'HIV', 'X-RAY', 'CHEST'])
+  s.vehicle = count(['VEHICLE REGISTRATION', 'MULKIYA', 'ملكيه مركبه', 'ملكيه المركبه', 'TRAFFIC FILE', 'CHASSIS', 'الشاسيه', 'PLATE NO', 'رقم اللوحه', 'ENGINE NO', 'VEHICLE', 'مركبه', 'TRAFFIC'])
+  s.court = count(['COURT', 'محكمه', 'CASE NO', 'رقم القضيه', 'قضيه', 'JUDGE', 'القاضي', 'DEFENDANT', 'CLAIMANT', 'المدعي', 'المدعى عليه', 'دعوي', 'اشعار'])
+  s.customs = count(['CUSTOMS', 'جمارك', 'جمركي', 'BILL OF ENTRY', 'DECLARATION', 'HS CODE', 'CONSIGNMENT', 'BILL OF LADING', 'AIRWAY BILL', 'SHIPMENT', 'شحنه', 'CARGO', 'IMPORTER', 'EXPORTER', 'CONTAINER', 'PACKING LIST', 'مستورد'])
+  s.ticket = count(['FLIGHT', 'E-TICKET', 'ETICKET', 'BOARDING', 'PNR', 'ITINERARY', 'PASSENGER', 'AIRLINE', 'AIRWAYS', 'تذكره', 'رحله', 'DEPARTURE', 'ARRIVAL', 'BOOKING REFERENCE', 'TICKET'])
+  s.noc = count(['NO OBJECTION', 'NO-OBJECTION', 'NOC', 'عدم ممانعه', 'لا مانع', 'TO WHOM IT MAY CONCERN', 'لمن يهمه الامر'])
+  s.fine_letter = count(['FINE', 'VIOLATION', 'مخالفه', 'غرامه', 'OVERSTAY', 'GDRFA', 'LETTER', 'خطاب', 'PENALTY'])
+  s.mohre_form = count(['CANCELLATION', 'الغاء', 'MOHRE', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'EMPLOYEE', 'FORM', 'نموذج', 'طلب'])
+  s.audit = count(['AUDITOR', 'AUDIT', 'تقرير مدقق', 'مدقق الحسابات', 'تدقيق', 'FINANCIAL STATEMENTS', 'OPINION', 'BALANCE SHEET', 'قائمه المركز المالي', 'INDEPENDENT'])
   s.photo = 0
   return s
 }
@@ -158,7 +197,8 @@ export function decide(slot: string | null, text: string | null, isImage: boolea
   if (bestScore >= CLEAR && !want.includes(bestType) && own < SOME) return { status: 'mismatch', detected: bestType }
   // Owner, 11 Dec 2026: a passport or Emirates ID slot takes only a passport or an ID. A file read with no sign of one
   // (a random photo, a blank page, a different paper) is refused and the customer is asked for a clear copy.
-  if (own < SOME && want.some((w) => w === 'passport' || w === 'emirates_id')) return { status: 'unrecognised' }
+  // Owner, 22 Dec 2026: the same for every typed document (trade licence, Ejari, contracts, certificates…): no sign of it means refused.
+  if (own < SOME) return { status: 'unrecognised' }
   if (words < 8) return { status: 'review', reason: 'unreadable' }
   return { status: 'review', reason: 'fields_not_found' }
 }
