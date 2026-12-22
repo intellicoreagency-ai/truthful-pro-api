@@ -1562,7 +1562,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await J('PATCH', '/v1/me', t, { email: 'not-an-email' })).status).toBe(400)
     expect((await J('PATCH', '/v1/me', t, { email: 'Hind.Test@Example.com' })).status).toBe(200)
     expect(mailbox).toHaveLength(1)
-    expect(mailbox[0]!.to).toBe('hind.test@example.com'); expect(mailbox[0]!.subject).toContain('Welcome')
+    expect(mailbox[0]!.to).toBe('hind.test@example.com'); expect(mailbox[0]!.subject).toContain('مرحباً')
     expect(((await (await hit('GET', '/v1/me', undefined, t)).json()) as { user: { email_set: boolean; email_verified: boolean } }).user).toMatchObject({ email_set: true, email_verified: false })
     // the customer starts the transaction: nothing is invoiced at submission
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'H', title: { ar: 'ت', en: 'T' } } }, t)).json()) as { id: string }).id
@@ -1581,7 +1581,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
     expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'استلمنا', 'فاتورة', 'تم']) // welcome, request received (queued at submit), invoice, then "your email is confirmed" (next steps)
     const inv = mailbox[2]!
-    expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('TEST COPY')
+    expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('نسخة تجريبية')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
@@ -1612,6 +1612,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const J = (method: string, path: string, token: string, body: unknown) => asEnv(e, method, path, token, json(body), { 'content-type': 'application/json' })
     const t = await login('+971521190091')
     await J('PATCH', '/v1/me', t, { language: 'ru', email: 'ivan.test@example.com' })
+    expect(mailbox[0]!.html).toContain('Добро пожаловать'); expect(mailbox[0]!.html).toContain('lang="ru"'); expect(mailbox[0]!.subject).toContain('Добро пожаловать') // one full email in the customer's language
     const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'I', title: { ar: 'هوية', en: 'Emirates ID' } } }, t)).json()) as { id: string }).id
