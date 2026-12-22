@@ -245,3 +245,24 @@ async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string,
     template: { kind, params: { request_ref: ref8, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
   }
 }
+
+/** Brevo templates (kind × language) from the same layout and wording as the built-in HTML; the dynamic parts are Brevo params. */
+export type BrevoTemplate = { kind: MailKind; lang: Lang; name: string; subject: string; html: string }
+export function brevoTemplates(): BrevoTemplate[] {
+  const env = {} as Env, p = (k: string) => `{{ params.${k} }}`, out: BrevoTemplate[] = []
+  for (const lang of Object.keys(COPY) as Lang[]) {
+    const C = COPY[lang], ar = RTL.has(lang), iv = C.invoice, title = p(ar ? 'request_title_ar' : 'request_title_en')
+    const add = (kind: MailKind, subject: string, header: Header, inner: string) => out.push({ kind, lang, name: `APP · ${kind} · ${lang.toUpperCase()}`, subject, html: layout(env, lang, header, inner) })
+    const info = ui.rows([[iv.req, title], ['#', p('request_ref')]])
+    add('welcome', C.welcome.s, 'welcome', `${ui.h(C.welcome.t)}${ui.p(C.welcome.b)}${ui.btn(C.welcome.btn, p('confirm_url'))}`)
+    add('confirmed', C.confirmed.s, 'confirmed', `${ui.h(C.confirmed.t)}${ui.p(C.confirmed.lead, 'font-weight:600')}${ui.steps(C.confirmed.steps)}${ui.btn(C.confirmed.btn, p('app_url'))}`)
+    add('request_received', C.received.s, 'request', `${ui.h(C.received.t)}${info}${ui.p(C.received.b)}`)
+    add('documents_needed', C.docs.s, 'docs', `${ui.h(C.docs.t)}${info}${ui.p(C.docs.b)}${ui.p(p('documents'), `white-space:pre-line;font-weight:600;color:${INK}`)}`)
+    add('under_review', C.review.s, 'review', `${ui.h(C.review.t)}${info}${ui.p(C.review.b)}${ui.btn(C.review.btn, p('app_url'))}`)
+    add('completed', C.done.s, 'completed', `${ui.h(C.done.t)}${info}${ui.p(C.done.b)}${ui.btn(C.done.btn, p('app_url'))}`)
+    add('invoice', fill(iv.s, { n: p('invoice_number') }), 'invoice', `${ui.badge(iv.test)}${ui.h(iv.t)}${ui.rows([[iv.req, title], [iv.inv, p('invoice_number')], [iv.amt, p('amount'), true]])}${ui.p(iv.pay)}${ui.p(p('payment_note'), 'font-size:13px;color:#555')}${ui.p(iv.gov, 'font-size:13px;color:#555')}`)
+    const r = C.reminder
+    add('payment_reminder', fill(r.s, { n: p('invoice_number') }), 'reminder', `${ui.badge(iv.test)}${ui.h(r.t)}${ui.p(fill(r.b, { n: p('invoice_number'), amt: p('amount') }))}${ui.p(p('payment_note'), 'font-size:13px;color:#555')}${ui.btn(r.btn, p('app_url'))}`)
+  }
+  return out
+}
