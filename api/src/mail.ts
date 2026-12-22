@@ -36,12 +36,15 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
   } catch { return false }
 }
 
-const HEADER_IMG = 'https://app.truthfulclearance.com/email/header-dubai.jpg' // hosted with the web app (mobile/public/email)
-const HEADER_LINK = 'https://truthfulclearance.com'
-const wrap = (env: Env, ar: string, en: string) => {
+const APP = 'https://app.truthfulclearance.com'
+type Header = 'dubai' | 'welcome' | 'confirmed' | 'request' | 'docs' | 'invoice'
+// Each email has its own gold Dubai header (hosted with the web app: mobile/public/email); every email ends with the same contact footer.
+const wrap = (env: Env, ar: string, en: string, header: Header = 'dubai') => {
   const co = [env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC']
-  const head = `<a href="${HEADER_LINK}"><img src="${HEADER_IMG}" width="560" alt="Truthful · Document Clearing Services" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px 12px 0 0"></a>`
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222">${head}<div style="padding:18px 6px 0"><div dir="rtl" style="text-align:right">${ar}</div><hr style="margin:18px 0;border:0;border-top:1px solid #ddd"><div dir="ltr" style="text-align:left">${en}</div><p style="color:#888;font-size:12px;margin-top:24px">${esc(co[0]!)} · ${esc(co[1]!)}</p></div></div>`
+  const head = `<a href="https://truthfulclearance.com"><img src="${APP}/email/header-${header}.jpg" width="560" alt="Truthful · Document Clearing Services" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:14px 14px 0 0"></a>`
+  const a = 'color:#e6e6e6;text-decoration:none'
+  const foot = `<div style="background:#0a0a0a;border-radius:0 0 14px 14px;padding:22px 18px;text-align:center;font-size:13px;line-height:1.9;color:#bdbdbd"><div style="color:#ff991c;font-weight:700;font-size:14px">${esc(co[0]!)}</div><div>${esc(co[1]!)}</div><div dir="ltr"><a href="tel:+971525949522" style="${a}">+971 52 594 9522</a> &nbsp;·&nbsp; <a href="https://wa.me/971525949522" style="${a}">WhatsApp</a></div><div><a href="mailto:support@truthfulclearance.com" style="${a}">support@truthfulclearance.com</a></div><div>Al Qusais Plaza, Dubai</div></div>`
+  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222;border:1px solid #e4e4e4;border-radius:14px">${head}<div style="padding:22px 20px 24px"><div dir="rtl" style="text-align:right">${ar}</div><hr style="margin:18px 0;border:0;border-top:1px solid #ddd"><div dir="ltr" style="text-align:left">${en}</div></div>${foot}</div>`
 }
 
 /** Sets (or replaces) the customer's email, un-confirms it and queues the welcome email that carries the confirmation link. */
@@ -94,12 +97,12 @@ async function sendConfirmedMail(env: Env, userId: string): Promise<void> {
   const u = await env.DB.prepare('SELECT email_enc,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; language: string; email_lang: string | null }>()
   if (!u?.email_enc) return
   const to = await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc)
-  const app = 'https://app.truthfulclearance.com'
+  const app = APP
   const btn = (t: string) => `<p><a href="${app}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${t}</a></p>`
   await transmit(env, {
     to, lang: u.email_lang && LANGS.includes(u.email_lang) ? u.email_lang : u.language, subject: 'تم تأكيد بريدك · Your email is confirmed',
     html: wrap(env, `<h2>تم تأكيد بريدك الإلكتروني</h2><p>أصبح حسابك جاهزًا. هذه خطواتك:</p><ol><li>افتح التطبيق واختر الخدمة التي تحتاجها.</li><li>أدخل بياناتك وارفع المستندات المطلوبة (جواز أو هوية أو غيرها).</li><li>نراجع طلبك ونتابع المعاملة مع الجهات الحكومية.</li><li>نخبرك بكل مرحلة هنا وفي التطبيق، وتصلك الفاتورة على بريدك.</li></ol>${btn('افتح التطبيق')}`,
-      `<h2>Your email is confirmed</h2><p>Your account is ready. Here is what happens next:</p><ol><li>Open the app and choose the service you need.</li><li>Enter your details and upload the required documents (passport, ID, etc.).</li><li>We review your request and follow the transaction with the authorities.</li><li>We update you at every stage here and in the app, and your invoice arrives by email.</li></ol>${btn('Open the app')}`),
+      `<h2>Your email is confirmed</h2><p>Your account is ready. Here is what happens next:</p><ol><li>Open the app and choose the service you need.</li><li>Enter your details and upload the required documents (passport, ID, etc.).</li><li>We review your request and follow the transaction with the authorities.</li><li>We update you at every stage here and in the app, and your invoice arrives by email.</li></ol>${btn('Open the app')}`, 'confirmed'),
     text: `Your email is confirmed. Open the app: ${app}`,
     template: { kind: 'confirmed', params: { app_url: app } },
   })
@@ -144,7 +147,7 @@ async function welcomeMail(env: Env, userId: string, to: string): Promise<Mail |
   return {
     to, subject: `مرحباً بك في تروثفل · Welcome to ${co}`,
     html: wrap(env, `<h2>مرحباً بك!</h2><p>شكراً لتسجيلك لدينا. يرجى تأكيد بريدك الإلكتروني ليصلك عليه إصدار فواتير أتعابنا.</p><p><a href="${esc(link)}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">تأكيد البريد الإلكتروني</a></p>`,
-      `<h2>Welcome!</h2><p>Thank you for registering. Please confirm your email so we can send you the invoice for our fee.</p><p><a href="${esc(link)}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Confirm my email</a></p>`),
+      `<h2>Welcome!</h2><p>Thank you for registering. Please confirm your email so we can send you the invoice for our fee.</p><p><a href="${esc(link)}" style="background:#9a6b1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Confirm my email</a></p>`, 'welcome'),
     text: `Welcome to ${co}. Confirm your email: ${link}`,
     template: { kind: 'welcome', params: { confirm_url: link } },
   }
@@ -161,7 +164,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string):
   return {
     to, subject: `فاتورة ${d.number} · Invoice ${d.number}`,
     html: wrap(env, `${test}<h2>فاتورة أتعاب الشركة</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b><br>رقم الفاتورة: <b dir="ltr">${esc(d.number)}</b><br>المبلغ المستحق: <b dir="ltr">${aed}</b></p><p>الدفع مقدماً بالتحويل البنكي أو نقداً. ${bank}</p><p>الرسوم الحكومية تُدفع مباشرة للجهة عبر رابطها الرسمي ولا تشملها هذه الفاتورة. تجد الفاتورة الكاملة في التطبيق.</p>`,
-      `${test}<h2>Invoice for the Company fee</h2><p>Request: <b>${esc(title.en ?? '')}</b><br>Invoice: <b>${esc(d.number)}</b><br>Amount due: <b>${aed}</b></p><p>Payable in advance by bank transfer or cash. ${bank}</p><p>Government fees are paid directly to the authority through its official link and are not part of this invoice. The full invoice is in the app.</p>`),
+      `${test}<h2>Invoice for the Company fee</h2><p>Request: <b>${esc(title.en ?? '')}</b><br>Invoice: <b>${esc(d.number)}</b><br>Amount due: <b>${aed}</b></p><p>Payable in advance by bank transfer or cash. ${bank}</p><p>Government fees are paid directly to the authority through its official link and are not part of this invoice. The full invoice is in the app.</p>`, 'invoice'),
     text: `Invoice ${d.number}: ${aed}. Payable in advance by bank transfer or cash. Government fees are paid directly to the authority.`,
     template: { kind: 'invoice', params: { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true } },
   }
@@ -198,7 +201,7 @@ async function journeyMail(env: Env, kind: 'request_received' | 'documents_neede
   const label = (x: { label_ar: string; label_en: string }) => (lang === 'ar' || lang === 'ur' ? x.label_ar : x.label_en)
   return {
     to, subject: `${ar.subject} · ${en.subject.split(' · ')[0]}`,
-    html: wrap(env, `<h2>${ar.title}</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${ar.body}</p>${list('ar')}`, `<h2>${en.title}</h2><p>Request: <b>${esc(title.en ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${en.body}</p>${list('en')}`),
+    html: wrap(env, `<h2>${ar.title}</h2><p>الطلب: <b>${esc(title.ar ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${ar.body}</p>${list('ar')}`, `<h2>${en.title}</h2><p>Request: <b>${esc(title.en ?? '')}</b> (#${esc(requestId.slice(0, 8).toUpperCase())})</p><p>${en.body}</p>${list('en')}`, kind === 'documents_needed' ? 'docs' : 'request'),
     text: `${en.title}. ${en.body}`,
     template: { kind, params: { request_ref: requestId.slice(0, 8).toUpperCase(), request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map(label).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
   }

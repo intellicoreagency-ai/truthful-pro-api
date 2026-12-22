@@ -147,7 +147,8 @@ CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون')
 REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
 DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
 BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
-HEADER = 'https://app.truthfulclearance.com/email/header-dubai.jpg'  # hosted with the web app (mobile/public/email)
+HEADER_BASE = 'https://app.truthfulclearance.com/email/header-%s.jpg'  # hosted with the web app (mobile/public/email)
+HEADER_OF = {'welcome-confirm': 'welcome', 'app-welcome': 'welcome', 'app-confirmed': 'confirmed', 'request-received': 'request', 'app-request-received': 'request', 'app-documents-needed': 'docs', 'invoice': 'invoice', 'app-invoice': 'invoice'}  # everything else: the brand banner (dubai)
 def app_footer(lang):
     def pill(label, href):
         return ('<td align="center" width="50%%" style="border:1px solid #ff991c;border-radius:12px"><a href="%s" style="display:block;padding:13px 6px;color:#ff991c;font-size:15px;line-height:1.3;font-weight:700;text-decoration:none;text-align:center">%s</a></td>') % (href, label)
@@ -186,7 +187,7 @@ def page(lang, name):
     soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
     why = S['why_m' if marketing else 'why_t'][lang]
     unsub = '<p style="margin:12px 0 0"><a href="{{ unsubscribe }}" style="color:%s;font-size:13px">%s</a></p>' % (MUT, S['unsub'][lang]) if marketing else ''
-    foot = app_footer(lang) if name.startswith('app-') else '<tr><td style="padding:26px 22px 0" align="center"><a href="%s"><img src="%s" width="536" alt="%s" style="display:block;width:100%%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>' % (SITE, IMG, html.escape(S['alt'][lang]))
+    foot = app_footer(lang)
     return f'''<!DOCTYPE html>
 <html lang="{lang}" dir="{d}" xmlns="http://www.w3.org/1999/xhtml">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><title>{html.escape(t['subject'][lang], quote=False)}</title></head>
@@ -194,7 +195,7 @@ def page(lang, name):
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{BG}">{t['pre'][lang]}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:{CARD};border:1px solid #2a2a2a;border-radius:20px;font-family:{ff};direction:{d};text-align:{al}">
-<tr><td style="padding:0"><a href="{SITE}"><img src="{HEADER}" width="600" alt="{S['brand'][lang]} · {S['tag'][lang]}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:19px 19px 0 0"></a></td></tr>
+<tr><td style="padding:0"><a href="{SITE}"><img src="{HEADER_BASE % HEADER_OF.get(name, 'dubai')}" width="600" alt="{S['brand'][lang]} · {S['tag'][lang]}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:19px 19px 0 0"></a></td></tr>
 <tr><td style="padding:26px 22px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{book_btn if t['extra']=='booking' else btn}</td></tr>
 <tr><td style="padding:22px 22px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
 {foot}
