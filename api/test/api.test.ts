@@ -2298,6 +2298,19 @@ describe('document slot content check (synthetic samples only)', () => {
   it('refuses an Emirates ID in the passport slot', async () => {
     expect((await put(doc(EID), { 'x-doc-slot': 'passport' })).status).toBe(422)
   })
+  it('instant check on pick: wrong document refused with a message, right one passes, nothing stored', async () => {
+    const before = await files()
+    const chk = (body: Uint8Array, slot: string) => call('PUT', '/v1/files/check', { token, raw: body, headers: { 'x-doc-slot': slot } })
+    const bad = await chk(doc(INVOICE), 'passport')
+    expect(bad.status).toBe(422)
+    const j = await bad.json() as { error: string; message: { ar: string } }
+    expect(j.error).toBe('wrong_document'); expect(j.message.ar).toContain('جواز')
+    expect((await chk(doc(EID), 'passport')).status).toBe(422)
+    const ok = await chk(doc(PASSPORT), 'passport')
+    expect(ok.status).toBe(200); expect(await ok.json()).toMatchObject({ check: 'match' })
+    expect((await chk(doc(PASSPORT), 'Bad Slot!')).status).toBe(400)
+    expect(await files()).toBe(before)
+  })
   it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
     expect(r.status).toBe(422)
