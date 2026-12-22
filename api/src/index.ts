@@ -43,7 +43,7 @@ app.get('/v1/email/confirm', async (c) => {
   return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;margin:15vh 16px"><h2>${ok ? 'تم تأكيد بريدك الإلكتروني ✓<br>Email confirmed ✓' : 'الرابط غير صالح أو منتهي<br>Link invalid or expired'}</h2></body>`, ok ? 200 : 400)
 })
 // readiness: live launch is refused while no real malware scanner is integrated
-app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), email: emailMode(c.env) !== 'none' }))
+app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), inspect: inspectMode(c.env), email: emailMode(c.env) !== 'none' }))
 
 // ---------- Auth ----------
 app.post('/v1/auth/otp/request', async (c) => {
@@ -775,6 +775,26 @@ authed.post('/requests/:id/acknowledgments', async (c) => {
 })
 
 // ---------- Files (encrypted before they reach storage) ----------
+/** Instant check when the customer picks a file: is it the document this slot asks for? Nothing is stored. The same rule decides again at upload. */
+authed.put('/files/check', async (c) => {
+  const uid = c.get('userId'), slot = c.req.header('x-doc-slot') ?? ''
+  if (!/^[a-z0-9-]{1,40}$/.test(slot)) return c.json({ error: 'invalid_slot' }, 400)
+  if (!(await allow(c.env, `fcheck:${uid}`, 60, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = new Uint8Array(await c.req.arrayBuffer())
+  if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const kind = sniffFile(bytes)
+  if (!kind) return c.json({ error: 'unsupported_type' }, 415)
+  if (slot === 'payment-proof' || !SLOT_TYPES[slot]) return c.json({ check: 'not_checked' })
+  const verdict = decide(slot, await readDocumentText(c.env, bytes, kind.mime), kind.mime.startsWith('image/'))
+  const want = slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]
+  const a = want?.ar ?? 'المستند المطلوب', e = want?.en ?? 'the requested document'
+  if (verdict.status === 'unrecognised') return c.json({ error: 'wrong_document', expected: want, detected: null,
+    message: { ar: `لم نتعرّف على ${a} في هذا الملف. ارفع صورة واضحة لـ${a} نفسه.`, en: `We could not recognise ${e} in this file. Upload a clear copy of it.` } }, 422)
+  if (verdict.status === 'mismatch') return c.json({ error: 'wrong_document', expected: want, detected: TYPE_LABEL[verdict.detected],
+    message: { ar: `هذا الملف لا يبدو ${a}. ارفع ${a} نفسه.`, en: `This file does not look like ${e}. Please upload ${e} itself.` } }, 422)
+  return c.json({ check: verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review' })
+})
 authed.put('/requests/:id/files', async (c) => {
   const id = c.req.param('id'), uid = c.get('userId')
   const owned = isUuid(id) ? await c.env.DB.prepare('SELECT id,status,service_id,data FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, uid).first<{ id: string; status: string; service_id: string; data: string }>() : null

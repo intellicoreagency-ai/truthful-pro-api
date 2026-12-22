@@ -9,7 +9,7 @@ const RAW=(process.env.EXPO_PUBLIC_API_URL??'').replace(/\/+$/,'');
 export const API_URL=RAW;
 export const apiEnabled=/^https:\/\//.test(RAW)||(__DEV__&&/^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$/.test(RAW));
 
-export class ApiError extends Error{constructor(public status:number,public code:string){super(code)}}
+export class ApiError extends Error{constructor(public status:number,public code:string,public message_?:{ar:string;en:string}){super(code)}}
 
 // Tokens live in the OS keychain/keystore on devices. On web they stay in memory only (never localStorage).
 let mem:{access?:string;refresh?:string}={};
@@ -52,7 +52,7 @@ async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Arra
     if(await refresh()){try{r=await go()}catch{throw new ApiError(0,'network')}}
     if(r.status===401){await clearTokens();onExpired()}
   }
-  if(!r.ok){let code='error';try{code=(await r.json()).error??code}catch{}throw new ApiError(r.status,code)}
+  if(!r.ok){let code='error',msg:{ar:string;en:string}|undefined;try{const j=await r.json();code=j.error??code;if(j.message&&typeof j.message.ar==='string')msg=j.message}catch{}throw new ApiError(r.status,code,msg)}
   return r;
 }
 const json=async<T>(r:Response)=>await r.json() as T;
@@ -129,6 +129,12 @@ type Row=ServerRow;
 
 /** Only user-entered content is sent. Status, pricing and staff notes are never taken from the device. */
 function toServerData(r:ClientRequest){return{attribution:attributionForRequest(),actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
+
+/** Instant check when a file is picked. Resolves normally unless the server says it is another document: then throws ApiError 'wrong_document' with a bilingual message. Anything else (offline, outage) never blocks; the server checks again at upload. */
+export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<void>{
+  try{await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}})}
+  catch(e){if(e instanceof ApiError&&e.code==='wrong_document')throw e}
+}
 
 /** Uploads a local file's bytes; returns the server file id. */
 async function upload(requestRemoteId:string,f:ClientFile,bytes:Blob|Uint8Array,missingId?:string){
