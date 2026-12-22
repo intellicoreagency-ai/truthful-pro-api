@@ -1587,6 +1587,17 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
     expect(mailbox).toHaveLength(4)
     expect(mailbox[3]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
+    // under review, completed, and the 3-day payment reminder (only while the invoice is unpaid)
+    const { recordTransition } = await import('../src/ops'); const { flushUser } = await import('../src/mail'); const uid = (await e.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(id).first<{ user_id: string }>())!.user_id
+    const sys = { kind: 'system' as const, id: null }
+    await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
+    await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
+    expect(mailbox.slice(4).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
+    expect(mailbox[4]!.html).toContain('header-request.jpg'); expect(mailbox[5]!.html).toContain('header-confirmed.jpg')
+    await flushUser(e, uid); expect(mailbox).toHaveLength(6) // reminder not due yet
+    await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
+    await flushUser(e, uid)
+    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-invoice.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
