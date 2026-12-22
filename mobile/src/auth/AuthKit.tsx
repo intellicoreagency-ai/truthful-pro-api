@@ -102,7 +102,6 @@ export function AuthScaffold({lang,onLanguage,logo,title,subtitle,children,foote
             <LanguageButton lang={lang} onPress={()=>onLanguage(lang)} tone="dark"/>
           </View>
           <View style={big?s.contentBig:s.content}>
-            {big?<Gradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={s.logoBigRing}><Image source={logo} style={s.logoBig} accessible={false}/></Gradient>:null}
             <GoldText lang={lang} colors={lux.goldBright} style={{...s.title,textAlign:big?'center':ar?'right':'left'}}>{title}</GoldText>
             {subtitle?<T lang={lang} style={[s.subtitle,{textAlign:big?'center':ar?'right':'left'}]}>{subtitle}</T>:null}
             <GlassCard>{children}</GlassCard>
@@ -182,7 +181,6 @@ const s=StyleSheet.create({
   langText:{fontSize:type.subhead,color:lux.onDark},langTextOn:{color:lux.espresso,fontWeight:'700'},
   content:{marginTop:space.xxl,gap:space.md},
   contentBig:{marginTop:space.md,gap:space.md},
-  logoBigRing:{width:158,height:158,borderRadius:79,alignItems:'center',justifyContent:'center',alignSelf:'center'},logoBig:{width:150,height:150,borderRadius:75},
   title:{fontSize:type.largeTitle,lineHeight:type.largeTitle*1.3},
   subtitle:{fontSize:type.body,lineHeight:type.body*1.5,color:glass.textSoft,textShadowColor:'rgba(0,0,0,0.4)',textShadowOffset:{width:0,height:1},textShadowRadius:6},
   cardShadow:{marginTop:space.sm,borderRadius:28,...Platform.select({
