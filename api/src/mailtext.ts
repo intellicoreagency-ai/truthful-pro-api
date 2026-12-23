@@ -17,7 +17,7 @@ export type Copy = {
 
 export const COPY: Record<Lang, Copy> = {
   ar: {
-    welcome: { s: 'مرحباً بك في تروثفل', t: 'مرحباً بك!', b: 'شكراً لتسجيلك لدينا. يرجى تأكيد بريدك الإلكتروني ليصلك عليه إصدار فواتير أتعابنا.', btn: 'تأكيد البريد الإلكتروني' },
+    welcome: { s: 'مرحباً بك في تروثفل · أكّد بريدك لتبدأ', t: 'مرحباً بك في تروثفل', b: 'حسابك جاهز تقريباً. أكّد بريدك الإلكتروني بضغطة واحدة لتتابع معاملاتك خطوة بخطوة، وتصلك كل التحديثات المهمة أولاً بأول.', btn: 'أكّد بريدي وابدأ' },
     confirmed: { s: 'تم تأكيد بريدك الإلكتروني', t: 'تم تأكيد بريدك الإلكتروني', lead: 'أصبح حسابك جاهزاً. هذه خطواتك:', steps: ['افتح التطبيق واختر الخدمة التي تحتاجها.', 'أدخل بياناتك وارفع المستندات المطلوبة (جواز أو هوية أو غيرها).', 'نراجع طلبك ونتابع المعاملة مع الجهات الحكومية.', 'نخبرك بكل مرحلة هنا وفي التطبيق، وتصلك الفاتورة على بريدك.'], btn: 'افتح التطبيق' },
     code: { s: 'رمز التحقق {code}', t: 'رمز التحقق', b: 'أدخل هذا الرمز في التطبيق لتعيين كلمة مرور جديدة. صالح لمدة 10 دقائق. إن لم تطلبه فتجاهل هذه الرسالة.' },
     received: { s: 'استلمنا طلبك', t: 'استلمنا طلبك', b: 'سيراجع فريقنا طلبك ويخبرك بالخطوة التالية. يمكنك متابعة الحالة في التطبيق.' },
@@ -28,7 +28,7 @@ export const COPY: Record<Lang, Copy> = {
     reminder: { s: 'تذكير بفاتورة الأتعاب {n}', t: 'تذكير بفاتورة أتعاب الشركة', b: 'نذكّرك بأن الفاتورة رقم {n} بقيمة {amt} لا تزال بانتظار السداد لنبدأ أو نواصل متابعة معاملتك.', btn: 'عرض الفاتورة وسدادها' },
   },
   en: {
-    welcome: { s: 'Welcome to Truthful', t: 'Welcome!', b: 'Thank you for registering. Please confirm your email so we can send you the invoice for our fee.', btn: 'Confirm my email' },
+    welcome: { s: 'Welcome to Truthful · confirm your email to get started', t: 'Welcome to Truthful', b: 'Your account is almost ready. Confirm your email with one tap to follow your transactions step by step and get every important update first.', btn: 'Confirm my email' },
     confirmed: { s: 'Your email is confirmed', t: 'Your email is confirmed', lead: 'Your account is ready. Here is what happens next:', steps: ['Open the app and choose the service you need.', 'Enter your details and upload the required documents (passport, ID, etc.).', 'We review your request and follow the transaction with the authorities.', 'We update you at every stage here and in the app, and your invoice arrives by email.'], btn: 'Open the app' },
     code: { s: 'Your code {code}', t: 'Your verification code', b: 'Enter this code in the app to set a new password. Valid for 10 minutes. If you did not ask for it, ignore this email.' },
     received: { s: 'We received your request', t: 'We received your request', b: 'Our team will review your request and tell you the next step. You can follow the status in the app.' },
@@ -39,7 +39,7 @@ export const COPY: Record<Lang, Copy> = {
     reminder: { s: 'Reminder: invoice {n}', t: 'Company fee invoice reminder', b: 'A friendly reminder that invoice {n} for {amt} is still pending payment so we can start or continue your transaction.', btn: 'View & pay invoice' },
   },
   ru: {
-    welcome: { s: 'Добро пожаловать в Truthful', t: 'Добро пожаловать!', b: 'Спасибо за регистрацию. Подтвердите адрес электронной почты, чтобы мы могли отправлять вам счета за наши услуги.', btn: 'Подтвердить почту' },
+    welcome: { s: 'Добро пожаловать в Truthful · подтвердите почту', t: 'Добро пожаловать в Truthful', b: 'Ваш аккаунт почти готов. Подтвердите почту одним нажатием, чтобы следить за оформлением шаг за шагом и первым получать важные обновления.', btn: 'Подтвердить почту' },
     confirmed: { s: 'Ваша почта подтверждена', t: 'Ваша почта подтверждена', lead: 'Ваш аккаунт готов. Что дальше:', steps: ['Откройте приложение и выберите нужную услугу.', 'Введите данные и загрузите необходимые документы (паспорт, удостоверение и т. д.).', 'Мы проверим вашу заявку и будем вести оформление в государственных органах.', 'Мы сообщаем о каждом этапе здесь и в приложении, а счёт придёт на вашу почту.'], btn: 'Открыть приложение' },
     code: { s: 'Ваш код {code}', t: 'Код подтверждения', b: 'Введите этот код в приложении, чтобы задать новый пароль. Действует 10 минут. Если вы его не запрашивали, проигнорируйте письмо.' },
     received: { s: 'Мы получили вашу заявку', t: 'Мы получили вашу заявку', b: 'Наша команда проверит заявку и сообщит о следующем шаге. Следить за статусом можно в приложении.' },
@@ -50,7 +50,7 @@ export const COPY: Record<Lang, Copy> = {
     reminder: { s: 'Напоминание: счёт {n}', t: 'Напоминание о счёте компании', b: 'Напоминаем, что счёт {n} на сумму {amt} ещё не оплачен. После оплаты мы начнём или продолжим оформление.', btn: 'Открыть счёт и оплатить' },
   },
   zh: {
-    welcome: { s: '欢迎来到 Truthful', t: '欢迎您！', b: '感谢您的注册。请确认您的电子邮箱，以便我们向您发送服务费发票。', btn: '确认邮箱' },
+    welcome: { s: '欢迎来到 Truthful · 请确认您的邮箱', t: '欢迎来到 Truthful', b: '您的账户即将就绪。一键确认邮箱，即可逐步跟进办理进度，并第一时间收到重要通知。', btn: '确认我的邮箱' },
     confirmed: { s: '您的邮箱已确认', t: '您的邮箱已确认', lead: '您的账户已就绪。接下来的步骤：', steps: ['打开应用，选择您需要的服务。', '填写资料并上传所需文件（护照、身份证等）。', '我们审核您的申请，并向政府部门跟进办理。', '我们会在此处和应用内通知您每个阶段，发票将发送到您的邮箱。'], btn: '打开应用' },
     code: { s: '您的验证码 {code}', t: '验证码', b: '请在应用中输入此验证码以设置新密码，10 分钟内有效。如非您本人操作，请忽略此邮件。' },
     received: { s: '我们已收到您的申请', t: '我们已收到您的申请', b: '我们的团队将审核您的申请并告知下一步。您可以在应用中查看进度。' },
@@ -61,7 +61,7 @@ export const COPY: Record<Lang, Copy> = {
     reminder: { s: '发票 {n} 付款提醒', t: '公司服务费发票提醒', b: '温馨提醒：发票 {n}（金额 {amt}）尚未支付，付款后我们将开始或继续办理您的业务。', btn: '查看并支付发票' },
   },
   fr: {
-    welcome: { s: 'Bienvenue chez Truthful', t: 'Bienvenue !', b: 'Merci de votre inscription. Veuillez confirmer votre e-mail afin que nous puissions vous envoyer la facture de nos honoraires.', btn: 'Confirmer mon e-mail' },
+    welcome: { s: 'Bienvenue chez Truthful · confirmez votre e-mail', t: 'Bienvenue chez Truthful', b: 'Votre compte est presque prêt. Confirmez votre e-mail d’un geste pour suivre vos démarches pas à pas et recevoir en premier chaque mise à jour importante.', btn: 'Confirmer mon e-mail' },
     confirmed: { s: 'Votre e-mail est confirmé', t: 'Votre e-mail est confirmé', lead: 'Votre compte est prêt. Voici la suite :', steps: ['Ouvrez l’application et choisissez le service dont vous avez besoin.', 'Saisissez vos informations et téléversez les documents requis (passeport, pièce d’identité, etc.).', 'Nous examinons votre demande et suivons le dossier auprès des autorités.', 'Nous vous informons à chaque étape ici et dans l’application, et votre facture arrive par e-mail.'], btn: 'Ouvrir l’application' },
     code: { s: 'Votre code {code}', t: 'Code de vérification', b: 'Saisissez ce code dans l’application pour définir un nouveau mot de passe. Valable 10 minutes. Si vous ne l’avez pas demandé, ignorez ce message.' },
     received: { s: 'Nous avons reçu votre demande', t: 'Nous avons reçu votre demande', b: 'Notre équipe va examiner votre demande et vous indiquer la prochaine étape. Suivez l’avancement dans l’application.' },
@@ -72,7 +72,7 @@ export const COPY: Record<Lang, Copy> = {
     reminder: { s: 'Rappel : facture {n}', t: 'Rappel de facture', b: 'Petit rappel : la facture {n} de {amt} est toujours en attente de paiement afin que nous puissions commencer ou poursuivre votre démarche.', btn: 'Voir et payer la facture' },
   },
   ur: {
-    welcome: { s: 'ٹروتھ فل میں خوش آمدید', t: 'خوش آمدید!', b: 'رجسٹر کرنے کا شکریہ۔ براہِ کرم اپنے ای میل کی تصدیق کریں تاکہ ہم آپ کو اپنی فیس کا انوائس بھیج سکیں۔', btn: 'ای میل کی تصدیق کریں' },
+    welcome: { s: 'ٹروتھ فل میں خوش آمدید · اپنی ای میل کی تصدیق کریں', t: 'ٹروتھ فل میں خوش آمدید', b: 'آپ کا اکاؤنٹ تقریباً تیار ہے۔ ایک ٹیپ سے ای میل کی تصدیق کریں تاکہ اپنی کارروائی قدم بہ قدم دیکھیں اور ہر اہم اپ ڈیٹ سب سے پہلے پائیں۔', btn: 'میری ای میل کی تصدیق کریں' },
     confirmed: { s: 'آپ کے ای میل کی تصدیق ہو گئی', t: 'آپ کے ای میل کی تصدیق ہو گئی', lead: 'آپ کا اکاؤنٹ تیار ہے۔ اگلے مراحل یہ ہیں:', steps: ['ایپ کھولیں اور اپنی مطلوبہ سروس منتخب کریں۔', 'اپنی معلومات درج کریں اور مطلوبہ دستاویزات (پاسپورٹ، شناختی کارڈ وغیرہ) اپ لوڈ کریں۔', 'ہم آپ کی درخواست کا جائزہ لیتے ہیں اور سرکاری اداروں کے ساتھ کارروائی کی پیروی کرتے ہیں۔', 'ہم ہر مرحلے کی اطلاع یہاں اور ایپ میں دیتے ہیں، اور انوائس آپ کے ای میل پر آئے گا۔'], btn: 'ایپ کھولیں' },
     code: { s: 'آپ کا کوڈ {code}', t: 'تصدیقی کوڈ', b: 'نیا پاس ورڈ مقرر کرنے کے لیے یہ کوڈ ایپ میں درج کریں۔ 10 منٹ تک کارآمد ہے۔ اگر آپ نے یہ نہیں مانگا تو اس پیغام کو نظرانداز کر دیں۔' },
     received: { s: 'ہمیں آپ کی درخواست مل گئی', t: 'ہمیں آپ کی درخواست مل گئی', b: 'ہماری ٹیم آپ کی درخواست کا جائزہ لے کر اگلا قدم بتائے گی۔ آپ ایپ میں صورتحال دیکھ سکتے ہیں۔' },
