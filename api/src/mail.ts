@@ -42,7 +42,15 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
 const APP = 'https://app.truthfulclearance.com'
 type Header = 'dubai' | 'welcome' | 'confirmed' | 'request' | 'docs' | 'invoice' | 'review' | 'completed' | 'reminder'
 // One complete email per app language (see mailtext.ts). Cairo for Arabic/Urdu and Latin text; web fonts load in Apple Mail and most apps, other clients fall back to the system font of the language.
-const FONT = "'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic','Noto Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif"
+const FONTS: Record<Lang, { css: string; link: string }> = {
+  ar: { css: "'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif", link: 'Cairo:wght@400;600;700;800' },
+  ur: { css: "'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic','Geeza Pro',Tahoma,serif", link: 'Noto+Nastaliq+Urdu:wght@400;700' },
+  zh: { css: "'Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',Arial,sans-serif", link: 'Noto+Sans+SC:wght@400;700' },
+  en: { css: "'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif", link: 'Inter:wght@400;600;700;800' },
+  fr: { css: "'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif", link: 'Inter:wght@400;600;700;800' },
+  ru: { css: "'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif", link: 'Inter:wght@400;600;700;800' },
+}
+const SOFT = 'box-shadow:0 2px 10px rgba(11,18,32,0.08)'
 const GOLD = '#D3AD4D'
 const INK = '#0B1220'
 const BODY = '#374151'
@@ -54,12 +62,12 @@ const WHY: Record<Lang, string> = {
 const ui = {
   h: (t: string) => `<h1 style="margin:0 0 12px;font-size:26px;font-weight:800;line-height:1.4;color:${INK}">${esc(t)}</h1>`,
   p: (t: string, extra = '') => `<p style="margin:0 0 18px;font-size:16px;line-height:1.75;color:${BODY};${extra}">${esc(t)}</p>`,
-  btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 4px"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:10px"><a href="${esc(url)}" target="_blank" style="display:block;padding:14px 30px;font-size:16px;font-weight:700;line-height:1.4;color:${INK};text-decoration:none;border-radius:10px">${esc(t)}</a></td></tr></table>`,
-  badge: (t: string) => `<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border:1px solid #E4C0B1;border-radius:6px;background:#FFF4EF;color:#873B28;font-size:12px;font-weight:700">${esc(t)}</span></p>`,
+  btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 4px"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:10px;box-shadow:0 6px 16px rgba(211,173,77,0.45)"><a href="${esc(url)}" target="_blank" style="display:block;padding:14px 30px;font-size:16px;font-weight:700;line-height:1.4;color:${INK};text-decoration:none;border-radius:10px">${esc(t)}</a></td></tr></table>`,
+  badge: (t: string) => `<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border:1px solid #E4C0B1;border-radius:6px;background:#FFF4EF;color:#873B28;font-size:12px;font-weight:700;${SOFT}">${esc(t)}</span></p>`,
   steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 8px">${items.map((x, i) => `<tr><td width="40" valign="top" style="padding:9px 0"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:13px;background:#F6EBC8;color:#7A5C12;font-size:13px;font-weight:800">${i + 1}</span></td><td valign="top" style="padding:9px 0;font-size:15px;line-height:1.7;color:${BODY}">${esc(x)}</td></tr>`).join('')}</table>`,
   rows: (items: [string, string, boolean?][]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 22px">${items.map(([k, v, hl]) => `<tr><td width="38%" valign="middle" style="padding:12px 0;border-bottom:1px solid #E5E7EB;font-size:13px;color:#6B7280">${esc(k)}</td><td valign="middle" style="padding:12px 0;border-bottom:1px solid #E5E7EB;font-size:${hl ? 20 : 15}px;font-weight:700;color:${INK}">${esc(v)}</td></tr>`).join('')}</table>`,
-  list: (items: string[]) => items.length ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px;border:1px solid #E8DDBA;border-radius:10px;background:#FFFBF0">${items.map((x, i) => `<tr><td style="padding:12px 16px;font-size:15px;line-height:1.6;color:${INK};${i ? 'border-top:1px solid #EFE6C8;' : ''}">${esc(x)}</td></tr>`).join('')}</table>` : '',
-  code: (value: string) => `<div dir="ltr" style="margin:6px 0 10px;padding:16px 8px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;font-family:Consolas,monospace;font-size:30px;letter-spacing:6px;font-weight:800;color:${INK};text-align:center">${esc(value)}</div>`,
+  list: (items: string[]) => items.length ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px;border:1px solid #E8DDBA;border-radius:10px;background:#FFFBF0;${SOFT}">${items.map((x, i) => `<tr><td style="padding:12px 16px;font-size:15px;line-height:1.6;color:${INK};${i ? 'border-top:1px solid #EFE6C8;' : ''}">${esc(x)}</td></tr>`).join('')}</table>` : '',
+  code: (value: string) => `<div dir="ltr" style="margin:6px 0 10px;padding:16px 8px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;${SOFT};font-family:Consolas,monospace;font-size:30px;letter-spacing:6px;font-weight:800;color:${INK};text-align:center">${esc(value)}</div>`,
 }
 /** Standard transactional layout: slim brand bar, slim skyline strip, white body, light footer with the three ways to reach us. */
 const layout = (env: Env, lang: Lang, header: Header, inner: string): string => {
@@ -68,12 +76,13 @@ const layout = (env: Env, lang: Lang, header: Header, inner: string): string => 
   const nameAr = env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', nameEn = env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC'
   const company = ar ? nameAr : nameEn
   const privacy = { ar: 'الخصوصية', en: 'Privacy', ru: 'Конфиденциальность', zh: '隐私政策', fr: 'Confidentialité', ur: 'رازداری' }[lang]
-  const font = rtl || lang === 'zh' ? FONT : "'Inter','Segoe UI',Arial,sans-serif"
+  const font = FONTS[lang].css
+  const ur = lang === 'ur' ? '<style>h1{line-height:1.9!important}p,td,div{line-height:2.1!important}</style>' : ''
   const link = `display:inline-block;margin:0 9px;color:${INK};font-weight:700;text-decoration:none;white-space:nowrap`
-  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"><style>@media screen and (max-width:480px){.mail-pad{padding:26px 20px!important}}</style></head>`
-    + `<body style="margin:0;padding:0;background:#F3F4F6;font-family:${FONT};-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#F3F4F6"><tr><td align="center" style="padding:20px 8px">`
-    + `<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]--><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="max-width:600px;border:1px solid #E5E7EB;border-radius:12px;border-collapse:separate;overflow:hidden;font-family:${FONT}">`
-    + `<tr><td align="center" bgcolor="${INK}" style="padding:18px 20px"><div dir="rtl" style="font-size:19px;font-weight:800;line-height:1.5;color:#E1C272">${esc(nameAr)}</div><div dir="ltr" style="margin-top:1px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#AEB7C7">${esc(nameEn)}</div></td></tr>`
+  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><link href="https://fonts.googleapis.com/css2?family=${FONTS[lang].link}&display=swap" rel="stylesheet"><style>@media screen and (max-width:480px){.mail-pad{padding:26px 20px!important}}</style>${ur}</head>`
+    + `<body style="margin:0;padding:0;background:#F3F4F6;font-family:${font};-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#F3F4F6"><tr><td align="center" style="padding:20px 8px">`
+    + `<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]--><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="max-width:600px;border:1px solid #E5E7EB;border-radius:14px;border-collapse:separate;overflow:hidden;box-shadow:0 12px 36px rgba(11,18,32,0.16);font-family:${font}">`
+    + `<tr><td align="center" bgcolor="${INK}" style="padding:18px 20px"><div dir="rtl" style="font-family:${FONTS.ar.css};font-size:19px;font-weight:800;line-height:1.5;color:#E1C272">${esc(nameAr)}</div><div dir="ltr" style="margin-top:1px;font-family:${FONTS.en.css};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#AEB7C7">${esc(nameEn)}</div></td></tr>`
     + `<tr><td style="line-height:0;font-size:0;border-bottom:3px solid ${GOLD}"><img src="${APP}/email/header-${header}.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>`
     + `<tr><td class="mail-pad" dir="${dir}" align="${align}" style="padding:34px 34px 30px;text-align:${align};font-family:${font};color:${BODY}">${inner}</td></tr>`
     + `<tr><td align="center" bgcolor="#F9FAFB" style="padding:26px 20px;border-top:1px solid #E5E7EB;text-align:center;font-family:${font}"><div dir="${dir}" style="font-size:14px;font-weight:700;line-height:1.6;color:${INK}">${esc(company)}</div>`
