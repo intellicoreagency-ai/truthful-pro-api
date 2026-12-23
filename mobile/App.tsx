@@ -29,6 +29,7 @@ import {pickClientFile,pruneOrphanFiles,readRequests,writeRequests,getBytes,save
 import {makeId,requestAlerts,type ClientRequest,type ClientFile} from './src/clientModel';
 import {initAttribution} from './src/attributionInit';
 import {HomeScreen} from './src/HomeScreen';
+import {EmailStatusBanner} from './src/ui/EmailStatusBanner';
 import {ServicesScreen} from './src/services/ServicesScreen';
 import {ServiceDetailsScreen,StartRequestBar} from './src/services/ServiceDetailsScreen';
 import {FallbackScreen} from './src/FallbackScreen';
@@ -393,6 +394,7 @@ export default function App() {
        :page==='newrequest'?<NewRequestScreen key={newRequestChoice?JSON.stringify(newRequestChoice):'fresh'} lang={lang} account={{name:account.name,phone:account.phone}} initial={newRequestChoice} onContinue={continueFromNew} onBack={()=>go('requests')}/>
        :page==='requests'?<ClientWorkspace initialRequestId={openedRequest} onRefresh={syncNow} syncStatus={syncStatus} loadedOnce={loadedOnce} lang={lang} onLanguage={switchLang} onFocusChange={setClientFocused} records={clientRecords} save={saveClientRecords} onStart={()=>{setClientDraft(null);go('newrequest');}} onResume={resumeClient} drafts={savedDrafts.map(item=>({key:item.key,title:wording(item.action,lang),resume:()=>open(item.service,item.action.id)}))}/>:page==='request'&&action?<RequestWizard visitor={visitor} onLegal={setLegal} onSignIn={()=>{setClientSeed(null);setNewRequestChoice(null);go('welcome');}} key={chosen.id+'/'+action.id+'/'+(clientDraft??clientSeed?.id??'new')} lang={lang} serviceId={chosen.id} action={action} create={createClientRequest} onDone={()=>{setClientSeed(null);setNewRequestChoice(null);go('requests');}} onKeep={kept=>{setClientSeed(kept);if(requestOrigin==='newrequest')setNewRequestChoice(c=>c&&c.serviceId===kept.serviceId&&c.actionId===kept.actionId?{...c,name:kept.name,phone:kept.phone,notes:kept.fields.notes??''}:c)}} onBack={()=>{if(requestOrigin==='newrequest')go('newrequest');else{go('detail');setTab('about');}}} defaults={{name:account.name,phone:account.phone}} initial={clientRecords.find(r=>r.id===clientDraft)??(clientSeed&&clientSeed.serviceId===chosen.id&&clientSeed.actionId===action.id?clientSeed:undefined)}/>:<FallbackScreen lang={lang} onServices={()=>openCatalogue()}/>}
    </BlurTargetView>
+   {!needsEmail&&<EmailStatusBanner lang={lang} signedIn={signedIn}/>}
    {legal&&<View style={StyleSheet.absoluteFill}><LegalScreen lang={lang} doc={legal==='terms'?TERMS:PRIVACY} onBack={()=>setLegal(null)}/></View>}
    {barVisible&&<TabBar active={activeTab(page)} labels={tabLabels} onSelect={selectNav} blurTarget={blurTarget} accessory={page==='detail'?<StartRequestBar lang={lang} onPress={()=>startRequest()}/>:undefined} rtl={isRTL(lang)} labelFont={sel=>isRTL(lang)?{fontFamily:sel?'CairoBold':'CairoSemiBold',fontWeight:'normal'}:{fontWeight:sel?'700':'500'}}/>}
  </SafeAreaView></TabBarLayoutProvider></SafeAreaProvider>;
