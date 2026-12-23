@@ -40,6 +40,7 @@ app.notFound((c) => c.json({ error: 'not_found' }, 404))
 // The link in the welcome email. GET only changes the confirmation flag of the address the link was issued for.
 app.get('/v1/email/confirm', async (c) => {
   const ok = await confirmEmail(c.env, c.req.query('token') ?? '')
+  c.header('Content-Security-Policy', "default-src 'none'; img-src https://app.truthfulclearance.com; style-src 'unsafe-inline'; frame-ancestors 'none'") // this page shows the email header image and inline styles
   return c.html(confirmPage(c.env, c.req.header('accept-language'), ok), ok ? 200 : 400)
 })
 // readiness: live launch is refused while no real malware scanner is integrated

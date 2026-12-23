@@ -1576,7 +1576,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(mailbox).toHaveLength(1)
     // confirming the address (link in the welcome email) releases the invoice email, after the welcome email
     const bad = await asEnv(e, 'GET', '/v1/email/confirm?token=nope', '', undefined, { 'accept-language': 'ru-RU,ru;q=0.9' })
-    expect(bad.status).toBe(400); expect(await bad.text()).toContain('Ссылка недействительна') // the confirmation page speaks the browser's language
+    expect(bad.status).toBe(400); expect(bad.headers.get('content-security-policy')).toContain('img-src https://app.truthfulclearance.com'); expect(await bad.text()).toContain('Ссылка недействительна') // the confirmation page speaks the browser's language
     const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
