@@ -53,51 +53,66 @@ const FONTS: Record<Lang, { css: string; link: string }> = {
 // Dark luxury palette: navy-black page, raised navy card, champagne gold accents.
 const GOLD = '#D3AD4D', GOLD_L = '#E6CB86', PAGE = '#0B0F18', CARD = '#121A2A', LINE = '#2A3448', INK = '#0B0F18', WHITE = '#FFFFFF', BODY = '#C5CCD9', MUTED = '#8C96A8'
 const SOFT = 'box-shadow:0 6px 18px rgba(0,0,0,0.35)'
-const WHY: Record<Lang, string> = {
-  ar: 'وصلتك هذه الرسالة لأن لديك حساباً في تروثفل.', en: 'You are receiving this email because you have an account with Truthful.',
-  ru: 'Вы получили это письмо, так как у вас есть аккаунт в Truthful.', zh: '您收到此邮件，是因为您在 Truthful 注册了账户。',
-  fr: 'Vous recevez cet e-mail car vous avez un compte Truthful.', ur: 'آپ کو یہ ای میل اس لیے ملی کہ تروتھ فل میں آپ کا اکاؤنٹ ہے۔',
-}
 const CALL: Record<Lang, [string, string]> = {
   ar: ['واتساب', 'اتصال'], en: ['WhatsApp', 'Call'], ru: ['WhatsApp', 'Звонок'], zh: ['WhatsApp', '电话'], fr: ['WhatsApp', 'Appel'], ur: ['واٹس ایپ', 'کال'],
 }
 const STAGES: Record<Lang, [string, string, string, string]> = {
-  ar: ['تم تقديم الطلب', 'مراجعة المستندات', 'الموافقة المبدئية', 'الإنجاز'], en: ['Submitted', 'Under review', 'Approved', 'Completed'],
-  ru: ['Подана', 'Проверка', 'Одобрена', 'Завершена'], zh: ['已提交', '审核中', '已批准', '已完成'],
-  fr: ['Soumise', 'En examen', 'Approuvée', 'Terminée'], ur: ['جمع کرائی گئی', 'زیرِ جائزہ', 'منظوری', 'مکمل'],
+  ar: ['استلام الطلب', 'مراجعة المستندات', 'الاعتماد الحكومي', 'الإصدار والتسليم'], en: ['Submission', 'Document Review', 'Authority Approval', 'Issuance & Delivery'],
+  ru: ['Подача заявки', 'Проверка документов', 'Одобрение органов', 'Выдача'], zh: ['提交申请', '审核文件', '官方批准', '签发交付'],
+  fr: ['Dépôt', 'Examen des documents', 'Approbation', 'Délivrance'], ur: ['درخواست وصول', 'دستاویزات کا جائزہ', 'سرکاری منظوری', 'اجرا اور حوالگی'],
+}
+const REF: Record<Lang, string> = { ar: 'رقم الطلب', en: 'Request Reference', ru: 'Номер заявки', zh: '申请编号', fr: 'Référence', ur: 'درخواست نمبر' }
+const DOCS: Record<Lang, string> = { ar: 'المستندات المطلوبة', en: 'Required Documents', ru: 'Необходимые документы', zh: '所需文件', fr: 'Documents requis', ur: 'مطلوبہ دستاویزات' }
+const STATUS: Record<'received' | 'docs' | 'review' | 'done', Record<Lang, string>> = {
+  received: { ar: 'تم الاستلام', en: 'Received', ru: 'Получена', zh: '已收到', fr: 'Reçue', ur: 'موصول' },
+  docs: { ar: 'مستندات مطلوبة', en: 'Documents needed', ru: 'Нужны документы', zh: '需补充文件', fr: 'Documents requis', ur: 'دستاویزات درکار' },
+  review: { ar: 'قيد المراجعة', en: 'Under review', ru: 'На проверке', zh: '审核中', fr: 'En examen', ur: 'زیرِ جائزہ' },
+  done: { ar: 'مكتمل', en: 'Completed', ru: 'Завершена', zh: '已完成', fr: 'Terminée', ur: 'مکمل' },
+}
+const bidi = (t: string) => `<span dir="ltr" style="unicode-bidi:isolate">${esc(t)}</span>`
+const circle = (state: 'done' | 'now' | 'todo', n: number): string => {
+  const base = 'width:36px;height:36px;border-radius:18px;margin:0 auto'
+  const cell = (st: string, txt: string) => `<table role="presentation" width="36" height="36" cellspacing="0" cellpadding="0" border="0" style="${base};${st}"><tr><td align="center" valign="middle" style="font-size:${txt === '✓' ? 16 : 13}px;font-weight:800;line-height:34px;${state === 'now' ? `color:${GOLD_L}` : state === 'done' ? `color:${INK}` : `color:${MUTED}`}">${txt}</td></tr></table>`
+  if (state === 'done') return cell(`background-color:${GOLD};background-image:linear-gradient(135deg,${GOLD_L},${GOLD})`, '✓')
+  if (state === 'now') return cell(`background-color:${CARD};border:2px solid ${GOLD_L};box-shadow:0 0 12px rgba(230,203,134,0.75)`, String(n))
+  return cell(`background-color:${LINE}`, String(n))
 }
 const ui = {
-  h: (t: string) => `<h1 style="margin:0 0 12px;font-size:26px;font-weight:800;line-height:1.4;color:${WHITE}">${esc(t)}</h1>`,
-  p: (t: string, extra = '') => `<p style="margin:0 0 18px;font-size:16px;line-height:1.75;color:${BODY};${extra}">${esc(t)}</p>`,
-  btn: (t: string, url: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 4px"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:12px;box-shadow:0 8px 22px rgba(211,173,77,0.35)"><a href="${esc(url)}" target="_blank" style="display:block;padding:15px 34px;font-size:16px;font-weight:800;line-height:1.4;color:${INK};text-decoration:none;border-radius:12px;background:linear-gradient(180deg,${GOLD_L},${GOLD})">${esc(t)}</a></td></tr></table>`,
-  badge: (t: string) => `<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border:1px solid ${GOLD};border-radius:999px;background:#1B2236;color:${GOLD_L};font-size:12px;font-weight:700">${esc(t)}</span></p>`,
-  /** Four-stage progress line: stages up to `n` are gold, the rest dim. */
-  track: (lang: Lang, n: 1 | 2 | 3 | 4) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 24px"><tr>${STAGES[lang].map((x, i) => `<td align="center" valign="top" width="25%" style="padding:0 2px"><div style="height:4px;margin:0 0 10px;border-radius:2px;background:${i < n ? GOLD : LINE}"></div><div style="font-size:11.5px;line-height:1.5;font-weight:${i === n - 1 ? 800 : 400};color:${i < n ? GOLD_L : MUTED}">${esc(x)}</div></td>`).join('')}</tr></table>`,
-  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 8px">${items.map((x, i) => `<tr><td width="40" valign="top" style="padding:9px 0"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:13px;background:${GOLD};color:${INK};font-size:13px;font-weight:800">${i + 1}</span></td><td valign="top" style="padding:9px 0;font-size:15px;line-height:1.7;color:${BODY}">${esc(x)}</td></tr>`).join('')}</table>`,
-  rows: (items: [string, string, boolean?][]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 22px;border:1px solid ${LINE};border-radius:12px;border-collapse:separate;background:#0F1626">${items.map(([k, v, hl], i) => `<tr><td width="38%" valign="middle" style="padding:13px 16px;${i ? `border-top:1px solid ${LINE};` : ''}font-size:13px;color:${MUTED}">${esc(k)}</td><td valign="middle" style="padding:13px 16px;${i ? `border-top:1px solid ${LINE};` : ''}font-size:${hl ? 20 : 15}px;font-weight:700;color:${hl ? GOLD_L : WHITE}">${esc(v)}</td></tr>`).join('')}</table>`,
-  list: (items: string[]) => items.length ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px;border:1px solid ${GOLD};border-radius:12px;border-collapse:separate;background:#0F1626">${items.map((x, i) => `<tr><td style="padding:12px 16px;font-size:15px;line-height:1.6;color:${WHITE};${i ? `border-top:1px solid ${LINE};` : ''}">${esc(x)}</td></tr>`).join('')}</table>` : '',
-  code: (value: string) => `<div dir="ltr" style="margin:6px 0 10px;padding:16px 8px;border:1px solid ${GOLD};border-radius:12px;background:#0F1626;font-family:Consolas,monospace;font-size:30px;letter-spacing:6px;font-weight:800;color:${GOLD_L};text-align:center">${esc(value)}</div>`,
+  /** Glass-style hero card: big title and a short line under it. */
+  hero: (t: string, sub = '') => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${CARD}" style="margin:0 0 24px;background-color:${CARD};background-image:linear-gradient(180deg,#182338,${CARD});border:1px solid ${GOLD};border-radius:16px;border-collapse:separate;box-shadow:0 8px 24px rgba(0,0,0,0.45)"><tr><td align="center" style="padding:24px 20px"><p style="margin:0 0 ${sub ? 10 : 0}px;font-size:26px;line-height:1.4;font-weight:800;color:${WHITE}">${esc(t)}</p>${sub ? `<p style="margin:0;font-size:15px;line-height:1.7;color:${BODY}">${esc(sub)}</p>` : ''}</td></tr></table>`,
+  p: (t: string, extra = '') => `<p style="margin:0 0 18px;font-size:15px;line-height:1.75;color:${BODY};${extra}">${esc(t)}</p>`,
+  btn: (t: string, url: string) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px"><tr><td align="center"><a href="${esc(url)}" target="_blank" style="display:inline-block;padding:15px 36px;background-color:${GOLD};background-image:linear-gradient(135deg,${GOLD_L},${GOLD});color:${INK};font-size:16px;font-weight:800;line-height:1.3;border-radius:10px;text-decoration:none;box-shadow:0 6px 20px rgba(211,173,77,0.35)">${esc(t)}</a></td></tr></table>`,
+  badge: (t: string) => `<p style="margin:0 0 14px;text-align:center"><span style="display:inline-block;padding:5px 12px;border:1px solid ${GOLD};border-radius:20px;background-color:${CARD};color:${GOLD_L};font-size:12px;font-weight:700">${esc(t)}</span></p>`,
+  /** Four-stage progress: stages before `n` are ticked, stage `n` glows, the rest are dim. */
+  track: (lang: Lang, n: 1 | 2 | 3 | 4) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px"><tr>${STAGES[lang].map((x, i) => `<td width="25%" align="center" valign="top" style="padding:0 4px">${circle(i + 1 < n ? 'done' : i + 1 === n ? 'now' : 'todo', i + 1)}<p style="margin:8px 0 0;font-size:12px;line-height:1.5;font-weight:700;color:${i + 1 <= n ? GOLD_L : MUTED}">${esc(x)}</p></td>`).join('')}</tr></table>`,
+  /** Request card: service name and reference on one side, status pill on the other. */
+  detail: (lang: Lang, title: string, ref: string, status: string) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAGE}" style="margin:0 0 24px;background-color:${PAGE};border:1px solid ${LINE};border-radius:12px;border-collapse:separate"><tr><td valign="middle" style="padding:18px 20px"><p style="margin:0 0 6px;font-size:16px;line-height:1.5;font-weight:700;color:${WHITE}">${esc(title)}</p><p style="margin:0;font-size:13px;line-height:1.5;color:${MUTED}">${REF[lang]}: <span dir="ltr" style="unicode-bidi:isolate;color:${GOLD_L};font-weight:700">${esc(ref)}</span></p></td><td align="${RTL.has(lang) ? 'left' : 'right'}" valign="middle" style="padding:18px 20px;white-space:nowrap"><span style="display:inline-block;padding:6px 14px;background-color:${CARD};border:1px solid ${GOLD};border-radius:20px;font-size:12px;font-weight:700;color:${GOLD_L}">${esc(status)}</span></td></tr></table>`,
+  steps: (items: readonly string[]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px">${items.map((x, i) => `<tr><td width="44" valign="top" style="padding:8px 0">${circle('done', i + 1).replace('✓', String(i + 1)).replace('font-size:16px', 'font-size:13px')}</td><td valign="middle" style="padding:8px 0;font-size:15px;line-height:1.7;color:${BODY}">${esc(x)}</td></tr>`).join('')}</table>`,
+  rows: (items: [string, string, boolean?][]) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAGE}" style="margin:0 0 24px;background-color:${PAGE};border:1px solid ${LINE};border-radius:12px;border-collapse:separate">${items.map(([k, v, hl], i) => `<tr><td width="38%" valign="middle" style="padding:13px 18px;${i ? `border-top:1px solid ${LINE};` : ''}font-size:13px;color:${MUTED}">${esc(k)}</td><td valign="middle" style="padding:13px 18px;${i ? `border-top:1px solid ${LINE};` : ''}font-size:${hl ? 20 : 15}px;font-weight:700;color:${hl ? GOLD_L : WHITE}">${esc(v)}</td></tr>`).join('')}</table>`,
+  list: (lang: Lang, items: string[]) => items.length ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAGE}" style="margin:0 0 24px;background-color:${PAGE};border:1px solid ${LINE};border-radius:12px;border-collapse:separate"><tr><td style="padding:18px 20px"><p style="margin:0 0 10px;font-size:14px;font-weight:700;color:${GOLD_L}">${DOCS[lang]}</p><p style="margin:0;font-size:14px;line-height:1.9;white-space:pre-line;color:${BODY}">${items.map((x) => esc(x)).join('<br>')}</p></td></tr></table>` : '',
+  code: (value: string) => `<div dir="ltr" style="margin:0 0 24px;padding:16px 8px;border:1px solid ${GOLD};border-radius:12px;background-color:${PAGE};font-family:Consolas,monospace;font-size:30px;letter-spacing:6px;font-weight:800;color:${GOLD_L};text-align:center">${esc(value)}</div>`,
 }
-/** Dark luxury transactional layout: brand name over a skyline that fades into the page, one raised gold-edged card, gold-lined footer. */
+/** Dark luxury layout: one rounded card — skyline strip, content, black footer with the gold line and contact details. */
 const layout = (env: Env, lang: Lang, header: Header, inner: string): string => {
   const rtl = RTL.has(lang), dir = rtl ? 'rtl' : 'ltr', align = rtl ? 'right' : 'left'
   const ar = lang === 'ar'
   const nameAr = env.COMPANY_NAME_AR ?? 'تروثفل لخدمات التخليص ذ.م.م', nameEn = env.COMPANY_NAME_EN ?? 'Truthful Clearance Services LLC'
-  const company = ar ? nameAr : nameEn
-  const privacy = { ar: 'الخصوصية', en: 'Privacy', ru: 'Конфиденциальность', zh: '隐私政策', fr: 'Confidentialité', ur: 'رازداری' }[lang]
+  const privacy = { ar: 'سياسة الخصوصية', en: 'Privacy Policy', ru: 'Политика конфиденциальности', zh: '隐私政策', fr: 'Confidentialité', ur: 'رازداری کی پالیسی' }[lang]
   const font = FONTS[lang].css
-  const ur = lang === 'ur' ? '<style>h1{line-height:1.9!important}p,td,div{line-height:2.1!important}</style>' : ''
-  const link = `display:inline-block;margin:0 9px;color:${WHITE};font-weight:700;text-decoration:none;white-space:nowrap`
-  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light"><link href="https://fonts.googleapis.com/css2?family=${FONTS[lang].link}&display=swap" rel="stylesheet"><style>@media screen and (max-width:480px){.mail-pad{padding:26px 20px!important}}</style>${ur}</head>`
-    + `<body style="margin:0;padding:0;background:${PAGE};font-family:${font};-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAGE}"><tr><td align="center" style="padding:0 0 24px">`
-    + `<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]--><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;font-family:${font}">`
-    + `<tr><td style="line-height:0;font-size:0;border-bottom:2px solid ${GOLD}"><img src="${APP}/email/header-${header}.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>`
-    + `<tr><td style="padding:0 14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${CARD}" style="margin-top:14px;border:1px solid ${GOLD};border-radius:16px;border-collapse:separate;${SOFT}"><tr><td class="mail-pad" dir="${dir}" align="${align}" style="padding:32px 30px;text-align:${align};font-family:${font};color:${BODY}">${inner}</td></tr></table></td></tr>`
-    + `<tr><td align="center" style="padding:30px 20px 4px;text-align:center;font-family:${font}"><div style="height:1px;margin:0 0 22px;background:${GOLD};opacity:0.5"></div><div dir="${dir}" style="font-size:15px;font-weight:800;line-height:1.6;color:${GOLD_L}">${esc(company)}</div>`
-    + `<div dir="ltr" style="margin:14px 0 4px;font-size:13px;line-height:2.2"><a href="https://wa.me/971585144005" style="${link}"><span dir="${dir}" style="color:${GOLD};unicode-bidi:isolate">${CALL[lang][0]}</span> &nbsp;<span dir="ltr" style="unicode-bidi:isolate">+971 58 514 4005</span></a><a href="tel:+971525949522" style="${link}"><span dir="${dir}" style="color:${GOLD};unicode-bidi:isolate">${CALL[lang][1]}</span> &nbsp;<span dir="ltr" style="unicode-bidi:isolate">+971 52 594 9522</span></a></div><div dir="ltr" style="font-size:13px;line-height:2.2"><a href="mailto:support@truthfulclearance.com" style="${link}">support@truthfulclearance.com</a></div>`
-    + `<div dir="${dir}" style="font-size:12px;line-height:1.9;color:${MUTED}"><a href="https://www.google.com/maps/search/?api=1&amp;query=Al+Qusais+Plaza+Dubai" style="color:${MUTED};text-decoration:none">${ar ? 'القصيص بلازا، دبي' : 'Al Qusais Plaza, Dubai'}</a> &nbsp;·&nbsp; <a href="https://truthfulclearance.com/privacy" style="color:${MUTED};text-decoration:none">${privacy}</a></div>`
-    + `<div dir="${dir}" style="margin-top:10px;font-size:11px;line-height:1.7;color:#5F6A7D">${WHY[lang]}</div></td></tr>`
-    + `</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`
+  const ur = lang === 'ur' ? '<style>p,td,div,span{line-height:2.1!important}</style>' : ''
+  const a = `color:${BODY};font-size:13px;font-weight:600;text-decoration:none`
+  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark only"><link href="https://fonts.googleapis.com/css2?family=${FONTS[lang].link}&display=swap" rel="stylesheet"><style>@media only screen and (max-width:600px){.mail-box{width:100%!important}.mail-pad{padding:18px 14px!important}}</style>${ur}</head>`
+    + `<body bgcolor="${PAGE}" style="margin:0;padding:0;background-color:${PAGE};font-family:${font};color:${BODY};-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAGE}" style="background-color:${PAGE};padding:24px 0"><tr><td align="center" valign="top" style="padding:0 8px">`
+    + `<table role="presentation" class="mail-box" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="${CARD}" style="width:600px;max-width:600px;background-color:${CARD};border:1px solid ${LINE};border-radius:16px;border-collapse:separate;overflow:hidden;font-family:${font}">`
+    + `<tr><td bgcolor="${PAGE}" style="padding:0;background-color:${PAGE};border-bottom:2px solid ${GOLD};line-height:0;font-size:0"><img src="${APP}/email/header-${header}.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>`
+    + `<tr><td class="mail-pad" dir="${dir}" align="${align}" bgcolor="${CARD}" style="padding:28px 24px;background-color:${CARD};text-align:${align};font-family:${font};color:${BODY}">${inner}</td></tr>`
+    + `<tr><td align="center" bgcolor="#090909" style="padding:26px 22px;background-color:#090909;border-top:2px solid ${GOLD};text-align:center;font-family:${font}">`
+    + `<p dir="rtl" style="margin:0 0 4px;font-family:${FONTS.ar.css};font-size:17px;font-weight:800;color:${GOLD}">${esc(nameAr)}</p><p dir="ltr" style="margin:0 0 16px;font-family:${FONTS.en.css};font-size:12px;font-weight:700;letter-spacing:0.6px;color:${GOLD_L}">${esc(nameEn)}</p>`
+    + `<div style="margin:0 0 12px;font-size:13px;line-height:2.2"><a href="https://wa.me/971585144005" style="${a};display:inline-block;margin:0 10px;white-space:nowrap"><span dir="${dir}" style="unicode-bidi:isolate">${CALL[lang][0]}</span> ${bidi('+971 58 514 4005')}</a><a href="tel:+971525949522" style="${a};display:inline-block;margin:0 10px;white-space:nowrap"><span dir="${dir}" style="unicode-bidi:isolate">${CALL[lang][1]}</span> ${bidi('+971 52 594 9522')}</a></div>`
+    + `<p style="margin:0 0 8px;font-size:13px"><a href="mailto:support@truthfulclearance.com" style="color:${GOLD_L};text-decoration:none">${bidi('support@truthfulclearance.com')}</a></p>`
+    + `<p style="margin:0 0 10px;font-size:12px;color:${MUTED}">${bidi(ar ? 'Al Qusais Plaza, Dubai' : 'Al Qusais Plaza, Dubai')}</p>`
+    + `<p style="margin:0;font-size:12px;color:${MUTED}"><a href="https://truthfulclearance.com/privacy" style="color:${BODY};text-decoration:none">${privacy}</a> &nbsp;|&nbsp; ${bidi('© 2026')}</p>`
+    + `</td></tr></table></td></tr></table></body></html>`
 }
 
 /** Sets (or replaces) the customer's email, un-confirms it and queues the welcome email that carries the confirmation link. */
@@ -121,7 +136,7 @@ export async function sendCodeEmail(env: Env, to: string, lang: string, code: st
   const l = langOf(lang), c = COPY[l].code
   return transmit(env, {
     to, lang: l, subject: fill(c.s, { code }),
-    html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}${ui.code(code)}`),
+    html: layout(env, l, 'dubai', `${ui.hero(c.t, c.b)}${ui.code(code)}`),
     text: `${c.t}: ${code}`,
   })
 }
@@ -157,7 +172,7 @@ async function sendConfirmedMail(env: Env, userId: string): Promise<void> {
   const l = langOf(u.email_lang ?? u.language), c = COPY[l].confirmed
   await transmit(env, {
     to, lang: l, subject: c.s,
-    html: layout(env, l, 'confirmed', `${ui.h(c.t)}${ui.p(c.lead, 'font-weight:600')}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`),
+    html: layout(env, l, 'confirmed', `${ui.hero(c.t, c.lead)}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`),
     text: `${c.t}. ${APP}`,
     template: { kind: 'confirmed', params: { app_url: APP } },
   })
@@ -202,7 +217,7 @@ async function welcomeMail(env: Env, userId: string, to: string, lang: Lang): Pr
   const c = COPY[lang].welcome
   return {
     to, lang, subject: c.s,
-    html: layout(env, lang, 'welcome', `${ui.h(c.t)}${ui.p(c.b)}${ui.btn(c.btn, link)}`),
+    html: layout(env, lang, 'welcome', `${ui.hero(c.t, c.b)}${ui.btn(c.btn, link)}`),
     text: `${c.t} ${c.b} ${link}`,
     template: { kind: 'welcome', params: { confirm_url: link } },
   }
@@ -220,20 +235,20 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const title = s.requestTitle ?? {}
   const rtitle = String((RTL.has(lang) ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const C = COPY[lang], iv = C.invoice
-  const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:${MUTED}') : ''
+  const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, `font-size:13px;color:${MUTED}`) : ''
   const params = { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
   if (reminder) {
     const r = C.reminder
     return {
       to, lang, subject: fill(r.s, { n: d.number }),
-      html: layout(env, lang, 'reminder', `${ui.badge(iv.test)}${ui.h(r.t)}${ui.p(fill(r.b, { n: d.number, amt: aed }))}${bank}${ui.btn(r.btn, APP)}`),
+      html: layout(env, lang, 'reminder', `${ui.badge(iv.test)}${ui.hero(r.t, fill(r.b, { n: d.number, amt: aed }))}${bank}${ui.btn(r.btn, APP)}`),
       text: `${fill(r.b, { n: d.number, amt: aed })} ${APP}`,
       template: { kind: 'payment_reminder', params: { ...params, app_url: APP } },
     }
   }
   return {
     to, lang, subject: fill(iv.s, { n: d.number }),
-    html: layout(env, lang, 'invoice', `${ui.badge(iv.test)}${ui.h(iv.t)}${ui.rows([[iv.req, rtitle], [iv.inv, d.number], [iv.amt, aed, true]])}${ui.p(iv.pay)}${bank}${ui.p(iv.gov, 'font-size:13px;color:${MUTED}')}`),
+    html: layout(env, lang, 'invoice', `${ui.badge(iv.test)}${ui.hero(iv.t)}${ui.rows([[iv.req, rtitle], [iv.inv, d.number], [iv.amt, aed, true]])}${ui.p(iv.pay)}${bank}${ui.p(iv.gov, `font-size:13px;color:${MUTED}`)}`),
     text: `${iv.s.replace('{n}', d.number)}: ${aed}. ${iv.pay}`,
     template: { kind: 'invoice', params },
   }
@@ -268,7 +283,7 @@ async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string,
   return {
     to, lang, subject: c.s,
     html: layout(env, lang, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'completed' : kind === 'under_review' ? 'review' : 'request',
-      `${ui.h(c.t)}${ui.track(lang, kind === 'request_received' ? 1 : kind === 'completed' ? 4 : kind === 'under_review' ? 3 : 2)}${ui.rows([[C.invoice.req, rtitle], ['#', ref8]])}${ui.p(c.b)}${ui.list(docs.map(label))}${btn ? ui.btn(btn, APP) : ''}`),
+      `${ui.hero(c.t, c.b)}${ui.track(lang, kind === 'request_received' ? 1 : kind === 'completed' ? 4 : kind === 'under_review' ? 3 : 2)}${ui.detail(lang, rtitle, ref8, STATUS[kind === 'request_received' ? 'received' : kind === 'documents_needed' ? 'docs' : kind === 'under_review' ? 'review' : 'done'][lang])}${ui.list(lang, docs.map(label))}${btn ? ui.btn(btn, APP) : ''}`),
     text: `${c.t}. ${c.b}`,
     template: { kind, params: { request_ref: ref8, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
   }
@@ -281,16 +296,16 @@ export function brevoTemplates(): BrevoTemplate[] {
   for (const lang of Object.keys(COPY) as Lang[]) {
     const C = COPY[lang], ar = RTL.has(lang), iv = C.invoice, title = p(ar ? 'request_title_ar' : 'request_title_en')
     const add = (kind: MailKind, subject: string, header: Header, inner: string) => out.push({ kind, lang, name: `APP · ${kind} · ${lang.toUpperCase()}`, subject, html: layout(env, lang, header, inner) })
-    const info = ui.rows([[iv.req, title], ['#', p('request_ref')]])
-    add('welcome', C.welcome.s, 'welcome', `${ui.h(C.welcome.t)}${ui.p(C.welcome.b)}${ui.btn(C.welcome.btn, p('confirm_url'))}`)
-    add('confirmed', C.confirmed.s, 'confirmed', `${ui.h(C.confirmed.t)}${ui.p(C.confirmed.lead, 'font-weight:600')}${ui.steps(C.confirmed.steps)}${ui.btn(C.confirmed.btn, p('app_url'))}`)
-    add('request_received', C.received.s, 'request', `${ui.h(C.received.t)}${ui.track(lang, 1)}${info}${ui.p(C.received.b)}`)
-    add('documents_needed', C.docs.s, 'docs', `${ui.h(C.docs.t)}${ui.track(lang, 2)}${info}${ui.p(C.docs.b)}${ui.p(p('documents'), `white-space:pre-line;font-weight:600;color:${WHITE}`)}`)
-    add('under_review', C.review.s, 'review', `${ui.h(C.review.t)}${ui.track(lang, 3)}${info}${ui.p(C.review.b)}${ui.btn(C.review.btn, p('app_url'))}`)
-    add('completed', C.done.s, 'completed', `${ui.h(C.done.t)}${ui.track(lang, 4)}${info}${ui.p(C.done.b)}${ui.btn(C.done.btn, p('app_url'))}`)
-    add('invoice', fill(iv.s, { n: p('invoice_number') }), 'invoice', `${ui.badge(iv.test)}${ui.h(iv.t)}${ui.rows([[iv.req, title], [iv.inv, p('invoice_number')], [iv.amt, p('amount'), true]])}${ui.p(iv.pay)}${ui.p(p('payment_note'), 'font-size:13px;color:${MUTED}')}${ui.p(iv.gov, 'font-size:13px;color:${MUTED}')}`)
+    const info = (st: 'received' | 'docs' | 'review' | 'done') => ui.detail(lang, title, p('request_ref'), STATUS[st][lang])
+    add('welcome', C.welcome.s, 'welcome', `${ui.hero(C.welcome.t, C.welcome.b)}${ui.btn(C.welcome.btn, p('confirm_url'))}`)
+    add('confirmed', C.confirmed.s, 'confirmed', `${ui.hero(C.confirmed.t, C.confirmed.lead)}${ui.steps(C.confirmed.steps)}${ui.btn(C.confirmed.btn, p('app_url'))}`)
+    add('request_received', C.received.s, 'request', `${ui.hero(C.received.t, C.received.b)}${ui.track(lang, 1)}${info('received')}`)
+    add('documents_needed', C.docs.s, 'docs', `${ui.hero(C.docs.t, C.docs.b)}${ui.track(lang, 2)}${info('docs')}${ui.list(lang, [p('documents')])}`)
+    add('under_review', C.review.s, 'review', `${ui.hero(C.review.t, C.review.b)}${ui.track(lang, 3)}${info('review')}${ui.btn(C.review.btn, p('app_url'))}`)
+    add('completed', C.done.s, 'completed', `${ui.hero(C.done.t, C.done.b)}${ui.track(lang, 4)}${info('done')}${ui.btn(C.done.btn, p('app_url'))}`)
+    add('invoice', fill(iv.s, { n: p('invoice_number') }), 'invoice', `${ui.badge(iv.test)}${ui.hero(iv.t)}${ui.rows([[iv.req, title], [iv.inv, p('invoice_number')], [iv.amt, p('amount'), true]])}${ui.p(iv.pay)}${ui.p(p('payment_note'), `font-size:13px;color:${MUTED}`)}${ui.p(iv.gov, `font-size:13px;color:${MUTED}`)}`)
     const r = C.reminder
-    add('payment_reminder', fill(r.s, { n: p('invoice_number') }), 'reminder', `${ui.badge(iv.test)}${ui.h(r.t)}${ui.p(fill(r.b, { n: p('invoice_number'), amt: p('amount') }))}${ui.p(p('payment_note'), 'font-size:13px;color:${MUTED}')}${ui.btn(r.btn, p('app_url'))}`)
+    add('payment_reminder', fill(r.s, { n: p('invoice_number') }), 'reminder', `${ui.badge(iv.test)}${ui.hero(r.t, fill(r.b, { n: p('invoice_number'), amt: p('amount') }))}${ui.p(p('payment_note'), `font-size:13px;color:${MUTED}`)}${ui.btn(r.btn, p('app_url'))}`)
   }
   return out
 }
@@ -307,6 +322,6 @@ const BAD: Record<Lang, [string, string]> = {
 export function confirmPage(env: Env, acceptLanguage: string | undefined, ok: boolean): string {
   const l = langOf((acceptLanguage ?? '').split(',')[0]?.trim().slice(0, 2).toLowerCase()), c = COPY[l].confirmed
   return ok
-    ? layout(env, l, 'confirmed', `${ui.h(c.t)}${ui.p(c.lead, 'font-weight:600')}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`).replace('<head>', `<head><meta http-equiv="refresh" content="5;url=${APP}">`) // back to the app on its own
-    : layout(env, l, 'dubai', `${ui.h(BAD[l][0])}${ui.p(BAD[l][1])}${ui.btn(c.btn, APP)}`)
+    ? layout(env, l, 'confirmed', `${ui.hero(c.t, c.lead)}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`).replace('<head>', `<head><meta http-equiv="refresh" content="5;url=${APP}">`) // back to the app on its own
+    : layout(env, l, 'dubai', `${ui.hero(BAD[l][0], BAD[l][1])}${ui.btn(c.btn, APP)}`)
 }
