@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
+import { emailMode, confirmEmail, confirmPage, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
@@ -40,7 +40,7 @@ app.notFound((c) => c.json({ error: 'not_found' }, 404))
 // The link in the welcome email. GET only changes the confirmation flag of the address the link was issued for.
 app.get('/v1/email/confirm', async (c) => {
   const ok = await confirmEmail(c.env, c.req.query('token') ?? '')
-  return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;margin:15vh 16px"><h2>${ok ? 'تم تأكيد بريدك الإلكتروني ✓<br>Email confirmed ✓' : 'الرابط غير صالح أو منتهي<br>Link invalid or expired'}</h2></body>`, ok ? 200 : 400)
+  return c.html(confirmPage(c.env, c.req.header('accept-language'), ok), ok ? 200 : 400)
 })
 // readiness: live launch is refused while no real malware scanner is integrated
 app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), inspect: inspectMode(c.env), email: emailMode(c.env) !== 'none' }))

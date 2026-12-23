@@ -266,3 +266,19 @@ export function brevoTemplates(): BrevoTemplate[] {
   }
   return out
 }
+
+const BAD: Record<Lang, [string, string]> = {
+  ar: ['الرابط غير صالح أو منتهي', 'اطلب إيميل تأكيد جديدًا من التطبيق.'],
+  en: ['This link is invalid or has expired', 'Request a new confirmation email from the app.'],
+  ru: ['Ссылка недействительна или устарела', 'Запросите новое письмо с подтверждением в приложении.'],
+  zh: ['链接无效或已过期', '请在应用中重新获取确认邮件。'],
+  fr: ['Lien invalide ou expiré', 'Demandez un nouvel e-mail de confirmation depuis l’application.'],
+  ur: ['لنک درست نہیں یا ختم ہو چکا ہے', 'ایپ سے نیا تصدیقی ای میل منگوائیں۔'],
+}
+/** The page the confirmation link opens: same design as the emails, in the browser's language (Accept-Language). */
+export function confirmPage(env: Env, acceptLanguage: string | undefined, ok: boolean): string {
+  const l = langOf((acceptLanguage ?? '').split(',')[0]?.trim().slice(0, 2).toLowerCase()), c = COPY[l].confirmed
+  return ok
+    ? layout(env, l, 'confirmed', `${ui.h(c.t)}${ui.p(c.lead, 'font-weight:600')}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`).replace('<head>', `<head><meta http-equiv="refresh" content="5;url=${APP}">`) // back to the app on its own
+    : layout(env, l, 'dubai', `${ui.h(BAD[l][0])}${ui.p(BAD[l][1])}${ui.btn(c.btn, APP)}`)
+}
