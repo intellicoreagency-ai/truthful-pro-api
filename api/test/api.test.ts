@@ -235,7 +235,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
     return 'sha256=' + Buffer.from(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw))).toString('hex')
   }
   const fetchWa = (path: string, init: RequestInit, e: Env = waEnv()) => app.fetch(new Request('https://api.test' + path, { ...init, headers: { 'cf-connecting-ip': `10.1.0.${++ipCounter % 250}`, ...(init.headers ?? {}) } }), e)
-  const replyCodes = new Map<string, string>()
+  const replyCodes = new Map<string, string>(); const waReplies: string[] = []
   const start = async (phone: string, deviceId = 'test-device-00000001') => {
     const r = await fetchWa('/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, language: 'en', deviceId }) })
     return { r, j: await r.json() as { challengeId: string; pollToken: string; code: string; link: string } }
@@ -247,7 +247,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
       const url = String(input instanceof Request ? input.url : input)
       if (url.startsWith('https://graph.facebook.com/')) {
         const body = JSON.parse(String(init?.body)).text.body as string
-        const m = /(\d{6})/.exec(body); if (m) replyCodes.set(from, m[1])
+        waReplies.push(body); const m = /(\d{6})/.exec(body); if (m) replyCodes.set(from, m[1])
         return new Response('{}', { status: 200 })
       }
       return orig(input as RequestInfo, init)
@@ -336,20 +336,13 @@ describe('whatsapp verification (free, user-initiated)', () => {
   it('duplicate webhook sends verify once and reply once with a 6-digit code and no token in it', async () => {
     const phone = '+971521120012'
     await login(phone)
-    const replies: string[] = []
-    const orig = globalThis.fetch
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input instanceof Request ? input.url : input)
-      if (url.startsWith('https://graph.facebook.com/')) { replies.push(JSON.parse(String(init?.body)).text.body); return new Response('{}', { status: 200 }) }
-      return orig(input as RequestInfo, init)
-    }) as typeof fetch
-    try {
-      const s = await start(phone)
-      await inbound('971521120012', s.j.code)
-      await inbound('971521120012', s.j.code) // Meta redelivery / client sends twice
-      expect((await poll(s.j, phone)).status).toBe('verified')
-      expect((await poll(s.j, phone)).status).toBe('expired')
-    } finally { globalThis.fetch = orig }
+    const before = waReplies.length
+    const s = await start(phone)
+    await inbound('971521120012', s.j.code)
+    await inbound('971521120012', s.j.code)
+    expect((await poll(s.j, phone)).status).toBe('verified')
+    expect((await poll(s.j, phone)).status).toBe('expired')
+    const replies = waReplies.slice(before)
     expect(replies).toHaveLength(1)
     expect(replies[0]).toMatch(/\d{6}/)
     expect(replies[0]).not.toMatch(/TP-|token|code=/i)
@@ -402,7 +395,8 @@ describe('whatsapp verification (free, user-initiated)', () => {
   it('linking a number needs a fresh session (older than 15 minutes must re-authenticate)', async () => {
     const reg = await call('POST', '/v1/auth/register', { body: { name: 'Reauth Test', email: 'reauth-wa@example.test', password: 'LinkPass2026', language: 'en' } })
     const token = ((await reg.json()) as { accessToken: string }).accessToken
-    await env.DB.prepare('UPDATE sessions SET created_at=? WHERE id=(SELECT id FROM sessions ORDER BY created_at DESC LIMIT 1)').bind(Date.now() - 16 * 60 * 1000).run()
+    const accessHash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))).toString('hex')
+    await env.DB.prepare('UPDATE sessions SET created_at=? WHERE access_hash=?').bind(Date.now() - 16 * 60 * 1000, accessHash).run()
     const r = await fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ phone: '+971521120015', language: 'en' }) })
     expect(r.status).toBe(401)
     expect(((await r.json()) as { error: string }).error).toBe('reauth_required')

@@ -97,7 +97,7 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
     const tick=async()=>{
       if(stop||!alive.current)return;
       try{
-        const r=mode==='link'?await waLinkPoll(challenge.phone,challenge):await waPoll(challenge.phone,challenge);
+        const r:{status:string}=mode==='link'?await waLinkPoll(challenge.phone,challenge):await waPoll(challenge.phone,challenge);
         if(r.status==='verified'||r.status==='linked'){stop=true;finish(null);if(alive.current)done.current({isNewUser:false,phone:challenge.phone});return;}
         if(r.status==='link_required'){stop=true;finish(null);if(alive.current){setError(t.waLinkFirst);linkReq.current?.();}return;}
         if(r.status==='code_required'){stop=true;if(alive.current)setNeedsCode(true);return;}
