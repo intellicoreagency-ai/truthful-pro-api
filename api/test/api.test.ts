@@ -333,6 +333,55 @@ describe('whatsapp verification (free, user-initiated)', () => {
     expect(done.status).toBe('link_required'); expect(done.accessToken).toBeUndefined()
     expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before)
   })
+  it('registration via WhatsApp: message alone creates nothing, reply code creates the account once (isNewUser), then known device signs in', async () => {
+    const phone = '+971521120020'
+    const startReg = async (deviceId = 'reg-device-00000001') => {
+      const r = await fetchWa('/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, language: 'en', deviceId, intent: 'register' }) })
+      return await r.json() as { challengeId: string; pollToken: string; code: string; link: string }
+    }
+    const before = (await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n
+    const s = await startReg()
+    expect(decodeURIComponent(s.link)).toContain('Do not send this message if someone else asked you to')
+    await inbound('971521120020', s.code)
+    await inbound('971521120020', s.code) // duplicate send: still one challenge, one reply
+    const p = await pollRaw(s, phone)
+    expect(p.status).toBe('code_required'); expect(p.accessToken).toBeUndefined()
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before) // nothing created yet
+    const reply = waReplies[waReplies.length - 1]!
+    expect(reply).toContain('truthfulpro://wa-return'); expect(reply).toContain('https://app.truthfulclearance.com')
+    expect(reply).not.toMatch(/TP-|token/i)
+    const code = replyCodes.get('971521120020')!
+    const wrong = code === '000000' ? '111111' : '000000'
+    const bad = await fetchWa('/v1/auth/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone, code: wrong }) })
+    expect(bad.status).toBe(401)
+    const done = await poll(s, phone) as { status?: string; accessToken?: string; isNewUser?: boolean }
+    expect(done.status).toBe('verified'); expect(done.isNewUser).toBe(true)
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before + 1)
+    expect((await call('GET', '/v1/me', { token: done.accessToken })).status).toBe(200)
+    // same device is now known: register/continue again signs straight in, no duplicate account
+    const s2 = await startReg()
+    await inbound('971521120020', s2.code)
+    const again = await pollRaw(s2, phone) as { status?: string; isNewUser?: boolean }
+    expect(again.status).toBe('verified'); expect(again.isNewUser).toBe(false)
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before + 1)
+  })
+  it('attacker scenario: forwarded registration link cannot register the victim number without the reply code', async () => {
+    const phone = '+971521120021'
+    const r = await fetchWa('/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, language: 'en', deviceId: 'atk-reg-device-001', intent: 'register' }) })
+    const atk = await r.json() as { challengeId: string; pollToken: string; code: string }
+    const before = (await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n
+    await inbound('971521120021', atk.code) // victim tricked into sending the forwarded message
+    const p = await pollRaw(atk, phone)
+    expect(p.status).toBe('code_required'); expect(p.accessToken).toBeUndefined()
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before)
+    // expired reply code: poll says expired and verify-code refuses; still no account
+    await env.DB.prepare('UPDATE wa_challenges SET reply_expires_at=? WHERE id=?').bind(Date.now() - 1000, atk.challengeId).run()
+    expect((await pollRaw(atk, phone)).status).toBe('expired')
+    const victimCode = replyCodes.get('971521120021')!
+    const late = await fetchWa('/v1/auth/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: atk.challengeId, pollToken: atk.pollToken, phone, code: victimCode }) })
+    expect(late.status).toBe(401)
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before)
+  })
   it('duplicate webhook sends verify once and reply once with a 6-digit code and no token in it', async () => {
     const phone = '+971521120012'
     await login(phone)
