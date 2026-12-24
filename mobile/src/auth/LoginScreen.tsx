@@ -32,7 +32,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
   const fail=(e:unknown)=>{const c=e instanceof ApiError?e.code:'';setError(c==='invalid_credentials'?t.e_cred:c==='weak_password'?t.e_weak:c==='too_many_requests'?t.e_many:c==='network'?t.e_net:t.e_gen);};
 
   const [bio,setBio]=useState(false),[bioHw,setBioHw]=useState(false);
-  const [waOk,setWaOk]=useState(false);const [waPhone,setWaPhone]=useState('');
+  const [waOk,setWaOk]=useState(false);const [waPhone,setWaPhone]=useState('');const [waCode,setWaCode]=useState('');
   useEffect(()=>{let live=true;void waAvailable().then(v=>{if(live)setWaOk(v)});return()=>{live=false};},[]);
   const wa=useWaVerification(lang,'signin',info=>onVerified({isNewUser:info.isNewUser,phone:info.phone}));
   // A persisted WhatsApp attempt (returning from WhatsApp) reopens the waiting step by itself.
@@ -89,6 +89,11 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
           </>:<>
             <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.step1} {t.step2} {t.step3}</T>
             <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.waSent} {wa.challenge.code}</T>
+            {wa.needsCode&&<>
+              <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.waCodePrompt}</T>
+              <RoundedField lang={lang} Text={T} label={t.codeLabel} value={waCode} onChangeText={v=>{setWaCode(v.replace(/\D/g,'').slice(0,6));wa.setError('');}} ltr keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode"/>
+              <PrimaryButton lang={lang} Text={T} label={t.waCodeBtn} onPress={()=>void wa.submitCode(waCode)} busy={wa.busy}/>
+            </>}
             {!!wa.error&&<T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{wa.error}</T>}
             <PrimaryButton lang={lang} Text={T} label={t.waAgain} onPress={wa.openWhatsApp}/>
             {!!wa.stagingConfirm&&<SecondaryButton lang={lang} Text={T} label={t.stagingConfirm} onPress={wa.stagingConfirm}/>}
