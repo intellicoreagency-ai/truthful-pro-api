@@ -80,6 +80,28 @@ export async function resetConfirm(email:string,code:string,password:string){
   await saveTokens(j.accessToken,j.refreshToken);
 }
 /** Sets or changes the password. currentPassword is needed only when changing it long after signing in. Errors: weak_password, current_password_required. */
+/* ---- WhatsApp sign-in (additional option): the client sends a ready-made message; the signed Meta webhook
+   confirms; polling then signs in. Only a number already linked to an account can sign in (link_required
+   otherwise, so no duplicate account is created). Hidden unless Meta linking is complete. ---- */
+export type WaChallenge={challengeId:string;pollToken:string;code:string;expiresIn:number;link:string;stagingConfirm?:boolean};
+export async function waAvailable(){try{const j=await json<{available:boolean}>(await call('GET','/v1/auth/wa/available',{auth:false}));return !!j.available}catch{return false}}
+export async function waStart(phone:string,language:string,deviceId?:string){return json<WaChallenge>(await call('POST','/v1/auth/wa/start',{auth:false,body:{phone,language,deviceId}}))}
+export async function waPoll(phone:string,c:{challengeId:string;pollToken:string}){
+  const j=await json<{status:'pending'|'expired'|'verified'|'link_required'|'code_required';accessToken?:string;refreshToken?:string;isNewUser?:boolean}>(await call('POST','/v1/auth/wa/poll',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
+  if(j.status==='verified'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);
+  return j;
+}
+export async function waStagingConfirm(phone:string,c:{challengeId:string;pollToken:string}){return json<{ok:boolean;replyCode?:string}>(await call('POST','/v1/auth/wa/staging-confirm',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}))}
+export async function waVerifyCode(phone:string,c:{challengeId:string;pollToken:string},code:string){
+  const j=await json<{status:'verified'|'link_required';accessToken?:string;refreshToken?:string;isNewUser?:boolean}>(await call('POST','/v1/auth/wa/verify-code',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken,code}}));
+  if(j.status==='verified'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);
+  return j;
+}
+/** Link this account's mobile number (signed-in only), so WhatsApp sign-in works afterwards. */
+export async function waLinkStart(phone:string,language:string){return json<WaChallenge>(await call('POST','/v1/me/phone/wa/start',{body:{phone,language}}))}
+export async function waLinkPoll(phone:string,c:{challengeId:string;pollToken:string}){
+  return json<{status:'pending'|'expired'|'linked'}>(await call('POST','/v1/me/phone/wa/poll',{body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
+}
 export async function setPassword(password:string,currentPassword?:string){await call('POST','/v1/me/password',{body:{password,...(currentPassword?{currentPassword}:{})}})}
 /** Google/Apple. A verified email signs in or creates the account at once ('signed_in'); a token without a verified email answers 'phone_required' and cannot continue. */
 /** Name/email from the Google token, only to pre-fill the form (the server never trusts them). */
@@ -130,13 +152,10 @@ type Row=ServerRow;
 /** Only user-entered content is sent. Status, pricing and staff notes are never taken from the device. */
 function toServerData(r:ClientRequest){return{attribution:attributionForRequest(),actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
 
-/** Instant check when a file is picked. Returns the server verdict ('match'|'review'|'not_checked'|'unknown').
- *  Throws ApiError 'wrong_document' when the server read another document. Anything else (offline, outage)
- *  never blocks; the server checks again at upload. 'review' = unreadable/unconfirmed: the file is kept and
- *  a person reviews it, and the caller tells the customer so instead of staying silent. */
-export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<string>{
-  try{const r=await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}});return (await json<{check?:string}>(r)).check??'unknown'}
-  catch(e){if(e instanceof ApiError&&e.code==='wrong_document')throw e;return 'unknown'}
+/** Instant check when a file is picked. Resolves normally unless the server says it is another document: then throws ApiError 'wrong_document' with a bilingual message. Anything else (offline, outage) never blocks; the server checks again at upload. */
+export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<void>{
+  try{await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}})}
+  catch(e){if(e instanceof ApiError&&e.code==='wrong_document')throw e}
 }
 
 /** Uploads a local file's bytes; returns the server file id. */
