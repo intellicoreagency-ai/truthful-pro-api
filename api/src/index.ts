@@ -102,12 +102,18 @@ app.post('/v1/auth/otp/verify', async (c) => {
 /** Finds or creates the user for a verified phone and opens a session. */
 async function loginPhone(c: C, phone: string, phoneHash: string) {
   let user = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
-  const isNew = !user
+  let isNew = false
   if (!user) {
+    // Atomic create-or-reuse: two verified challenges for the same number (double tap / retry /
+    // register + sign-in racing) must land on ONE account. phone_hash is UNIQUE, so a plain
+    // INSERT would make the loser fail with a constraint error after its challenge was consumed;
+    // ON CONFLICT DO NOTHING + re-read makes the loser sign in to the winner's account instead.
     const id = newId()
-    await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,created_at) VALUES (?,?,?,?)')
+    const ins = await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,created_at) VALUES (?,?,?,?) ON CONFLICT(phone_hash) DO NOTHING')
       .bind(id, phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), Date.now()).run()
-    user = { id }
+    if (ins.meta.changes) { user = { id }; isNew = true }
+    else user = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
+    if (!user) throw new Error('login_phone_conflict')
   }
   await audit(c, isNew ? 'user.create' : 'auth.login', user.id)
   return { ...(await issueSession(c, user.id)), isNewUser: isNew }
@@ -115,14 +121,16 @@ async function loginPhone(c: C, phone: string, phoneHash: string) {
 
 // ---------- WhatsApp verification: the user sends us a message (inbound messages are free) ----------
 const WA_TTL = 10 * 60 * 1000
-/** The ready-made message, in the customer's app language. The webhook only looks for the TP-XXXXXXXX code, so any language works. */
+/** The ready-made link message, in the customer's app language, with the same warning as sign-in: an attacker who
+ *  starts linking in their own account with the victim's number and forwards the wa.me link must not silently
+ *  attach the victim's number. The 6-digit code replied to that number (below) is the real gate. */
 const WA_LINK_TEXT = {
-  ar: (code: string) => `تأكيد رقمي في تروثفل برو: ${code}`,
-  en: (code: string) => `Confirm my number for TRUTHFUL PRO: ${code}`,
-  ru: (code: string) => `Подтверждаю мой номер для TRUTHFUL PRO: ${code}`,
-  zh: (code: string) => `确认我的 TRUTHFUL PRO 号码：${code}`,
-  fr: (code: string) => `Je confirme mon numéro pour TRUTHFUL PRO : ${code}`,
-  ur: (code: string) => `تھروتھفل پرو کے لیے میرا نمبر تصدیق کریں: ${code}`,
+  ar: (code: string) => `أريد الآن ربط هذا الرقم بحسابي في تروثفل برو. لا ترسل هذه الرسالة إذا طلبها منك شخص آخر: ${code}`,
+  en: (code: string) => `I want to link this number to my Truthful Pro account now. Do not send this message if someone else asked you to: ${code}`,
+  ru: (code: string) => `Я хочу сейчас привязать этот номер к своему аккаунту Truthful Pro. Не отправляйте это сообщение, если вас попросил об этом другой человек: ${code}`,
+  zh: (code: string) => `我现在想把这个号码绑定到我的 Truthful Pro 账户。如果是别人让您发送这条消息，请不要发送：${code}`,
+  fr: (code: string) => `Je veux lier maintenant ce numéro à mon compte Truthful Pro. N'envoyez pas ce message si quelqu'un d'autre vous l'a demandé : ${code}`,
+  ur: (code: string) => `میں ابھی اس نمبر کو اپنے تھروتھفل پرو اکاؤنٹ سے جوڑنا چاہتا ہوں۔ اگر یہ پیغام کسی اور نے آپ سے بھیجنے کو کہا ہے تو نہ بھیجیں: ${code}`,
 } as const
 /** Sign-in message warns the owner: an attacker who starts /wa/start with the victim's number and forwards
  *  the ready-made wa.me link must not get a silent sign-in. The reply code (new devices) is the real gate. */
@@ -134,6 +142,18 @@ const WA_SIGNIN_TEXT = {
   fr: (code: string) => `Je veux me connecter maintenant à mon compte Truthful Pro. N'envoyez pas ce message si quelqu'un d'autre vous l'a demandé : ${code}`,
   ur: (code: string) => `میں ابھی اپنے تھروتھفل پرو اکاؤنٹ میں داخل ہونا چاہتا ہوں۔ اگر یہ پیغام کسی اور نے آپ سے بھیجنے کو کہا ہے تو نہ بھیجیں: ${code}`,
 } as const
+/** Registration message: same warning. A new account is created only after the 6-digit reply code
+ *  (sent to that number) is typed back, so a forwarded link cannot register someone else's number. */
+const WA_REGISTER_TEXT = {
+  ar: (code: string) => `أريد التسجيل/المتابعة الآن في تروثفل برو بهذا الرقم. لا ترسل هذه الرسالة إذا طلبها منك شخص آخر: ${code}`,
+  en: (code: string) => `I want to register/continue in Truthful Pro with this number now. Do not send this message if someone else asked you to: ${code}`,
+  ru: (code: string) => `Я хочу сейчас зарегистрироваться/продолжить в Truthful Pro с этим номером. Не отправляйте это сообщение, если вас попросил об этом другой человек: ${code}`,
+  zh: (code: string) => `我现在想用这个号码注册/继续使用 Truthful Pro。如果是别人让您发送这条消息，请不要发送：${code}`,
+  fr: (code: string) => `Je veux m'inscrire/continuer maintenant dans Truthful Pro avec ce numéro. N'envoyez pas ce message si quelqu'un d'autre vous l'a demandé : ${code}`,
+  ur: (code: string) => `میں ابھی اس نمبر سے تھروتھفل پرو میں رجسٹر/جاری رکھنا چاہتا ہوں۔ اگر یہ پیغام کسی اور نے آپ سے بھیجنے کو کہا ہے تو نہ بھیجیں: ${code}`,
+} as const
+/** Return links in the WhatsApp reply: app scheme (mobile/app.json) + web fallback. No session/code in the link. */
+const WA_RETURN_LINKS = 'truthfulpro://wa-return أو https://app.truthfulclearance.com / truthfulpro://wa-return or https://app.truthfulclearance.com'
 const WA_REPLY_TTL = 5 * 60 * 1000
 const deviceHashOf = async (env: Env, deviceId: unknown) =>
   typeof deviceId === 'string' && /^[A-Za-z0-9_-]{16,80}$/.test(deviceId) ? hmacHex(env.PEPPER, `device:${deviceId}`) : null
@@ -156,10 +176,12 @@ app.post('/v1/auth/wa/start', async (c) => {
   if (!waConfigured(c.env) && !stagingTester(c.env, phone)) return c.json({ error: 'not_configured' }, 503)
   const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
   if (!(await allow(c.env, `wa:p:${phoneHash}`, 5, 600)) || !(await allow(c.env, `wa:i:${clientIp(c)}`, 20, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const register = body?.intent === 'register'
   const code = waCode(), poll = randomToken(24), id = newId(), now = Date.now()
-  await c.env.DB.prepare('INSERT INTO wa_challenges (id,phone_hash,code_hash,poll_hash,expires_at,created_at,device_hash) VALUES (?,?,?,?,?,?,?)')
-    .bind(id, phoneHash, await hmacHex(c.env.PEPPER, `wa:${code}`), await sha256Hex(poll), now + WA_TTL, now, await deviceHashOf(c.env, body?.deviceId)).run()
-  const text = (WA_SIGNIN_TEXT[body?.language as keyof typeof WA_SIGNIN_TEXT] ?? WA_SIGNIN_TEXT.ar)(code)
+  await c.env.DB.prepare('INSERT INTO wa_challenges (id,phone_hash,code_hash,poll_hash,expires_at,created_at,device_hash,intent) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(id, phoneHash, await hmacHex(c.env.PEPPER, `wa:${code}`), await sha256Hex(poll), now + WA_TTL, now, await deviceHashOf(c.env, body?.deviceId), register ? 'register' : 'signin').run()
+  const texts = register ? WA_REGISTER_TEXT : WA_SIGNIN_TEXT
+  const text = (texts[body?.language as keyof typeof texts] ?? texts.ar)(code)
   await audit(c, 'wa.start', null)
   return c.json({ challengeId: id, pollToken: poll, code, expiresIn: WA_TTL / 1000, link: `https://wa.me/${c.env.WA_BUSINESS_NUMBER}?text=${encodeURIComponent(text)}`, ...(stagingTester(c.env, phone) ? { stagingConfirm: true } : {}) })
 })
@@ -202,11 +224,11 @@ app.post('/webhooks/whatsapp', async (c) => {
     const found = /TP-[A-HJ-NP-Z2-9]{8}/.exec(m.text.body.toUpperCase())
     if (!found || !/^\d{8,15}$/.test(m.from)) continue
     const phoneHash = await hmacHex(c.env.PEPPER, `phone:+${m.from}`)
-    const chRow = await c.env.DB.prepare('SELECT id,user_id,device_hash FROM wa_challenges WHERE code_hash=? AND phone_hash=? AND expires_at>? AND verified_at IS NULL')
-      .bind(await hmacHex(c.env.PEPPER, `wa:${found[0]}`), phoneHash, Date.now()).first<{ id: string; user_id: string | null; device_hash: string | null }>()
+    const chRow = await c.env.DB.prepare('SELECT id,user_id,device_hash,intent FROM wa_challenges WHERE code_hash=? AND phone_hash=? AND expires_at>? AND verified_at IS NULL')
+      .bind(await hmacHex(c.env.PEPPER, `wa:${found[0]}`), phoneHash, Date.now()).first<{ id: string; user_id: string | null; device_hash: string | null; intent: string | null }>()
     if (!chRow) continue
     const linkedUser = chRow.user_id ? null : await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
-    const needsCode = !chRow.user_id && !!linkedUser && !(await waKnownDevice(c.env, linkedUser.id, chRow.device_hash))
+    const needsCode = !!chRow.user_id || (!linkedUser && chRow.intent === 'register') || (!!linkedUser && !(await waKnownDevice(c.env, linkedUser.id, chRow.device_hash))) // linking/registering a new number always needs the reply code: the session that started it may not own the number
     const replyCode = needsCode ? otpCode() : null, now = Date.now()
     const upd = await c.env.DB.prepare('UPDATE wa_challenges SET verified_at=?,reply_code_hash=?,reply_expires_at=? WHERE id=? AND verified_at IS NULL')
       .bind(now, replyCode ? await hmacHex(c.env.PEPPER, `wareply:${chRow.id}:${replyCode}`) : null, replyCode ? now + WA_REPLY_TTL : null, chRow.id).run()
@@ -214,8 +236,10 @@ app.post('/webhooks/whatsapp', async (c) => {
       await audit(c, 'wa.verified', null)
       if (c.env.WA_TOKEN && c.env.WA_PHONE_NUMBER_ID) {
         const body = replyCode
-          ? `رمز الدخول إلى تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق. لا تشاركه مع أي شخص. / Your Truthful Pro sign-in code: ${replyCode} (valid 5 minutes). Type it in the app. Never share it.`
-          : 'تم التحقق ✅ ارجع إلى التطبيق: https://app.truthfulclearance.com / Verified ✅ Return to the app: https://app.truthfulclearance.com'
+          ? chRow.user_id
+            ? `رمز ربط هذا الرقم بحساب تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق فقط إذا كنت أنت من طلب الربط الآن. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${WA_RETURN_LINKS} / Your Truthful Pro number-linking code: ${replyCode} (valid 5 minutes). Type it in the app only if you just asked to link this number. Never share it. Return to the app: ${WA_RETURN_LINKS}`
+            : `رمز الدخول إلى تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${WA_RETURN_LINKS} / Your Truthful Pro sign-in code: ${replyCode} (valid 5 minutes). Type it in the app. Never share it. Return to the app: ${WA_RETURN_LINKS}`
+          : `تم التحقق ✅ ارجع إلى التطبيق: ${WA_RETURN_LINKS} / Verified ✅ Return to the app: ${WA_RETURN_LINKS}`
         const reply = fetch(`${c.env.WA_GRAPH_BASE ?? 'https://graph.facebook.com/v21.0'}/${c.env.WA_PHONE_NUMBER_ID}/messages`, {
           method: 'POST', headers: { authorization: `Bearer ${c.env.WA_TOKEN}`, 'content-type': 'application/json' },
           body: JSON.stringify({ messaging_product: 'whatsapp', to: m.from, type: 'text', text: { body } }),
@@ -235,13 +259,15 @@ app.post('/v1/auth/wa/poll', async (c) => {
   if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone) return c.json({ error: 'invalid_request' }, 400)
   if (!(await allow(c.env, `wapoll:${clientIp(c)}`, 300, 600))) return c.json({ error: 'too_many_requests' }, 429)
   const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
-  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,device_hash,reply_code_hash,reply_expires_at FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
-    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; device_hash: string | null; reply_code_hash: string | null; reply_expires_at: number | null }>()
+  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,device_hash,reply_code_hash,reply_expires_at,intent FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
+    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; device_hash: string | null; reply_code_hash: string | null; reply_expires_at: number | null; intent: string | null }>()
   if (!ch || ch.user_id || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
   if (ch.consumed_at || ch.expires_at < Date.now()) return c.json({ status: 'expired' })
   if (!ch.verified_at) return c.json({ status: 'pending' })
   const linked = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
   if (!linked) {
+    // Registration intent: the message alone never creates the account; the reply code does (verify-code).
+    if (ch.intent === 'register') return c.json({ status: ch.reply_code_hash && ch.reply_expires_at && ch.reply_expires_at > Date.now() ? 'code_required' : 'expired' })
     const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
     if (!used.meta.changes) return c.json({ status: 'expired' })
     await audit(c, 'wa.link_required', null); return c.json({ status: 'link_required' })
@@ -262,8 +288,8 @@ app.post('/v1/auth/wa/verify-code', async (c) => {
   if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone || !/^\d{6}$/.test(code)) return c.json({ error: 'invalid_request' }, 400)
   if (!(await allow(c.env, `wacode:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
   const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
-  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,device_hash,reply_code_hash,reply_expires_at,reply_attempts FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
-    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; device_hash: string | null; reply_code_hash: string | null; reply_expires_at: number | null; reply_attempts: number }>()
+  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,device_hash,reply_code_hash,reply_expires_at,reply_attempts,intent FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
+    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; device_hash: string | null; reply_code_hash: string | null; reply_expires_at: number | null; reply_attempts: number; intent: string | null }>()
   if (!ch || ch.user_id || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
   if (!ch.verified_at || ch.consumed_at || !ch.reply_code_hash || !ch.reply_expires_at || ch.reply_expires_at < Date.now() || ch.reply_attempts >= MAX_OTP_ATTEMPTS)
     return c.json({ error: 'invalid_code' }, 401)
@@ -271,11 +297,13 @@ app.post('/v1/auth/wa/verify-code', async (c) => {
   if (!upd.meta.changes) return c.json({ error: 'invalid_code' }, 401)
   if (!timingSafeEqual(await hmacHex(c.env.PEPPER, `wareply:${id}:${code}`), ch.reply_code_hash)) { await audit(c, 'wa.code_fail', null); return c.json({ error: 'invalid_code' }, 401) }
   const linked = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
-  if (!linked) return c.json({ status: 'link_required' })
+  if (!linked && ch.intent !== 'register') return c.json({ status: 'link_required' })
   const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
   if (!used.meta.changes) return c.json({ error: 'invalid_code' }, 401)
-  await waRememberDevice(c.env, linked.id, ch.device_hash)
-  return c.json({ status: 'verified', ...(await loginPhone(c, phone, phoneHash)) })
+  const session = await loginPhone(c, phone, phoneHash) // register intent creates the account with the number linked; an existing number signs in, never duplicates
+  const owner = linked ?? await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
+  if (owner) await waRememberDevice(c.env, owner.id, ch.device_hash)
+  return c.json({ status: 'verified', ...session })
 })
 
 // ---------- Email + password sign-in (owner decision, 22 Nov 2026) ----------
@@ -463,18 +491,43 @@ authed.post('/me/phone/wa/poll', async (c) => {
   if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone) return c.json({ error: 'invalid_request' }, 400)
   if (!(await allow(c.env, `wapoll:${clientIp(c)}`, 300, 600))) return c.json({ error: 'too_many_requests' }, 429)
   const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
-  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
-    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null }>()
+  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,reply_code_hash,reply_expires_at FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
+    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; reply_code_hash: string | null; reply_expires_at: number | null }>()
   if (!ch || ch.user_id !== c.get('userId') || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
   if (ch.consumed_at || ch.expires_at < Date.now()) return c.json({ status: 'expired' })
   if (!ch.verified_at) return c.json({ status: 'pending' })
+  // The WhatsApp message alone never links the number: whoever holds this session might have forwarded the
+  // wa.me link to the number's owner. Only typing the 6-digit code replied to that number completes the link.
+  return c.json({ status: ch.reply_code_hash && ch.reply_expires_at && ch.reply_expires_at > Date.now() ? 'code_required' : 'expired' })
+})
+authed.post('/me/phone/wa/verify-code', async (c) => {
+  const body = await jsonBody(c)
+  const id = typeof body?.challengeId === 'string' ? body.challengeId : ''
+  const poll = typeof body?.pollToken === 'string' ? body.pollToken : ''
+  const phone = normalizePhone(body?.phone)
+  const code = typeof body?.code === 'string' ? body.code.trim() : ''
+  if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone || !/^\d{6}$/.test(code)) return c.json({ error: 'invalid_request' }, 400)
+  if (!(await allow(c.env, `wacode:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
+  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,reply_code_hash,reply_expires_at,reply_attempts FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
+    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; reply_code_hash: string | null; reply_expires_at: number | null; reply_attempts: number }>()
+  if (!ch || ch.user_id !== c.get('userId') || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
+  if (!ch.verified_at || ch.consumed_at || ch.expires_at < Date.now() || !ch.reply_code_hash || !ch.reply_expires_at || ch.reply_expires_at < Date.now() || ch.reply_attempts >= MAX_OTP_ATTEMPTS)
+    return c.json({ error: 'invalid_code' }, 401)
+  const upd = await c.env.DB.prepare('UPDATE wa_challenges SET reply_attempts=reply_attempts+1 WHERE id=? AND reply_attempts<? AND consumed_at IS NULL').bind(id, MAX_OTP_ATTEMPTS).run()
+  if (!upd.meta.changes) return c.json({ error: 'invalid_code' }, 401)
+  if (!timingSafeEqual(await hmacHex(c.env.PEPPER, `wareply:${id}:${code}`), ch.reply_code_hash)) { await audit(c, 'wa.link_code_fail', c.get('userId')); return c.json({ error: 'invalid_code' }, 401) }
   const taken = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
   if (taken && taken.id !== c.get('userId')) return c.json({ error: 'phone_taken' }, 409)
+  const before = await c.env.DB.prepare('SELECT phone_hash FROM users WHERE id=?').bind(c.get('userId')).first<{ phone_hash: string }>()
   const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
-  if (!used.meta.changes) return c.json({ status: 'expired' })
+  if (!used.meta.changes) return c.json({ error: 'invalid_code' }, 401)
   const updUser = await c.env.DB.prepare('UPDATE users SET phone_hash=?, phone_enc=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM users WHERE phone_hash=? AND id!=? AND deleted_at IS NULL)')
     .bind(phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), c.get('userId'), phoneHash, c.get('userId')).run()
   if (!updUser.meta.changes) return c.json({ error: 'phone_taken' }, 409)
+  // A changed number means previously trusted devices were trusted under the old number: they must type the
+  // WhatsApp reply code again on their next sign-in.
+  if (before && before.phone_hash !== phoneHash) await c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(c.get('userId')).run()
   await audit(c, 'wa.linked', c.get('userId'))
   return c.json({ status: 'linked' })
 })
@@ -517,8 +570,11 @@ authed.post('/me/password', async (c) => {
   const now = Date.now()
   await c.env.DB.batch([
     c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=? WHERE id=?').bind(await hashPassword(b.password), now, uid),
-    // a changed password signs out every other device
-    ...(u?.password_hash ? [c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND id!=? AND revoked_at IS NULL').bind(now, uid, c.get('sessionId'))] : []),
+    // a changed password signs out every other device and un-trusts them for WhatsApp sign-in (reply code again)
+    ...(u?.password_hash ? [
+      c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND id!=? AND revoked_at IS NULL').bind(now, uid, c.get('sessionId')),
+      c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(uid),
+    ] : []),
   ])
   await audit(c, u?.password_hash ? 'auth.password_change' : 'auth.password_set', uid)
   return c.json({ ok: true })
