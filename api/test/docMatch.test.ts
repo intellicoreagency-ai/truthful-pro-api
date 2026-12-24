@@ -70,6 +70,16 @@ describe('document content rules', () => {
     expect(decide('core-licence', NEWS, false).status).toBe('unrecognised')
     expect(decide('core-ejari', NEWS, false).status).toBe('unrecognised')
   })
+  it('passport slot: dummy wrong PDF text is refused, partial sign is review, scanner down is review (never match, never wrong_document)', () => {
+    // A dummy PDF whose text was read: no sign of a passport at all -> refused as wrong_document upstream.
+    expect(decide('passport', 'Dummy document for testing only. This is not an identity document and contains no official fields at all.', false))
+      .toEqual({ status: 'unrecognised' })
+    // Some sign of a passport but too little readable text to confirm it -> a person looks.
+    expect(decide('passport', 'PASSPORT\nDate of expiry', false)).toEqual({ status: 'review', reason: 'unreadable' })
+    // No reading at all (scanner/OCR down): we know nothing about the file, so it must not be
+    // refused as the wrong document and must not pass as a match either.
+    expect(decide('passport', null, false)).toEqual({ status: 'review', reason: 'inspector_unavailable' })
+  })
   it('photos: another document is refused, anything else is looked at by a person', () => {
     expect(decide('photo', INVOICE, false)).toEqual({ status: 'mismatch', detected: 'invoice' })
     expect(decide('core-photo', '', true)).toEqual({ status: 'review', reason: 'photo_not_machine_checked' })

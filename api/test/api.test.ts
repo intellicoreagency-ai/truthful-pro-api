@@ -2683,6 +2683,40 @@ describe('document slot content check (synthetic samples only)', () => {
     expect((await chk(doc(PASSPORT), 'Bad Slot!')).status).toBe(400)
     expect(await files()).toBe(before)
   })
+  it('passport slot: a dummy wrong PDF is 422 wrong_document at check and at upload, storing nothing', async () => {
+    const before = await files()
+    const dummy = doc('Dummy document for testing only. This is not an identity document and contains no official fields at all.')
+    const chk = await call('PUT', '/v1/files/check', { token, raw: dummy, headers: { 'x-doc-slot': 'passport' } })
+    expect(chk.status).toBe(422)
+    expect(await chk.json()).toMatchObject({ error: 'wrong_document', detected: null })
+    const up = await put(dummy, { 'x-doc-slot': 'passport' })
+    expect(up.status).toBe(422)
+    expect((await up.json() as { error: string }).error).toBe('wrong_document')
+    expect(await files()).toBe(before)
+  })
+  it('passport slot: a barely readable PDF (some sign, too little text) is review/unreadable, not wrong_document', async () => {
+    const chk = await call('PUT', '/v1/files/check', { token, raw: doc('PASSPORT\nDate of expiry'), headers: { 'x-doc-slot': 'passport' } })
+    expect(chk.status).toBe(200)
+    expect(await chk.json()).toMatchObject({ check: 'review', reason: 'unreadable' })
+  })
+  it('scanner/OCR down: check and upload say review/inspector_unavailable (never match, never wrong_document)', async () => {
+    const previous = { ...env }
+    try {
+      Object.assign(env, {
+        SCANNER_MODE: 'clamav-http', INSPECT_MODE: 'ocr-http', SCANNER_TOKEN: 'synthetic-scanner-token',
+        SCANNER_SERVICE: { fetch: async () => { throw new Error('scanner down') } },
+      })
+      const dummy = doc('Dummy document for testing only. This is not an identity document and contains no official fields at all.')
+      const chk = await call('PUT', '/v1/files/check', { token, raw: dummy, headers: { 'x-doc-slot': 'passport' } })
+      expect(chk.status).toBe(200) // unread because the inspector is down, not because the file was read and refused
+      expect(await chk.json()).toMatchObject({ check: 'review', reason: 'inspector_unavailable' })
+      const up = await put(dummy, { 'x-doc-slot': 'passport' })
+      expect(up.status).toBe(201)
+      expect(await up.json()).toMatchObject({ check: 'review', reason: 'inspector_unavailable' })
+      const row = await env.DB.prepare('SELECT scan_status, match_status, match_reason FROM request_files WHERE request_id=? ORDER BY created_at DESC LIMIT 1').bind(reqId).first()
+      expect(row).toMatchObject({ scan_status: 'pending', match_status: 'review', match_reason: 'inspector_unavailable' })
+    } finally { env = previous }
+  })
   it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
     expect(r.status).toBe(422)
