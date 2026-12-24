@@ -420,7 +420,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
 describe('staff operations hub', () => {
   const SECRET = 's-secret'
   const OWNER = '+971521140001'
-  const senv = () => ({ ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123', OWNER_PHONE: OWNER } as Env)
+  const senv = () => ({ ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123', OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789' } as Env)
   const hit = (method: string, path: string, o: { body?: unknown; token?: string; raw?: Uint8Array; headers?: Record<string, string> } = {}) => {
     const headers: Record<string, string> = { 'cf-connecting-ip': `10.3.0.${++ipCounter % 250}`, ...(o.headers ?? {}) }
     let body: BodyInit | undefined
@@ -434,10 +434,14 @@ describe('staff operations hub', () => {
     const sig = 'sha256=' + Buffer.from(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw))).toString('hex')
     return hit('POST', '/webhooks/whatsapp', { headers: { 'x-hub-signature-256': sig, 'content-type': 'application/json' }, raw: new TextEncoder().encode(raw) })
   }
-  async function staffLogin(phone: string) {
-    const s = await (await hit('POST', '/staff/v1/auth/wa/start', { body: { phone } })).json() as { challengeId: string; pollToken: string; code: string }
-    await deliver(phone.replace('+', ''), s.code)
-    const r = await hit('POST', '/staff/v1/auth/wa/poll', { body: { phone, challengeId: s.challengeId, pollToken: s.pollToken } })
+  // Staff WhatsApp message sign-in is disabled; enrolment is authenticator (TOTP) only.
+  // The owner uses OWNER_SETUP_KEY, a member added by the owner uses their one-time enrolment key.
+  async function staffLogin(phone: string, setupKey = 'owner-setup-key-0123456789') {
+    const { hotp } = await import('../src/totp')
+    const st = await hit('POST', '/staff/v1/auth/setup/start', { body: { phone, setupKey } })
+    const sj = await st.json() as { secret?: string }
+    if (!sj.secret) return { status: st.status, j: sj as { status: string; accessToken: string } }
+    const r = await hit('POST', '/staff/v1/auth/setup/confirm', { body: { phone, code: await hotp(sj.secret, Math.floor(Date.now() / 30000)) } })
     return { status: r.status, j: await r.json() as { status: string; accessToken: string } }
   }
   async function customerLogin(phone: string) {
@@ -454,28 +458,38 @@ describe('staff operations hub', () => {
   }
   let owner = '', agentA = '', agentB = '', accountant = ''
 
-  it('with a setup key configured, WhatsApp alone cannot create the first owner', async () => {
-    const kenv = { ...senv(), OWNER_SETUP_KEY: 'owner-setup-key-0123456789' } as Env
-    const call = (path: string, body: unknown) => app.fetch(new Request('https://api.test' + path, { method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.3.1.${++ipCounter % 250}` }, body: JSON.stringify(body) }), kenv)
-    const s = await (await call('/staff/v1/auth/wa/start', { phone: OWNER })).json() as { challengeId: string; pollToken: string; code: string }
-    await deliver(OWNER.replace('+', ''), s.code)
-    const r = await call('/staff/v1/auth/wa/poll', { phone: OWNER, challengeId: s.challengeId, pollToken: s.pollToken })
+  it('staff WhatsApp message sign-in is disabled: start and poll refuse, even a verified challenge', async () => {
+    const start = await hit('POST', '/staff/v1/auth/wa/start', { body: { phone: OWNER } })
+    expect(start.status).toBe(403)
+    expect(await start.json()).toEqual({ error: 'whatsapp_message_disabled' })
+    // A challenge created before the disable (already verified by the owner's message) must not poll into a session.
+    const { hmacHex, sha256Hex, newId } = await import('../src/crypto')
+    const id = newId(), poll = 'p'.repeat(30), now = Date.now()
+    await env.DB.prepare("INSERT INTO wa_challenges (id,phone_hash,code_hash,poll_hash,expires_at,created_at,purpose,verified_at) VALUES (?,?,?,?,?,?,'staff',?)")
+      .bind(id, await hmacHex(env.PEPPER, `phone:${OWNER}`), 'x', await sha256Hex(poll), now + 600_000, now, now).run()
+    const r = await hit('POST', '/staff/v1/auth/wa/poll', { body: { phone: OWNER, challengeId: id, pollToken: poll } })
     expect(r.status).toBe(403)
-    expect(await env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()).toBeNull()
+    expect(await r.json()).toEqual({ error: 'whatsapp_message_disabled' })
+    expect(await env.DB.prepare('SELECT 1 x FROM staff_sessions LIMIT 1').first()).toBeNull()
+    expect(await env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()).toBeNull() // no owner bootstrapped by WhatsApp
+    const m = await (await hit('GET', '/staff/v1/auth/methods')).json() as { whatsappMessage: boolean; passkey: boolean; authenticator: boolean }
+    expect(m.whatsappMessage).toBe(false); expect(m.passkey).toBe(true); expect(m.authenticator).toBe(true)
   })
-  it('denies a verified number that is not on the team, and bootstraps the owner', async () => {
-    const stranger = await staffLogin('+971521140099')
-    expect(stranger.status).toBe(403); expect(stranger.j.status).toBe('not_staff')
+  it('denies enrolment to a number that is not on the team, and bootstraps the owner by TOTP setup', async () => {
+    const stranger = await staffLogin('+971521140099', 'not-a-real-enrolment-key')
+    expect(stranger.status).toBe(403)
     const o = await staffLogin(OWNER)
     expect(o.status).toBe(200); owner = o.j.accessToken
   })
   it('lets only the owner manage the team; roles are enforced', async () => {
-    for (const [phone, role] of [['+971521140002', 'agent'], ['+971521140003', 'agent'], ['+971521140004', 'accountant']] as const)
-      expect((await hit('POST', '/staff/v1/team', { token: owner, body: { phone, name: role, role } })).status).toBe(201)
-    agentA = (await staffLogin('+971521140002')).j.accessToken
-    agentB = (await staffLogin('+971521140003')).j.accessToken
-    accountant = (await staffLogin('+971521140004')).j.accessToken
+    const keys: Record<string, string> = {}
+    for (const [phone, role] of [['+971521140002', 'agent'], ['+971521140003', 'agent'], ['+971521140004', 'accountant']] as const) {
+      const r = await hit('POST', '/staff/v1/team', { token: owner, body: { phone, name: role, role } })
+      expect(r.status).toBe(201); keys[phone] = ((await r.json()) as { enrollKey: string }).enrollKey
+    }
+    agentA = (await staffLogin('+971521140002', keys['+971521140002'])).j.accessToken
+    agentB = (await staffLogin('+971521140003', keys['+971521140003'])).j.accessToken
+    accountant = (await staffLogin('+971521140004', keys['+971521140004'])).j.accessToken
     expect((await hit('POST', '/staff/v1/team', { token: agentA, body: { phone: '+971521140005', name: 'x', role: 'agent' } })).status).toBe(403)
     expect((await hit('GET', '/staff/v1/requests', { token: accountant })).status).toBe(403)
     expect((await hit('POST', '/staff/v1/team', { token: owner, body: { phone: '+971521140005', name: 'x', role: 'owner' } })).status).toBe(400)
@@ -2216,18 +2230,18 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await call('https://app.example', wenv())).headers.get('access-control-allow-origin')).toBeNull() // closed by default
   })
   it('fixed price: our fee is invoiced at submission and paid before any work starts; unpriced requests wait for a quote and payment too', async () => {
-    // issue-residency inside the country: AED 3,054 government fees → our fee 30% = AED 916 (owner, 11 Dec 2026)
+    // issue-residency inside the country: AED 3,054 government fees → our fee is the AED 1,000 fixed price (owner, 24 Dec 2026)
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'residency-individuals', data: { name: 'Z', actionId: 'issue-residency', pricing: { case: 0 }, title: { ar: 'إصدار إقامة', en: 'Issue residency' } } }, cust)).json()) as { id: string }).id
     expect((await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust)).status).toBe(200)
     await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust) // a retried submit never invoices twice
     let f = await fin(id)
-    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(91600)
+    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(100000)
     expect(f.documents.filter((d) => d.doc_type === 'invoice')).toHaveLength(1)
-    expect(f.totals.remaining).toBe(91600)
+    expect(f.totals.remaining).toBe(100000)
     // no work before payment: refused, and only the owner or a manager may override with a reason
     const blocked = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
     expect(blocked.status).toBe(409); expect(await blocked.json()).toMatchObject({ error: 'payment_required', unmet: ['company_fee'] })
-    const pid = ((await (await pay(id, 91600)).json()) as { id: string }).id
+    const pid = ((await (await pay(id, 100000)).json()) as { id: string }).id
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)).status).toBe(409) // pending verification is not paid
     await approve(pid)
     f = await fin(id); expect(f.totals.remaining).toBe(0)
@@ -2236,6 +2250,16 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const other = await submit()
     expect((await fin(other)).quotes).toHaveLength(0)
     expect((await hit('POST', `/staff/v1/requests/${other}/status`, { status: 'review' }, owner)).status).toBe(409)
+  })
+  it('collect-claims is quote-only: no automatic invoice at submission (owner, 24 Dec 2026)', async () => {
+    // debt collection: from AED 10,000 upfront (team confirms) + 15% of the awarded amount only — manual quote, never auto-invoiced
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'courts-legal-companies', data: { name: 'Z', actionId: 'collect-claims', title: { ar: 'تحصيل مطالبات', en: 'Collect claims' } } }, cust)).json()) as { id: string }).id
+    expect((await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust)).status).toBe(200)
+    await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust) // a retried submit still invoices nothing
+    const f = await fin(id)
+    expect(f.quotes).toHaveLength(0)
+    expect(f.documents.filter((d) => d.doc_type === 'invoice')).toHaveLength(0)
+    expect(f.totals.remaining).toBe(0)
   })
   it('phase 4: VAT setting (owner only, 15-digit TRN, audited), VAT fixed on the quote, invoice cancelled and re-issued, never edited', async () => {
     const put = (body: unknown, token = owner) => hit('PUT', '/staff/v1/settings/tax', body, token)
