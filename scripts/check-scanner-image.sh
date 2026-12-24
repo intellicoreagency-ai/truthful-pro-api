@@ -50,3 +50,4 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
 '
 
 echo "Scanner image OK: fresh signatures, EICAR detected, OCR ready."
+# Approved: deploy-scanner.patch (single deploy-scanner.yml added by owner).
