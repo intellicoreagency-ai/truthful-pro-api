@@ -5,6 +5,7 @@ import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUS
 import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
 import { sendOtp } from './sms'
 import { staff } from './staff'
+import { mountClientPasskeys } from './clientPasskeys'
 import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
 import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, requiredFileSlots, documentExpiry } from './docMatch'
 import { inspectMode, readDocumentText } from './inspect'
@@ -450,6 +451,7 @@ authed.get('/me/export', async (c) => {
     requests: await q('SELECT id,service_id,status,data,renewal_of,created_at,updated_at FROM requests WHERE user_id=? AND deleted_at IS NULL'),
     files: await q("SELECT id,request_id,name,mime,size,sha256,created_at FROM request_files WHERE user_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))"),
     consents: await q('SELECT type,version,accepted,created_at FROM consents WHERE user_id=?'),
+    passkeys: await q('SELECT device_name,created_at,last_used_at FROM client_passkeys WHERE user_id=?'),
   })
 })
 
@@ -465,6 +467,8 @@ authed.delete('/me', async (c) => {
     c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE user_id=?").bind(now, uid),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=?').bind(now, uid),
     c.env.DB.prepare('DELETE FROM user_identities WHERE user_id=?').bind(uid),
+    c.env.DB.prepare('DELETE FROM client_passkeys WHERE user_id=?').bind(uid),
+    c.env.DB.prepare('DELETE FROM client_webauthn_challenges WHERE user_id=?').bind(uid),
     c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
   ])
   await audit(c, 'privacy.delete', uid)
@@ -903,6 +907,7 @@ authed.delete('/files/:fileId', async (c) => {
   return c.json({ ok: true })
 })
 
+mountClientPasskeys(app, authed, issueSession)
 app.route('/v1', authed)
 app.route('/staff/v1', staff)
 export default { fetch: app.fetch, scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => { ctx.waitUntil(Promise.all([flushAll(env), fireReminders(env)])) } }

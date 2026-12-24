@@ -814,6 +814,8 @@ guarded.post('/passkeys/register/verify', async (c) => {
   if (!v.verified || !v.registrationInfo) return c.json({ error: 'verification_failed' }, 400)
   const cred = v.registrationInfo.credential
   const name = typeof b.deviceName === 'string' && b.deviceName.trim() ? b.deviceName.trim().slice(0, 60) : 'Device'
+  // One credential, one namespace: a client passkey can never become a staff passkey.
+  if (await c.env.DB.prepare('SELECT id FROM client_passkeys WHERE credential_id=?').bind(cred.id).first()) return c.json({ error: 'credential_taken' }, 409)
   await c.env.DB.prepare('INSERT INTO staff_passkeys (id,staff_id,credential_id,public_key,counter,transports,device_name,created_at) VALUES (?,?,?,?,?,?,?,?)')
     .bind(newId(), c.get('staffId'), cred.id, b64(cred.publicKey), cred.counter, JSON.stringify(cred.transports ?? []), name, Date.now()).run()
   await audit(c, 'staff.passkey_add', null, { by: c.get('staffId') })
