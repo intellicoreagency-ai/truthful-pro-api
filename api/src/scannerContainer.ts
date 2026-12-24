@@ -45,7 +45,7 @@ export class ScannerContainer extends DurableObject<ScannerEnv> {
     this.start(container)
     await container.setInactivityTimeout(IDLE_MS)
     const port = container.getTcpPort(PORT)
-    # 45s: a cold container (image start + bridge boot) can pass 25s, and giving up early
+    // 45s: a cold container (image start + bridge boot) can pass 25s, and giving up early
     // turned every first check after sleep into manual review. The API fetch budget covers this.
     const deadline = Date.now() + 45_000
     while (Date.now() < deadline) {
