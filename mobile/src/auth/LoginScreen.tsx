@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {Alert,Linking,StyleSheet,Text,View} from 'react-native';
+import {Alert,Linking,Pressable,StyleSheet,Text,View} from 'react-native';
 import {ApiError,biometricArmed,passwordLogin,resetConfirm,resetRequest} from '../api';
 import {SocialButtons} from './SocialButtons';
 import {socialSignIn} from './social';
@@ -88,12 +88,10 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
   return <AuthScaffold lang={lang} onLanguage={onLanguage} logo={logo} title={title} subtitle={subtitle}
     footer={step!=='password'?null:<>
       <View style={[s.row,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}><T lang={lang} style={s.muted}>{t.noAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toRegister} onPress={onRegister}/></View>
-      {/* support contacts, visible before sign-in; numbers stay LTR and tappable */}
-      <View style={[s.supportRow,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}>
-        <T lang={lang} style={s.muted}>{t.support}</T>
-        <TextLink tone="photo" lang={lang} Text={T} label={'WhatsApp \u2066+971585144005\u2069'} onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})}/>
-        <TextLink tone="photo" lang={lang} Text={T} label={`${t.supportPhone} \u2066+971525949522\u2069`} onPress={()=>void Linking.openURL('tel:+971525949522').catch(()=>{})}/>
-      </View>
+      {/* support is WhatsApp only, inside its container (owner, 24 Dec 2026); no support text lines, no phone number */}
+      <Pressable accessibilityRole="link" accessibilityLabel={'WhatsApp +971585144005'} onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})} style={s.waSupport}>
+        <T lang={lang} style={s.waSupportText}>{'WhatsApp \u2066+971585144005\u2069'}</T>
+      </Pressable>
     </>}>
     <StepTransition stepKey={step}>
       {step==='password'?<View style={s.form}>
@@ -127,7 +125,8 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
 const s=StyleSheet.create({
   form:{gap:space.lg},
   row:{alignItems:'center',gap:space.xs},
-  supportRow:{alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:space.xs},
+  waSupport:{alignSelf:'center',backgroundColor:glass.fill,borderColor:glass.border,borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm},
+  waSupportText:{fontSize:type.callout,fontWeight:'700',color:glass.link},
   muted:{fontSize:type.callout,color:glass.textSoft},
   notice:{fontSize:type.footnote,color:authGlass.soft,lineHeight:type.footnote*1.5},
   formError:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},

@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {StyleSheet,View} from 'react-native';
+import {StyleSheet,Text,View} from 'react-native';
 import {ApiError,recordConsent,registerEmail,setServerEmail,setServerName,socialProfile} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
 import {authCopy,type Lang} from './copy';
@@ -75,10 +75,8 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
       {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
       {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
       <PrimaryButton lang={lang} Text={T} label={social?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>
-      <T lang={lang} style={[s.notice,align]}>{t.regNotice}</T>
-      <View style={[s.row,row,{justifyContent:'center'}]}>
-        <TextLink lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/><TextLink lang={lang} Text={T} label={t.privacyLink} onPress={()=>onLegal('privacy')}/>
-      </View>
+      {/* consent sentence with the legal links inline, same as sign-in (owner, 24 Dec 2026); no duplicated legal row */}
+      <T lang={lang} style={[s.notice,align]}>{t.regNoticePre} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('terms')}>{t.terms}</Text> {t.and} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('privacy')}>{t.privacy}</Text>{t.regNoticePost}</T>
     </View>
   </AuthScaffold>;
 }
@@ -90,4 +88,5 @@ const s=StyleSheet.create({
   notice:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.soft},
   consentText:{fontSize:type.subhead,lineHeight:type.subhead*1.5,color:authGlass.text},
   error:{fontSize:type.footnote,color:authGlass.error,fontWeight:'600'},
+  legalLink:{color:authGlass.link,textDecorationLine:'underline',fontWeight:'600'},
 });
