@@ -200,9 +200,11 @@ const s=StyleSheet.create({
   prefixRow:{flex:1,flexDirection:'row',alignItems:'center',gap:space.sm,direction:'ltr'} as object,
   prefix:{fontSize:type.body,fontWeight:'600',color:authGlass.text},
   prefixLine:{width:1,height:22,backgroundColor:authGlass.border},
-  // no browser focus box on the web preview: the gold field border already shows focus
-  input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.body,color:authGlass.text,...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,
-  error:{fontSize:type.footnote,color:authGlass.error,fontWeight:'600'},
+  // no browser focus box on the web preview: the gold field border already shows focus.
+  // Explicit lineHeight + vertical padding so tall Arabic glyphs and the placeholder are not clipped
+  // by the fixed-height field (AR/EN); minWidth:0 lets the input shrink beside the icons instead of pushing out.
+  input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.body,lineHeight:type.body*1.45,paddingVertical:space.xs,color:authGlass.text,...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,
+  error:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
   hint:{fontSize:type.footnote,color:authGlass.soft},
   primary:{minHeight:54,borderRadius:18,backgroundColor:colors.orange,alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
     ios:{shadowColor:'#1D3A9E',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{}}) as object},

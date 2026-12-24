@@ -1,10 +1,12 @@
 import React,{useEffect,useState} from 'react';
-import {StyleSheet,View} from 'react-native';
+import {StyleSheet,Text,View} from 'react-native';
 import {ApiError,recordConsent,registerEmail,setServerEmail,setServerName,socialProfile} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
 import {authCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {biometricSupported,enableBiometric} from './biometric';
+import {SocialButtons} from './SocialButtons';
+import {socialSignIn,type SocialProvider} from './social';
 import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
 import {Icon} from '../Icons';
@@ -16,11 +18,13 @@ type Props={
   /** 'register' = name, email, password. 'complete' = signed in with Google/Apple (account exists): name and email are pre-filled, only the consent is left. */
   mode:'register'|'complete';
   onSignedIn:(verifiedPhone?:string)=>void;onLogin:()=>void;onLegal:(k:'terms'|'privacy')=>void;
+  /** Google/Apple from the registration containers: signed in (isNewUser still needs the consent/complete step). */
+  onSocialSignedIn?:(isNewUser:boolean)=>void;
 };
 const strong=(p:string)=>p.length>=8&&/\p{L}/u.test(p)&&/\d/.test(p);
 
 /** Create account: name, email, password. No phone and no WhatsApp step (owner, 22 Dec 2026). */
-export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onLegal}:Props){
+export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onLegal,onSocialSignedIn}:Props){
   const t=pick(authCopy,lang),ar=isRTL(lang);
   const T=AText;
   const social=mode==='complete'; // Google/Apple: the account and its verified email already exist
@@ -60,6 +64,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     setSaving(false);onSignedIn();
   };
 
+  const socialPress=(p:SocialProvider)=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSocialSignedIn?.(r.isNewUser);else if(r.status==='phone_required')setSaveError(t.e_gen);}).catch(e=>setSaveError(e instanceof ApiError&&e.code==='email_taken'?t.e_taken:t.e_gen));};
   const row={flexDirection:(ar?'row-reverse':'row') as 'row'|'row-reverse'};
   const align={textAlign:(ar?'right':'left') as 'right'|'left'};
   return <AuthScaffold lang={lang} onLanguage={onLanguage} logo={logo} Text={T}
@@ -75,10 +80,11 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
       {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
       {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
       <PrimaryButton lang={lang} Text={T} label={social?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>
-      <T lang={lang} style={[s.notice,align]}>{t.regNotice}</T>
-      <View style={[s.row,row,{justifyContent:'center'}]}>
-        <TextLink lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/><TextLink lang={lang} Text={T} label={t.privacyLink} onPress={()=>onLegal('privacy')}/>
-      </View>
+      {/* Google + Apple containers, interface-ready (owner, 24 Dec 2026): Google works as configured;
+          Apple stays disabled "coming soon" until its Services ID/API config exists — see social.ts */}
+      {!social?<SocialButtons lang={lang} Text={T} mode="register" showAllProviders onPress={socialPress} busy={saving}/>:null}
+      {/* consent sentence with the legal links inline, same as sign-in (owner, 24 Dec 2026); no duplicated legal row */}
+      <T lang={lang} style={[s.notice,align]}>{t.regNoticePre} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('terms')}>{t.terms}</Text> {t.and} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('privacy')}>{t.privacy}</Text>{t.regNoticePost}</T>
     </View>
   </AuthScaffold>;
 }
@@ -90,4 +96,5 @@ const s=StyleSheet.create({
   notice:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.soft},
   consentText:{fontSize:type.subhead,lineHeight:type.subhead*1.5,color:authGlass.text},
   error:{fontSize:type.footnote,color:authGlass.error,fontWeight:'600'},
+  legalLink:{color:authGlass.link,textDecorationLine:'underline',fontWeight:'600'},
 });

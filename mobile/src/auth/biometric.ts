@@ -7,6 +7,18 @@ export async function biometricSupported(){
   if(Platform.OS==='web')return false;
   try{return (await LocalAuthentication.hasHardwareAsync())&&(await LocalAuthentication.isEnrolledAsync())}catch{return false}
 }
+export type BiometricKind='face'|'fingerprint';
+/** Which biometric this device offers (face where the device has face recognition, else fingerprint),
+ *  or null when unsupported/not enrolled — always null on web. Drives the icon-only sign-in button. */
+export async function biometricKind():Promise<BiometricKind|null>{
+  if(!(await biometricSupported()))return null;
+  try{
+    const types=await LocalAuthentication.supportedAuthenticationTypesAsync();
+    if(types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION))return 'face';
+    if(types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT))return 'fingerprint';
+    return 'fingerprint';
+  }catch{return 'fingerprint'}
+}
 /** The sign-in button is shown only when the fingerprint is on AND a saved session exists. */
 export async function biometricReady(){return (await biometricSupported())&&(await biometricArmed())&&(await biometricSessionSaved())}
 async function check(promptMessage:string,cancelLabel:string){

@@ -2106,18 +2106,18 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await call('https://app.example', wenv())).headers.get('access-control-allow-origin')).toBeNull() // closed by default
   })
   it('fixed price: our fee is invoiced at submission and paid before any work starts; unpriced requests wait for a quote and payment too', async () => {
-    // issue-residency inside the country: AED 3,054 government fees → our fee 30% = AED 916 (owner, 11 Dec 2026)
+    // issue-residency inside the country: AED 3,054 government fees → our fee is the AED 1,000 fixed price (owner, 24 Dec 2026)
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'residency-individuals', data: { name: 'Z', actionId: 'issue-residency', pricing: { case: 0 }, title: { ar: 'إصدار إقامة', en: 'Issue residency' } } }, cust)).json()) as { id: string }).id
     expect((await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust)).status).toBe(200)
     await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust) // a retried submit never invoices twice
     let f = await fin(id)
-    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(91600)
+    expect(f.quotes).toHaveLength(1); expect(f.quotes[0]!.status).toBe('accepted'); expect(f.quotes[0]!.total_fils).toBe(100000)
     expect(f.documents.filter((d) => d.doc_type === 'invoice')).toHaveLength(1)
-    expect(f.totals.remaining).toBe(91600)
+    expect(f.totals.remaining).toBe(100000)
     // no work before payment: refused, and only the owner or a manager may override with a reason
     const blocked = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)
     expect(blocked.status).toBe(409); expect(await blocked.json()).toMatchObject({ error: 'payment_required', unmet: ['company_fee'] })
-    const pid = ((await (await pay(id, 91600)).json()) as { id: string }).id
+    const pid = ((await (await pay(id, 100000)).json()) as { id: string }).id
     expect((await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review' }, owner)).status).toBe(409) // pending verification is not paid
     await approve(pid)
     f = await fin(id); expect(f.totals.remaining).toBe(0)
@@ -2126,6 +2126,16 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const other = await submit()
     expect((await fin(other)).quotes).toHaveLength(0)
     expect((await hit('POST', `/staff/v1/requests/${other}/status`, { status: 'review' }, owner)).status).toBe(409)
+  })
+  it('collect-claims is quote-only: no automatic invoice at submission (owner, 24 Dec 2026)', async () => {
+    // debt collection: from AED 10,000 upfront (team confirms) + 15% of the awarded amount only — manual quote, never auto-invoiced
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'courts-legal-companies', data: { name: 'Z', actionId: 'collect-claims', title: { ar: 'تحصيل مطالبات', en: 'Collect claims' } } }, cust)).json()) as { id: string }).id
+    expect((await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust)).status).toBe(200)
+    await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, cust) // a retried submit still invoices nothing
+    const f = await fin(id)
+    expect(f.quotes).toHaveLength(0)
+    expect(f.documents.filter((d) => d.doc_type === 'invoice')).toHaveLength(0)
+    expect(f.totals.remaining).toBe(0)
   })
   it('phase 4: VAT setting (owner only, 15-digit TRN, audited), VAT fixed on the quote, invoice cancelled and re-issued, never edited', async () => {
     const put = (body: unknown, token = owner) => hit('PUT', '/staff/v1/settings/tax', body, token)

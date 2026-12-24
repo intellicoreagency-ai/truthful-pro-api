@@ -331,8 +331,13 @@ type PriceEntry = { fees: number[]; perPage?: true; allIn?: true }
  * ("inside / outside the country", "Arabic → English" …): the customer picks the case in the app; a per-page fee is
  * multiplied by the pages they entered. With several cases and no valid choice, nothing is invoiced automatically.
  */
+// Quote-only transactions (owner, 24 Dec 2026) are never invoiced automatically, even if a price entry
+// reappears in prices.generated.json: debt collection is from AED 10,000 upfront (team confirms the amount)
+// plus 15% of the awarded amount only, priced by a manual quotation the customer approves.
+const QUOTE_ONLY = new Set(['courts-legal-companies:collect-claims'])
 export const fixedFee = (serviceId: string, actionId: unknown, pricing?: unknown): number | undefined => {
   if (typeof actionId !== 'string') return undefined
+  if (QUOTE_ONLY.has(serviceId + ':' + actionId)) return undefined
   const e = (PRICES as Record<string, PriceEntry>)[serviceId + ':' + actionId]
   if (!e) return undefined
   const p = (pricing && typeof pricing === 'object' ? pricing : {}) as { case?: unknown; pages?: unknown }
