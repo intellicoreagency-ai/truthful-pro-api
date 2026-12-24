@@ -67,20 +67,31 @@ export async function readText(bytes) {
 // and is still refused by the API, and an unreadable file still goes to manual review.
 const CACHE_TTL_MS = 10 * 60_000
 const CACHE_MAX = 64
-const resultCache = new Map() // `${kind}:${sha256}` -> { value, expires }
+const resultCache = new Map() // `${kind}:${sha256}` -> { value, expires, timer }
 const inFlight = new Map() // same key -> Promise, so concurrent identical requests share one OCR/scan
-export async function cachedResult(kind, bytes, produce, cacheable) {
+// Extracted document text must not linger past its 10 minutes just because no new file arrived to
+// trigger a lazy expiry check: every entry carries its own timer that drops it (and the only
+// reference to the text) the moment it expires. unref() so a pending wipe never keeps the process up.
+function dropCached(key) {
+  const entry = resultCache.get(key)
+  if (entry) { clearTimeout(entry.timer); entry.value = ''; resultCache.delete(key) }
+}
+export const cacheSize = () => resultCache.size // tests only: proves the timer wiped the entry
+export async function cachedResult(kind, bytes, produce, cacheable, ttlMs = CACHE_TTL_MS) {
   const key = kind + ':' + crypto.createHash('sha256').update(bytes).digest('hex')
   const hit = resultCache.get(key)
   if (hit && hit.expires > Date.now()) return hit.value
-  if (hit) resultCache.delete(key)
+  if (hit) dropCached(key)
   const pending = inFlight.get(key)
   if (pending) return pending
   const work = (async () => {
     const value = await produce()
     if (cacheable(value)) {
-      resultCache.set(key, { value, expires: Date.now() + CACHE_TTL_MS })
-      while (resultCache.size > CACHE_MAX) resultCache.delete(resultCache.keys().next().value) // evict oldest
+      const entry = { value, expires: Date.now() + ttlMs, timer: null }
+      entry.timer = setTimeout(() => { if (resultCache.get(key) === entry) dropCached(key) }, ttlMs)
+      entry.timer.unref?.()
+      resultCache.set(key, entry)
+      while (resultCache.size > CACHE_MAX) dropCached(resultCache.keys().next().value) // evict oldest
     }
     return value
   })()
@@ -98,9 +109,15 @@ export const server = http.createServer(async (req, res) => {
     if (Date.now() - readyAt > 2000) { readyOk = (await scanWithClamd(Buffer.from('scanner readiness probe'))) === 'clean'; readyAt = Date.now() }
     return send(readyOk ? 200 : 503, { ready: readyOk })
   }
-  if (req.method !== 'POST' || (req.url !== '/scan' && req.url !== '/inspect')) return send(404, { error: 'not_found' })
+  if (req.method !== 'POST' || (req.url !== '/scan' && req.url !== '/inspect' && req.url !== '/warm')) return send(404, { error: 'not_found' })
   const auth = req.headers.authorization ?? ''
   if (!auth.startsWith('Bearer ') || !safeEq(auth.slice(7), TOKEN)) return send(401, { error: 'unauthorized' })
+  if (req.url === '/warm') {
+    // Wake-up only (customer opened "start transaction"): start exercising clamd in the background
+    // so it is ready by upload time. No file, no data in or out; the answer reveals nothing.
+    scanWithClamd(Buffer.from('scanner readiness probe')).then((v) => { readyOk = v === 'clean'; readyAt = Date.now() }, () => {})
+    return send(202, { ok: true })
+  }
   const chunks = []; let size = 0
   for await (const c of req) { size += c.length; if (size > MAX) { req.destroy(); return } chunks.push(c) }
   if (req.url === '/inspect') {

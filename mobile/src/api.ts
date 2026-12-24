@@ -130,10 +130,27 @@ type Row=ServerRow;
 /** Only user-entered content is sent. Status, pricing and staff notes are never taken from the device. */
 function toServerData(r:ClientRequest){return{attribution:attributionForRequest(),actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
 
-/** Instant check when a file is picked. Resolves normally unless the server says it is another document: then throws ApiError 'wrong_document' with a bilingual message. Anything else (offline, outage) never blocks; the server checks again at upload. */
-export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<void>{
-  try{await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}})}
-  catch(e){if(e instanceof ApiError&&e.code==='wrong_document')throw e}
+/** Wake the scanner/inspect service when a signed-in customer opens "start transaction", so its cold
+ *  start overlaps filling the form instead of landing on the first document check. Fire-and-forget:
+ *  no file is sent, nothing is shown, failure changes nothing. Deduped here (4 min) and rate-limited
+ *  on the server; signed-out customers never trigger it. */
+let warmedAt=0;
+export function warmScanner(){
+  if(!apiEnabled||!hasSession()||Date.now()-warmedAt<4*60_000)return;
+  warmedAt=Date.now();
+  call('POST','/v1/files/warm').catch(()=>{warmedAt=0});
+}
+
+/** Instant check when a file is picked. Returns the server verdict for the slot badge (match / review / not_checked); throws ApiError 'wrong_document' with a bilingual message when it is another document. Anything else (offline, outage) returns 'review' and never blocks; the server checks again at upload. */
+export type DocumentVerdict='match'|'review'|'not_checked';
+export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<DocumentVerdict>{
+  try{
+    const j=await json<{check?:string}>(await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}}));
+    return j.check==='match'||j.check==='not_checked'?j.check:'review';
+  }catch(e){
+    if(e instanceof ApiError&&e.code==='wrong_document')throw e;
+    return 'review'; // offline/outage: never claim acceptance; the server checks again at upload
+  }
 }
 
 /** Uploads a local file's bytes; returns the server file id. */
