@@ -25,7 +25,11 @@ async function login(phone = '+971501234567') {
   const j = await r.json() as { challengeId: string; devCode: string }
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, challengeId: j.challengeId, code: j.devCode } })
   const json = await v.json() as { accessToken: string; refreshToken: string; isNewUser: boolean }
-  if (json.accessToken) await call('PATCH', '/v1/me', { token: json.accessToken, body: { email: `u${phone.replace(/\D/g, '')}@example.test` } }) // essential contact data: needed to submit
+  if (json.accessToken) {
+    await call('PATCH', '/v1/me', { token: json.accessToken, body: { email: `u${phone.replace(/\D/g, '')}@example.test` } }) // essential contact data: needed to submit
+    const me = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string } }
+    await env.DB.prepare('UPDATE users SET email_verified_at=? WHERE id=?').bind(Date.now(), me.user.id).run() // as if the welcome-link confirmation was used
+  }
   return { res: v, json }
 }
 
@@ -1683,6 +1687,14 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(mailbox.some((m) => m.to === 'sara.ali@example.com' && m.subject.includes('Welcome'))).toBe(true)
     expect((await P('/v1/auth/register', { name: 'Other', email: 'sara.ali@example.com', password: 'Second1234' })).status).toBe(409)
     expect((await P('/v1/auth/register', { name: 'Weak', email: 'weak@example.com', password: 'abc' })).status).toBe(400)
+    // an unconfirmed address cannot sign in or reset the password yet
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
+    const welcome = mailbox.find((m) => m.to === 'sara.ali@example.com')!
+    const link = /confirm\?token=([A-Za-z0-9_-]+)/.exec(welcome.html)![1]!
+    mailbox.length = 0
+    expect((await P('/v1/auth/reset/request', { email: 'sara.ali@example.com' })).status).toBe(200)
+    expect(mailbox).toHaveLength(0) // no reset code to an unconfirmed address
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(200)
     mailbox.length = 0
     expect((await P('/v1/auth/reset/request', { email: 'nobody@example.com' })).status).toBe(200) // same answer for an unknown address
@@ -1695,6 +1707,40 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'Newpass123' })).status).toBe(200)
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Another1234' })).status).toBe(401) // a used code never works twice
+  })
+  it('email change stays pending until the new address confirms; old address is notified and keeps working', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const P = (path: string, body: unknown, token = '') => asEnv(e, 'POST', path, token, json(body), { 'content-type': 'application/json' })
+    const reg = await P('/v1/auth/register', { name: 'Omar Change', email: 'omar.old@example.com', password: 'First1234', language: 'en' })
+    const { accessToken } = await reg.json() as { accessToken: string }
+    const link1 = /confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox.find((m) => m.to === 'omar.old@example.com')!.html)![1]!
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link1}`, '')).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(200)
+    mailbox.length = 0
+    // a stolen session tries to move the account to a new inbox
+    const patch = await asEnv(e, 'PATCH', '/v1/me', accessToken, json({ email: 'omar.new@example.com' }), { 'content-type': 'application/json' })
+    expect(patch.status).toBe(200); expect(await patch.json()).toMatchObject({ email_pending: true })
+    const me = await (await asEnv(e, 'GET', '/v1/me', accessToken)).json() as { user: { email_verified: boolean; email_pending: boolean } }
+    expect(me.user).toMatchObject({ email_verified: true, email_pending: true })
+    // confirmation link to the NEW address, security notice to the verified OLD address
+    expect(mailbox.some((m) => m.to === 'omar.new@example.com' && m.html.includes('/v1/email/confirm?token='))).toBe(true)
+    expect(mailbox.some((m) => m.to === 'omar.old@example.com' && m.subject.includes('Email change requested'))).toBe(true)
+    // until confirmation: new address cannot sign in or reset; old address still can
+    expect((await P('/v1/auth/login', { email: 'omar.new@example.com', password: 'First1234' })).status).toBe(401)
+    expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(200)
+    mailbox.length = 0
+    expect((await P('/v1/auth/reset/request', { email: 'omar.new@example.com' })).status).toBe(200)
+    expect(mailbox).toHaveLength(0)
+    // confirming the new address completes the change (re-request for a fresh link; mailbox was cleared)
+    const patch2 = await asEnv(e, 'PATCH', '/v1/me', accessToken, json({ email: 'omar.new@example.com' }), { 'content-type': 'application/json' })
+    expect(await patch2.json()).toMatchObject({ email_pending: true })
+    const link3 = /confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox.find((m) => m.to === 'omar.new@example.com')!.html)![1]!
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link3}`, '')).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'omar.new@example.com', password: 'First1234' })).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(401)
   })
   it('email: welcome email first with a confirmation link; the invoice is emailed once the customer accepts the quotation, only to a confirmed address', async () => {
     const { mailbox } = await import('../src/mail')
@@ -2395,7 +2441,14 @@ describe('email + password sign-in', () => {
   it('deleting the account removes the email and password, so sign-in stops working', async () => {
     const { json } = await login('+971521160005')
     await call('POST', '/v1/me/password', { token: json.accessToken, body: { password: pw } })
-    expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE' } })).status).toBe(200)
+    // re-authentication: an old session alone cannot delete the account; the password can
+    const me5 = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string } }
+    await env.DB.prepare('UPDATE sessions SET created_at=? WHERE user_id=?').bind(Date.now() - 3600_000, me5.user.id).run()
+    const noPw = await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE' } })
+    expect(noPw.status).toBe(401); expect(await noPw.json()).toEqual({ error: 'reauth_required' })
+    expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE', password: 'WrongPass2026' } })).status).toBe(401)
+    expect((await call('GET', '/v1/me', { token: json.accessToken })).status).toBe(200) // still alive
+    expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE', password: pw } })).status).toBe(200)
     expect((await signIn('u971521160005@example.test', pw)).status).toBe(401)
   })
   it('the WhatsApp confirmation message is written in the customer\'s language', async () => {

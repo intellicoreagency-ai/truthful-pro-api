@@ -72,19 +72,57 @@ const layout = (env: Env, lang: Lang, header: Header, inner: string): string => 
     + `</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`
 }
 
-/** Sets (or replaces) the customer's email, un-confirms it and queues the welcome email that carries the confirmation link. */
-export async function setCustomerEmail(env: Env, userId: string, email: string): Promise<void> {
+/** Sets the customer's email and queues the welcome email that carries the confirmation link.
+ *  First address: stored at once, unconfirmed (login/reset wait for confirmation).
+ *  Changing an existing address: the new one stays PENDING — the old address remains the
+ *  login/reset address until the new one confirms, and a verified old address is notified.
+ *  A stolen session therefore cannot silently move the account to an attacker's inbox.
+ *  Returns 'pending' when a change is awaiting confirmation. */
+export async function setCustomerEmail(env: Env, userId: string, email: string): Promise<'set' | 'pending'> {
   const token = randomToken(32), now = Date.now(), lower = email.trim().toLowerCase()
   const emailHash = await hmacHex(env.PEPPER, `email:${lower}`) // lets the customer sign in with this email (POST /v1/auth/login)
-  const taken = await env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND id!=? AND deleted_at IS NULL').bind(emailHash, userId).first()
+  const taken = await env.DB.prepare('SELECT id FROM users WHERE (email_hash=? OR pending_email_hash=?) AND id!=? AND deleted_at IS NULL').bind(emailHash, emailHash, userId).first()
   if (taken) throw new Error('email_taken')
-  await env.DB.batch([
-    env.DB.prepare('UPDATE users SET email_enc=?, email_hash=?, email_verified_at=NULL, email_token_hash=?, email_token_expires=? WHERE id=?').bind(await sealText(env.DATA_KEY, `user-email:${userId}`, lower), emailHash, await sha256Hex(token), now + 7 * 86400000, userId),
-    env.DB.prepare("DELETE FROM email_outbox WHERE user_id=? AND kind='welcome' AND status!='sent'").bind(userId),
+  const cur = await env.DB.prepare('SELECT email_enc,email_hash,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId)
+    .first<{ email_enc: string | null; email_hash: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
+  const queueWelcome = [
+    env.DB.prepare("DELETE FROM email_outbox WHERE user_id=? AND kind='welcome'").bind(userId), // a fresh confirmation email must queue even if an earlier welcome was sent
     env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,'welcome','',?)").bind(newId(), userId, now),
+  ]
+  if (!cur?.email_enc || cur.email_hash === emailHash) {
+    if (cur?.email_enc && cur.email_verified_at) { // same, already confirmed: nothing to do but drop any pending change
+      await env.DB.prepare('UPDATE users SET pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL WHERE id=?').bind(userId).run()
+      return 'set'
+    }
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET email_enc=?, email_hash=?, email_verified_at=NULL, email_token_hash=?, email_token_expires=?, pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL WHERE id=?').bind(await sealText(env.DATA_KEY, `user-email:${userId}`, lower), emailHash, await sha256Hex(token), now + 7 * 86400000, userId),
+      ...queueWelcome,
+    ])
+    pendingToken.set(userId, token) // the raw token lives only until the welcome email is composed
+    await flushUser(env, userId)
+    return 'set'
+  }
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET pending_email_enc=?, pending_email_hash=?, pending_email_token_hash=?, pending_email_expires=? WHERE id=?')
+      .bind(await sealText(env.DATA_KEY, `user-email:${userId}`, lower), emailHash, await sha256Hex(token), now + 7 * 86400000, userId),
+    ...queueWelcome,
   ])
-  pendingToken.set(userId, token) // the raw token lives only until the welcome email is composed
-  await flushUser(env, userId)
+  pendingToken.set(userId, token)
+  await flushUser(env, userId) // confirmation link goes to the NEW address
+  if (cur.email_verified_at) await notifyEmailChange(env, userId, cur, lower).catch(() => null) // and a warning to the verified OLD address
+  return 'pending'
+}
+
+/** Security notice to the current (verified) address when an email change is requested. No link: the old address keeps working until the new one confirms. */
+async function notifyEmailChange(env: Env, userId: string, cur: { email_enc: string | null; language: string; email_lang: string | null }, newEmail: string): Promise<void> {
+  if (emailMode(env) === 'none' || !cur.email_enc) return
+  const to = await openText(env.DATA_KEY, `user-email:${userId}`, cur.email_enc)
+  const l = langOf(cur.email_lang ?? cur.language), ar = l === 'ar'
+  const subject = ar ? 'طلب تغيير البريد الإلكتروني لحسابك' : 'Email change requested for your account'
+  const body = ar
+    ? `طُلب تغيير بريد حسابك في تروثفل إلى ${newEmail}. لن يتغيّر بريدك الحالي ولن يتوقف تسجيل الدخول به إلا بعد تأكيد العنوان الجديد من الرابط المرسل إليه. إن لم تطلب هذا التغيير، غيّر كلمة المرور فوراً وتواصل معنا على support@truthfulclearance.com.`
+    : `A change of your Truthful account email to ${newEmail} was requested. Your current address stays active for sign-in until the new address is confirmed from the link sent to it. If you did not request this, change your password immediately and contact support@truthfulclearance.com.`
+  await transmit(env, { to, lang: l, subject, html: layout(env, l, 'dubai', `${ui.h(subject)}${ui.p(body)}`), text: body })
 }
 const pendingToken = new Map<string, string>()
 
@@ -111,6 +149,19 @@ export async function enqueueInvoiceReminder(env: Env, userId: string, docId: st
 /** Confirms the address from the link in the welcome email, then sends anything that was waiting. */
 export async function confirmEmail(env: Env, token: string): Promise<boolean> {
   const h = await sha256Hex(token)
+  // A pending change confirms first: only now does the new address replace the old login/reset address.
+  const p = await env.DB.prepare('SELECT id,pending_email_enc,pending_email_hash FROM users WHERE pending_email_token_hash=? AND pending_email_expires>? AND deleted_at IS NULL').bind(h, Date.now())
+    .first<{ id: string; pending_email_enc: string; pending_email_hash: string }>()
+  if (p) {
+    const taken = await env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND id!=? AND deleted_at IS NULL').bind(p.pending_email_hash, p.id).first()
+    if (taken) { await env.DB.prepare('UPDATE users SET pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL WHERE id=?').bind(p.id).run(); return false }
+    const r = await env.DB.prepare('UPDATE users SET email_enc=?, email_hash=?, email_verified_at=?, email_token_hash=NULL, pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL WHERE id=? AND pending_email_token_hash=?')
+      .bind(p.pending_email_enc, p.pending_email_hash, Date.now(), p.id, h).run()
+    if (!r.meta.changes) return false
+    await flushUser(env, p.id).catch(() => null)
+    await sendConfirmedMail(env, p.id).catch(() => null)
+    return true
+  }
   const u = await env.DB.prepare('SELECT id FROM users WHERE email_token_hash=? AND email_token_expires>? AND deleted_at IS NULL').bind(h, Date.now()).first<{ id: string }>()
   if (!u) return false
   const r = await env.DB.prepare('UPDATE users SET email_verified_at=?, email_token_hash=NULL WHERE id=? AND email_token_hash=?').bind(Date.now(), u.id, h).run()
@@ -139,14 +190,16 @@ type Row = { id: string; kind: string; ref_id: string; attempts: number }
 /** Sends this customer's queued emails in order: welcome first, then invoices (only to a confirmed address). Failures stay queued for the retry job. */
 export async function flushUser(env: Env, userId: string): Promise<void> {
   if (emailMode(env) === 'none') return
-  const u = await env.DB.prepare('SELECT email_enc,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
-  if (!u?.email_enc) return
-  const to = await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc)
+  const u = await env.DB.prepare('SELECT email_enc,pending_email_enc,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; pending_email_enc: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
+  if (!u?.email_enc && !u?.pending_email_enc) return
+  const to = u.email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc) : ''
+  // The welcome/confirmation email goes to the pending address when a change is awaiting confirmation; everything else to the current address.
+  const welcomeTo = u.pending_email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.pending_email_enc) : to
   const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
   for (const row of rows) {
     if (row.kind !== 'welcome' && !u.email_verified_at) continue // wait until the address is confirmed
     const lang = langOf(u.email_lang ?? u.language)
-    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, to, lang) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang) : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true) : await journeyMail(env, row.kind as JourneyKind, row.ref_id, to, lang)
+    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, welcomeTo, lang) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang) : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true) : await journeyMail(env, row.kind as JourneyKind, row.ref_id, to, lang)
     if (mail) mail.lang = lang
     if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
     const ok = await transmit(env, mail)
@@ -166,7 +219,9 @@ async function welcomeMail(env: Env, userId: string, to: string, lang: Lang): Pr
   let token = pendingToken.get(userId)
   if (!token) { // retry after a restart: issue a fresh confirmation link
     token = randomToken(32)
-    await env.DB.prepare('UPDATE users SET email_token_hash=?, email_token_expires=? WHERE id=? AND email_verified_at IS NULL').bind(await sha256Hex(token), Date.now() + 7 * 86400000, userId).run()
+    const pend = await env.DB.prepare('SELECT pending_email_enc FROM users WHERE id=?').bind(userId).first<{ pending_email_enc: string | null }>()
+    if (pend?.pending_email_enc) await env.DB.prepare('UPDATE users SET pending_email_token_hash=?, pending_email_expires=? WHERE id=?').bind(await sha256Hex(token), Date.now() + 7 * 86400000, userId).run()
+    else await env.DB.prepare('UPDATE users SET email_token_hash=?, email_token_expires=? WHERE id=? AND email_verified_at IS NULL').bind(await sha256Hex(token), Date.now() + 7 * 86400000, userId).run()
   }
   const base = (env.PUBLIC_BASE_URL ?? '').replace(/\/$/, '')
   const link = `${base}/v1/email/confirm?token=${encodeURIComponent(token)}`

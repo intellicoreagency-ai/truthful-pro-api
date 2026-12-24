@@ -144,7 +144,8 @@ let apiLang:string|undefined;
 export const setApiLanguage=(l:string)=>{apiLang=l};
 export async function setServerLanguage(l:string){apiLang=l;await call('PATCH','/v1/me',{body:{language:l}})}
 export async function setServerEmail(email:string){await call('PATCH','/v1/me',{body:{email,...(apiLang?{language:apiLang}:{})}})}
-export async function deleteAccount(){await call('DELETE','/v1/me',{body:{confirm:'DELETE'}});await clearTokens();await disarmBiometric()}
+/** Irreversible. The server requires re-authentication: a fresh sign-in, or the account password (pass it when the session is not fresh). */
+export async function deleteAccount(password?:string){await call('DELETE','/v1/me',{body:{confirm:'DELETE',...(password?{password}:{})}});await clearTokens();await disarmBiometric()}
 
 // ---- requests ----
 type Row=ServerRow;

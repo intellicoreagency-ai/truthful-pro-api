@@ -390,7 +390,7 @@ export default function App() {
          files={draft.files} fields={draft.fields} onPick={id=>void pick(id)} onRemoveFile={removeFile}
          onField={(id,value)=>editDraft(current=>({...current,fields:{...current.fields,[id]:value}}))}/>
      :page==='profile'?
-       <AccountScreen lang={lang} account={account} update={updateAccountSynced} signedIn={signedIn} onEmail={setServerEmail} onLegal={setLegal} onExport={async()=>{await saveDataExport(await exportMyData());return true}} onDelete={async()=>{await deleteAccount();await wipeLocal();setSignedIn(false);go('welcome');return true}} onSignOut={async()=>{await logout();await wipeLocal();setSignedIn(false);go('welcome')}} requests={clientRecords.length+savedDrafts.length}
+       <AccountScreen lang={lang} account={account} update={updateAccountSynced} signedIn={signedIn} onEmail={setServerEmail} onLegal={setLegal} onExport={async()=>{await saveDataExport(await exportMyData());return true}} onDelete={async(password?:string)=>{await deleteAccount(password);await wipeLocal();setSignedIn(false);go('welcome');return true}} onSignOut={async()=>{await logout();await wipeLocal();setSignedIn(false);go('welcome')}} requests={clientRecords.length+savedDrafts.length}
          documents={Object.entries(drafts).flatMap(([key,item])=>Object.entries(item.files).map(([id,file])=>({key:key+'/'+id,name:file.name})))}
          favorites={catalogueServices.filter(item=>account.favorites.includes(item.id)).map(item=>({id:item.id,label:title(item)}))}
          onFavorite={id=>{const item=catalogueServices.find(service=>service.id===id);if(item) open(item);}}
