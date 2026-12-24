@@ -1,7 +1,7 @@
-# Privacy/Terms code map — TRUTHFUL PRO (2026-12-24.2 draft)
+# Privacy/Terms code map — TRUTHFUL PRO (2026-12-24.3 draft)
 
 Maps each important sentence in `mobile/src/legal.ts` (TERMS 12 sections,
-PRIVACY 15 sections, both version 2026-12-24.2) to the code that must make
+PRIVACY 18 sections, both version 2026-12-24.3) to the code that must make
 it true. If code and sentence diverge, fix one of them before publishing —
 do not publish a sentence the code does not support.
 
@@ -46,7 +46,7 @@ an empty placeholder), so re-verify in the full repo before relying on it.
 | §8/§13 Deletion deletes profile/contact/documents/requests/sessions/passkeys/linked sign-ins immediately (in-app) or ≤30 days (web/email/WhatsApp); residuals = invoices/payment/finance/audit/security/consent records only, restricted | Deletion handler in `api/src/index.ts` **[audit]**; `website/delete-account.html` public instructions **[snapshot, updated to match]** |
 | §9 Access/export/correct/delete/restrict/object/portability/withdraw; in-app Export + Delete; 30-day reply; UAE Data Office / EU authority complaint | Export + deletion endpoints in `api/src/index.ts` **[audit]** |
 | §10 18+ only; family/minor documents on guardian authority + explicit consent | Age/consent capture in `api/src/index.ts` **[audit]** |
-| §12 Material changes notified + re-consent; version shown; AR/EN authoritative, RU/ZH/FR/UR informational | `LEGAL_VERSION`/`PRIVACY_VERSION='2026-12-24.2'` in `mobile/src/legal.ts`; consent-version check in `api/src/index.ts` **[audit]**; `mobile/src/legalTranslations.ts` keyed by English, guarded by `mobile/scripts/test-legal-translations.mts` **[snapshot]** |
+| §12 Material changes notified + re-consent; version shown; AR/EN authoritative, RU/ZH/FR/UR informational | `LEGAL_VERSION`/`PRIVACY_VERSION='2026-12-24.3'` in `mobile/src/legal.ts`; consent-version check in `api/src/index.ts` **[audit]**; `mobile/src/legalTranslations.ts` keyed by English, guarded by `mobile/scripts/test-legal-translations.mts` **[snapshot]** |
 | §14 Transfers outside UAE/EU to §5 providers incl. scanner, Framer, Google Fonts; no non-UAE government sharing; PDPL/GDPR safeguards | Provider list above; contracts/SCCs are paperwork, not code — verify with each processor |
 | §15 EU/EEA: GDPR Art. 6/9 bases, objection, local authority, transfer to UAE authorities at client's request | Text only; Art. 27 representative decision below |
 
@@ -72,7 +72,7 @@ an empty placeholder), so re-verify in the full repo before relying on it.
    ICP and UAE Data Office (https://uaedataoffice.gov.ae) resolve to the
    official sites; swap in a dedicated Amer/Tas-heel URL if the owner
    prefers one.
-5. **Adoption + re-consent.** 2026-12-24.2 is a draft: owner approval,
+5. **Adoption + re-consent.** 2026-12-24.3 is a draft: owner approval,
    UAE-licensed lawyer review, then publish app + website + dashboard
    pages together and trigger re-consent for existing users.
 6. **GDPR Art. 27 EU representative** if EU/EEA clients are targeted
@@ -86,3 +86,24 @@ an empty placeholder), so re-verify in the full repo before relying on it.
    Authentication-template path is enabled in production.
 10. **Attribution** — keep first-touch utm measurement (disclosed) or
     remove it from app + website form.
+
+## Update 2026-12-24.3 — complete agreements code map (draft PR #4)
+
+| Agreement / claim | Code / artefact |
+|---|---|
+| All six agreements, 6 languages, version 2026-12-24.3 | `mobile/src/legal.ts` (`LEGAL_DOCS`: TERMS 18, PRIVACY 18, COOKIES 6, REFUND 9, DATA_PROCESSING 6, ACCEPTABLE_USE 7 sections) + `mobile/src/legalTranslations.ts` (142 keys, 0 orphans) |
+| Translation completeness + orphan guard | `mobile/scripts/test-legal-translations.mts` (in `mobile` npm test) |
+| Generated ar/en pages, dashboard + website; 6-language markdown | `mobile/scripts/export-legal-pages.mts` → `dashboard/public/legal/*.html`, `website/{terms,privacy,cookies,refund,data-processing,acceptable-use}.html`, `docs/legal/*.md` |
+| Website footer legal links (6 docs, 6 languages) | `website/legal-links.js` |
+| Official legal sources + clause mapping | `docs/LEGAL-SOURCES.md` |
+| Terms §§13–18 pre-contract breakdown, refund stages summary, re-performance, DET complaints/no mandatory arbitration <AED 50k, e-acceptance record, marketing opt-in | Text; quotation template + consent record (version/hash/timestamp) must match before publishing — verify consent logging stores hash/version reference |
+| Refund stages (100% pre-work; ≤25% earned cap after review/preparation; unearned after submission; gov pass-through; company-fault override; 30d+2 reminders; 7–14 business days original method) | **Proposal for owner adoption** — align `api/src/finance.ts`/cancellation calc, quotation template, credit-note flow before it takes effect |
+| Cookie Policy consent gate | Website gate must be live on every page before publishing; verify GTM container tags + cookie names/durations |
+| Data Processing subprocessors (Cloudflare, scanner, Brevo/Google Fonts, Meta WhatsApp client-initiated, Google/Apple sign-in, Framer, Formspree, consent-only GTM/GA4/Brevo SDK) | Same code paths as Privacy §5 rows above; scanner host/region still to name |
+| Acceptable Use cybercrime prohibitions/enforcement | Text; moderation/suspension + evidence-preservation process to operate as written |
+
+### Minimal remaining owner decisions
+1. Adopt/amend Refund Policy (stages, 25% cap, 7–14 business days).
+2. Trade licence number / TRN publication.
+3. Scanner host name/region/DPA.
+4. GDPR Art. 27 representative (+ SCC/cookie-duration verification).

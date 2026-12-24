@@ -1,7 +1,7 @@
-# Privacy declarations mapping — TRUTHFUL PRO (proposal, 2026-12-24.2)
+# Privacy declarations mapping — TRUTHFUL PRO (proposal, 2026-12-24.3)
 
 Source of truth: `mobile/src/legal.ts` PRIVACY (15 sections) and TERMS
-(12 sections), both version 2026-12-24.2 (draft, re-consent on adoption),
+(18 sections), both version 2026-12-24.3 (draft, re-consent on adoption),
 mirrored in `website/privacy.html`, `dashboard/public/legal/privacy.html`
 and `dashboard/public/legal/terms.html`. Fill the store consoles from this
 table so the declarations match the policy in substance. Do not publish
@@ -201,3 +201,29 @@ the app (website GA4/Brevo is not app data).
     App Store Connect labels and Meta dashboard against this file before
     release, including Play's current service-provider vs "shared"
     guidance and the passkey-ID data-type mapping.
+
+## Update 2026-12-24.3 — complete agreements (draft PR #4)
+
+Six agreements, all version 2026-12-24.3, ar/en authoritative +
+ru/zh/fr/ur same meaning (142 keys, test-legal-translations passes):
+Terms (18 sections), Privacy (18), Cookie Policy (6), Refund &
+Cancellation Policy (9, **proposal for owner adoption**), Data
+Processing & Subprocessors (6), Acceptable Use (7). Generated pages:
+`dashboard/public/legal/<slug>.html` and `website/<slug>.html` for
+terms/privacy/cookies/refund/data-processing/acceptable-use, plus
+full six-language texts in `docs/legal/<slug>.md`; website footer
+links added in `website/legal-links.js`. Sources: `docs/LEGAL-SOURCES.md`
+(official URLs only).
+
+Store-declaration impact: none of the data types, purposes, sharing or
+tracking answers change. Privacy §4 no longer copies a general
+legitimate-interests basis for UAE PDPL (GDPR Art. 6(1)(f) named only
+for EU/EEA); §§16–18 add separate/provable consent + marketing opt-in,
+processor-instruction/subprocessor list, and breach notice without
+undue delay (72h = policy target in UAE, GDPR period for EU).
+Cookie Policy restates the consent gate (GTM/GA4/Brevo Web SDK blocked
+before opt-in, equal Reject, "Cookie settings" withdrawal, no
+`<noscript>` iframe) — website only, app labels unchanged.
+Refund/Acceptable-Use/Data-Processing pages are consumer/contract
+documents, not store privacy declarations; do not submit the refund
+proposal to a store console as adopted policy until the owner adopts it.
