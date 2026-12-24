@@ -5,6 +5,8 @@ workers_dev = false
 preview_urls = false
 
 [[containers]]
+# Must equal the existing Cloudflare container application name, or wrangler refuses the deploy.
+name = "truthful-scanner-staging"
 class_name = "ScannerContainer"
 scheduling_policy = "durable_object"
 
