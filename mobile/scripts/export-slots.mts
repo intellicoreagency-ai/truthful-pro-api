@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {SERVICES} from '../src/services.ts';
 import {structureFor} from '../src/serviceDetails.ts';
 import {withCoreDocs,tileName} from '../src/request/coreDocs.ts';
-import {SERVICE_PRICES,feeForCase} from '../src/servicePrices.ts';
+import {QUOTE_ONLY_PRICES,SERVICE_PRICES,feeForCase} from '../src/servicePrices.ts';
 import {govFeesFor} from '../src/govFees.ts';
 
 type Slot={ar:string;en:string;required:boolean};
@@ -32,7 +32,7 @@ for(const s of SERVICES){
   }
   out.services[s.id]={actions,required};
 }
-for(const k of Object.keys(SERVICE_PRICES)){const [sid,aid]=k.split(':');if(!out.services[sid!]?.actions[aid!])throw new Error('unknown price key '+k)}
+for(const k of [...Object.keys(SERVICE_PRICES),...Object.keys(QUOTE_ONLY_PRICES)]){const [sid,aid]=k.split(':');if(!out.services[sid!]?.actions[aid!])throw new Error('unknown price key '+k)}
 const files:[URL,string][]=[
   [new URL('../../api/src/slots.generated.json',import.meta.url),JSON.stringify(out,null,1)+'\n'],
   // fixed fees in fils, keyed "service:action"; every key must name a real transaction of the catalogue
@@ -43,7 +43,7 @@ const files:[URL,string][]=[
     return fees.every(f=>f!==undefined)?[[sid+':'+aid,{fees:fees.map(f=>Math.round(f!*100)),...(g?.perPage?{perPage:true}:{}),...(g?.lump?{allIn:true}:{})}]]:[];
   })).sort(([a],[b])=>(a as string).localeCompare(b as string))),null,1)+'\n'],
   // what the team sees on a request: our fixed fee (AED) and the outside fees for that transaction
-  [new URL('../../dashboard/src/pricing.generated.json',import.meta.url),JSON.stringify(Object.fromEntries(Object.entries(out.services).flatMap(([sid,v])=>Object.keys(v.actions).map(aid=>{const g=govFeesFor(sid,aid),f=SERVICE_PRICES[sid+':'+aid];return g||f!==undefined?[[sid+':'+aid,{fee:f??null,gov:g??null,ours:g&&!g.lump?g.totals.map((_,i)=>feeForCase(sid,aid,i)??null):[]}]]:[]}).flat()).sort(([a],[b])=>a.localeCompare(b))),null,1)+'\n'],
+  [new URL('../../dashboard/src/pricing.generated.json',import.meta.url),JSON.stringify(Object.fromEntries(Object.entries(out.services).flatMap(([sid,v])=>Object.keys(v.actions).map(aid=>{const g=govFeesFor(sid,aid),f=SERVICE_PRICES[sid+':'+aid];const q=QUOTE_ONLY_PRICES[sid+':'+aid];return g||f!==undefined||q?[[sid+':'+aid,{fee:f??null,gov:g??null,ours:g&&!g.lump?g.totals.map((_,i)=>feeForCase(sid,aid,i)??null):[],...(q?{quoteOnly:q}:{})}]]:[]}).flat()).sort(([a],[b])=>a.localeCompare(b))),null,1)+'\n'],
   [new URL('../../dashboard/src/fieldLabels.generated.json',import.meta.url),JSON.stringify(Object.fromEntries(Object.entries(fields).sort(([a],[b])=>a.localeCompare(b))),null,1)+'\n'],
 ];
 if(process.argv.includes('--check')){

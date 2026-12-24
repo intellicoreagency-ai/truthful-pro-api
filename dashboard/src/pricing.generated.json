@@ -176,7 +176,7 @@
   ]
  },
  "courts-legal-companies:collect-claims": {
-  "fee": 10000,
+  "fee": null,
   "gov": {
    "title": {
     "ar": "أسعار مراكز خدمة محاكم دبي (شاملة الضريبة، تُدفع للمركز)",
@@ -212,8 +212,12 @@
    ]
   },
   "ours": [
-   150
-  ]
+   null
+  ],
+  "quoteOnly": {
+   "fromAed": 10000,
+   "awardedRate": 0.15
+  }
  },
  "courts-legal-companies:enforce-judgment": {
   "fee": null,
@@ -530,8 +534,8 @@
   },
   "ours": [
    150,
-   206,
-   356
+   226,
+   391
   ]
  },
  "emirates-id:renew-id": {
@@ -572,8 +576,8 @@
   },
   "ours": [
    150,
-   206,
-   356
+   226,
+   391
   ]
  },
  "emirates-id:replace-id": {
@@ -603,7 +607,7 @@
    ]
   },
   "ours": [
-   150
+   160
   ]
  },
  "family-sponsorship:cancel-family": {
@@ -699,8 +703,8 @@
    ]
   },
   "ours": [
-   958,
-   572
+   1054,
+   629
   ]
  },
  "family-sponsorship:issue-family-warranty": {
@@ -730,7 +734,7 @@
    ]
   },
   "ours": [
-   1050
+   1155
   ]
  },
  "family-sponsorship:issue-golden-family": {
@@ -760,7 +764,7 @@
    ]
   },
   "ours": [
-   813
+   894
   ]
  },
  "family-sponsorship:issue-newborn": {
@@ -795,8 +799,8 @@
    ]
   },
   "ours": [
-   153,
-   393
+   168,
+   432
   ]
  },
  "family-sponsorship:open-sponsor-file": {
@@ -876,8 +880,8 @@
    ]
   },
   "ours": [
-   365,
-   335
+   402,
+   369
   ]
  },
  "immigration-visas:amend-establishment-card": {
@@ -967,7 +971,7 @@
    ]
   },
   "ours": [
-   203
+   223
   ]
  },
  "immigration-visas:cancel-establishment-card": {
@@ -1093,7 +1097,7 @@
    ]
   },
   "ours": [
-   150
+   161
   ]
  },
  "immigration-visas:issue-entry-visa": {
@@ -1128,8 +1132,8 @@
    ]
   },
   "ours": [
-   338,
-   150
+   1000,
+   1000
   ]
  },
  "immigration-visas:issue-establishment-card": {
@@ -1159,7 +1163,7 @@
    ]
   },
   "ours": [
-   150
+   157
   ]
  },
  "immigration-visas:issue-pro-card": {
@@ -1194,8 +1198,8 @@
    ]
   },
   "ours": [
-   150,
-   173
+   157,
+   190
   ]
  },
  "immigration-visas:issue-residency": {
@@ -1250,8 +1254,8 @@
    ]
   },
   "ours": [
-   916,
-   519
+   1000,
+   1000
   ]
  },
  "immigration-visas:register-online-user": {
@@ -1281,7 +1285,7 @@
    ]
   },
   "ours": [
-   714
+   785
   ]
  },
  "immigration-visas:renew-establishment-card": {
@@ -1316,8 +1320,8 @@
    ]
   },
   "ours": [
-   173,
-   473
+   190,
+   520
   ]
  },
  "immigration-visas:renew-pro-card": {
@@ -1352,8 +1356,8 @@
    ]
   },
   "ours": [
-   150,
-   173
+   157,
+   190
   ]
  },
  "immigration-visas:renew-residency": {
@@ -1393,7 +1397,7 @@
    ]
   },
   "ours": [
-   376
+   414
   ]
  },
  "immigration-visas:review-sponsor-report": {
@@ -1508,8 +1512,8 @@
    ]
   },
   "ours": [
-   916,
-   519
+   1008,
+   571
   ]
  },
  "labor-employment:amend-permit": {
@@ -1578,7 +1582,7 @@
   ]
  },
  "labor-employment:issue-permit": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
@@ -1624,9 +1628,9 @@
    ]
   },
   "ours": [
-   150,
-   375,
-   1050
+   1000,
+   1000,
+   1000
   ]
  },
  "labor-employment:manage-establishment": {
@@ -1665,7 +1669,7 @@
   ]
  },
  "labor-employment:renew-permit": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
@@ -1711,13 +1715,13 @@
    ]
   },
   "ours": [
-   150,
-   375,
-   1050
+   1000,
+   1000,
+   1000
   ]
  },
  "labor-employment:transfer-worker": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
@@ -1763,9 +1767,9 @@
    ]
   },
   "ours": [
-   150,
-   375,
-   1050
+   1000,
+   1000,
+   1000
   ]
  },
  "legal-translation-companies:translate-contract": {
@@ -2145,7 +2149,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -2221,7 +2225,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -2267,7 +2271,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -2313,7 +2317,7 @@
    ]
   },
   "ours": [
-   150,
+   165,
    150
   ]
  },
@@ -2410,7 +2414,7 @@
   },
   "ours": [
    150,
-   158
+   173
   ]
  },
  "residency-fines:remove-ban": {
@@ -2571,7 +2575,7 @@
    ]
   },
   "ours": [
-   195
+   215
   ]
  },
  "residency-individuals:issue-golden-visa": {
@@ -2601,7 +2605,7 @@
    ]
   },
   "ours": [
-   813
+   894
   ]
  },
  "residency-individuals:issue-medical": {
@@ -2647,8 +2651,8 @@
   },
   "ours": [
    150,
-   225,
-   321
+   248,
+   353
   ]
  },
  "residency-individuals:issue-residency": {
@@ -2703,8 +2707,8 @@
    ]
   },
   "ours": [
-   916,
-   519
+   1000,
+   1000
   ]
  },
  "residency-individuals:issue-return-permit": {
@@ -2774,9 +2778,9 @@
    ]
   },
   "ours": [
-   444,
-   495,
-   525
+   488,
+   545,
+   578
   ]
  },
  "residency-individuals:renew-entry-permit": {
@@ -2806,7 +2810,7 @@
    ]
   },
   "ours": [
-   254
+   279
   ]
  },
  "residency-individuals:renew-residency": {
@@ -2856,8 +2860,8 @@
    ]
   },
   "ours": [
-   365,
-   455
+   402,
+   501
   ]
  },
  "rta-companies:manage-fleet": {
@@ -2981,7 +2985,7 @@
   ]
  },
  "work-permits:issue-permit": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
@@ -3027,13 +3031,13 @@
    ]
   },
   "ours": [
-   150,
-   375,
-   1050
+   1000,
+   1000,
+   1000
   ]
  },
  "work-permits:renew-permit": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)",
@@ -3079,9 +3083,9 @@
    ]
   },
   "ours": [
-   150,
-   375,
-   1050
+   1000,
+   1000,
+   1000
   ]
  }
 }

@@ -21,7 +21,7 @@ import {LEGAL_VERSION} from '../legal';
 import type {DocumentRequirement,ServiceAction} from '../serviceDetails';
 import {tr,isRTL} from '../i18n';
 import {isBusiness,rank,tileName,visibleUploadDocs,withCoreDocs} from './coreDocs';
-import {feeForCase,priceFor} from '../servicePrices';
+import {feeForCase,priceFor,quoteOnlyFor} from '../servicePrices';
 import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
@@ -50,7 +50,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}))),
     [priceCase,setPriceCase]=useState<number>(initial?.pricing?.case??0),[pages,setPages]=useState<number>(initial?.pricing?.pages??1),
     [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
-  const fee=priceFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
+  const fee=priceFor(serviceId,action.id),quoteOnly=quoteOnlyFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
   const gov=publishedGov?.lump&&fee!==undefined?undefined:publishedGov;
   const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
   const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId,status);
@@ -187,7 +187,8 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       <View style={styles.center}><View style={styles.bigIcon}><Icon name="pay" size={30} color={colors.brand}/></View>
         <Txt lang={lang} bold style={g.sectionTitle}>{tx('التكلفة والدفع','Cost and payment')}</Txt>
         <CurrencyMenu lang={lang}/>
-        {gov?<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{gov.lump?tx('مبلغ مقطوع شامل الرسوم وأتعابنا، يُدفع مقدماً مع الطلب.','An all-in amount (fees and our fee), paid in advance with the request.')
+        {quoteOnly?<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('تحصيل الديون: أتعابنا تبدأ من 10,000 درهم مقدماً، يضاف إليها 15% من المبلغ المحكوم به فقط. يؤكد الفريق المبلغ المقدم حسب مطالبتك ويرسل لك عرض سعر لتوافق عليه؛ لا تصدر فاتورة تلقائياً عند إرسال الطلب.','Debt collection: our fee starts from AED 10,000 upfront, plus 15% of the awarded amount only. The team confirms the upfront amount for your claim and sends you a quotation to approve; no invoice is issued automatically when you send the request.')}</Txt>
+          :gov?<Txt lang={lang} style={{...g.body,textAlign:'center'}}>{gov.lump?tx('مبلغ مقطوع شامل الرسوم وأتعابنا، يُدفع مقدماً مع الطلب.','An all-in amount (fees and our fee), paid in advance with the request.')
             :tx('الأسعار أدناه هي ما تدفعه: أتعاب الشركة تُدفع مقدماً مع الطلب، ويبدأ العمل بعد التحقق من الدفع.','The prices below are what you pay: our fee is paid in advance with the request, and work starts once payment is verified.')}</Txt>
           :fee!==undefined?<><Txt lang="en" bold style={styles.feeAmount}>{estimateText(fee,cur)}</Txt>
             <Txt lang={lang} style={{...g.body,textAlign:'center'}}>{tx('أتعاب الشركة لهذه المعاملة. تصدر فاتورتها عند إرسال الطلب وتُدفع مقدماً، ويبدأ العمل بعد التحقق من الدفع.','Our fee for this transaction. It is invoiced when you send the request and paid in advance; work starts once the payment is verified.')}</Txt></>
