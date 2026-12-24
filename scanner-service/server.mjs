@@ -59,12 +59,44 @@ export async function readText(bytes) {
   } finally { await rm(dir, { recursive: true, force: true }) }
 }
 
+// The same file is normally read twice in quick succession: once by the instant check when the customer
+// picks it, again at upload. OCR (tesseract ara+eng) is the slow part, so remember the result for the
+// identical bytes (sha256) for a few minutes, in this process's memory only: never logged, never written
+// to disk, bounded, and only for a successful reading. An empty/failed reading is NOT remembered, so a
+// transient failure is retried at upload exactly as today; a wrong document still returns the same text
+// and is still refused by the API, and an unreadable file still goes to manual review.
+const CACHE_TTL_MS = 10 * 60_000
+const CACHE_MAX = 64
+const resultCache = new Map() // `${kind}:${sha256}` -> { value, expires }
+const inFlight = new Map() // same key -> Promise, so concurrent identical requests share one OCR/scan
+export async function cachedResult(kind, bytes, produce, cacheable) {
+  const key = kind + ':' + crypto.createHash('sha256').update(bytes).digest('hex')
+  const hit = resultCache.get(key)
+  if (hit && hit.expires > Date.now()) return hit.value
+  if (hit) resultCache.delete(key)
+  const pending = inFlight.get(key)
+  if (pending) return pending
+  const work = (async () => {
+    const value = await produce()
+    if (cacheable(value)) {
+      resultCache.set(key, { value, expires: Date.now() + CACHE_TTL_MS })
+      while (resultCache.size > CACHE_MAX) resultCache.delete(resultCache.keys().next().value) // evict oldest
+    }
+    return value
+  })()
+  inFlight.set(key, work)
+  try { return await work } finally { inFlight.delete(key) }
+}
+export const cachedInspect = (bytes) => cachedResult('inspect', bytes, () => readText(bytes), (text) => text.trim().length > 0)
+export const cachedScan = (bytes) => cachedResult('scan', bytes, () => scanWithClamd(bytes), (status) => status === 'clean' || status === 'infected')
+
+let readyAt = 0, readyOk = false
 export const server = http.createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)) }
   if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true })
   if (req.method === 'GET' && req.url === '/ready') {
-    const status = await scanWithClamd(Buffer.from('scanner readiness probe'))
-    return send(status === 'clean' ? 200 : 503, { ready: status === 'clean' })
+    if (Date.now() - readyAt > 2000) { readyOk = (await scanWithClamd(Buffer.from('scanner readiness probe'))) === 'clean'; readyAt = Date.now() }
+    return send(readyOk ? 200 : 503, { ready: readyOk })
   }
   if (req.method !== 'POST' || (req.url !== '/scan' && req.url !== '/inspect')) return send(404, { error: 'not_found' })
   const auth = req.headers.authorization ?? ''
@@ -72,10 +104,10 @@ export const server = http.createServer(async (req, res) => {
   const chunks = []; let size = 0
   for await (const c of req) { size += c.length; if (size > MAX) { req.destroy(); return } chunks.push(c) }
   if (req.url === '/inspect') {
-    try { return send(200, { text: await readText(Buffer.concat(chunks)) }) }
+    try { return send(200, { text: await cachedInspect(Buffer.concat(chunks)) }) }
     catch { return send(502, { error: 'inspection_failed' }) }
   }
-  const status = await scanWithClamd(Buffer.concat(chunks))
+  const status = await cachedScan(Buffer.concat(chunks))
   send(status === 'error' ? 502 : 200, { status })
 })
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) server.listen(PORT, () => console.log('scanner bridge on', PORT))
