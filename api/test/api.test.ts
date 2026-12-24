@@ -247,7 +247,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
       const url = String(input instanceof Request ? input.url : input)
       if (url.startsWith('https://graph.facebook.com/')) {
         const body = JSON.parse(String(init?.body)).text.body as string
-        waReplies.push(body); const m = /(\d{6})/.exec(body); if (m) replyCodes.set(from, m[1])
+        waReplies.push(body); const m = /(\d{6})/.exec(body); if (m) replyCodes.set(from, m[1]!)
         return new Response('{}', { status: 200 })
       }
       return orig(input as RequestInfo, init)
