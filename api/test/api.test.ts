@@ -199,6 +199,21 @@ describe('files', () => {
     const up = await call('PUT', `/v1/requests/${id}/files`, { token: a.accessToken, raw: pdf(), headers: { 'x-file-name': encodeURIComponent('../../etc/pass‮wd.pdf') } })
     expect((await up.json() as { name: string }).name).toBe('passwd.pdf')
   })
+  it('a malformed percent-escape in x-file-name never 500s and leaves no orphan object', async () => {
+    const a = (await login('+971521110025')).json
+    const { id } = await (await call('POST', '/v1/requests', { token: a.accessToken, body: { serviceId: 'emirates-id' } })).json() as { id: string }
+    for (const bad of ['100%.pdf', '%E0%A4%A.pdf', '%.pdf']) {
+      const up = await call('PUT', `/v1/requests/${id}/files`, { token: a.accessToken, raw: pdf(), headers: { 'x-file-name': bad } })
+      expect(up.status).toBe(201)
+      const f = await up.json() as { id: string; name: string }
+      expect(f.name).toBe(bad) // raw fallback, sanitised
+      expect((await call('GET', `/v1/files/${f.id}`, { token: a.accessToken })).status).toBe(200)
+    }
+    // every stored object has a database row: nothing was put in R2 before the name was decoded
+    const keys = (await env.DOCS.list()).objects.map((o) => o.key)
+    const rows = (await env.DB.prepare('SELECT r2_key FROM request_files WHERE deleted_at IS NULL').all<{ r2_key: string }>()).results.map((r) => r.r2_key)
+    expect(keys.filter((k) => !rows.includes(k))).toEqual([])
+  })
 })
 
 describe('privacy rights', () => {
@@ -1376,15 +1391,18 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const fid = ((await up.json()) as { id: string }).id
     expect((await env.DB.prepare('SELECT scan_status s FROM request_files WHERE id=?').bind(fid).first<{ s: string }>())!.s).toBe('pending')
     expect((await hit('GET', `/staff/v1/files/${fid}`, undefined, owner)).status).toBe(423)
-    expect((await hit('GET', `/v1/files/${fid}`, undefined, cust)).status).toBe(200) // the customer may fetch back their own upload
+    const custDl = await hit('GET', `/v1/files/${fid}`, undefined, cust)
+    expect(custDl.status).toBe(423) // same gate as staff: pending is not clean, even for the owner
+    expect((await custDl.json() as { error: string }).error).toBe('scan_pending')
     expect((await hit('POST', `/staff/v1/files/${fid}/extracted`, { docType: 'passport', expiry: '2035-01-01' }, owner)).status).toBe(423)
     expect((await hit('POST', `/staff/v1/files/${fid}/checks`, { ruleCode: 'name_match', outcome: 'fail' }, owner)).status).toBe(423)
     await toReview(id)
     const gate = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'ready_for_authority' }, owner)
     expect(gate.status).toBe(409); expect((await gate.json() as { error: string }).error).toBe('scan_pending')
     // a pending delivery file cannot be published either
-    const staged = await asEnv(noScan, 'PUT', `/staff/v1/requests/${id}/files?kind=final`, owner, pdf(), { 'x-file-name': 'f.pdf' })
-    expect(staged.status).toBe(201)
+    const staged = await asEnv(noScan, 'PUT', `/staff/v1/requests/${id}/files?kind=final`, owner, pdf(), { 'x-file-name': '100%.pdf', 'x-file-label': '%E0%A4%A' })
+    expect(staged.status).toBe(201) // malformed escapes in name/label never 500 (decoded safely before the R2 put)
+    expect(((await staged.clone().json()) as { name: string }).name).toBe('100%.pdf')
     const pub = await hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, {}, owner)
     expect(pub.status).toBe(409); expect((await pub.json() as { error: string }).error).toBe('scan_pending')
   })
@@ -2664,6 +2682,40 @@ describe('document slot content check (synthetic samples only)', () => {
     expect(ok.status).toBe(200); expect(await ok.json()).toMatchObject({ check: 'match' })
     expect((await chk(doc(PASSPORT), 'Bad Slot!')).status).toBe(400)
     expect(await files()).toBe(before)
+  })
+  it('passport slot: a dummy wrong PDF is 422 wrong_document at check and at upload, storing nothing', async () => {
+    const before = await files()
+    const dummy = doc('Dummy document for testing only. This is not an identity document and contains no official fields at all.')
+    const chk = await call('PUT', '/v1/files/check', { token, raw: dummy, headers: { 'x-doc-slot': 'passport' } })
+    expect(chk.status).toBe(422)
+    expect(await chk.json()).toMatchObject({ error: 'wrong_document', detected: null })
+    const up = await put(dummy, { 'x-doc-slot': 'passport' })
+    expect(up.status).toBe(422)
+    expect((await up.json() as { error: string }).error).toBe('wrong_document')
+    expect(await files()).toBe(before)
+  })
+  it('passport slot: a barely readable PDF (some sign, too little text) is review/unreadable, not wrong_document', async () => {
+    const chk = await call('PUT', '/v1/files/check', { token, raw: doc('PASSPORT\nDate of expiry'), headers: { 'x-doc-slot': 'passport' } })
+    expect(chk.status).toBe(200)
+    expect(await chk.json()).toMatchObject({ check: 'review', reason: 'unreadable' })
+  })
+  it('scanner/OCR down: check and upload say review/inspector_unavailable (never match, never wrong_document)', async () => {
+    const previous = { ...env }
+    try {
+      Object.assign(env, {
+        SCANNER_MODE: 'clamav-http', INSPECT_MODE: 'ocr-http', SCANNER_TOKEN: 'synthetic-scanner-token',
+        SCANNER_SERVICE: { fetch: async () => { throw new Error('scanner down') } },
+      })
+      const dummy = doc('Dummy document for testing only. This is not an identity document and contains no official fields at all.')
+      const chk = await call('PUT', '/v1/files/check', { token, raw: dummy, headers: { 'x-doc-slot': 'passport' } })
+      expect(chk.status).toBe(200) // unread because the inspector is down, not because the file was read and refused
+      expect(await chk.json()).toMatchObject({ check: 'review', reason: 'inspector_unavailable' })
+      const up = await put(dummy, { 'x-doc-slot': 'passport' })
+      expect(up.status).toBe(201)
+      expect(await up.json()).toMatchObject({ check: 'review', reason: 'inspector_unavailable' })
+      const row = await env.DB.prepare('SELECT scan_status, match_status, match_reason FROM request_files WHERE request_id=? ORDER BY created_at DESC LIMIT 1').bind(reqId).first()
+      expect(row).toMatchObject({ scan_status: 'pending', match_status: 'review', match_reason: 'inspector_unavailable' })
+    } finally { env = previous }
   })
   it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })

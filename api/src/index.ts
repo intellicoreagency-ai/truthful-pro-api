@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import type { Env, Vars } from './types'
 import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword, waCode, newId, open, openText, otpCode, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
-import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
+import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, decodeHeader, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
 import { staff } from './staff'
 import { mountClientPasskeys } from './clientPasskeys'
@@ -1018,7 +1018,13 @@ authed.put('/files/check', async (c) => {
     message: { ar: `لم نتعرّف على ${a} في هذا الملف. ارفع صورة واضحة لـ${a} نفسه.`, en: `We could not recognise ${e} in this file. Upload a clear copy of it.` } }, 422)
   if (verdict.status === 'mismatch') return c.json({ error: 'wrong_document', expected: want, detected: TYPE_LABEL[verdict.detected],
     message: { ar: `هذا الملف لا يبدو ${a}. ارفع ${a} نفسه.`, en: `This file does not look like ${e}. Please upload ${e} itself.` } }, 422)
-  return c.json({ check: verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review' })
+  // A review must say why, exactly as the upload answer does: 'inspector_unavailable' (scanner/OCR
+  // down, e.g. stale ClamAV signatures) is not the same as an unreadable file, and collapsing both
+  // into a bare 'review' masked a scanner outage as if the document itself were merely unclear.
+  // Review is never a match: the file is kept for a person, and wrong_document is only for a file
+  // that was actually read and showed another document, or no sign of the requested one.
+  return c.json({ check: verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review',
+    ...(verdict.status === 'review' ? { reason: verdict.reason } : {}) })
 })
 authed.put('/requests/:id/files', async (c) => {
   const id = c.req.param('id'), uid = c.get('userId')
@@ -1051,6 +1057,7 @@ authed.put('/requests/:id/files', async (c) => {
   if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503) // production without a real scanner: nothing unscanned is ever stored
   const kind = sniffFile(bytes) // trust the bytes, never the client-declared type
   if (!kind) return c.json({ error: 'unsupported_type' }, 415)
+  const name = safeFileName(decodeHeader(c.req.header('x-file-name')), kind.ext) // decoded before anything is stored
   // Idempotent retry: the same client key on this request returns the file already stored (same bytes) instead of a second copy.
   const ckRaw = c.req.header('x-client-key') ?? ''
   const clientKey = /^[A-Za-z0-9._:-]{8,80}$/.test(ckRaw) ? ckRaw : null
@@ -1091,7 +1098,6 @@ authed.put('/requests/:id/files', async (c) => {
   if ((count?.n ?? 0) >= MAX_FILES_PER_REQUEST) return c.json({ error: 'too_many_files' }, 409)
   const fileId = newId(), key = `u/${uid}/${fileId}`
   await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
-  const name = safeFileName(c.req.header('x-file-name') ? decodeURIComponent(c.req.header('x-file-name') as string) : null, kind.ext)
   try {
     await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key,doc_slot,match_status,match_reason,missing_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey, slot, matchStatus, matchReason, missingId ?? null).run()
@@ -1110,9 +1116,11 @@ authed.put('/requests/:id/files', async (c) => {
 authed.get('/files/:fileId', async (c) => {
   const fid = c.req.param('fileId'), uid = c.get('userId')
   if (!isUuid(fid)) return c.json({ error: 'not_found' }, 404)
-  const f = await c.env.DB.prepare("SELECT r2_key,name,mime FROM request_files WHERE id=? AND user_id=? AND deleted_at IS NULL AND scan_status IN ('pending','clean') AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(fid, uid).first<{ r2_key: string; name: string; mime: string }>()
-  const obj = f ? await c.env.DOCS.get(f.r2_key) : null
-  if (!f || !obj) return c.json({ error: 'not_found' }, 404)
+  const f = await c.env.DB.prepare("SELECT r2_key,name,mime,scan_status FROM request_files WHERE id=? AND user_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(fid, uid).first<{ r2_key: string; name: string; mime: string; scan_status: string }>()
+  if (!f || f.scan_status === 'infected' || f.scan_status === 'error') return c.json({ error: 'not_found' }, 404)
+  if (f.scan_status !== 'clean') return c.json({ error: 'scan_pending' }, 423) // same gate as staff: no verdict yet is not a clean verdict, even for the owner
+  const obj = await c.env.DOCS.get(f.r2_key)
+  if (!obj) return c.json({ error: 'not_found' }, 404)
   const plain = await open(c.env.DATA_KEY, `file:${uid}:${fid}`, new Uint8Array(await obj.arrayBuffer()))
   await audit(c, 'file.download', uid, { fileId: fid })
   return new Response(plain as BufferSource, { headers: { 'content-type': f.mime, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })

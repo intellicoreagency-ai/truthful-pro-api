@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import type { MiddlewareHandler } from 'hono'
 import type { Env, Vars } from './types'
 import { hmacHex, newId, open, openText, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
-import { MAX_FILE_BYTES, applicantOf, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
+import { MAX_FILE_BYTES, applicantOf, isUuid, normalizePhone, decodeHeader, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, type C } from './security'
 import { RULES, passportValidity } from './rules'
 import { scanBytes, uploadsBlocked } from './scanner'
@@ -551,6 +551,8 @@ guarded.put('/requests/:id/files', roles(...OPS), async (c) => {
   if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503)
   const t = sniffFile(bytes)
   if (!t) return c.json({ error: 'unsupported_type' }, 415)
+  const name = safeFileName(decodeHeader(c.req.header('x-file-name')), t.ext) // decoded before anything is stored
+  const label = (decodeHeader(c.req.header('x-file-label')) ?? '').slice(0, 120) || null
   const scan = await scanBytes(c.env, bytes)
   if (scan.status === 'infected') return c.json({ error: 'infected' }, 422)
   // Files go to the request's DRAFT delivery package. The customer sees nothing until the package is published.
@@ -562,8 +564,6 @@ guarded.put('/requests/:id/files', roles(...OPS), async (c) => {
   }
   const fid = newId(), key = `u/${r.user_id}/${fid}`
   await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${r.user_id}:${fid}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
-  const name = safeFileName(c.req.header('x-file-name') ? decodeURIComponent(c.req.header('x-file-name') as string) : null, t.ext)
-  const label = (c.req.header('x-file-label') ? decodeURIComponent(c.req.header('x-file-label') as string) : '').slice(0, 120) || null
   await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,kind,label,delivery_id,scan_status,scan_engine,scanned_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(fid, r.id, r.user_id, key, name, t.mime, bytes.length, await sha256Hex(bytes), Date.now(), kind, label, draft.id, scan.status, scan.engine, scan.status === 'pending' ? null : Date.now()).run()
   await addEvent(c, r.id, 'file', 'أُضيف ملف إلى مسودة التسليم', 'File added to the draft delivery', false) // internal until published

@@ -14,7 +14,10 @@ import {ActivityIndicator,Linking,Platform,RefreshControl,StyleSheet,View} from 
 import {Icon} from '../Icons';
 import {Txt,type Lang} from '../ui/Txt';
 import {GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,ScreenHeader,SectionTitle,StageTracker,StatusBadge,Tag,ValueRow,g,ltr,rowFor,useReduceTransparency} from '../ui/Glass';
-import {colors,layout,onGlass,radius,space,type} from '../theme';
+import {colors,layout,lux,onGlass,radius,space,type} from '../theme';
+import {LinearGradient} from 'expo-linear-gradient';
+import {Pressable} from '../Touch';
+import {ContactGlyph} from '../ReferenceUI';
 import {dateText,remaining,total,type ClientFile,type ClientRequest} from '../clientModel';
 import {ApiError,apiEnabled,fetchRequest,hasSession,needsSync} from '../api';
 import {pick,tr} from '../i18n';
@@ -36,7 +39,7 @@ const COPY={
     issueSent:'سُجّل بلاغك وسيتابعه الفريق.',
     history:'سجل المعاملة',noUpdates:'لا توجد تحديثات إضافية',
     exportWeb:'تنزيل ملخص PDF',exportNative:'ملخص نصي',share:'مشاركة',
-    contactSupport:'تواصل مع الدعم',contactSupportA11y:'التواصل مع الدعم عبر واتساب',opening:'جارٍ الفتح…',
+    whatsapp:'واتساب',contactSupportA11y:'التواصل مع الدعم عبر واتساب',
     supportError:'تعذّر فتح واتساب أو الهاتف. اتصل بنا على ‎+971 52 594 9522',
     refreshing:'جارٍ تحديث المعاملة…',offline:'تعذّر التحديث. تُعرض آخر بيانات محفوظة.',notFound:'لم تعد هذه المعاملة متاحة في حسابك.',retry:'إعادة المحاولة',
     supportText:(ref:string)=>`مرحباً، أحتاج مساعدة بخصوص المعاملة رقم ${ref}`},
@@ -53,7 +56,7 @@ const COPY={
     issueSent:'Your report is recorded; the team will follow up.',
     history:'Request history',noUpdates:'No additional updates',
     exportWeb:'Save PDF summary',exportNative:'Share text summary',share:'Share',
-    contactSupport:'Contact Support',contactSupportA11y:'Contact support on WhatsApp',opening:'Opening…',
+    whatsapp:'WhatsApp',contactSupportA11y:'Contact support on WhatsApp',
     supportError:'Could not open WhatsApp or the phone app. Call us on +971 52 594 9522.',
     refreshing:'Updating this request…',offline:'Could not refresh. Showing the last saved data.',notFound:'This request is no longer available in your account.',retry:'Try again',
     supportText:(ref:string)=>`Hello, I need help with request ${ref}`},
@@ -70,7 +73,7 @@ const COPY={
     issueSent:'Обращение зарегистрировано, команда свяжется с вами.',
     history:'История заявки',noUpdates:'Других обновлений нет',
     exportWeb:'Сохранить сводку в PDF',exportNative:'Поделиться сводкой',share:'Поделиться',
-    contactSupport:'Связаться с поддержкой',contactSupportA11y:'Написать в поддержку в WhatsApp',opening:'Открываем…',
+    whatsapp:'WhatsApp',contactSupportA11y:'Написать в поддержку в WhatsApp',
     supportError:'Не удалось открыть WhatsApp или телефон. Позвоните нам: +971 52 594 9522.',
     refreshing:'Обновляем заявку…',offline:'Не удалось обновить. Показаны последние сохранённые данные.',notFound:'Эта заявка больше недоступна в вашем профиле.',retry:'Повторить',
     supportText:(ref:string)=>`Здравствуйте, мне нужна помощь по заявке ${ref}`},
@@ -87,7 +90,7 @@ const COPY={
     issueSent:'您的反馈已记录，团队将跟进。',
     history:'申请记录',noUpdates:'暂无其他更新',
     exportWeb:'保存 PDF 摘要',exportNative:'分享文本摘要',share:'分享',
-    contactSupport:'联系客服',contactSupportA11y:'通过 WhatsApp 联系客服',opening:'正在打开…',
+    whatsapp:'WhatsApp',contactSupportA11y:'通过 WhatsApp 联系客服',
     supportError:'无法打开 WhatsApp 或电话。请致电 +971 52 594 9522。',
     refreshing:'正在更新此申请…',offline:'无法刷新，正在显示上次保存的数据。',notFound:'此申请已不在您的账户中。',retry:'重试',
     supportText:(ref:string)=>`您好，我需要关于申请 ${ref} 的帮助`},
@@ -104,7 +107,7 @@ const COPY={
     issueSent:'Votre signalement est enregistré ; l’équipe va le traiter.',
     history:'Historique de la demande',noUpdates:'Aucune autre mise à jour',
     exportWeb:'Enregistrer le résumé PDF',exportNative:'Partager le résumé',share:'Partager',
-    contactSupport:'Contacter l’assistance',contactSupportA11y:'Contacter l’assistance sur WhatsApp',opening:'Ouverture…',
+    whatsapp:'WhatsApp',contactSupportA11y:'Contacter l’assistance sur WhatsApp',
     supportError:'Impossible d’ouvrir WhatsApp ou le téléphone. Appelez-nous au +971 52 594 9522.',
     refreshing:'Mise à jour de la demande…',offline:'Actualisation impossible. Dernières données enregistrées affichées.',notFound:'Cette demande n’est plus disponible dans votre compte.',retry:'Réessayer',
     supportText:(ref:string)=>`Bonjour, j’ai besoin d’aide pour la demande ${ref}`},
@@ -121,7 +124,7 @@ const COPY={
     issueSent:'آپ کی اطلاع درج ہو گئی ہے؛ ٹیم اس کی پیروی کرے گی۔',
     history:'درخواست کی تاریخ',noUpdates:'مزید کوئی اپ ڈیٹ نہیں',
     exportWeb:'PDF خلاصہ محفوظ کریں',exportNative:'خلاصہ شیئر کریں',share:'شیئر کریں',
-    contactSupport:'سپورٹ سے رابطہ کریں',contactSupportA11y:'واٹس ایپ پر سپورٹ سے رابطہ کریں',opening:'کھل رہا ہے…',
+    whatsapp:'واٹس ایپ',contactSupportA11y:'واٹس ایپ پر سپورٹ سے رابطہ کریں',
     supportError:'واٹس ایپ یا فون نہیں کھل سکا۔ براہِ کرم ہمیں +971 52 594 9522 پر کال کریں۔',
     refreshing:'درخواست اپ ڈیٹ ہو رہی ہے…',offline:'اپ ڈیٹ نہیں ہو سکی۔ آخری محفوظ شدہ ڈیٹا دکھایا جا رہا ہے۔',notFound:'یہ درخواست اب آپ کے اکاؤنٹ میں دستیاب نہیں۔',retry:'دوبارہ کوشش کریں',
     supportText:(ref:string)=>`السلام علیکم، مجھے درخواست ${ref} کے سلسلے میں مدد چاہیے`},
@@ -337,9 +340,16 @@ export function TransactionDetailsScreen({lang,request,onBack,actions,busy=false
           <GlassButton lang={lang} fill icon="arrows" label={t.share} disabled={busy} onPress={actions.onShare}/>
         </View>
 
-        {/* Support */}
+        {/* Support: WhatsApp always sits in its circular gold container — icon + word only, never the number (owner rule) */}
         <View style={styles.supportBlock}>
-          <GlassButton lang={lang} icon="mail" accessibilityLabel={t.contactSupportA11y} label={supportBusy?t.opening:t.contactSupport} busy={supportBusy} onPress={()=>void contactSupport()}/>
+          <Pressable accessibilityRole="link" accessibilityLabel={t.contactSupportA11y} accessibilityState={{busy:supportBusy,disabled:supportBusy}}
+            disabled={supportBusy} onPress={()=>void contactSupport()} rippleColor="rgba(26,21,8,0.18)" style={styles.waSupport}>
+            <LinearGradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+            <View pointerEvents="none" style={{flexDirection:row,alignItems:'center',gap:space.sm}}>
+              {supportBusy?<ActivityIndicator color="#1A1508"/>:<ContactGlyph whatsapp onGold size={22}/>}
+              <Txt lang={lang} bold style={styles.waSupportText}>{t.whatsapp}</Txt>
+            </View>
+          </Pressable>
           {supportError&&<View accessibilityLiveRegion="polite"><Txt lang={lang} style={styles.errorText}>{t.supportError}</Txt></View>}
         </View>
   </GlassScreen>;
@@ -381,6 +391,8 @@ const styles=StyleSheet.create({
   eventGap:{paddingBottom:space.lg},
 
   actionsRow:{gap:space.md,alignItems:'stretch'},
-  supportBlock:{gap:space.sm+2},
+  supportBlock:{gap:space.sm+2,alignItems:'center'},
+  waSupport:{alignSelf:'center',minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.sm,backgroundColor:'#C9A45C',borderColor:'#E8CF94',borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm,overflow:'hidden'},
+  waSupportText:{fontSize:type.callout,fontWeight:'700',color:'#1A1508'},
   errorText:{fontSize:type.footnote+1,lineHeight:22,color:colors.danger,textAlign:'center'},
 });
