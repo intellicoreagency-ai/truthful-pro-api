@@ -85,7 +85,7 @@ export async function resetConfirm(email:string,code:string,password:string){
    otherwise, so no duplicate account is created). Hidden unless Meta linking is complete. ---- */
 export type WaChallenge={challengeId:string;pollToken:string;code:string;expiresIn:number;link:string;stagingConfirm?:boolean};
 export async function waAvailable(){try{const j=await json<{available:boolean}>(await call('GET','/v1/auth/wa/available',{auth:false}));return !!j.available}catch{return false}}
-export async function waStart(phone:string,language:string,deviceId?:string,intent:'signin'|'register'='signin'){return json<WaChallenge>(await call('POST','/v1/auth/wa/start',{auth:false,body:{phone,language,deviceId,intent}}))}
+export async function waStart(phone:string,language:string,deviceId?:string){return json<WaChallenge>(await call('POST','/v1/auth/wa/start',{auth:false,body:{phone,language,deviceId}}))}
 export async function waPoll(phone:string,c:{challengeId:string;pollToken:string}){
   const j=await json<{status:'pending'|'expired'|'verified'|'link_required'|'code_required';accessToken?:string;refreshToken?:string;isNewUser?:boolean}>(await call('POST','/v1/auth/wa/poll',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
   if(j.status==='verified'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);
@@ -100,10 +100,8 @@ export async function waVerifyCode(phone:string,c:{challengeId:string;pollToken:
 /** Link this account's mobile number (signed-in only), so WhatsApp sign-in works afterwards. */
 export async function waLinkStart(phone:string,language:string){return json<WaChallenge>(await call('POST','/v1/me/phone/wa/start',{body:{phone,language}}))}
 export async function waLinkPoll(phone:string,c:{challengeId:string;pollToken:string}){
-  return json<{status:'pending'|'expired'|'linked'|'code_required'}>(await call('POST','/v1/me/phone/wa/poll',{body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
+  return json<{status:'pending'|'expired'|'linked'}>(await call('POST','/v1/me/phone/wa/poll',{body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}));
 }
-/** Complete phone linking with the 6-digit code replied to that number (poll says code_required first). */
-export async function waLinkVerifyCode(phone:string,c:{challengeId:string;pollToken:string},code:string){return json<{status:'linked'}>(await call('POST','/v1/me/phone/wa/verify-code',{body:{phone,challengeId:c.challengeId,pollToken:c.pollToken,code}}))}
 export async function setPassword(password:string,currentPassword?:string){await call('POST','/v1/me/password',{body:{password,...(currentPassword?{currentPassword}:{})}})}
 /** Google/Apple. A verified email signs in or creates the account at once ('signed_in'); a token without a verified email answers 'phone_required' and cannot continue. */
 /** Name/email from the Google token, only to pre-fill the form (the server never trusts them). */
@@ -146,7 +144,8 @@ let apiLang:string|undefined;
 export const setApiLanguage=(l:string)=>{apiLang=l};
 export async function setServerLanguage(l:string){apiLang=l;await call('PATCH','/v1/me',{body:{language:l}})}
 export async function setServerEmail(email:string){await call('PATCH','/v1/me',{body:{email,...(apiLang?{language:apiLang}:{})}})}
-export async function deleteAccount(){await call('DELETE','/v1/me',{body:{confirm:'DELETE'}});await clearTokens();await disarmBiometric()}
+/** Irreversible. The server requires re-authentication: a fresh sign-in, or the account password (pass it when the session is not fresh). */
+export async function deleteAccount(password?:string){await call('DELETE','/v1/me',{body:{confirm:'DELETE',...(password?{password}:{})}});await clearTokens();await disarmBiometric()}
 
 // ---- requests ----
 type Row=ServerRow;
