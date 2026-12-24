@@ -3,6 +3,7 @@ import type { Env } from './types'
 import { enqueueInvoiceEmail, enqueueInvoiceReminder } from './mail'
 import { LOGO_DATA_URI } from './logo'
 import { sha256Hex } from './crypto'
+import { canonicalActionId } from './actionAliases'
 
 // Money: integer fils (1 AED = 100 fils). No floating point. VAT only when the owner has set a TRN (tax_settings); otherwise
 // documents say "not registered for VAT" and no tax is charged, never "0%".
@@ -333,7 +334,7 @@ type PriceEntry = { fees: number[]; perPage?: true; allIn?: true }
  */
 export const fixedFee = (serviceId: string, actionId: unknown, pricing?: unknown): number | undefined => {
   if (typeof actionId !== 'string') return undefined
-  const e = (PRICES as Record<string, PriceEntry>)[serviceId + ':' + actionId]
+  const e = (PRICES as Record<string, PriceEntry>)[serviceId + ':' + canonicalActionId(serviceId, actionId)]
   if (!e) return undefined
   const p = (pricing && typeof pricing === 'object' ? pricing : {}) as { case?: unknown; pages?: unknown }
   const i = e.fees.length === 1 ? 0 : Number.isInteger(p.case) && (p.case as number) >= 0 ? p.case as number : -1

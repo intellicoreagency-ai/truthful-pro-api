@@ -5,12 +5,12 @@ import * as Camera from 'expo-image-picker';
 import {ImageManipulator,SaveFormat} from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 import type {ClientRequest,ClientFile} from './clientModel';
-import {makeId,validateFile,validateFileSignature,shareSummary} from './clientModel';
+import {makeId,migrateLegacyAction,validateFile,validateFileSignature,shareSummary} from './clientModel';
 import {downloadRemote,hasSession} from './api';
 import {tr,type Lang} from './i18n';
 const key='truthful-client-workspace-v1';
 const db=()=>new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('truthful-client-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
-export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money):[]}catch{return []}}
+export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money).map(migrateLegacyAction):[]}catch{return []}}
 export function writeRequests(r:ClientRequest[]){if(Platform.OS==='web')localStorage.setItem(key,JSON.stringify(r));else new File(Paths.document,key+'.json').writeSync(JSON.stringify(r));}
 async function storeBytes(id:string,blob:Blob){const d=await db();try{await new Promise<void>((res,rej)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
 /** Deletes stored attachment bytes no saved request references (removed attachments, abandoned drafts, demo files).
