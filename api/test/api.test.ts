@@ -392,6 +392,15 @@ describe('whatsapp verification (free, user-initiated)', () => {
     await inbound('971521120014', stranger.j.code)
     expect((await pollRaw(stranger.j, phone)).status).toBe('code_required')
   })
+  it('poll after the reply code expires says expired, not code_required forever', async () => {
+    const phone = '+971521120016'
+    await login(phone)
+    const s = await start(phone, 'fresh-device-0000001')
+    await inbound('971521120016', s.j.code)
+    expect((await pollRaw(s.j, phone)).status).toBe('code_required')
+    await env.DB.prepare('UPDATE wa_challenges SET reply_expires_at=? WHERE id=?').bind(Date.now() - 1000, s.j.challengeId).run()
+    expect((await pollRaw(s.j, phone)).status).toBe('expired')
+  })
   it('linking a number needs a fresh session (older than 15 minutes must re-authenticate)', async () => {
     const reg = await call('POST', '/v1/auth/register', { body: { name: 'Reauth Test', email: 'reauth-wa@example.test', password: 'LinkPass2026', language: 'en' } })
     const token = ((await reg.json()) as { accessToken: string }).accessToken

@@ -91,7 +91,7 @@ export async function waPoll(phone:string,c:{challengeId:string;pollToken:string
   if(j.status==='verified'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);
   return j;
 }
-export async function waStagingConfirm(phone:string,c:{challengeId:string;pollToken:string}){await call('POST','/v1/auth/wa/staging-confirm',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}})}
+export async function waStagingConfirm(phone:string,c:{challengeId:string;pollToken:string}){return json<{ok:boolean;replyCode?:string}>(await call('POST','/v1/auth/wa/staging-confirm',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken}}))}
 export async function waVerifyCode(phone:string,c:{challengeId:string;pollToken:string},code:string){
   const j=await json<{status:'verified'|'link_required';accessToken?:string;refreshToken?:string;isNewUser?:boolean}>(await call('POST','/v1/auth/wa/verify-code',{auth:false,body:{phone,challengeId:c.challengeId,pollToken:c.pollToken,code}}));
   if(j.status==='verified'&&j.accessToken&&j.refreshToken)await saveTokens(j.accessToken,j.refreshToken);

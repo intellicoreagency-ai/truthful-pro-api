@@ -138,7 +138,7 @@ const deviceHashOf = async (env: Env, deviceId: unknown) =>
   typeof deviceId === 'string' && /^[A-Za-z0-9_-]{16,80}$/.test(deviceId) ? hmacHex(env.PEPPER, `device:${deviceId}`) : null
 async function waKnownDevice(env: Env, userId: string, deviceHash: string | null) {
   if (!deviceHash) return false
-  return !!(await env.DB.prepare('SELECT 1 x FROM known_devices WHERE user_id=? AND device_hash=?').bind(userId, deviceHash).first())
+  return !!(await env.DB.prepare('SELECT 1 x FROM known_devices WHERE user_id=? AND device_hash=? AND last_seen_at>?').bind(userId, deviceHash, Date.now() - 90 * 24 * 3600 * 1000).first())
 }
 async function waRememberDevice(env: Env, userId: string, deviceHash: string | null) {
   if (deviceHash) await env.DB.prepare('INSERT INTO known_devices (user_id,device_hash,created_at,last_seen_at) VALUES (?,?,?,?) ON CONFLICT(user_id,device_hash) DO UPDATE SET last_seen_at=excluded.last_seen_at')
@@ -147,7 +147,7 @@ async function waRememberDevice(env: Env, userId: string, deviceHash: string | n
 /** WhatsApp sign-in is offered only when Meta linking is complete: business number, webhook secret + verify
  *  token (signed confirmation), and Cloud API token + phone-number id (the "verified" reply). */
 const waConfigured = (env: Env) => !!(env.WA_BUSINESS_NUMBER && env.WA_APP_SECRET && env.WA_VERIFY_TOKEN && env.WA_TOKEN && env.WA_PHONE_NUMBER_ID)
-app.get('/v1/auth/wa/available', (c) => c.json({ available: waConfigured(c.env) || c.env.ENVIRONMENT === 'staging' }))
+app.get('/v1/auth/wa/available', (c) => c.json({ available: waConfigured(c.env) || (c.env.ENVIRONMENT === 'staging' && !!c.env.WA_BUSINESS_NUMBER) }))
 app.post('/v1/auth/wa/start', async (c) => {
   const body = await jsonBody(c)
   const phone = normalizePhone(body?.phone)
@@ -234,8 +234,8 @@ app.post('/v1/auth/wa/poll', async (c) => {
   if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone) return c.json({ error: 'invalid_request' }, 400)
   if (!(await allow(c.env, `wapoll:${clientIp(c)}`, 300, 600))) return c.json({ error: 'too_many_requests' }, 429)
   const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
-  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,device_hash FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
-    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; device_hash: string | null }>()
+  const ch = await c.env.DB.prepare('SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at,user_id,device_hash,reply_code_hash,reply_expires_at FROM wa_challenges WHERE id=? AND purpose=\'customer\'').bind(id)
+    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null; user_id: string | null; device_hash: string | null; reply_code_hash: string | null; reply_expires_at: number | null }>()
   if (!ch || ch.user_id || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
   if (ch.consumed_at || ch.expires_at < Date.now()) return c.json({ status: 'expired' })
   if (!ch.verified_at) return c.json({ status: 'pending' })
@@ -245,7 +245,7 @@ app.post('/v1/auth/wa/poll', async (c) => {
     if (!used.meta.changes) return c.json({ status: 'expired' })
     await audit(c, 'wa.link_required', null); return c.json({ status: 'link_required' })
   }
-  if (!(await waKnownDevice(c.env, linked.id, ch.device_hash))) return c.json({ status: 'code_required' })
+  if (!(await waKnownDevice(c.env, linked.id, ch.device_hash))) return c.json({ status: ch.reply_code_hash && ch.reply_expires_at && ch.reply_expires_at > Date.now() ? 'code_required' : 'expired' })
   const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
   if (!used.meta.changes) return c.json({ status: 'expired' })
   await waRememberDevice(c.env, linked.id, ch.device_hash)
@@ -349,6 +349,7 @@ app.post('/v1/auth/reset/confirm', async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=?, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(await hashPassword(b.password), now, now, u.id),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, u.id),
+    c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(u.id),
   ])
   await audit(c, 'auth.reset_password', u.id)
   return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
@@ -467,8 +468,9 @@ authed.post('/me/phone/wa/poll', async (c) => {
   if (taken && taken.id !== c.get('userId')) return c.json({ error: 'phone_taken' }, 409)
   const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
   if (!used.meta.changes) return c.json({ status: 'expired' })
-  await c.env.DB.prepare('UPDATE users SET phone_hash=?, phone_enc=? WHERE id=?')
-    .bind(phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), c.get('userId')).run()
+  const updUser = await c.env.DB.prepare('UPDATE users SET phone_hash=?, phone_enc=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM users WHERE phone_hash=? AND id!=? AND deleted_at IS NULL)')
+    .bind(phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), c.get('userId'), phoneHash, c.get('userId')).run()
+  if (!updUser.meta.changes) return c.json({ error: 'phone_taken' }, 409)
   await audit(c, 'wa.linked', c.get('userId'))
   return c.json({ status: 'linked' })
 })
@@ -578,6 +580,7 @@ authed.delete('/me', async (c) => {
     c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE user_id=?").bind(now, uid),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=?').bind(now, uid),
     c.env.DB.prepare('DELETE FROM user_identities WHERE user_id=?').bind(uid),
+    c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(uid),
     c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
   ])
   await audit(c, 'privacy.delete', uid)

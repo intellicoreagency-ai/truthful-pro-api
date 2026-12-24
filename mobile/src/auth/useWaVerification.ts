@@ -7,14 +7,17 @@ import {pick} from '../i18n';
 
 type Attempt=WaChallenge&{phone:string;expiresAt:number;mode:'signin'|'link'};
 const KEY='tp.wa.attempt';const DEVICE_KEY='tp.device.id';
-async function deviceId():Promise<string>{
+async function deviceId():Promise<string|undefined>{
+  // A known device skips the WhatsApp reply code, so this id is a credential: CSPRNG only, and
+  // NEVER a shared fallback - on any failure return undefined and the server requires the code.
   try{
     let id=Platform.OS==='web'?(typeof localStorage!=='undefined'?localStorage.getItem(DEVICE_KEY):null):await SecureStore.getItemAsync(DEVICE_KEY);
-    if(!id){id=Array.from({length:24},()=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[Math.floor(Math.random()*64)]).join('');
+    if(!id){const b=new Uint8Array(24);globalThis.crypto.getRandomValues(b);
+      id=Array.from(b,(x)=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[x&63]).join('');
       if(Platform.OS==='web'){if(typeof localStorage!=='undefined')localStorage.setItem(DEVICE_KEY,id);}
       else await SecureStore.setItemAsync(DEVICE_KEY,id,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});}
     return id;
-  }catch{return 'unknown-device-000000';}
+  }catch{return undefined;}
 }
 
 /** The attempt survives leaving for WhatsApp (and an app restart): keychain/keystore on native,
@@ -88,7 +91,7 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
     }catch(e){setError(message(e));}finally{if(alive.current)setBusy(false);}
   },[challenge,t,message,finish]);
   /** STAGING ONLY (offered by the server to listed testers): confirm without WhatsApp; the normal polling then signs in. */
-  const stagingConfirm=useCallback(()=>{if(challenge?.stagingConfirm)void waStagingConfirm(challenge.phone,challenge).catch(e=>setError(message(e)));},[challenge,message]);
+  const stagingConfirm=useCallback(()=>{if(challenge?.stagingConfirm)void waStagingConfirm(challenge.phone,challenge).then(async(r)=>{if(r.replyCode)await submitCode(r.replyCode);}).catch(e=>setError(message(e)));},[challenge,message,submitCode]);
   const openWhatsApp=useCallback(()=>{if(challenge)void Linking.openURL(challenge.link).catch(()=>{});},[challenge]);
 
   useEffect(()=>{
