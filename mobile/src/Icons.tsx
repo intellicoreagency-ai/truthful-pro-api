@@ -41,6 +41,7 @@ const paths = {
   headset: 'M4 15v-3a8 8 0 0 1 16 0v3 M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5z M20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z M18.5 20c-.5 1.5-2.5 2-5.5 2',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 11v5 M12 8h.01',
   whatsapp: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z', // Lucide 'message-circle' (ISC): chat bubble for the WhatsApp support button
+  faceId: 'M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M9 10h.01 M15 10h.01 M12 10v3 M9.5 16a3.5 3.5 0 0 0 5 0', // scan-face corners + face, for Face ID devices
 } as const;
 
 export type IconName = keyof typeof paths;
