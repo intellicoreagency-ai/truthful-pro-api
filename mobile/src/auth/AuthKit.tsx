@@ -1,6 +1,6 @@
 import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {isRTL} from '../i18n';
-import {AccessibilityInfo,ActivityIndicator,Animated,Image,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,TextInput,useWindowDimensions,View,type TextInputProps} from 'react-native';
+import {AccessibilityInfo,ActivityIndicator,Animated,Image,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,TextInput,View,type TextInputProps} from 'react-native';
 import {BlurTargetView,BlurView} from 'expo-blur';
 import Svg,{Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
 import {LinearGradient as Gradient} from 'expo-linear-gradient';
@@ -83,12 +83,12 @@ export function AuthScaffold({lang,onLanguage,logo,title,subtitle,children,foote
   const ar=isRTL(lang);
   const target=useRef<React.ComponentRef<typeof View>>(null);
   const T=AText;
-  const {width,height}=useWindowDimensions();
   return <BlurCtx.Provider value={target}>
     <View style={s.fill}>
       <Backdrop ref={target} style={StyleSheet.absoluteFill} accessible={false}>
-        {/* explicit size: the portrait cover is scaled to the screen (cover) and anchored to the right so the tower stays in view */}
-        <Image source={cover} resizeMode="cover" style={{position:'absolute',top:0,left:0,width,height}} accessible={false}/>
+        {/* Fill the scaffold (the app column, max 480 wide on desktop), never the window:
+            window-sized, the cover overflowed the column and pushed a horizontal scroll on desktop web. */}
+        <Image source={cover} resizeMode="cover" style={{position:'absolute',top:0,left:0,width:'100%',height:'100%'}} accessible={false}/>
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} accessible={false}>
           <Defs><LinearGradient id="authShade" x1="0%" y1="0%" x2="0%" y2="100%">
             <Stop offset="0%" stopColor={lux.espresso} stopOpacity={0.62}/><Stop offset="42%" stopColor={lux.espresso} stopOpacity={0.32}/>
