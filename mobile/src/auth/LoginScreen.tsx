@@ -1,6 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {Alert,StyleSheet,View} from 'react-native';
-import {ApiError,biometricArmed,passwordLogin,resetConfirm,resetRequest} from '../api';
+import {ApiError,biometricArmed,passwordLogin,resetConfirm,resetRequest,waAvailable} from '../api';
+import {useWaVerification} from './useWaVerification';
+import {toE164} from './phone';
 import {SocialButtons} from './SocialButtons';
 import {socialSignIn} from './social';
 import {biometricReady,biometricSignIn,biometricSupported,enableBiometric} from './biometric';
@@ -16,7 +18,7 @@ type Props={
   /** Signed in (password, fingerprint, Google/Apple or a reset code). isNewUser: a new Google/Apple account that still has to accept the terms. */
   onVerified:(info:{isNewUser:boolean;phone?:string})=>void;onRegister:()=>void;onLegal:(k:'terms'|'privacy')=>void;
 };
-type Step='password'|'forgot'|'code';
+type Step='password'|'forgot'|'code'|'whatsapp';
 
 /** Sign in with email and password. "Forgot password?" emails a 6-digit code; the code and a new password sign the person in. */
 export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegister,onLegal}:Props){
@@ -30,6 +32,12 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
   const fail=(e:unknown)=>{const c=e instanceof ApiError?e.code:'';setError(c==='invalid_credentials'?t.e_cred:c==='weak_password'?t.e_weak:c==='too_many_requests'?t.e_many:c==='network'?t.e_net:t.e_gen);};
 
   const [bio,setBio]=useState(false),[bioHw,setBioHw]=useState(false);
+  const [waOk,setWaOk]=useState(false);const [waPhone,setWaPhone]=useState('');
+  useEffect(()=>{let live=true;void waAvailable().then(v=>{if(live)setWaOk(v)});return()=>{live=false};},[]);
+  const wa=useWaVerification(lang,'signin',info=>onVerified({isNewUser:info.isNewUser,phone:info.phone}));
+  // A persisted WhatsApp attempt (returning from WhatsApp) reopens the waiting step by itself.
+  useEffect(()=>{if(wa.challenge&&step==='password')setStep('whatsapp');},[wa.challenge,step]);
+  const waStartFlow=()=>{const p=toE164(waPhone);if(!p){wa.setError(t.e_phone);return;}void wa.start(p,{open:true});};
   useEffect(()=>{let live=true;void biometricReady().then(v=>{if(live)setBio(v)});void biometricSupported().then(v=>{if(live)setBioHw(v)});return()=>{live=false};},[]);
   const bioSignIn=async()=>{
     setBusy(true);setError(null);
@@ -64,21 +72,37 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
     catch(e){const c=e instanceof ApiError?e.code:'';if(c==='invalid_code')setError(f.e_code);else fail(e);}finally{setBusy(false);}
   };
 
-  const title=step==='password'?t.loginTitle:step==='code'?t.newPassTitle:t.forgotTitle;
-  const subtitle=step==='password'?t.loginSub2:step==='code'?f.cSub:f.fSub;
-  const back=()=>{setStep('password');setError(null);setCode('');setNewPw('');};
+  const title=step==='password'?t.loginTitle:step==='code'?t.newPassTitle:step==='whatsapp'?t.waitTitle:t.forgotTitle;
+  const subtitle=step==='password'?t.loginSub2:step==='code'?f.cSub:step==='whatsapp'?t.waitSub:f.fSub;
+  const back=()=>{wa.cancel();setStep('password');setError(null);setCode('');setNewPw('');};
   return <AuthScaffold lang={lang} onLanguage={onLanguage} logo={logo} title={title} subtitle={subtitle}
     footer={step!=='password'?null:<>
       <View style={[s.row,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}><T lang={lang} style={s.muted}>{t.noAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toRegister} onPress={onRegister}/></View>
     </>}>
     <StepTransition stepKey={step}>
-      {step==='password'?<View style={s.form}>
+      {step==='whatsapp'?<View style={s.form}>
+          {!wa.challenge?<>
+            <RoundedField lang={lang} Text={T} label={t.phone} value={waPhone} onChangeText={v=>{setWaPhone(v);wa.setError('');}} ltr
+              placeholder={t.phonePh} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={20}/>
+            {!!wa.error&&<T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{wa.error}</T>}
+            <PrimaryButton lang={lang} Text={T} label={t.waContinue} onPress={waStartFlow} busy={wa.busy}/>
+          </>:<>
+            <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.step1} {t.step2} {t.step3}</T>
+            <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.waSent} {wa.challenge.code}</T>
+            {!!wa.error&&<T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{wa.error}</T>}
+            <PrimaryButton lang={lang} Text={T} label={t.waAgain} onPress={wa.openWhatsApp}/>
+            {!!wa.stagingConfirm&&<SecondaryButton lang={lang} Text={T} label={t.stagingConfirm} onPress={wa.stagingConfirm}/>}
+          </>}
+          <SecondaryButton lang={lang} Text={T} label={t.backToLogin} onPress={back}/>
+        </View>
+      :step==='password'?<View style={s.form}>
           <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);setError(null);}} ltr
             placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="email" maxLength={120} returnKeyType="next"/>
           <PasswordField lang={lang} Text={T} label={t.password} value={password} onChangeText={v=>{setPw(v);setError(null);}} error={error} onSubmitEditing={()=>void signIn()}/>
           <View style={{alignItems:isRTL(lang)?'flex-start':'flex-end'}}><TextLink lang={lang} Text={T} label={t.forgot} onPress={()=>{setStep('forgot');setError(null);}}/></View>
           <PrimaryButton lang={lang} Text={T} label={t.signIn} onPress={()=>void signIn()} busy={busy}/>
           <SocialButtons lang={lang} Text={T} mode="login" onPress={social} onBio={()=>{if(bioHw&&bio)void bioSignIn();else setError(t.bioFirst)}}/>
+          {waOk&&<SecondaryButton lang={lang} Text={T} label={t.waContinue} onPress={()=>{setError(null);wa.setError('');setStep('whatsapp');}}/>}
           <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.loginNotice} {t.terms} {t.and} {t.privacy}</T>
           <View style={[s.legalRow,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}>
             <SecondaryButton lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/>
