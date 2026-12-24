@@ -412,7 +412,6 @@ const actionSpecs:Record<string,readonly ActionSpec[]>={
  ],
  'legal-translation-individuals':[
   ["translate-legal","ترجمة قانونية","Request Legal Translation","document target"],
-  ["translate-official","ترجمة مستند رسمي","Translate an Official Document","document target"],
  ],
  'attestation-individuals':[
   ["attest-document","تصديق مستند","Attest a Document","original support"],

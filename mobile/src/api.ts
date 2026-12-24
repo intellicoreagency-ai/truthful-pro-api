@@ -130,10 +130,13 @@ type Row=ServerRow;
 /** Only user-entered content is sent. Status, pricing and staff notes are never taken from the device. */
 function toServerData(r:ClientRequest){return{attribution:attributionForRequest(),actionId:r.actionId,pricing:r.pricing,title:r.title,name:r.name,phone:r.phone,fields:r.fields,termsVersion:r.termsVersion,termsAcceptedAt:r.termsAcceptedAt,createdAt:r.createdAt,renewalOf:r.renewalOf,fileLabels:Object.fromEntries(r.files.filter(f=>f.remoteId&&f.kind==='source').map(f=>[f.remoteId,{label:f.label,kind:f.kind,name:f.name}]))}}
 
-/** Instant check when a file is picked. Resolves normally unless the server says it is another document: then throws ApiError 'wrong_document' with a bilingual message. Anything else (offline, outage) never blocks; the server checks again at upload. */
-export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<void>{
-  try{await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}})}
-  catch(e){if(e instanceof ApiError&&e.code==='wrong_document')throw e}
+/** Instant check when a file is picked. Returns the server verdict ('match'|'review'|'not_checked'|'unknown').
+ *  Throws ApiError 'wrong_document' when the server read another document. Anything else (offline, outage)
+ *  never blocks; the server checks again at upload. 'review' = unreadable/unconfirmed: the file is kept and
+ *  a person reviews it, and the caller tells the customer so instead of staying silent. */
+export async function checkDocument(slot:string,bytes:Blob|Uint8Array,mime:string):Promise<string>{
+  try{const r=await call('PUT','/v1/files/check',{raw:bytes,headers:{'x-doc-slot':slot,'content-type':mime}});return (await json<{check?:string}>(r)).check??'unknown'}
+  catch(e){if(e instanceof ApiError&&e.code==='wrong_document')throw e;return 'unknown'}
 }
 
 /** Uploads a local file's bytes; returns the server file id. */

@@ -12,7 +12,8 @@ import {ScalePressable} from '../ui/Premium';
 import {Txt,type Lang} from '../ui/Txt';
 import {CheckRow,clipForShadow,GlassFill,GlassButton,GlassCard,GlassField,GlassScreen,IconButton,Note,Sheen,ScreenHeader,SectionTitle,g,rowFor,useReduceTransparency} from '../ui/Glass';
 import {colors,layout,radius,space,type} from '../theme';
-import {applicantAge,makeId,phoneDigits,type ClientFile,type ClientRequest} from '../clientModel';
+import {applicantAge,makeId,type ClientFile,type ClientRequest} from '../clientModel';
+import {toE164} from '../auth/phone';
 import {attachClientDocument,getBytes,previewFile} from '../clientStorage';
 import {ApiError,checkDocument} from '../api';
 import {apiEnabled,hasSession} from '../api';
@@ -49,7 +50,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
     [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}))),
     [priceCase,setPriceCase]=useState<number>(initial?.pricing?.case??0),[pages,setPages]=useState<number>(initial?.pricing?.pages??1),
-    [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&phoneDigits(initial?.phone??defaults.phone).length>=7)),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+    [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&toE164(initial?.phone??defaults.phone))),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const fee=priceFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
   const gov=publishedGov?.lump&&fee!==undefined?undefined:publishedGov;
   const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
@@ -59,9 +60,10 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const uploadDocs=visibleUploadDocs(applicableDocs,coreIds,files);
   const tradeNames=['trade-name-1','trade-name-2','trade-name-3'].filter(id=>applicableDocs.some(d=>d.id===id)).map(id=>(fields[id]??'').trim().toLocaleLowerCase()).filter(Boolean);
   const namesDistinct=new Set(tradeNames).size===tradeNames.length;
-  const valid=step===1?!!name.trim()&&phoneDigits(phone).length>=7&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id]&&!files[d.id].rejected)&&namesDistinct:step===3?accepted:true;
+  const phoneOk=!!toE164(phone);
+  const valid=step===1?!!name.trim()&&phoneOk&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id]&&!files[d.id].rejected)&&namesDistinct:step===3?accepted:true;
   /** Plain-language reason the step cannot continue yet (new). */
-  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):phoneDigits(phone).length<7?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('أدخل تاريخ ميلاد صحيحاً بصيغة YYYY-MM-DD.','Enter a valid date of birth as YYYY-MM-DD.'):'')
+  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('أدخل تاريخ ميلاد صحيحاً بصيغة YYYY-MM-DD.','Enter a valid date of birth as YYYY-MM-DD.'):'')
     :step===2?(!namesDistinct?tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.'):(()=>{const n=required.filter(d=>d.field?!fields[d.id]?.trim():(!files[d.id]||!!files[d.id].rejected)).length;return n?(ar?`بقي ${digit(n,lang)} من المطلوب.`:LEFT[lang]?.(n)??`${n} required item${n===1?'':'s'} left.`):''})())
     :step===3&&!accepted?tx('أكّد صحة البيانات ووافق على الشروط للمتابعة.','Confirm your details and accept the terms to continue.'):'';
 
@@ -74,12 +76,17 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     // A submitted request carries only documents that apply (e.g. no medical certificate after the date of birth changed to under 18).
     const sent=state==='submitted'?applicableDocs.flatMap(d=>files[d.id]&&!files[d.id].rejected?[files[d.id]]:[]):Object.values(files);
     return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],pricing:{case:priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'الطلب بانتظار المزامنة والتحقق':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request awaiting sync and verification':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
-  const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void attachClientDocument({ar:d.ar,en:d.en},lang).then(async f=>{if(!f)return;await checkDocument(d.id,await getBytes(f),f.mime);setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}))}).catch(e=>e instanceof ApiError&&e.code==='wrong_document'?setMessage(e.message_?tr(e.message_,lang):tx('هذا ليس المستند المطلوب. ارفع المستند الصحيح.','This is not the requested document. Upload the correct one.')):setMessage(tx('تعذر رفع الملف. تحقق من الصيغة والحجم وأعد المحاولة.','Upload failed. Check format and size, then retry.'))).finally(()=>setBusy(false))};
+  const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void attachClientDocument({ar:d.ar,en:d.en},lang).then(async f=>{if(!f)return;const verdict=await checkDocument(d.id,await getBytes(f),f.mime);setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}));if(verdict==='review')setMessage(tx('لم نتمكن من قراءة هذا الملف أو التأكد منه. احتفظنا به وسيراجعه موظف، وقد نطلب نسخة أوضح.','We could not read or confirm this file. We kept it and a member of staff will review it; we may ask for a clearer copy.'))}).catch(e=>{const code=e instanceof ApiError?e.code:e instanceof Error?e.message:'';
+    setMessage(code==='wrong_document'&&e instanceof ApiError?e.message_?tr(e.message_,lang):tx('هذا ليس المستند المطلوب. ارفع المستند الصحيح.','This is not the requested document. Upload the correct one.')
+    :code==='format'||code==='unsupported_type'?tx('صيغة الملف غير مقبولة. ارفع PDF أو JPG أو PNG سليماً.','That file format is not accepted. Upload a valid PDF, JPG or PNG.')
+    :code==='size'||code==='too_large'?tx('الملف أكبر من الحد الأقصى ٥ ميغابايت. ارفع نسخة أصغر.','The file is over the 5 MB limit. Upload a smaller copy.')
+    :code==='empty'?tx('الملف فارغ. اختر ملفاً سليماً.','The file is empty. Choose a valid file.')
+    :tx('تعذر رفع الملف. أعد المحاولة.','Upload failed. Please retry.'))}).finally(()=>setBusy(false))};
   const labels=[tx('البيانات','Details'),tx('المستندات','Documents'),tx('المراجعة','Review'),tx('الدفع','Payment'),tx('التأكيد','Confirm')];
 
   return <GlassScreen>
     <ScreenHeader lang={lang} title={tx('بدء معاملة','Start request')} subtitle={tr(action,lang)} backLabel={tx('رجوع','Back')} onBack={()=>step>1?setStep(step-1):onBack()}/>
-    <Note lang={lang} frosted={step===1}>{live?tx('يُحفظ طلبك ومستنداتك مشفّرة في حسابك. لا تُحصَّل أي مبالغ داخل التطبيق.','Your request and documents are stored encrypted in your account. No payments are collected in the app.'):guest?tx('تتصفح كضيف: تُحفظ بيانات الطلب على هذا الجهاز، وتسجّل الدخول قبل الإرسال.','You are browsing as a guest: your request is kept on this device, and you sign in before sending it.'):tx('تجربة محلية. لا يتم تقديم المعاملة للجهة أو تحصيل مبالغ.','Local demonstration. No authority submission or payment is made.')}</Note>
+    <Note lang={lang} frosted={step===1}>{live?tx('يُحفظ طلبك ومستنداتك مشفّرة في حسابك. أتعابنا تُدفع مقدماً، والرسوم الحكومية تدفعها بنفسك عبر رابط الجهة الرسمي ثم ترفع الإيصال.','Your request and documents are stored encrypted in your account. Our fee is paid in advance; government fees you pay yourself through the authority’s official link, then upload the receipt.'):guest?tx('تتصفح كضيف: تُحفظ بيانات الطلب على هذا الجهاز، وتسجّل الدخول قبل الإرسال.','You are browsing as a guest: your request is kept on this device, and you sign in before sending it.'):tx('تجربة محلية. لا يتم تقديم المعاملة للجهة أو تحصيل مبالغ.','Local demonstration. No authority submission or payment is made.')}</Note>
 
     {/* Stepper */}
     <View accessible accessibilityRole="progressbar" accessibilityLabel={(ar?`الخطوة ${digit(step,lang)} من ${digit(5,lang)}: ${labels[step-1]}`:`${STEP[lang]??'Step'} ${step} / 5: ${labels[step-1]}`)}
@@ -97,6 +104,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       {editing?<>
         <GlassField lang={lang} label={tx('الاسم الكامل','Full name')} value={name} onChangeText={setName} autoComplete="name"/>
         <GlassField lang={lang} label={tx('رقم الهاتف','Phone number')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} autoComplete="tel"/>
+        {!!phone.trim()&&!phoneOk&&<Txt lang={lang} style={{...g.meta,color:colors.danger}}>{tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.')}</Txt>}
       </>:<>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الاسم','Name')}</Txt><Txt lang={lang} bold style={g.valueText}>{name}</Txt></View>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الهاتف','Phone')}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{phone}</Txt></View>
@@ -122,6 +130,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     </GlassCard>}
 
     {step===2&&<>
+    <Note lang={lang}>{tx('الصيغ المقبولة: PDF أو JPG أو PNG، حتى ٥ ميغابايت للملف. ارفع صورة واضحة وكاملة للمستند المطلوب نفسه.','Accepted formats: PDF, JPG or PNG, up to 5 MB per file. Upload a clear, complete copy of the requested document itself.')}</Note>
     {Object.values(files).flatMap(f=>f.rejected?[<View key={f.id} style={styles.full}><Note lang={lang} tone="danger">{tr(f.rejected,lang)}</Note></View>]:[])}
     {applicableDocs.filter(d=>d.field).map(d=>{const f=files[d.id];return <View key={d.id} style={styles.full}><GlassCard reduce={reduce}>
         <View style={[styles.docHead,{flexDirection:row}]}>

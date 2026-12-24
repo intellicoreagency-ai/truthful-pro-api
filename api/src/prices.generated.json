@@ -314,13 +314,6 @@
   ],
   "perPage": true
  },
- "legal-translation-individuals:translate-official": {
-  "fees": [
-   2000,
-   3000
-  ],
-  "perPage": true
- },
  "license-amendments:amend-activity": {
   "fees": [
    100000

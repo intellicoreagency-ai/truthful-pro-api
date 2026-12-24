@@ -1952,52 +1952,6 @@
    30
   ]
  },
- "legal-translation-individuals:translate-official": {
-  "fee": null,
-  "gov": {
-   "perPage": true,
-   "fees": [
-    20,
-    30
-   ],
-   "title": {
-    "ar": "رسوم الترجمة القانونية لكل صفحة",
-    "en": "Legal translation fee per page"
-   },
-   "note": {
-    "ar": "السعر لكل صفحة؛ يُضرب في عدد الصفحات.",
-    "en": "Price per page; multiplied by the number of pages."
-   },
-   "lines": [
-    {
-     "ar": "من العربية إلى الإنجليزية",
-     "en": "Arabic to English",
-     "aed": "70"
-    },
-    {
-     "ar": "من لغة أخرى إلى العربية",
-     "en": "Another language to Arabic",
-     "aed": "170"
-    }
-   ],
-   "totals": [
-    {
-     "ar": "من العربية إلى الإنجليزية",
-     "en": "Arabic to English",
-     "aed": 70
-    },
-    {
-     "ar": "من لغة أخرى إلى العربية",
-     "en": "Another language to Arabic",
-     "aed": 170
-    }
-   ]
-  },
-  "ours": [
-   20,
-   30
-  ]
- },
  "license-amendments:amend-activity": {
   "fee": 1000,
   "gov": null,
