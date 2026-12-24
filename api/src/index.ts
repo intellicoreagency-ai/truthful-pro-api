@@ -288,7 +288,8 @@ app.post('/v1/auth/login', async (c) => {
   if (!validEmail(email) || !password || password.length > 128) return c.json({ error: 'invalid_credentials' }, 401)
   const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
   if (!(await allow(c.env, `login:e:${emailHash}`, 10, 900))) return c.json({ error: 'too_many_requests' }, 429)
-  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
+  // Only a confirmed address can sign in: an unconfirmed (or merely pending) address proves nothing about who owns it.
+  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
   const ok = await verifyPassword(password, u?.password_hash)
   if (!u || !ok) { await audit(c, 'auth.password_fail', u?.id ?? null); return c.json({ error: 'invalid_credentials' }, 401) }
   await audit(c, 'auth.password_login', u.id)
@@ -308,7 +309,7 @@ app.post('/v1/auth/register', async (c) => {
   if (name.length < 2 || !validEmail(email)) return c.json({ error: 'invalid_request' }, 400)
   if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
   const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
-  if (await c.env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first()) return c.json({ error: 'email_taken' }, 409)
+  if (await c.env.DB.prepare('SELECT id FROM users WHERE (email_hash=? OR pending_email_hash=?) AND deleted_at IS NULL').bind(emailHash, emailHash).first()) return c.json({ error: 'email_taken' }, 409)
   const id = newId(), now = Date.now(), ph = await noPhone(c, id)
   await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,language,email_lang,password_hash,password_set_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
     .bind(id, ph.hash, ph.enc, name, lang === 'en' ? 'en' : 'ar', lang, await hashPassword(b.password), now, now).run()
@@ -329,7 +330,7 @@ app.post('/v1/auth/reset/request', async (c) => {
   if (!validEmail(email)) return c.json({ ok: true })
   const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
   if (!(await allow(c.env, `rst:i:${clientIp(c)}`, 10, 600)) || !(await allow(c.env, `rst:e:${emailHash}`, 3, 900))) return c.json({ error: 'too_many_requests' }, 429)
-  const u = await c.env.DB.prepare('SELECT id,password_hash,language,email_lang FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null; language: string; email_lang: string | null }>()
+  const u = await c.env.DB.prepare('SELECT id,password_hash,language,email_lang FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null; language: string; email_lang: string | null }>()
   // the same answer whether or not the address has an account
   if (u) await sendCodeEmail(c.env, email, u.email_lang ?? u.language, await resetCode(c.env, u.id, u.password_hash, Math.floor(Date.now() / RESET_WINDOW))).catch(() => false)
   return c.json({ ok: true })
@@ -342,7 +343,7 @@ app.post('/v1/auth/reset/confirm', async (c) => {
   if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
   const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
   if (!(await allow(c.env, `rstc:i:${clientIp(c)}`, 30, 600)) || !(await allow(c.env, `rstc:e:${emailHash}`, 5, 900))) return c.json({ error: 'too_many_requests' }, 429)
-  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
+  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
   const win = Math.floor(Date.now() / RESET_WINDOW)
   const ok = !!u && ((await Promise.all([win, win - 1].map((w) => resetCode(c.env, u.id, u.password_hash, w)))).some((x) => timingSafeEqual(x, code)))
   if (!u || !ok) { await audit(c, 'auth.reset_fail', u?.id ?? null); return c.json({ error: 'invalid_code' }, 401) }
@@ -377,6 +378,8 @@ app.post('/v1/auth/social', async (c) => {
       c.env.DB.prepare('UPDATE users SET password_hash=NULL, email_verified_at=? WHERE id=?').bind(now, same.id),
       c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, same.id),
     ])
+    // A merely-pending claim on this proven address (someone else's unconfirmed change) is dropped.
+    await c.env.DB.prepare('UPDATE users SET pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL WHERE pending_email_hash=? AND deleted_at IS NULL').bind(emailHash).run()
     let uid = same?.id ?? ''
     const isNew = !same
     if (!uid) {
@@ -478,9 +481,9 @@ authed.post('/me/phone/wa/poll', async (c) => {
 
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
-  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pw: number }>()
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
   const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
-  return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pw: undefined } : u })
+  return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
@@ -491,9 +494,11 @@ authed.patch('/me', async (c) => {
   if (b?.email !== undefined) {
     if (!validEmail(b.email)) return c.json({ error: 'invalid_email' }, 400)
     if (!(await allow(c.env, `email:${c.get('userId')}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)
-    try { await setCustomerEmail(c.env, c.get('userId'), b.email) } // welcome email with the confirmation link goes first
+    let pending = false
+    try { pending = (await setCustomerEmail(c.env, c.get('userId'), b.email)) === 'pending' } // confirmation link to the new address; old stays active until then
     catch (e) { if (e instanceof Error && e.message === 'email_taken') return c.json({ error: 'email_taken' }, 409); throw e }
-    await audit(c, 'email.set', c.get('userId'))
+    await audit(c, pending ? 'email.change_requested' : 'email.set', c.get('userId'))
+    return c.json({ ok: true, email_pending: pending })
   }
   return c.json({ ok: true })
 })
@@ -578,6 +583,17 @@ authed.delete('/me', async (c) => {
   const uid = c.get('userId')
   const b = await jsonBody(c)
   if (b?.confirm !== 'DELETE') return c.json({ error: 'confirmation_required' }, 400)
+  // Re-authentication: deletion is irreversible, so a live access token alone is not enough.
+  // A fresh sign-in (session younger than 15 minutes, as for password change) or the account
+  // password is required; accounts without a password must sign in again first.
+  if (!(await allow(c.env, `delete:${uid}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  const meRow = await c.env.DB.prepare('SELECT password_hash FROM users WHERE id=?').bind(uid).first<{ password_hash: string | null }>()
+  const sess = await c.env.DB.prepare('SELECT created_at FROM sessions WHERE id=?').bind(c.get('sessionId')).first<{ created_at: number }>()
+  const fresh = !!sess && Date.now() - sess.created_at < 15 * 60 * 1000
+  if (!fresh && !(meRow?.password_hash && typeof b?.password === 'string' && (await verifyPassword(b.password, meRow.password_hash)))) {
+    await audit(c, 'privacy.delete_reauth_required', uid)
+    return c.json({ error: 'reauth_required' }, 401)
+  }
   const files = await c.env.DB.prepare('SELECT r2_key FROM request_files WHERE user_id=? AND deleted_at IS NULL').bind(uid).all<{ r2_key: string }>()
   for (const f of files.results) await c.env.DOCS.delete(f.r2_key)
   const me = await c.env.DB.prepare('SELECT phone_hash FROM users WHERE id=?').bind(uid).first<{ phone_hash: string }>()
@@ -602,7 +618,7 @@ authed.delete('/me', async (c) => {
     c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(uid),
     c.env.DB.prepare('DELETE FROM client_passkeys WHERE user_id=?').bind(uid),
     c.env.DB.prepare('DELETE FROM client_webauthn_challenges WHERE user_id=?').bind(uid),
-    c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
+    c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
   ])
   await audit(c, 'privacy.delete', uid)
   return c.json({ ok: true })
