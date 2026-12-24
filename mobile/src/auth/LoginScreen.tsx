@@ -10,7 +10,8 @@ import {authCopy,flowCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {AuthScaffold,PrimaryButton,RoundedField,SecondaryButton,StepTransition,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
-import {glass,authGlass,space,type} from '../theme';
+import {LinearGradient} from 'expo-linear-gradient';
+import {glass,authGlass,lux,space,type} from '../theme';
 import {Icon} from '../Icons';
 import {pick,isRTL} from '../i18n';
 
@@ -99,8 +100,11 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
       <View style={[s.row,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}><T lang={lang} style={s.muted}>{t.noAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toRegister} onPress={onRegister}/></View>
       {/* support is a WhatsApp click only (owner, 24 Dec 2026): icon + label in its container, no number displayed */}
       <Pressable accessibilityRole="link" accessibilityLabel="WhatsApp" onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})} style={s.waSupport}>
-        <Icon name="whatsapp" size={18} color={glass.link}/>
-        <T lang={lang} style={s.waSupportText}>WhatsApp</T>
+        <LinearGradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+        <View pointerEvents="none" style={{flexDirection:'row',alignItems:'center',gap:space.sm}}>
+          <Icon name="whatsapp" size={18} color="#1A1508"/>
+          <T lang={lang} style={s.waSupportText}>WhatsApp</T>
+        </View>
       </Pressable>
     </>}>
     <StepTransition stepKey={step}>
@@ -156,8 +160,8 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
 const s=StyleSheet.create({
   form:{gap:space.lg},
   row:{alignItems:'center',gap:space.xs},
-  waSupport:{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:space.sm,backgroundColor:glass.fill,borderColor:glass.border,borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm},
-  waSupportText:{fontSize:type.callout,fontWeight:'700',color:glass.link},
+  waSupport:{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:space.sm,backgroundColor:'#C9A45C',borderColor:'#E8CF94',borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm,overflow:'hidden'},
+  waSupportText:{fontSize:type.callout,fontWeight:'700',color:'#1A1508'},
   muted:{fontSize:type.callout,color:glass.textSoft},
   notice:{fontSize:type.footnote,color:authGlass.soft,lineHeight:type.footnote*1.5},
   formError:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
