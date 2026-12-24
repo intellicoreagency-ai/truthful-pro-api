@@ -183,10 +183,11 @@ app.post('/webhooks/whatsapp', async (c) => {
     if (upd.meta.changes) {
       await audit(c, 'wa.verified', null)
       if (c.env.WA_TOKEN && c.env.WA_PHONE_NUMBER_ID) { // free reply inside the 24h service window; failure is harmless
-        c.executionCtx?.waitUntil?.(fetch(`${c.env.WA_GRAPH_BASE ?? 'https://graph.facebook.com/v21.0'}/${c.env.WA_PHONE_NUMBER_ID}/messages`, {
+        const reply = fetch(`${c.env.WA_GRAPH_BASE ?? 'https://graph.facebook.com/v21.0'}/${c.env.WA_PHONE_NUMBER_ID}/messages`, {
           method: 'POST', headers: { authorization: `Bearer ${c.env.WA_TOKEN}`, 'content-type': 'application/json' },
           body: JSON.stringify({ messaging_product: 'whatsapp', to: m.from, type: 'text', text: { body: 'تم التحقق ✅ ارجع إلى التطبيق: https://app.truthfulclearance.com / Verified ✅ Return to the app: https://app.truthfulclearance.com' } }),
-        }).catch(() => {}))
+        }).catch(() => {})
+        try { c.executionCtx?.waitUntil?.(reply) } catch { /* no execution context (tests): the reply is already in flight */ }
       }
     }
   }
