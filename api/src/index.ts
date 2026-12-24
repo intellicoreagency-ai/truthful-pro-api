@@ -5,7 +5,7 @@ import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUS
 import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
 import { sendOtp } from './sms'
 import { staff } from './staff'
-import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
+import { scanBytes, scannerMode, uploadsBlocked, wakeScanner } from './scanner'
 import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, requiredFileSlots, documentExpiry } from './docMatch'
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
@@ -891,6 +891,17 @@ authed.post('/requests/:id/acknowledgments', async (c) => {
 })
 
 // ---------- Files (encrypted before they reach storage) ----------
+/** Wake the scanner/inspect service when a signed-in customer opens "start transaction" (بدء معاملة),
+ *  so its cold start overlaps filling the form. Authenticated (authed router), rate-limited per user
+ *  and per IP, sends no file and returns no scanner detail — just { ok: true }. */
+authed.post('/files/warm', async (c) => {
+  const uid = c.get('userId')
+  if (!(await allow(c.env, `fwarm:${uid}`, 12, 3600)) || !(await allow(c.env, `fwarm:i:${clientIp(c)}`, 60, 3600))) {
+    return c.json({ error: 'too_many_requests' }, 429)
+  }
+  await wakeScanner(c.env) // result intentionally not exposed
+  return c.json({ ok: true }, 202)
+})
 /** Instant check when the customer picks a file: is it the document this slot asks for? Nothing is stored. The same rule decides again at upload. */
 authed.put('/files/check', async (c) => {
   const uid = c.get('userId'), slot = c.req.header('x-doc-slot') ?? ''

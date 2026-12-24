@@ -15,7 +15,8 @@ import {colors,layout,radius,space,type} from '../theme';
 import {applicantAge,makeId,type ClientFile,type ClientRequest} from '../clientModel';
 import {toE164} from '../auth/phone';
 import {attachClientDocument,getBytes,previewFile} from '../clientStorage';
-import {ApiError,checkDocument} from '../api';
+import {ApiError,checkDocument,warmScanner} from '../api';
+import {SLOT_STATE_LABEL,type SlotState} from './slotState';
 import {apiEnabled,hasSession} from '../api';
 import {PREVIEW_TOOLS} from '../env';
 import {LEGAL_VERSION} from '../legal';
@@ -50,7 +51,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
     [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}))),
     [priceCase,setPriceCase]=useState<number>(initial?.pricing?.case??0),[pages,setPages]=useState<number>(initial?.pricing?.pages??1),
-    [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&toE164(initial?.phone??defaults.phone))),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+    [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&toE164(initial?.phone??defaults.phone))),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[slotStates,setSlotStates]=useState<Record<string,SlotState>>({});
   const fee=priceFor(serviceId,action.id),quoteOnly=quoteOnlyFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
   const gov=publishedGov?.lump&&fee!==undefined?undefined:publishedGov;
   const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
@@ -67,6 +68,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     :step===2?(!namesDistinct?tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.'):(()=>{const n=required.filter(d=>d.field?!fields[d.id]?.trim():(!files[d.id]||!!files[d.id].rejected)).length;return n?(ar?`بقي ${digit(n,lang)} من المطلوب.`:LEFT[lang]?.(n)??`${n} required item${n===1?'':'s'} left.`):''})())
     :step===3&&!accepted?tx('أكّد صحة البيانات ووافق على الشروط للمتابعة.','Confirm your details and accept the terms to continue.'):'';
 
+  useEffect(()=>{warmScanner()},[]); // opening "بدء معاملة" wakes the document scanner while the form is filled
   useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(step>1){setStep(step-1);return true}return false});return ()=>sub.remove()},[step]);
   const latest=useRef<()=>ClientRequest>(()=>build('draft'));latest.current=()=>build('draft');
   useEffect(()=>()=>{if(!doneRef.current)onKeep?.(latest.current())},[]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,12 +78,13 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     // A submitted request carries only documents that apply (e.g. no medical certificate after the date of birth changed to under 18).
     const sent=state==='submitted'?applicableDocs.flatMap(d=>files[d.id]&&!files[d.id].rejected?[files[d.id]]:[]):Object.values(files);
     return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],pricing:{case:priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'الطلب بانتظار المزامنة والتحقق':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request awaiting sync and verification':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
-  const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void attachClientDocument({ar:d.ar,en:d.en},lang).then(async f=>{if(!f)return;const verdict=await checkDocument(d.id,await getBytes(f),f.mime);setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}));if(verdict==='review')setMessage(tx('لم نتمكن من قراءة هذا الملف أو التأكد منه. احتفظنا به وسيراجعه موظف، وقد نطلب نسخة أوضح.','We could not read or confirm this file. We kept it and a member of staff will review it; we may ask for a clearer copy.'))}).catch(e=>{const code=e instanceof ApiError?e.code:e instanceof Error?e.message:'';
+  const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void attachClientDocument({ar:d.ar,en:d.en},lang).then(async f=>{if(!f)return;const verdict=await checkDocument(d.id,await getBytes(f),f.mime);setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}));setSlotStates(a=>({...a,[d.id]:!live||verdict!=='review'?'accepted':'review'}));if(verdict==='review')setMessage(tx('لم نتمكن من قراءة هذا الملف أو التأكد منه. احتفظنا به وسيراجعه موظف، وقد نطلب نسخة أوضح.','We could not read or confirm this file. We kept it and a member of staff will review it; we may ask for a clearer copy.'))}).catch(e=>{if(e instanceof ApiError&&e.code==='wrong_document')setSlotStates(a=>({...a,[d.id]:'rejected'}));const code=e instanceof ApiError?e.code:e instanceof Error?e.message:'';
     setMessage(code==='wrong_document'&&e instanceof ApiError?e.message_?tr(e.message_,lang):tx('هذا ليس المستند المطلوب. ارفع المستند الصحيح.','This is not the requested document. Upload the correct one.')
     :code==='format'||code==='unsupported_type'?tx('صيغة الملف غير مقبولة. ارفع PDF أو JPG أو PNG سليماً.','That file format is not accepted. Upload a valid PDF, JPG or PNG.')
     :code==='size'||code==='too_large'?tx('الملف أكبر من الحد الأقصى ٥ ميغابايت. ارفع نسخة أصغر.','The file is over the 5 MB limit. Upload a smaller copy.')
     :code==='empty'?tx('الملف فارغ. اختر ملفاً سليماً.','The file is empty. Choose a valid file.')
     :tx('تعذر رفع الملف. أعد المحاولة.','Upload failed. Please retry.'))}).finally(()=>setBusy(false))};
+  const slotBadge=(id:string)=>{const st=files[id]?.rejected?'rejected':slotStates[id];if(!st)return null;return <View pointerEvents="none" style={[styles.slotBadge,st==='accepted'?styles.slotOk:st==='rejected'?styles.slotBad:styles.slotReview]}><Txt lang={lang} bold numberOfLines={1} style={{...styles.slotBadgeText,color:st==='accepted'?'#14632B':st==='rejected'?colors.danger:'#7A4A00'}}>{SLOT_STATE_LABEL[st][lang]}</Txt></View>};
   const labels=[tx('البيانات','Details'),tx('المستندات','Documents'),tx('المراجعة','Review'),tx('الدفع','Payment'),tx('التأكيد','Confirm')];
 
   return <GlassScreen>
@@ -146,7 +149,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
                 <Icon name="file" size={20} color={colors.brand}/>
                 <View style={g.flex1}><Txt lang={lang} style={g.meta}>{tx('نوع المستند: ','Document type: ')+tr(d,lang)}</Txt><Txt lang="en" bold style={styles.fileName} numberOfLines={1}>{f.name}</Txt></View>
                 <IconButton icon="eye" label={tx('معاينة ','Preview ')+tr(d,lang)} onPress={()=>void previewFile(f).catch(()=>setMessage(tx('تعذرت المعاينة','Preview failed')))}/>
-                <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>setFiles(a=>{const n={...a};delete n[d.id];return n})}/>
+                <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>{setFiles(a=>{const n={...a};delete n[d.id];return n});setSlotStates(a=>{const n={...a};delete n[d.id];return n})}}/>
               </View>
               :<Txt lang={lang} style={g.meta}>{tx('PDF أو JPG أو PNG • حتى ٥ ميغابايت','PDF, JPG or PNG • up to 5 MB')}</Txt>}
             <GlassButton lang={lang} icon="upload" busy={busy} label={f?tx('استبدال الملف','Replace file'):tx('رفع الملف','Upload file')} accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)} onPress={()=>upload(d)}/>
@@ -155,16 +158,17 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     {uploadDocs.length>0&&<View style={styles.full}><SectionTitle lang={lang}>{tx('المستندات','Documents')}</SectionTitle></View>}
     <View style={[styles.docGrid,{flexDirection:row}]}>
       {uploadDocs.map((d,i)=>({d,i,r:rank(d.id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(({d},i,all)=>{
-        const f=files[d.id],optional=d.id==='core-other'?tx(' (اختياري)',' (optional)'):'',label=tileName(d,lang)+(d.optional?optional:'\u00A0*'),wide=all.length%2===1&&i===all.length-1;
-        return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)+optional} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn]}>
+        const f=files[d.id],optional=d.id==='core-other'?tx(' (اختياري)',' (optional)'):'',label=tileName(d,lang)+(d.optional?optional:'\u00A0*'),wide=all.length%2===1&&i===all.length-1,st=f?.rejected?'rejected':slotStates[d.id];
+        return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)+optional+(st?' — '+SLOT_STATE_LABEL[st][lang]:'')} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn,st==='rejected'&&styles.chipTileBad,st==='review'&&styles.chipTileReview]}>
           <GlassFill radius={22}/>
           <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
           <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
           {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
+          {slotBadge(d.id)}
           <View pointerEvents="none" style={[styles.chipArrow,f&&styles.chipDone]}><Icon name={f?'check':'upload'} size={f?14:16} color={f?colors.white:colors.brand}/></View>
           {f&&<View style={[styles.tileTools,{flexDirection:row}]}>
             <IconButton icon="eye" label={tx('معاينة ','Preview ')+tr(d,lang)} onPress={()=>void previewFile(f).catch(()=>setMessage(tx('تعذرت المعاينة','Preview failed')))}/>
-            <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>setFiles(a=>{const n={...a};delete n[d.id];return n})}/>
+            <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>{setFiles(a=>{const n={...a};delete n[d.id];return n});setSlotStates(a=>{const n={...a};delete n[d.id];return n})}}/>
           </View>}
         </ScalePressable>})}
     </View>
@@ -279,6 +283,12 @@ const styles=StyleSheet.create({
   chipFile:{fontSize:type.caption,color:colors.muted,textAlign:'center',marginTop:2,maxWidth:'100%'},
   chipWide:{width:'100%',minHeight:60,borderRadius:30},
   chipTileOn:{borderWidth:1.5,borderColor:colors.brand,borderBottomColor:colors.brand},
+  chipTileBad:{borderWidth:1.5,borderColor:colors.danger,borderBottomColor:colors.danger},
+  chipTileReview:{borderWidth:1.5,borderColor:'#B26A00',borderBottomColor:'#B26A00'},
+  // marginHorizontal:-24 reclaims the tile's icon padding so the label fits whole at 320px wide
+  slotBadge:{alignSelf:'center',marginTop:6,marginHorizontal:-24,paddingHorizontal:8,paddingVertical:2,borderRadius:999,borderCurve:'continuous'},
+  slotOk:{backgroundColor:'#E3F2E6'},slotBad:{backgroundColor:'#FBE7E3'},slotReview:{backgroundColor:'#FFF1D6'},
+  slotBadgeText:{fontSize:11,lineHeight:16,textAlign:'center'},
   chipInner:{alignItems:'center',justifyContent:'center',gap:6},
   chipTitle:{fontSize:type.subhead,lineHeight:20,textAlign:'center'},
   tileTools:{gap:2},
