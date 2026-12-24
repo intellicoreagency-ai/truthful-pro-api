@@ -1018,7 +1018,13 @@ authed.put('/files/check', async (c) => {
     message: { ar: `لم نتعرّف على ${a} في هذا الملف. ارفع صورة واضحة لـ${a} نفسه.`, en: `We could not recognise ${e} in this file. Upload a clear copy of it.` } }, 422)
   if (verdict.status === 'mismatch') return c.json({ error: 'wrong_document', expected: want, detected: TYPE_LABEL[verdict.detected],
     message: { ar: `هذا الملف لا يبدو ${a}. ارفع ${a} نفسه.`, en: `This file does not look like ${e}. Please upload ${e} itself.` } }, 422)
-  return c.json({ check: verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review' })
+  // A review must say why, exactly as the upload answer does: 'inspector_unavailable' (scanner/OCR
+  // down, e.g. stale ClamAV signatures) is not the same as an unreadable file, and collapsing both
+  // into a bare 'review' masked a scanner outage as if the document itself were merely unclear.
+  // Review is never a match: the file is kept for a person, and wrong_document is only for a file
+  // that was actually read and showed another document, or no sign of the requested one.
+  return c.json({ check: verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review',
+    ...(verdict.status === 'review' ? { reason: verdict.reason } : {}) })
 })
 authed.put('/requests/:id/files', async (c) => {
   const id = c.req.param('id'), uid = c.get('userId')
