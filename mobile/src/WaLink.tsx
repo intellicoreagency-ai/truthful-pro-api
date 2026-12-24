@@ -17,6 +17,7 @@ export function WaLink({lang}:{lang:Lang}){
   const [ok,setOk]=useState(false);
   const [phone,setPhone]=useState('');
   const [linked,setLinked]=useState(false);
+  const [code,setCode]=useState('');
   useEffect(()=>{let live=true;void waAvailable().then(v=>{if(live)setOk(v)});return()=>{live=false};},[]);
   const wa=useWaVerification(lang,'link',()=>setLinked(true));
   if(!ok)return null;
@@ -32,6 +33,12 @@ export function WaLink({lang}:{lang:Lang}){
     </>:<>
       <Txt lang={lang} style={g.body}>{t.step1} {t.step2} {t.step3}</Txt>
       <Txt lang={lang} style={g.body}>{t.waSent} {wa.challenge.code}</Txt>
+      {wa.needsCode&&<>
+        <Txt lang={lang} style={g.body}>{t.waCodePromptLink}</Txt>
+        <GlassField lang={lang} label={t.codeLabel} value={code} onChangeText={v=>{setCode(v.replace(/\D/g,'').slice(0,6));wa.setError('');}}
+          keyboardType="number-pad" autoComplete="one-time-code" maxLength={6}/>
+        <GlassButton lang={lang} primary label={t.waCodeBtnLink} busy={wa.busy} onPress={()=>void wa.submitCode(code)}/>
+      </>}
       {!!wa.error&&<Note lang={lang} tone="danger">{wa.error}</Note>}
       <GlassButton lang={lang} primary label={t.waAgain} onPress={wa.openWhatsApp}/>
       {!!wa.stagingConfirm&&<GlassButton lang={lang} label={t.stagingConfirm} onPress={wa.stagingConfirm}/>}

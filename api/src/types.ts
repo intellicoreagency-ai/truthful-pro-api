@@ -5,10 +5,7 @@ export interface Env {
   OTP_TTL_SECONDS?: string
   PEPPER: string
   DATA_KEY: string
-  TWILIO_SID?: string
-  TWILIO_TOKEN?: string
-  TWILIO_FROM?: string
-  DEV_OTP_ECHO?: string
+  DEV_OTP_ECHO?: string         // local tests only: echoes the customer OTP code; ignored in production/staging (no SMS/template delivery exists)
   ALLOWED_ORIGINS?: string
   OWNER_SETUP_KEY?: string      // secret, 24+ random chars: lets the owner enrol their authenticator app once
   WEBAUTHN_RP_ID?: string       // e.g. ops.example.com (defaults to the request host)
@@ -44,7 +41,6 @@ export interface Env {
   WA_VERIFY_TOKEN?: string      // any random string you also enter in Meta's webhook setup
   WA_TOKEN?: string             // optional: lets us send a free confirmation reply
   WA_PHONE_NUMBER_ID?: string   // optional, needed with WA_TOKEN
-  WA_OTP_TEMPLATE?: string      // name of the approved WhatsApp *authentication* template (paid by Meta per message)
   STAGING_TESTER_PHONES?: string // STAGING ONLY: comma-separated E.164 numbers that may confirm sign-in without WhatsApp (ignored unless ENVIRONMENT=staging)
   WA_GRAPH_BASE?: string        // defaults to https://graph.facebook.com/v21.0 (override only for local tests)
 }

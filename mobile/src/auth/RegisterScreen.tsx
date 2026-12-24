@@ -1,13 +1,13 @@
 import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
-import {ApiError,recordConsent,registerEmail,setServerEmail,setServerName,socialProfile} from '../api';
+import {ApiError,recordConsent,registerEmail,setServerEmail,setServerName,socialProfile,waAvailable} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
 import {authCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {biometricReady,biometricSignIn,biometricSupported,enableBiometric} from './biometric';
 import {SocialButtons} from './SocialButtons';
 import {socialSignIn,type SocialProvider} from './social';
-import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,TextLink,type AuthText,AText} from './AuthKit';
+import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,SecondaryButton,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
 import {Icon} from '../Icons';
 import {glass,authGlass,space,type} from '../theme';
@@ -17,14 +17,14 @@ type Props={
   lang:Lang;onLanguage:(l:Lang)=>void;logo:number;Text?:AuthText;inputFont?:string;
   /** 'register' = name, email, password. 'complete' = signed in with Google/Apple (account exists): name and email are pre-filled, only the consent is left. */
   mode:'register'|'complete';
-  onSignedIn:(verifiedPhone?:string)=>void;onLogin:()=>void;onLegal:(k:'terms'|'privacy')=>void;
+  onSignedIn:(verifiedPhone?:string)=>void;onLogin:()=>void;onWhatsApp?:()=>void;onLegal:(k:'terms'|'privacy')=>void;
   /** Google/Apple from the registration containers: signed in (isNewUser still needs the consent/complete step). */
   onSocialSignedIn?:(isNewUser:boolean)=>void;
 };
 const strong=(p:string)=>p.length>=8&&/\p{L}/u.test(p)&&/\d/.test(p);
 
-/** Create account: name, email, password. No phone and no WhatsApp step (owner, 22 Dec 2026). */
-export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onLegal,onSocialSignedIn}:Props){
+/** Create account: name, email, password — or register/continue via WhatsApp (owner, 24 Dec 2026). 'complete' also serves a new WhatsApp account (name/email/consent still missing). */
+export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onWhatsApp,onLegal,onSocialSignedIn}:Props){
   const t=pick(authCopy,lang),ar=isRTL(lang);
   const T=AText;
   const social=mode==='complete'; // Google/Apple: the account and its verified email already exist
@@ -33,6 +33,8 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
   const [bioOn,setBioOn]=useState(false);const [bioCan,setBioCan]=useState(false);
   useEffect(()=>{let live=true;void biometricSupported().then(v=>{if(live)setBioCan(v)});return()=>{live=false};},[]);
   const [saveError,setSaveError]=useState('');const [saving,setSaving]=useState(false);
+  const [waOk,setWaOk]=useState(false);
+  useEffect(()=>{let live=true;if(mode==='register')void waAvailable().then(v=>{if(live)setWaOk(v)});return()=>{live=false};},[mode]);
   const clear=(k:keyof typeof errors)=>setErrors(x=>({...x,[k]:undefined}));
 
   const validate=()=>{
@@ -76,7 +78,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     <View style={s.form}>
       <RoundedField lang={lang} Text={T} inputFont={inputFont} label={t.name} icon="user" value={name} onChangeText={v=>{setName(v);clear('name');}}
         placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
-      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social}
+      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social||!socialProfile().email}
         placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
         hint={social?undefined:t.emailHint} error={errors.email}/>
       {!social&&<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
@@ -86,6 +88,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
       {/* Biometric + Google + Apple containers, always visible (owner, 24 Dec 2026): each enables
           automatically once configured; until then it is disabled with a "coming soon" tag — see social.ts */}
       {!social?<SocialButtons lang={lang} Text={T} mode="register" onPress={socialPress} onBio={bioPress} busy={saving}/>:null}
+      {!social&&waOk&&onWhatsApp?<SecondaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={onWhatsApp}/>:null}
       {/* consent sentence with the legal links inline, same as sign-in (owner, 24 Dec 2026); no duplicated legal row */}
       <T lang={lang} style={[s.notice,align]}>{t.regNoticePre} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('terms')}>{t.terms}</Text> {t.and} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('privacy')}>{t.privacy}</Text>{t.regNoticePost}</T>
     </View>

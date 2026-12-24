@@ -35,12 +35,12 @@ bucket_name = "truthful-pro-v2-documents"
 # Secrets (never commit): wrangler secret put <NAME>
 #   PEPPER        random 32+ bytes, base64  (OTP + phone hashing)
 #   DATA_KEY      random 32 bytes, base64   (AES-GCM for phone + documents)
-#   TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM   (SMS delivery)
+#   (no Twilio / WhatsApp-template OTP secrets: phone verification is client-initiated WhatsApp only)
 
 # ============================ STAGING (separate Worker, database and file store) ============================
 # Deploy ONLY with:  npx wrangler deploy --env staging   (see docs/STAGING.md). Never touches the default Worker above.
 # Safety: no outbound messages or payments are possible in staging as configured here:
-#   - WhatsApp: WA_TOKEN / WA_OTP_TEMPLATE are NOT set, so the server never sends a WhatsApp message;
+#   - WhatsApp: WA_TOKEN is NOT set, so the server never sends a WhatsApp message (no authentication template exists);
 #   - email: EMAIL_MODE is NOT set, so nothing is emailed (the outbox only queues);
 #   - payments: there is no payment gateway in the code; payments are reported and verified by hand.
 [env.staging]

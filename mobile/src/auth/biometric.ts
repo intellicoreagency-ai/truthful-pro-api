@@ -22,13 +22,13 @@ export async function biometricKind():Promise<BiometricKind|null>{
 /** The sign-in button is shown only when the fingerprint is on AND a saved session exists. */
 export async function biometricReady(){return (await biometricSupported())&&(await biometricArmed())&&(await biometricSessionSaved())}
 async function check(promptMessage:string,cancelLabel:string){
-  const r=await LocalAuthentication.authenticateAsync({promptMessage,cancelLabel,disableDeviceFallback:false});
+  const r=await LocalAuthentication.authenticateAsync({promptMessage,cancelLabel,disableDeviceFallback:true}); // fingerprint/face only, no device PIN
   return r.success;
 }
-/** Fingerprint/face check, then resume the saved session. Resolves false on cancel or when the session is no longer valid. */
-export async function biometricSignIn(prompt:string,cancel:string){
-  if(!(await check(prompt,cancel)))return false;
-  return resumeBiometricSession();
+/** Resume the saved session; reading it triggers the OS fingerprint/face prompt (requireAuthentication),
+ *  so there is no separate UI check to bypass or duplicate. Resolves false on cancel or a dead session. */
+export async function biometricSignIn(prompt:string,_cancel:string){
+  return resumeBiometricSession(prompt);
 }
 /** Turns the fingerprint sign-in on after a successful sign-in (asks for one check to confirm it is really the owner). */
 export async function enableBiometric(prompt:string,cancel:string){
