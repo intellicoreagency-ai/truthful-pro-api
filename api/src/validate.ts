@@ -25,6 +25,15 @@ export function sniffFile(b: Uint8Array): FileKind | null {
   return null
 }
 
+/** Decode a percent-encoded header (x-file-name / x-file-label). A malformed escape
+ *  (e.g. "100%.pdf") must never throw: fall back to the raw value, which safeFileName
+ *  then sanitises. Callers decode BEFORE storing anything, so a bad name can never
+ *  leave an orphaned object behind. */
+export function decodeHeader(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  try { return decodeURIComponent(raw) } catch { return raw }
+}
+
 /** Strip path parts, control and bidi-override characters; cap the length. */
 export function safeFileName(raw: string | null | undefined, fallbackExt: string): string {
   let n = (raw ?? '').split(/[\\/]/).pop() ?? ''
