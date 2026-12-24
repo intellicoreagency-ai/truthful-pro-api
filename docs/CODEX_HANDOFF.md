@@ -23,12 +23,13 @@ Staging: customer app https://truthful-pro-app-staging.pages.dev, manager app ht
 - Do not create new screens from scratch in Figma; improve the existing screens only.
 - Do not change a price without a source (owner's message, his price file, or the sites he named).
 
-## Pricing rules (owner's decisions, 7 Dec 2026)
+## Pricing rules (owner's decisions, 7 Dec 2026; rate and fixed cases updated 24 Dec 2026)
 
 - Our fee is paid in advance with the request; no work starts before payment (payment gate in `api/src/staff.ts`, `payGate`). Government fees are paid by the customer directly to the authority via the link the team sends; the customer uploads the receipt.
-- **Our fee where the transaction has no fixed price:** 30% of the outside (government) fees; if the outside fees are under AED 500, our fee is AED 150. Implemented as `FEE_RATE=0.3`, `FEE_MIN_AED=150` in `mobile/src/servicePrices.ts`.
-- **Fixed prices** from the owner's file `TRUTHFUL1_Pricing_and_Commissions_Clear-2026.xlsx` are in `SERVICE_PRICES` (same file). They win over the 30% rule and are invoiced automatically on submit.
-- **Company and commercial Ejari: AED 5,000 fixed, all in** for registration and renewal. Residential registration and renewal use the normal 30%/AED 150 rule once an outside fee is verified. The team quotes residential requests until then.
+- **Our fee where the transaction has no fixed price:** 33% of the outside (government) fees, AED 150 minimum (owner, 24 Dec 2026). Implemented as `FEE_RATE=0.33`, `FEE_MIN_AED=150` in `mobile/src/servicePrices.ts`.
+- **Fixed prices** from the owner's file `TRUTHFUL1_Pricing_and_Commissions_Clear-2026.xlsx` are in `SERVICE_PRICES` (same file). They win over the 33% rule and are invoiced automatically on submit. AED 1,000 fixed (24 Dec 2026): new residency issuance, entry visa issuance, work permit issue and renewal, worker transfer.
+- **Debt collection is quote-only** (24 Dec 2026): from AED 10,000 upfront (the team confirms the amount) + 15% of the awarded amount only; never invoiced automatically (`QUOTE_ONLY_PRICES` in `mobile/src/servicePrices.ts`, gated again in `api/src/finance.ts`).
+- **Company and commercial Ejari: AED 5,000 fixed, all in** for registration and renewal. Residential registration and renewal use the normal 33%/AED 150-minimum rule once an outside fee is verified. The team quotes residential requests until then.
 - The customer sees government fees + our fee as one estimate, in AED or USD from a drop-down (`mobile/src/ui/Currency.tsx`). Invoices are issued and paid in AED only.
 - Price sources: MOHRE directory (mohre.gov.ae), Amer centre (ameralthaki.ae/services and the owner's Amer PDFs), Al Adheed sheets (private notary, Dubai Courts services). Take every outside price from these sources only.
 

@@ -1,5 +1,6 @@
 // The Company's own fee (AED) per service and transaction, paid in advance when the request is submitted.
-// Source: the owner's price file "TRUTHFUL1 Pricing and Commissions" (items marked approved there), 7 Dec 2026.
+// Source: the owner's price file "TRUTHFUL1 Pricing and Commissions" (items marked approved there), 7 Dec 2026,
+// as updated by the owner's decision and price list of 24 Dec 2026 (33% / AED 150 minimum; AED 1,000 fixed cases below).
 // Only exact matches are listed; every other transaction is priced by the team before any work starts.
 // Government fees are separate: the customer pays them to the authority through the link the team sends.
 // After editing, run `node --import ./scripts/ts-resolve.mjs scripts/export-slots.mts` (the server reads the exported copy).
@@ -12,7 +13,6 @@ export const SERVICE_PRICES:Record<string,number>={
   'rta-companies:register-vehicle':1500, // RTA: معاملة أو تصريح جديد
   'rta-companies:renew-vehicle':1500, // RTA: تجديد تصريح أو معاملة
   'rta-companies:manage-fleet':2500, // RTA: خدمات مركبات أو شركات
-  'courts-legal-companies:collect-claims':10000, // تحصيل الديون: فتح ملف تحصيل جديد + 15%
   'company-formation:issue-licence':5000, // إصدار رخصة جديدة (المناطق الحرة / SEDD)
   'trade-licenses:renew-licence':2500, // تجديد رخصة (المناطق الحرة / SEDD)
   'trade-licenses:amend-licence':1500, // DED: تعديل رخصة
@@ -29,13 +29,27 @@ export const SERVICE_PRICES:Record<string,number>={
   'license-amendments:amend-details':1500, // DED: تعديل رخصة
   'license-amendments:amend-activity':1000, // DED: إضافة نشاط
   'license-amendments:amend-owners':1000, // DED: تعديل شركاء أو بيانات
+  'labor-employment:issue-permit':1000, // إصدار تصريح عمل (ثابتة، 24 Dec 2026)
+  'labor-employment:renew-permit':1000, // تجديد تصريح العمل (ثابتة، 24 Dec 2026)
+  'labor-employment:transfer-worker':1000, // نقل العامل (ثابتة، 24 Dec 2026)
+  'work-permits:issue-permit':1000, // إصدار تصريح عمل (ثابتة، 24 Dec 2026)
+  'work-permits:renew-permit':1000, // تجديد تصريح العمل (ثابتة، 24 Dec 2026)
 };
+/**
+ * Quote-only transactions (owner, 24 Dec 2026): never invoiced automatically at submission.
+ * Debt collection: from AED 10,000 upfront (the team confirms the actual upfront amount for the claim)
+ * plus 15% of the awarded amount only. The team prices it by a manual quotation the customer approves.
+ */
+export const QUOTE_ONLY_PRICES:Record<string,{fromAed:number;awardedRate:number}>={
+  'courts-legal-companies:collect-claims':{fromAed:10000,awardedRate:0.15},
+};
+export const quoteOnlyFor=(serviceId:string,actionId:string)=>QUOTE_ONLY_PRICES[serviceId+':'+actionId];
 /** Fixed fee in AED for this service and transaction, or undefined when the team prices it. */
 export const priceFor=(serviceId:string,actionId:string):number|undefined=>SERVICE_PRICES[serviceId+':'+actionId];
 /** The dirham is pegged to the US dollar at 3.6725; shown for information only (payment is in AED). */
 /** Where a transaction has no fixed fee, our estimated fee is this share of the outside fees, never below FEE_MIN_AED.
- *  Owner's decision, 7 Dec 2026: 30%; under AED 500 of outside fees our fee is AED 150 (30% of 500 = 150, so this is the same as a 150 minimum). The team still confirms the quote. */
-export const FEE_RATE:number|null=0.3;
+ *  Owner's decision, 24 Dec 2026: 33% of the government fees, with an AED 150 minimum. The team still confirms the quote. */
+export const FEE_RATE:number|null=0.33;
 export const FEE_MIN_AED=150;
 export const rateFee=(govAed:number):number|undefined=>FEE_RATE===null?undefined:Math.max(FEE_MIN_AED,Math.round(govAed*FEE_RATE));
 export const AED_PER_USD=3.6725;
@@ -43,13 +57,21 @@ export const AED_PER_USD=3.6725;
 
 import {govFeesFor} from './govFees';
 /**
- * Our fee (AED) for one price case of a transaction — the single rule both apps and the server use (owner, 11 Dec 2026):
- * 30% of the government fee of that case (AED 150 minimum); a fee the owner set for the case (translation) wins;
- * an all-in lump (Ejari) adds nothing on top; with no government price, the fixed price from the owner's file applies.
+ * Our fee (AED) for one price case of a transaction — the single rule both apps and the server use
+ * (owner, 11 Dec 2026, rate updated 24 Dec 2026):
+ * quote-only transactions (debt collection) have no automatic fee; an all-in lump (Ejari) adds nothing on top;
+ * a fixed fee the owner set (e.g. AED 1,000 for new residency, entry visa, work permit issue/renewal, worker
+ * transfer) wins over the percentage; a fee set for the case (translation) wins next; otherwise 33% of the
+ * government fee of that case, AED 150 minimum.
  */
 export const feeForCase=(serviceId:string,actionId:string,i:number):number|undefined=>{
+  if(quoteOnlyFor(serviceId,actionId))return undefined;
   const g=govFeesFor(serviceId,actionId);
-  if(!g)return priceFor(serviceId,actionId);
+  if(g&&!g.totals[i])return undefined;
+  if(g?.lump)return 0;
+  const fixed=priceFor(serviceId,actionId);
+  if(fixed!==undefined)return fixed;
+  if(!g)return undefined;
   const t=g.totals[i];if(!t)return undefined;
-  return g.lump?0:g.fees?.[i]??rateFee(t.aed);
+  return g.fees?.[i]??rateFee(t.aed);
 };
