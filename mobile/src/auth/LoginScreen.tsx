@@ -10,7 +10,8 @@ import {authCopy,flowCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {AuthScaffold,PrimaryButton,RoundedField,SecondaryButton,StepTransition,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
-import {glass,authGlass,space,type} from '../theme';
+import {LinearGradient} from 'expo-linear-gradient';
+import {glass,authGlass,lux,space,type} from '../theme';
 import {Icon} from '../Icons';
 import {pick,isRTL} from '../i18n';
 
@@ -50,7 +51,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
   const [bio,setBio]=useState(false),[bioHw,setBioHw]=useState(false);
   const [waOk,setWaOk]=useState(false);const [waPhone,setWaPhone]=useState('');const [waCode,setWaCode]=useState('');
   useEffect(()=>{let live=true;void waAvailable().then(v=>{if(live)setWaOk(v)});return()=>{live=false};},[]);
-  const wa=useWaVerification(lang,'register',info=>onVerified({isNewUser:info.isNewUser,phone:info.phone})); // register/continue: a new number creates the account after the reply code, a linked one signs in
+  const wa=useWaVerification(lang,'signin',info=>onVerified({isNewUser:info.isNewUser,phone:info.phone}));
   // A persisted WhatsApp attempt (returning from WhatsApp) reopens the waiting step by itself.
   useEffect(()=>{if(wa.challenge&&step==='password')setStep('whatsapp');},[wa.challenge,step]);
   const waStartFlow=()=>{const p=toE164(waPhone);if(!p){wa.setError(t.e_phone);return;}void wa.start(p,{open:true});};
@@ -99,8 +100,11 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
       <View style={[s.row,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}><T lang={lang} style={s.muted}>{t.noAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toRegister} onPress={onRegister}/></View>
       {/* support is a WhatsApp click only (owner, 24 Dec 2026): icon + label in its container, no number displayed */}
       <Pressable accessibilityRole="link" accessibilityLabel="WhatsApp" onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})} style={s.waSupport}>
-        <Icon name="whatsapp" size={18} color={glass.link}/>
-        <T lang={lang} style={s.waSupportText}>WhatsApp</T>
+        <LinearGradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+        <View pointerEvents="none" style={{flexDirection:'row',alignItems:'center',gap:space.sm}}>
+          <Icon name="whatsapp" size={18} color="#1A1508"/>
+          <T lang={lang} style={s.waSupportText}>WhatsApp</T>
+        </View>
       </Pressable>
     </>}>
     <StepTransition stepKey={step}>
@@ -109,7 +113,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
             <RoundedField lang={lang} Text={T} label={t.phone} value={waPhone} onChangeText={v=>{setWaPhone(v);wa.setError('');}} ltr
               placeholder={t.phonePh} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={20}/>
             {!!wa.error&&<T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{wa.error}</T>}
-            <PrimaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={waStartFlow} busy={wa.busy}/>
+            <PrimaryButton lang={lang} Text={T} label={t.waContinue} onPress={waStartFlow} busy={wa.busy}/>
           </>:<>
             <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.step1} {t.step2} {t.step3}</T>
             <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.waSent} {wa.challenge.code}</T>
@@ -132,7 +136,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
           {formError}
           <PrimaryButton lang={lang} Text={T} label={t.signIn} onPress={()=>void signIn()} busy={busy}/>
           <SocialButtons lang={lang} Text={T} mode="login" onPress={social} onBio={()=>{if(bioHw&&bio)void bioSignIn();else setErr({field:'form',key:'bioFirst'});}}/>
-          {waOk&&<SecondaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={()=>{setErr(null);wa.setError('');setStep('whatsapp');}}/>}
+          {waOk&&<SecondaryButton lang={lang} Text={T} label={t.waContinue} onPress={()=>{setErr(null);wa.setError('');setStep('whatsapp');}}/>}
           {/* consent sentence with the legal links inline (owner, 24 Dec 2026); no duplicated legal row */}
           <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.loginNotice} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('terms')}>{t.termsLink}</Text> {t.and} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('privacy')}>{t.privacyLink}</Text></T>
         </View>
@@ -156,8 +160,8 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
 const s=StyleSheet.create({
   form:{gap:space.lg},
   row:{alignItems:'center',gap:space.xs},
-  waSupport:{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:space.sm,backgroundColor:glass.fill,borderColor:glass.border,borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm},
-  waSupportText:{fontSize:type.callout,fontWeight:'700',color:glass.link},
+  waSupport:{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:space.sm,backgroundColor:'#C9A45C',borderColor:'#E8CF94',borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm,overflow:'hidden'},
+  waSupportText:{fontSize:type.callout,fontWeight:'700',color:'#1A1508'},
   muted:{fontSize:type.callout,color:glass.textSoft},
   notice:{fontSize:type.footnote,color:authGlass.soft,lineHeight:type.footnote*1.5},
   formError:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
