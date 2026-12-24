@@ -19,7 +19,6 @@ import {dateText,steps,type ClientRequest} from '../clientModel';
 import {inBucket,type Bucket} from './statusStyle';
 import {useTabBarHeight} from '../navigation/TabBarLayout';
 import {pick,tr,isRTL} from '../i18n';
-import {inputFontFor} from '../ui/fonts';
 
 type Lang=import('../i18n').Lang;
 export type SyncStatus='idle'|'syncing'|'error';
@@ -111,13 +110,13 @@ function RequestCard({lang,r,onOpen,onMissing,reduce}:{lang:Lang;r:ClientRequest
       <StatusBadge lang={lang} status={r.status}/>
       {!closed&&r.status!=='draft'&&<StageBar lang={lang} stage={r.stage}/>}
       {tr(r.whatNow,lang)&&r.status!=='draft'?<View style={[s.what,need&&s.whatNeed,{flexDirection:row}]}>
-        {need&&<Icon name="info" size={18} color="#76592A"/>}
-        <View style={s.flex1}><Txt lang={lang} bold={need} style={{...s.whatText,...(need?{color:'#76592A'}:null)}}>{tr(r.whatNow,lang)}</Txt></View>
+        {need&&<Icon name="info" size={18} color="#E8CF94"/>}
+        <View style={s.flex1}><Txt lang={lang} bold={need} style={{...s.whatText,...(need?{color:'#E8CF94'}:null)}}>{tr(r.whatNow,lang)}</Txt></View>
       </View>:null}
     </ScalePressable>
     <View style={[s.footer,{flexDirection:row}]}>
       {r.status==='needs_documents'
-        ?<ScalePressable accessibilityRole="button" accessibilityLabel={`${t.sendDocs}: ${tr(r.title,lang)}`} onPress={onMissing} rippleColor="rgba(14,21,38,0.18)" style={s.actionPill}>
+        ?<ScalePressable accessibilityRole="button" accessibilityLabel={`${t.sendDocs}: ${tr(r.title,lang)}`} onPress={onMissing} rippleColor="rgba(201,164,92,0.18)" style={s.actionPill}>
           <LinearGradient colors={ORANGE} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
           <View pointerEvents="none" style={[s.actionInner,{flexDirection:row}]}><Icon name="upload" size={16} color={lux.onAction}/><Txt lang={lang} bold style={s.actionText}>{t.sendDocs}</Txt></View>
         </ScalePressable>
@@ -159,16 +158,16 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
       contentContainerStyle={[s.scroll,{paddingTop:headerH+space.md,paddingBottom:barH+space.xxl}]} scrollIndicatorInsets={{top:headerH,bottom:barH}}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void doRefresh()} tintColor={colors.brand} colors={[colors.brand]} progressBackgroundColor="#FFFFFF" progressViewOffset={headerH}/>}>
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>void doRefresh()} tintColor={colors.brand} colors={[colors.brand]} progressBackgroundColor="#141311" progressViewOffset={headerH}/>}>
 
       {syncStatus==='error'&&!loading?<Animated.View entering={FadeIn} style={[s.notice,{flexDirection:row}]} accessibilityLiveRegion="polite">
-        <Icon name="info" size={18} color="#76592A"/><View style={s.flex1}><Txt lang={lang} style={s.noticeText}>{t.offline}</Txt></View>
+        <Icon name="info" size={18} color="#E8CF94"/><View style={s.flex1}><Txt lang={lang} style={s.noticeText}>{t.offline}</Txt></View>
         <ScalePressable accessibilityRole="button" onPress={()=>void doRefresh()} style={s.retry}><Txt lang={lang} bold style={s.retryText}>{t.retry}</Txt></ScalePressable>
       </Animated.View>:null}
 
       {counts.action>0&&bucket!=='action'&&!q?<Animated.View entering={enter(0)} layout={flow}>
         <ScalePressable accessibilityRole="button" accessibilityLabel={`${t.needBanner(counts.action)}. ${t.needShow}`} onPress={()=>setBucket('action')} style={s.needBannerPress}>
-          <LinearGradient colors={['#F6EDD6','#EBD9A8']} start={{x:0,y:0}} end={{x:1,y:1}} style={[s.needBanner,{flexDirection:row}]}>
+          <LinearGradient colors={['#2A2110','#241E12']} start={{x:0,y:0}} end={{x:1,y:1}} style={[s.needBanner,{flexDirection:row}]}>
             <GoldBadge icon="bell" size={38}/>
             <View style={s.flex1}><Txt lang={lang} bold style={s.needText}>{t.needBanner(counts.action)}</Txt></View>
             <Txt lang={lang} bold style={s.needShow}>{t.needShow}</Txt>
@@ -182,7 +181,7 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
         <GoldBadge icon="folder" size={84}/>
         <GoldText lang={lang} style={s.emptyTitle}>{t.emptyTitle}</GoldText>
         <Txt lang={lang} style={s.emptyBody}>{t.emptyBody}</Txt>
-        <ScalePressable accessibilityRole="button" accessibilityLabel={t.start} onPress={onStart} rippleColor="rgba(14,21,38,0.18)" style={s.startBtn}>
+        <ScalePressable accessibilityRole="button" accessibilityLabel={t.start} onPress={onStart} rippleColor="rgba(201,164,92,0.18)" style={s.startBtn}>
           <LinearGradient colors={ORANGE} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
           <View pointerEvents="none" style={[s.actionInner,{flexDirection:row}]}><Icon name="plus" size={20} color={lux.onAction}/><Txt lang={lang} bold style={s.startText}>{t.start}</Txt></View>
         </ScalePressable>
@@ -221,16 +220,16 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
 
     {/* Frosted header: content scrolls beneath it */}
     <View style={s.header} onLayout={e=>setHeaderH(e.nativeEvent.layout.height)}>
-      {!reduce&&<BlurView style={StyleSheet.absoluteFill} tint="light" intensity={70} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined}/>}
-      <LinearGradient pointerEvents="none" colors={reduce?[lux.ivory,lux.ivory]:['rgba(243,245,248,0.92)','rgba(243,245,248,0.72)']} style={StyleSheet.absoluteFill}/>
-      <LinearGradient pointerEvents="none" colors={['rgba(217,188,126,0)','rgba(217,188,126,0.7)','rgba(217,188,126,0)']} start={{x:0,y:0}} end={{x:1,y:0}} style={s.headerLine}/>
+      {!reduce&&<BlurView style={StyleSheet.absoluteFill} tint="dark" intensity={70} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined}/>}
+      <LinearGradient pointerEvents="none" colors={reduce?[lux.ivory,lux.ivory]:['rgba(10,10,11,0.92)','rgba(10,10,11,0.72)']} style={StyleSheet.absoluteFill}/>
+      <LinearGradient pointerEvents="none" colors={['rgba(201,164,92,0)','rgba(201,164,92,0.7)','rgba(201,164,92,0)']} start={{x:0,y:0}} end={{x:1,y:0}} style={s.headerLine}/>
       <View style={s.headerInner}>
         <GoldText lang={lang} style={s.largeTitle}>{t.title}</GoldText>
         <Txt lang={lang} style={s.subtitle}>{loading?t.loading:t.subtitle(list.length+draftCount)}{syncStatus==='syncing'&&loadedOnce?' · …':''}</Txt>
         <LuxCard reduce={reduce} radius={16} contentStyle={[s.search,{flexDirection:row}]}>
           <Icon name="search" size={18} color={colors.brand}/>
-          <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(14,21,38,0.5)"
-            value={query} onChangeText={setQuery} returnKeyType="search" style={[s.searchInput,{fontFamily:inputFontFor(lang),textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'}]}/>
+          <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(184,176,160,0.65)"
+            value={query} onChangeText={setQuery} returnKeyType="search" style={[s.searchInput,ar?{fontFamily:'CairoRegular',textAlign:'right',writingDirection:'rtl'}:{textAlign:'left'}]}/>
           {!!query&&<ScalePressable accessibilityRole="button" accessibilityLabel={t.clear} onPress={()=>setQuery('')} style={s.clear}><View pointerEvents="none"><Icon name="close" size={16} color={colors.muted}/></View></ScalePressable>}
         </LuxCard>
         {/* Four equal filter tiles: everything visible at once, in both directions (no sideways scrolling). */}
@@ -240,7 +239,7 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
               onPress={()=>setBucket(f)} rippleColor={on?'rgba(255,255,255,0.25)':undefined} style={[s.filter,on&&s.filterOn,alert&&!on&&s.filterAlert]}>
               {on&&<LinearGradient colors={[lux.espressoSoft,lux.espresso]} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>}
               <View pointerEvents="none" style={s.filterInner}>
-                <Txt lang="en" bold style={{...s.filterCount,...(on?{color:'#E8D3A2'}:alert?{color:'#8A6A2F'}:null)}}>{String(counts[f])}</Txt>
+                <Txt lang="en" bold style={{...s.filterCount,...(on?{color:'#E8CF94'}:alert?{color:'#C9A45C'}:null)}}>{String(counts[f])}</Txt>
                 <Txt lang={lang} bold={on} numberOfLines={2} style={{...s.filterText,...(on?{color:lux.onDark}:null)}}>{t[f]}</Txt>
               </View>
             </ScalePressable></View>;})}
@@ -255,7 +254,7 @@ const s=StyleSheet.create({
   flex1:{flex:1},
   backdrop:{position:'absolute',top:0,right:0,bottom:0,left:0,overflow:'hidden'},
   orb:{position:'absolute',width:340,height:340,borderRadius:170,borderCurve:'continuous'},
-  orbGold:{backgroundColor:'#AFC0F2',opacity:0.22,top:120,right:-160},
+  orbGold:{backgroundColor:'#C9A45C',opacity:0.22,top:120,right:-160},
   orbSand:{backgroundColor:lux.sand,opacity:0.9,top:520,left:-170},
   scroll:{paddingHorizontal:space.lg,gap:space.lg,width:'100%',maxWidth:600,alignSelf:'center'},
 
@@ -268,19 +267,19 @@ const s=StyleSheet.create({
   searchInput:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.callout,color:colors.ink},
   clear:{width:layout.minTouch,height:layout.minTouch,alignItems:'center',justifyContent:'center',borderRadius:radius.pill,borderCurve:'continuous',overflow:'hidden'},
   filters:{gap:space.sm},
-  filter:{minHeight:58,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(217,188,126,0.55)',backgroundColor:'rgba(255,255,255,0.85)',overflow:'hidden',justifyContent:'center'},
-  filterOn:{borderColor:'rgba(217,188,126,0.9)'},
-  filterAlert:{borderColor:'rgba(29,58,158,0.55)',backgroundColor:'rgba(246,237,214,0.9)'},
+  filter:{minHeight:58,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(201,164,92,0.55)',backgroundColor:'rgba(20,19,17,0.92)',overflow:'hidden',justifyContent:'center'},
+  filterOn:{borderColor:'rgba(201,164,92,0.9)'},
+  filterAlert:{borderColor:'rgba(201,164,92,0.55)',backgroundColor:'rgba(42,33,16,0.9)'},
   filterInner:{alignItems:'center',paddingHorizontal:4,paddingVertical:6},
   filterCount:{fontSize:type.headline,lineHeight:22,color:colors.ink,textAlign:'center'},
   filterText:{fontSize:type.caption,lineHeight:15,color:colors.muted,textAlign:'center'},
 
   needBannerPress:{borderRadius:20,borderCurve:'continuous'},
-  needBanner:{alignItems:'center',gap:space.md,padding:space.md,borderRadius:20,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(184,137,63,0.6)'},
-  needText:{fontSize:type.subhead,lineHeight:22,color:'#6A4F24'},
+  needBanner:{alignItems:'center',gap:space.md,padding:space.md,borderRadius:20,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(168,130,63,0.6)'},
+  needText:{fontSize:type.subhead,lineHeight:22,color:'#E8CF94'},
   needShow:{fontSize:type.subhead,color:colors.brand},
 
-  needGlow:Platform.select({ios:{shadowColor:'#1D3A9E',shadowOpacity:0.22},default:{}}) as object,
+  needGlow:Platform.select({ios:{shadowColor:'#000000',shadowOpacity:0.22},default:{}}) as object,
   cardMain:{padding:space.lg+2,gap:space.md},
   cardTop:{alignItems:'flex-start',gap:space.md},
   cardTitleBox:{gap:2},
@@ -288,19 +287,19 @@ const s=StyleSheet.create({
   meta:{fontSize:type.footnote,lineHeight:18,color:colors.muted},
   bar:{gap:5},
   seg:{flex:1,height:6,borderRadius:3,borderCurve:'continuous'},
-  segOff:{backgroundColor:'rgba(91,100,117,0.14)'},
+  segOff:{backgroundColor:'rgba(184,176,160,0.14)'},
   what:{gap:space.sm,alignItems:'flex-start'},
-  whatNeed:{backgroundColor:'rgba(246,237,214,0.9)',borderRadius:14,borderCurve:'continuous',padding:space.md,borderWidth:1,borderColor:'rgba(184,137,63,0.45)'},
+  whatNeed:{backgroundColor:'rgba(42,33,16,0.9)',borderRadius:14,borderCurve:'continuous',padding:space.md,borderWidth:1,borderColor:'rgba(168,130,63,0.45)'},
   whatText:{fontSize:type.subhead,lineHeight:22,color:colors.muted},
-  footer:{alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',columnGap:space.sm,borderTopWidth:1,borderColor:'rgba(217,188,126,0.28)',paddingHorizontal:space.lg,minHeight:layout.minTouch+12},
+  footer:{alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',columnGap:space.sm,borderTopWidth:1,borderColor:'rgba(201,164,92,0.28)',paddingHorizontal:space.lg,minHeight:layout.minTouch+12},
   actionPill:{minHeight:40,borderRadius:radius.pill,borderCurve:'continuous',overflow:'hidden',justifyContent:'center'},
   actionInner:{alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:space.md+2},
   actionText:{fontSize:type.footnote+1,color:lux.onAction},
   detailsLink:{alignItems:'center',gap:space.sm,minHeight:layout.minTouch,paddingHorizontal:space.xs},
   detailsText:{fontSize:type.subhead,color:colors.brand},
 
-  notice:{alignItems:'center',gap:space.sm,padding:space.md,borderRadius:16,borderCurve:'continuous',backgroundColor:'#F8F1DF',borderWidth:1,borderColor:'rgba(184,137,63,0.45)'},
-  noticeText:{fontSize:type.footnote,lineHeight:18,color:'#76592A'},
+  notice:{alignItems:'center',gap:space.sm,padding:space.md,borderRadius:16,borderCurve:'continuous',backgroundColor:'#2A2110',borderWidth:1,borderColor:'rgba(168,130,63,0.45)'},
+  noticeText:{fontSize:type.footnote,lineHeight:18,color:'#E8CF94'},
   retry:{paddingHorizontal:space.sm,minHeight:layout.minTouch,justifyContent:'center'},retryText:{fontSize:type.footnote,color:colors.brand},
 
   empty:{alignItems:'center',gap:space.md,paddingVertical:space.xxl,paddingHorizontal:space.lg},
@@ -319,7 +318,7 @@ const s=StyleSheet.create({
   demoLink:{alignSelf:'center',minHeight:layout.minTouch,justifyContent:'center',paddingHorizontal:space.md},demoText:{fontSize:type.footnote+1,color:colors.muted,textDecorationLine:'underline'},
 
   skel:{padding:space.lg+2,gap:space.md},
-  skelLine1:{height:20,width:'70%',borderRadius:8,borderCurve:'continuous',backgroundColor:'#DDE2EA'},
-  skelLine2:{height:14,width:'45%',borderRadius:7,borderCurve:'continuous',backgroundColor:'#E6EAF1'},
-  skelBar:{height:6,borderRadius:3,borderCurve:'continuous',backgroundColor:'#E6EAF1'},
+  skelLine1:{height:20,width:'70%',borderRadius:8,borderCurve:'continuous',backgroundColor:'#241E12'},
+  skelLine2:{height:14,width:'45%',borderRadius:7,borderCurve:'continuous',backgroundColor:'#241E12'},
+  skelBar:{height:6,borderRadius:3,borderCurve:'continuous',backgroundColor:'#241E12'},
 });

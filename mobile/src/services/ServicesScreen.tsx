@@ -19,7 +19,6 @@ import {Entrance} from '../ui/Premium';
 import {LanguageButton} from '../ui/LanguageButton';
 import {pick,tr,isRTL} from '../i18n';
 import type {Audience} from '../HomeScreen';
-import {inputFontFor} from '../ui/fonts';
 
 const COPY={
   ar:{brand:'تروثفل برو',tagline:'خدمات تخليص المعاملات',languageA11y:'التبديل إلى الإنجليزية',profile:'حسابي',
@@ -124,7 +123,7 @@ export function ServicesScreen({lang,business,visitor,onAudience,query,onQuery,s
       <Icon name="search" size={20} color={colors.muted}/>
       <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" value={query} onChangeText={onQuery}
         accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor={onGlass.placeholder} returnKeyType="search" autoCorrect={false}
-        style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)}]}/>
+        style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:ar?'CairoRegular':undefined}]}/>
       {!!query&&<ScalePressable accessibilityRole="button" accessibilityLabel={t.clear} onPress={()=>onQuery('')} style={styles.clear}>
         <Icon name="close" size={16} color={colors.muted}/>
       </ScalePressable>}
@@ -159,12 +158,12 @@ const styles=StyleSheet.create({
   round:{width:layout.minTouch+2,height:layout.minTouch+2,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
     backgroundColor:onGlass.field,borderWidth:1,borderColor:onGlass.border,overflow:'hidden'},
   languageText:{fontSize:type.callout,color:colors.brand},
-  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:clipForShadow,borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)'},
+  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:clipForShadow,borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)'},
   segmentItem:{flex:1,minHeight:layout.minTouch,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  segmentOn:{backgroundColor:colors.white,...shadow},
+  segmentOn:{backgroundColor:colors.brandTint,...shadow},
   segmentText:{fontSize:type.subhead,color:colors.muted},
   search:{alignItems:'center',gap:space.sm,minHeight:layout.minTouch+8,paddingHorizontal:space.md,borderRadius:radius.card,borderCurve:'continuous',borderWidth:1,borderColor:onGlass.border,
-    backgroundColor:'rgba(255,255,255,0.7)'},
+    backgroundColor:'rgba(29,26,19,0.85)'},
   searchInput:{flex:1,minHeight:layout.minTouch,fontSize:type.callout,color:colors.ink},
   clear:{width:layout.minTouch,height:layout.minTouch,alignItems:'center',justifyContent:'center',borderRadius:radius.pill,borderCurve:'continuous',overflow:'hidden'},
   tile:{borderRadius:radius.card,borderCurve:'continuous',...shadow},

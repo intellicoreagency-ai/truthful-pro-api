@@ -17,7 +17,6 @@ import {COMMON,isRTL} from '../i18n';
 const STATUS_WORD={ar:'الحالة',en:'Status',ru:'Статус',zh:'状态',fr:'Statut',ur:'حالت'} as const;
 const REQUEST_STATUS={ar:'حالة المعاملة',en:'Request status',ru:'Статус заявки',zh:'申请状态',fr:'État de la demande',ur:'درخواست کی حالت'} as const;
 import {tr} from '../i18n';
-import {inputFontFor} from './fonts';
 
 /** Keeps references, amounts and phone numbers left-to-right inside Arabic text. */
 export const ltr=(s:string)=>'⁦'+s+'⁩';
@@ -74,7 +73,7 @@ export function Note({lang,children,tone='neutral',frosted}:{lang:Lang;children:
 
 /** Glass highlight: a soft white sheen over the top half of a pressable, so every button reads as frosted glass. */
 export function Sheen({strong,soft,radius}:{strong?:boolean;soft?:boolean;radius?:number}){
-  return <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:radius}]} colors={soft?['rgba(255,255,255,0.5)','rgba(255,255,255,0)']:[strong?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.85)','rgba(255,255,255,0.08)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}}/>;
+  return <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:radius}]} colors={soft?['rgba(232,207,148,0.14)','rgba(232,207,148,0)']:[strong?'rgba(232,207,148,0.2)':'rgba(232,207,148,0.12)','rgba(232,207,148,0.02)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}}/>;
 }
 
 /**
@@ -85,7 +84,7 @@ export function Sheen({strong,soft,radius}:{strong?:boolean;soft?:boolean;radius
 export function GlassFill({radius}:{radius:number}){
   const reduce=useReduceTransparency();
   // Blur dropped on purpose: over the soft backdrop it is invisible, and a dozen blur layers per screen cost frames.
-  return <LinearGradient pointerEvents="none" colors={reduce?['#FFFFFF','#F7F8FB']:['rgba(255,255,255,0.62)','rgba(255,255,255,0.32)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:radius}]}/>;
+  return <LinearGradient pointerEvents="none" colors={reduce?['#1D1A13','#141311']:['rgba(29,26,19,0.92)','rgba(20,19,17,0.78)']} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:radius}]}/>;
 }
 
 /** Filled (primary) or tinted (secondary) button; 52 pt tall, ripple on Android, dims on iOS. */
@@ -93,14 +92,14 @@ export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,
   lang:Lang;label:string;onPress:()=>void;icon?:IconName;primary?:boolean;goldArrow?:boolean;disabled?:boolean;busy?:boolean;accessibilityLabel?:string;compact?:boolean;
   /** Share a row equally with its siblings (same width and height). */fill?:boolean;
 }){
-  const off=!!disabled||!!busy,fg=goldArrow?'#FFFFFF':primary?master.text:colors.brand;
+  const off=!!disabled||!!busy,fg=primary?master.text:colors.brand;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
-    disabled={off} onPress={onPress} rippleColor={primary?'rgba(20,48,127,0.15)':undefined}
+    disabled={off} onPress={onPress} rippleColor={primary?'rgba(26,21,8,0.18)':undefined}
     style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,goldArrow&&g.arrowEdge,off&&g.disabled]}>
-    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:18}]}/>}
-    {primary?null:<GlassFill radius={18}/>}
+    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:14}]}/>}
+    {primary?null:<GlassFill radius={14}/>}
     {goldArrow&&<View pointerEvents="none" style={[g.arrowTrack,{flexDirection:rowFor(lang)}]}>
-      <LinearGradient colors={master.gold} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={g.goldArrow}><Icon name={isRTL(lang)?'back':'next'} size={20} color={master.knobText}/></LinearGradient>
+      <LinearGradient colors={['#241E12','#1A1508']} start={{x:0,y:0}} end={{x:0,y:1}} style={g.goldArrow}><Icon name={isRTL(lang)?'back':'next'} size={20} color="#E8CF94"/></LinearGradient>
     </View>}
     <View pointerEvents="none" style={[g.buttonInner,goldArrow&&g.royalButtonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
@@ -124,11 +123,11 @@ export function GlassField({lang,label,...input}:{lang:Lang;label:string}&TextIn
     <Txt lang={lang} style={g.fieldLabel}>{label}</Txt>
     <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={label}
       placeholderTextColor={onGlass.placeholder} {...input}
-      style={[g.input,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)},input.multiline&&g.inputMulti]}/>
+      style={[g.input,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:ar?'CairoRegular':undefined},input.multiline&&g.inputMulti]}/>
   </View>;
 }
 
-const BLOBS=[{id:'bBlue',cx:8,cy:18,r:62,c:'#5B7BE0',o:0.32},{id:'bGold',cx:100,cy:48,r:58,c:'#E2C47F',o:0.34},{id:'bNavy',cx:4,cy:82,r:62,c:'#1D3A9E',o:0.2}];
+const BLOBS=[{id:'bBlue',cx:8,cy:18,r:62,c:'#A8823F',o:0.32},{id:'bGold',cx:100,cy:48,r:58,c:'#E2C47F',o:0.34},{id:'bNavy',cx:4,cy:82,r:62,c:'#C9A45C',o:0.2}];
 /** Pearl background with soft colour fields for the glass to sit on (hidden from screen readers). */
 export function GlassBackdrop(){
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={g.backdrop}>
@@ -213,7 +212,7 @@ export function StageTracker({lang,stage}:{lang:Lang;stage:number}){
       {steps.map((step,i)=>{const done=i<stage-1||stage===5,now=i===stage-1&&stage!==5;
         return <View key={step.en} style={g.step}>
           {i<steps.length-1&&<View style={[g.connector,ar?{right:'50%'}:{left:'50%'},i<stage-1&&g.connectorDone]}/>}
-          <View style={[g.dot,done&&g.dotDone,now&&g.dotNow]}>{done&&<Icon name="check" size={15} color="#FFFFFF"/>}</View>
+          <View style={[g.dot,done&&g.dotDone,now&&g.dotNow]}>{done&&<Icon name="check" size={15} color="#1A1508"/>}</View>
           <Txt lang={lang} bold={now} style={{...g.stepText,...(now?{color:colors.brand}:null)}}>{tr(step,lang)}</Txt>
         </View>;})}
     </View>
@@ -225,7 +224,7 @@ export function CheckRow({lang,label,checked,onPress,disabled}:{lang:Lang;label:
   return <ScalePressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{checked,disabled:!!disabled}} aria-checked={checked} disabled={disabled} onPress={onPress}
     style={[g.check,checked&&g.checkOn,disabled&&g.disabled]}>
     <View pointerEvents="none" style={[g.checkInner,{flexDirection:rowFor(lang)}]}>
-      <View style={[g.checkBox,checked&&g.checkBoxOn]}>{checked&&<Icon name="check" size={16} color="#FFFFFF"/>}</View>
+      <View style={[g.checkBox,checked&&g.checkBoxOn]}>{checked&&<Icon name="check" size={16} color="#1A1508"/>}</View>
       <View style={g.flex1}><Txt lang={lang} bold={checked} style={g.valueText}>{label}</Txt></View>
     </View>
   </ScalePressable>;
@@ -243,13 +242,13 @@ export const g=StyleSheet.create({
   frostedCard:{padding:1,borderRadius:radius.card+10,borderCurve:'continuous'},
   frostedNote:{borderRadius:radius.control,borderCurve:'continuous'},
   clear:{backgroundColor:'transparent'},
-  warningTint:{backgroundColor:'rgba(246,237,214,0.55)'},
-  successTint:{backgroundColor:'rgba(222,240,208,0.55)'},
+  warningTint:{backgroundColor:'rgba(42,33,16,0.55)'},
+  successTint:{backgroundColor:'rgba(18,36,15,0.55)'},
   between:{alignItems:'center',justifyContent:'space-between',gap:space.md},
-  screen:{flex:1,backgroundColor:'#F3F5FA'},
+  screen:{flex:1,backgroundColor:'#0A0A0B'},
   backdrop:{position:'absolute',top:0,right:0,bottom:0,left:0,overflow:'hidden'},
   orb:{position:'absolute',width:320,height:320,borderRadius:160,borderCurve:'continuous'},
-  orbWarm:{backgroundColor:'#AFC0F2',opacity:0.22,top:60,left:-140},
+  orbWarm:{backgroundColor:'#C9A45C',opacity:0.22,top:60,left:-140},
   orbSand:{backgroundColor:lux.sand,opacity:0.9,top:440,right:-160},
   content:{flexGrow:1,paddingHorizontal:space.lg,paddingTop:space.md,paddingBottom:space.xxl+space.sm},
   page:{width:'100%',maxWidth:600,alignSelf:'center',gap:space.lg},
@@ -260,9 +259,9 @@ export const g=StyleSheet.create({
   headerSubtitle:{fontSize:type.subhead,lineHeight:22,color:colors.muted},
   badge:{alignItems:'center',gap:6,borderRadius:radius.pill,borderCurve:'continuous',paddingHorizontal:space.md,paddingVertical:5,alignSelf:'flex-start'},
   badgeText:{fontSize:type.footnote,lineHeight:20},
-  tag:{borderRadius:radius.pill,borderCurve:'continuous',paddingHorizontal:space.md,paddingVertical:5,backgroundColor:'#F6EDD6'},
+  tag:{borderRadius:radius.pill,borderCurve:'continuous',paddingHorizontal:space.md,paddingVertical:5,backgroundColor:'#2A2110'},
   tagBrand:{backgroundColor:colors.brandTint},
-  tagText:{fontSize:type.footnote,lineHeight:20,color:'#76592A'},
+  tagText:{fontSize:type.footnote,lineHeight:20,color:'#E8CF94'},
   stages:{gap:space.lg},
   stageCount:{fontSize:type.footnote,lineHeight:20,color:colors.brand},
   step:{flex:1,alignItems:'center',gap:space.sm},
@@ -270,12 +269,12 @@ export const g=StyleSheet.create({
   connectorDone:{backgroundColor:colors.orange},
   dot:{width:28,height:28,borderRadius:14,borderCurve:'continuous',borderWidth:2,borderColor:colors.line,backgroundColor:colors.white,alignItems:'center',justifyContent:'center'},
   dotDone:{backgroundColor:colors.orange,borderColor:colors.orange},
-  dotNow:{borderColor:colors.orange,borderWidth:4,backgroundColor:'#E8EDFB'},
+  dotNow:{borderColor:colors.orange,borderWidth:4,backgroundColor:'#2A2110'},
   stepText:{fontSize:type.caption,lineHeight:18,textAlign:'center',color:colors.muted},
   checkInner:{alignItems:'center',gap:space.md,paddingHorizontal:space.md,paddingVertical:space.sm},
   check:{minHeight:layout.minTouch+4,justifyContent:'center',borderRadius:radius.control,borderCurve:'continuous',
-    borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.9)',overflow:'hidden'},
-  checkOn:{borderColor:'#D9BC7E',backgroundColor:'#E8EDFB'},
+    borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(20,19,17,0.92)',overflow:'hidden'},
+  checkOn:{borderColor:'#C9A45C',backgroundColor:'#2A2110'},
   checkBox:{width:24,height:24,borderRadius:6,borderCurve:'continuous',borderWidth:1.5,borderColor:colors.muted,alignItems:'center',justifyContent:'center'},
   checkBoxOn:{backgroundColor:colors.orange,borderColor:colors.orange},
   body:{fontSize:type.subhead,lineHeight:24,color:onGlass.soft},
@@ -283,11 +282,11 @@ export const g=StyleSheet.create({
   fill:{flex:1,alignSelf:'stretch'},
   cardShadow:{borderRadius:radius.card+8,borderCurve:'continuous',...shadow},
   card:{borderRadius:radius.card+8,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:onGlass.border},
-  cardWarning:{borderColor:'#D9BC7E'},
-  cardContent:{padding:space.xl,gap:space.lg,backgroundColor:Platform.select({ios:onGlass.field,default:'rgba(255,255,255,0.86)'})},
+  cardWarning:{borderColor:'#C9A45C'},
+  cardContent:{padding:space.xl,gap:space.lg,backgroundColor:Platform.select({ios:onGlass.field,default:'rgba(20,19,17,0.94)'})},
   opaque:{backgroundColor:colors.white},
-  warningFill:{backgroundColor:'rgba(246,237,214,0.82)'},
-  successFill:{backgroundColor:'rgba(229,242,217,0.82)'},
+  warningFill:{backgroundColor:'rgba(42,33,16,0.82)'},
+  successFill:{backgroundColor:'rgba(18,36,15,0.82)'},
 
   sectionTitle:{fontSize:type.headline,lineHeight:26},
 
@@ -297,24 +296,24 @@ export const g=StyleSheet.create({
   valueLabel:{fontSize:type.subhead,lineHeight:22,color:onGlass.soft},
   valueText:{fontSize:type.subhead,lineHeight:22},
 
-  note:{padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:'rgba(255,255,255,0.9)'},
-  noteWarning:{backgroundColor:'#F6EDD6'},
-  noteDanger:{backgroundColor:'#FBE6E3'},
-  noteSuccess:{backgroundColor:'#E5F2D9'},
+  note:{padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:'rgba(20,19,17,0.92)'},
+  noteWarning:{backgroundColor:'#2A2110'},
+  noteDanger:{backgroundColor:'#2A1410'},
+  noteSuccess:{backgroundColor:'#12240F'},
   noteText:{fontSize:type.footnote+1,lineHeight:22,color:onGlass.soft},
 
-  button:{minHeight:52,borderRadius:18,borderCurve:'continuous',justifyContent:'center',overflow:clipForShadow},
+  button:{minHeight:52,borderRadius:14,borderCurve:'continuous',justifyContent:'center',overflow:clipForShadow},
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
   primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
-  arrowEdge:{borderColor:'rgba(255,255,255,0.45)'},
+  arrowEdge:{borderColor:'rgba(201,164,92,0.4)'},
   royalButtonInner:{paddingHorizontal:48},
   arrowTrack:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:5},
   goldArrow:{width:38,height:38,borderRadius:19,borderCurve:'continuous',borderWidth:1,borderColor:master.edge,alignItems:'center',justifyContent:'center'},
-  secondary:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',
-    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
-  glass:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
-    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
+  secondary:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',
+    shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
+  glass:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
+    shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
@@ -322,7 +321,7 @@ export const g=StyleSheet.create({
 
   field:{gap:space.xs+2},
   fieldLabel:{fontSize:type.footnote+1,lineHeight:20,color:onGlass.soft},
-  input:{minHeight:layout.minTouch+4,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.75)',
+  input:{minHeight:layout.minTouch+4,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)',
     paddingHorizontal:space.md,paddingVertical:space.sm,fontSize:type.callout,color:colors.ink},
   inputMulti:{minHeight:96,textAlignVertical:'top'},
 });

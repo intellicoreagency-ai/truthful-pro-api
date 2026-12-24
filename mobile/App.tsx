@@ -7,20 +7,13 @@ import {TabBarLayoutProvider,ScrollView} from './src/navigation/TabBarLayout';
 import {activeTab,showsTabBar,type TabKey} from './src/navigation/tabs';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {useFonts} from 'expo-font';
-import {Unbounded_600SemiBold} from '@expo-google-fonts/unbounded/600SemiBold';
-import {NotoNastaliqUrdu_400Regular} from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
-import {NotoNastaliqUrdu_600SemiBold} from '@expo-google-fonts/noto-nastaliq-urdu/600SemiBold';
-import {NotoNastaliqUrdu_700Bold} from '@expo-google-fonts/noto-nastaliq-urdu/700Bold';
-import {IBMPlexSansArabic_400Regular} from '@expo-google-fonts/ibm-plex-sans-arabic/400Regular';
+import {Cairo_400Regular,Cairo_600SemiBold,Cairo_700Bold} from '@expo-google-fonts/cairo';
+import {Unbounded_600SemiBold} from '@expo-google-fonts/unbounded';
+import {NotoNastaliqUrdu_400Regular,NotoNastaliqUrdu_600SemiBold,NotoNastaliqUrdu_700Bold} from '@expo-google-fonts/noto-nastaliq-urdu';
 import {IBMPlexSansArabic_500Medium} from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
-import {IBMPlexSansArabic_600SemiBold} from '@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold';
 import {IBMPlexSansArabic_700Bold} from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
-import {Amiri_700Bold} from '@expo-google-fonts/amiri/700Bold';
-import {Manrope_400Regular} from '@expo-google-fonts/manrope/400Regular';
-import {Manrope_500Medium} from '@expo-google-fonts/manrope/500Medium';
-import {Manrope_600SemiBold} from '@expo-google-fonts/manrope/600SemiBold';
-import {Manrope_700Bold} from '@expo-google-fonts/manrope/700Bold';
-import {fontFor,lineHeightFor} from './src/ui/fonts';
+import {PlusJakartaSans_500Medium} from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import {PlusJakartaSans_700Bold} from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import {SERVICES, catalogueServices, Service, serviceLabel, serviceDescription} from './src/services';
 import {structureFor, wording} from './src/serviceDetails';
 import {matchesService} from './src/search';
@@ -62,20 +55,20 @@ type RequestDraft={
   fields:Record<string,string>;
   saved?:boolean;
 };
-// Per-language faces (see src/ui/fonts.ts + FONTS.md): IBM Plex Sans Arabic + Amiri
-// display for Arabic, Noto Nastaliq Urdu for Urdu, Manrope + Unbounded display for
-// English/French/Russian, platform system font for Chinese (no 21 MB CJK bundle).
 const fonts={
-  UnboundedSemiBold:Unbounded_600SemiBold,
-  NastaliqRegular:NotoNastaliqUrdu_400Regular,NastaliqSemiBold:NotoNastaliqUrdu_600SemiBold,NastaliqBold:NotoNastaliqUrdu_700Bold,
-  ArabicRegular:IBMPlexSansArabic_400Regular,ArabicMedium:IBMPlexSansArabic_500Medium,
-  ArabicSemiBold:IBMPlexSansArabic_600SemiBold,ArabicBold:IBMPlexSansArabic_700Bold,
-  AmiriBold:Amiri_700Bold,
-  ManropeRegular:Manrope_400Regular,ManropeMedium:Manrope_500Medium,
-  ManropeSemiBold:Manrope_600SemiBold,ManropeBold:Manrope_700Bold,
+  UnboundedSemiBold:Unbounded_600SemiBold,NastaliqRegular:NotoNastaliqUrdu_400Regular,NastaliqSemiBold:NotoNastaliqUrdu_600SemiBold,NastaliqBold:NotoNastaliqUrdu_700Bold,
+  CairoRegular:Cairo_400Regular,CairoSemiBold:Cairo_600SemiBold,CairoBold:Cairo_700Bold, // Arabic on the auth screens (English there uses the platform system font: SF Pro on iOS)
+  ReferenceArabic:require('./assets/fonts/NotoSansArabic-Bold.ttf'),
   ...companyBannerFonts,
+  ArabicMedium:IBMPlexSansArabic_500Medium,
+  ArabicBold:IBMPlexSansArabic_700Bold,
+  EnglishMedium:PlusJakartaSans_500Medium,
+  EnglishBold:PlusJakartaSans_700Bold,
 };
-const font=(lang:Language,bold:boolean)=>fontFor(lang,bold?'700':'500');
+const font=(lang:Language,bold:boolean)=>({
+  fontFamily:isRTL(lang)?(bold?'ArabicBold':'ArabicMedium'):(bold?'EnglishBold':'EnglishMedium'),
+  fontWeight:'normal' as const,
+});
 const emptyDraft:RequestDraft={name:'',phone:'',files:{},fields:{}};
 const keyFor=(serviceId:string,actionId:string)=>serviceId+'/'+actionId;
 const officialLogo=require('./assets/brand/truthful_official_logo.jpg');
@@ -373,12 +366,12 @@ export default function App() {
  };
  React.useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>backRef.current());return ()=>sub.remove();},[]);
  if(!fontsLoaded&&!fontError) return <View style={styles.safe}/>;
- if(signedIn&&needsEmail) return <SafeAreaProvider><SafeAreaView edges={['top','bottom','left','right']} style={styles.safe}><StatusBar barStyle="dark-content"/>{languageMenu}
+ if(signedIn&&needsEmail) return <SafeAreaProvider><SafeAreaView edges={['top','bottom','left','right']} style={styles.safe}><StatusBar barStyle="light-content"/>{languageMenu}
    <ContactScreen lang={lang} onLanguage={switchLang} logo={officialLogo} onDone={()=>setNeedsEmail(false)} onSignOut={async()=>{await logout();await wipeLocal();setSignedIn(false);setNeedsEmail(false);go('welcome')}}/>
  </SafeAreaView></SafeAreaProvider>;
  const barVisible=showsTabBar(page)&&!legal&&!(page==='requests'&&clientFocused);
  return <SafeAreaProvider><TabBarLayoutProvider><SafeAreaView edges={barVisible?['top','left','right']:['top','bottom','left','right']} style={[styles.safe,webViewportHeight!==undefined&&{height:webViewportHeight,flexGrow:0,flexShrink:0,flexBasis:'auto'}]}>
-   <StatusBar barStyle="dark-content"/>
+   <StatusBar barStyle="light-content"/>
    {languageMenu}
    <BlurTargetView ref={blurTarget} key={page==='detail'?'detail:'+chosen.id:page} style={styles.screen}>
      {page==='welcome'?<AuthFlow lang={lang} onLanguage={switchLang} onSignedIn={ph=>{setSignedIn(true);if(ph&&!accountRef.current.phone)updateAccount({phone:ph});refreshServerName();go('home');void syncNow()}} onLegal={setLegal} logo={officialLogo}/>
@@ -401,7 +394,7 @@ export default function App() {
        :page==='requests'?<ClientWorkspace initialRequestId={openedRequest} onRefresh={syncNow} syncStatus={syncStatus} loadedOnce={loadedOnce} lang={lang} onLanguage={switchLang} onFocusChange={setClientFocused} records={clientRecords} save={saveClientRecords} onStart={()=>{setClientDraft(null);go('newrequest');}} onResume={resumeClient} drafts={savedDrafts.map(item=>({key:item.key,title:wording(item.action,lang),resume:()=>open(item.service,item.action.id)}))}/>:page==='request'&&action?<RequestWizard visitor={visitor} onLegal={setLegal} onSignIn={()=>{setClientSeed(null);setNewRequestChoice(null);go('welcome');}} key={chosen.id+'/'+action.id+'/'+(clientDraft??clientSeed?.id??'new')} lang={lang} serviceId={chosen.id} action={action} create={createClientRequest} onDone={()=>{setClientSeed(null);setNewRequestChoice(null);go('requests');}} onKeep={kept=>{setClientSeed(kept);if(requestOrigin==='newrequest')setNewRequestChoice(c=>c&&c.serviceId===kept.serviceId&&c.actionId===kept.actionId?{...c,name:kept.name,phone:kept.phone,notes:kept.fields.notes??''}:c)}} onBack={()=>{if(requestOrigin==='newrequest')go('newrequest');else{go('detail');setTab('about');}}} defaults={{name:account.name,phone:account.phone}} initial={clientRecords.find(r=>r.id===clientDraft)??(clientSeed&&clientSeed.serviceId===chosen.id&&clientSeed.actionId===action.id?clientSeed:undefined)}/>:<FallbackScreen lang={lang} onServices={()=>openCatalogue()}/>}
    </BlurTargetView>
    {legal&&<View style={StyleSheet.absoluteFill}><LegalScreen lang={lang} doc={legal==='terms'?TERMS:PRIVACY} onBack={()=>setLegal(null)}/></View>}
-   {barVisible&&<TabBar active={activeTab(page)} labels={tabLabels} onSelect={selectNav} blurTarget={blurTarget} accessory={page==='detail'?<StartRequestBar lang={lang} onPress={()=>startRequest()}/>:undefined} rtl={isRTL(lang)} labelFont={sel=>({...fontFor(lang,sel?'700':'600'),lineHeight:lineHeightFor(lang,11)})}/>}
+   {barVisible&&<TabBar active={activeTab(page)} labels={tabLabels} onSelect={selectNav} blurTarget={blurTarget} accessory={page==='detail'?<StartRequestBar lang={lang} onPress={()=>startRequest()}/>:undefined} rtl={isRTL(lang)} labelFont={sel=>isRTL(lang)?{fontFamily:sel?'CairoBold':'CairoSemiBold',fontWeight:'normal'}:{fontWeight:sel?'700':'500'}}/>}
  </SafeAreaView></TabBarLayoutProvider></SafeAreaProvider>;
 }
 const styles=StyleSheet.create({
@@ -409,7 +402,7 @@ const styles=StyleSheet.create({
  safe:{flex:1,direction:'ltr',width:'100%',maxWidth:maxAppWidth,alignSelf:'center',backgroundColor:C.background},
  catalogueContent:{paddingBottom:24},
  homeIntro:{paddingHorizontal:16,paddingTop:14,gap:7},
- homePhotoFrame:{aspectRatio:1600/500,borderRadius:16,overflow:'hidden',backgroundColor:'#DDE2EA'},
+ homePhotoFrame:{aspectRatio:1600/500,borderRadius:16,overflow:'hidden',backgroundColor:'#241E12'},
  homePhoto:{width:'100%',height:'100%'},
  header:{alignItems:'center',paddingHorizontal:16,paddingTop:12,gap:9},
  logo:{width:53,height:53,borderRadius:27,borderWidth:2,borderColor:C.gold},
@@ -417,28 +410,28 @@ const styles=StyleSheet.create({
  headRound:{width:42,height:42,borderRadius:15,padding:0},
  heroTitle:{fontSize:24,fontWeight:'900',lineHeight:34},heroIntro:{fontSize:13,color:C.muted,lineHeight:21},
  body:{paddingHorizontal:16,paddingTop:13},
- softButton:{backgroundColor:'#FFFFFF',minHeight:45,paddingHorizontal:12,paddingVertical:9,borderRadius:18,borderColor:'#FFF',borderWidth:1,alignItems:'center',justifyContent:'center',shadowColor:C.brown,shadowOpacity:.1,shadowRadius:10,elevation:2},
- selected:{backgroundColor:C.orange,borderColor:'#D9BC7E'},
- segment:{padding:4,borderRadius:24,backgroundColor:'#EEF1F6',marginBottom:15,gap:6},
+ softButton:{backgroundColor:'#141311',minHeight:45,paddingHorizontal:12,paddingVertical:9,borderRadius:18,borderColor:'#3A3325',borderWidth:1,alignItems:'center',justifyContent:'center',shadowColor:C.brown,shadowOpacity:.1,shadowRadius:10,elevation:2},
+ selected:{backgroundColor:C.orange,borderColor:'#C9A45C'},
+ segment:{padding:4,borderRadius:24,backgroundColor:'#1D1A13',marginBottom:15,gap:6},
  segmentText:{color:C.brown,fontSize:14,fontWeight:'800',textAlign:'center'},
- search:{height:53,backgroundColor:'#FFFFFF',borderRadius:23,flexDirection:'row',alignItems:'center',gap:9,borderWidth:1,borderColor:C.line,paddingHorizontal:12,marginBottom:18,elevation:3},
+ search:{height:53,backgroundColor:'#141311',borderRadius:23,flexDirection:'row',alignItems:'center',gap:9,borderWidth:1,borderColor:C.line,paddingHorizontal:12,marginBottom:18,elevation:3},
  input:{flex:1,color:C.ink,fontSize:13},
  sectionHead:{alignItems:'center',gap:9,marginBottom:12,marginTop:8},
  sectionMark:{width:4,height:24,borderRadius:4,backgroundColor:C.orange},sectionTitle:{fontSize:19,fontWeight:'900'},
- serviceCard:{borderRadius:19,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#FFF',overflow:'hidden',marginBottom:11,elevation:3,shadowColor:C.brown,shadowOpacity:.11,shadowRadius:9},
- bannerFrame:{width:'100%',overflow:'hidden',backgroundColor:'#E9ECF2'},
- catalogueBanner:{width:'100%',aspectRatio:catalogueBannerRatio,minHeight:0,backgroundColor:'#EEF1F6'},
+ serviceCard:{borderRadius:19,backgroundColor:'#141311',borderWidth:1,borderColor:'#3A3325',overflow:'hidden',marginBottom:11,elevation:3,shadowColor:C.brown,shadowOpacity:.11,shadowRadius:9},
+ bannerFrame:{width:'100%',overflow:'hidden',backgroundColor:'#1D1A13'},
+ catalogueBanner:{width:'100%',aspectRatio:catalogueBannerRatio,minHeight:0,backgroundColor:'#1D1A13'},
  bannerTitle:{fontSize:14,fontWeight:'900',lineHeight:19,alignSelf:'stretch'},
  illustratedBanner:{width:'100%',minHeight:95,justifyContent:'center',overflow:'hidden'},
  bannerCaption:{width:'56%',padding:11,backgroundColor:C.white,gap:5},
  navActive:{borderBottomWidth:2,borderColor:C.orange},
- catalogueHeader:{paddingBottom:12,backgroundColor:'#EEF1F6',borderBottomWidth:1,borderColor:C.line},
+ catalogueHeader:{paddingBottom:12,backgroundColor:'#1D1A13',borderBottomWidth:1,borderColor:C.line},
  inlineIcon:{alignItems:'center',gap:5},
  detailTop:{alignItems:'center',paddingHorizontal:15,paddingVertical:14,gap:10},
  back:{width:44,minHeight:44,padding:0},
  detailHeading:{fontSize:21,fontWeight:'900'},
  detailSubtitle:{fontSize:12,lineHeight:18,color:C.muted,marginTop:3},
- detailHero:{overflow:'hidden',borderRadius:16,marginHorizontal:14,backgroundColor:'#E6EAF1'},
+ detailHero:{overflow:'hidden',borderRadius:16,marginHorizontal:14,backgroundColor:'#241E12'},
  favoriteRow:{paddingHorizontal:14,marginTop:4},
  favoriteAction:{minHeight:44,borderRadius:12,paddingHorizontal:9,alignItems:'center',gap:6},
  tabRow:{gap:7,marginBottom:14},
@@ -449,9 +442,9 @@ const styles=StyleSheet.create({
  actionGroupTitle:{width:'100%',fontSize:14,fontWeight:'800',color:C.brown,marginTop:7,marginBottom:2},
  actionGrid:{flexWrap:'wrap',gap:8},
  actionCard:{minHeight:60,flexBasis:'48%',flexGrow:1,padding:9,borderRadius:13,
-   backgroundColor:'#F5F7FA',borderColor:C.line,borderWidth:1,alignItems:'center',gap:7},
- selectionHint:{fontSize:13,color:'#76592A',marginBottom:10},
- actionSelected:{backgroundColor:'#E8EDFB',borderColor:'#8A6A2F'},
+   backgroundColor:'#141311',borderColor:C.line,borderWidth:1,alignItems:'center',gap:7},
+ selectionHint:{fontSize:13,color:'#E8CF94',marginBottom:10},
+ actionSelected:{backgroundColor:'#2A2110',borderColor:'#C9A45C'},
  actionText:{fontWeight:'700',fontSize:13,lineHeight:18,flex:1},
  noteLine:{alignItems:'flex-start',gap:7,paddingVertical:3},noteBullet:{color:C.orange,fontSize:10,marginTop:5},
  docRow:{paddingVertical:8,borderBottomWidth:1,borderBottomColor:C.line,alignItems:'center',gap:5},
@@ -459,15 +452,15 @@ const styles=StyleSheet.create({
  upload:{minHeight:44,paddingHorizontal:8,borderColor:C.line,borderWidth:1},
  remove:{minHeight:44,minWidth:44,paddingHorizontal:6,borderColor:C.line,borderWidth:1},
  uploadText:{fontWeight:'800',fontSize:12,color:C.brown},
- contextText:{fontSize:13,lineHeight:19,fontWeight:'700',color:'#76592A',marginTop:6,marginBottom:6},
+ contextText:{fontSize:13,lineHeight:19,fontWeight:'700',color:'#E8CF94',marginTop:6,marginBottom:6},
  warning:{fontSize:12,color:C.muted,marginTop:10,lineHeight:19},
  detailFooter:{paddingHorizontal:14,paddingVertical:8},
  changeAction:{alignSelf:'stretch',minHeight:44,marginTop:7},
  draftButton:{marginTop:12,minHeight:48},
- bigCTA:{minHeight:52,backgroundColor:C.orange},
+ bigCTA:{minHeight:52,backgroundColor:C.orange,borderRadius:14},
  ctaRow:{alignItems:'center',justifyContent:'center',gap:10},
  ctaText:{color:C.ink,fontWeight:'900',fontSize:16},
- formInput:{height:48,backgroundColor:'white',borderRadius:13,borderWidth:1,borderColor:C.line,marginVertical:8,paddingHorizontal:12},
+ formInput:{height:48,backgroundColor:'#141311',borderRadius:13,borderWidth:1,borderColor:C.line,marginVertical:8,paddingHorizontal:12},
 });
 
 
