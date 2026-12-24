@@ -76,7 +76,8 @@ type ScaffoldProps={
  * Page chrome for every auth screen: the approved Dubai cover fills the screen; brand mark and language switch float on it;
  * the title sits on the photo; the form lives in a frosted-glass card that lets the image show through.
  */
-export function AuthScaffold({lang,onLanguage,logo,title,subtitle,children,footer}:ScaffoldProps){
+export function AuthScaffold({lang,onLanguage,logo,title,subtitle,children,footer,hero}:ScaffoldProps){
+  const big=hero==='tall'; // welcome screen: the company logo large and centred
   const ar=isRTL(lang);
   const target=useRef<React.ComponentRef<typeof View>>(null);
   const T=AText;
@@ -97,12 +98,12 @@ export function AuthScaffold({lang,onLanguage,logo,title,subtitle,children,foote
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} bounces={false}>
           <View style={[s.top,{flexDirection:ar?'row-reverse':'row'}]}>
-            <Gradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={s.logoRing}><Image source={logo} style={s.logo} accessible={false}/></Gradient>
+            {big?<View/>:<Gradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={s.logoRing}><Image source={logo} style={s.logo} accessible={false}/></Gradient>}
             <LanguageButton lang={lang} onPress={()=>onLanguage(lang)} tone="dark"/>
           </View>
-          <View style={s.content}>
-            <GoldText lang={lang} colors={lux.goldBright} style={{...s.title,textAlign:ar?'right':'left'}}>{title}</GoldText>
-            {subtitle?<T lang={lang} style={[s.subtitle,{textAlign:ar?'right':'left'}]}>{subtitle}</T>:null}
+          <View style={big?s.contentBig:s.content}>
+            <GoldText lang={lang} colors={lux.goldBright} style={{...s.title,textAlign:big?'center':ar?'right':'left'}}>{title}</GoldText>
+            {subtitle?<T lang={lang} style={[s.subtitle,{textAlign:big?'center':ar?'right':'left'}]}>{subtitle}</T>:null}
             <GlassCard>{children}</GlassCard>
             {footer?<View style={s.footer}>{footer}</View>:null}
           </View>
@@ -179,6 +180,7 @@ const s=StyleSheet.create({
   langItem:{minHeight:layout.minTouch-4,minWidth:56,alignItems:'center',justifyContent:'center',borderRadius:radius.pill,paddingHorizontal:space.md,overflow:'hidden'},
   langText:{fontSize:type.subhead,color:lux.onDark},langTextOn:{color:lux.espresso,fontWeight:'700'},
   content:{marginTop:space.xxl,gap:space.md},
+  contentBig:{marginTop:space.md,gap:space.md},
   title:{fontSize:type.largeTitle,lineHeight:type.largeTitle*1.3},
   subtitle:{fontSize:type.body,lineHeight:type.body*1.5,color:glass.textSoft,textShadowColor:'rgba(0,0,0,0.4)',textShadowOffset:{width:0,height:1},textShadowRadius:6},
   cardShadow:{marginTop:space.sm,borderRadius:28,...Platform.select({

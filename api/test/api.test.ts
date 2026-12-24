@@ -1526,6 +1526,32 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
       }
     } finally { globalThis.fetch = real }
   })
+  it('email registration without a phone, login, and password reset by an emailed code', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const P = (path: string, body: unknown) => asEnv(e, 'POST', path, '', new TextEncoder().encode(JSON.stringify(body)), { 'content-type': 'application/json' })
+    const reg = await P('/v1/auth/register', { name: 'Sara Ali', email: 'Sara.Ali@Example.com', password: 'First1234', language: 'en' })
+    expect(reg.status).toBe(200)
+    const s1 = await reg.json() as { accessToken: string; isNewUser: boolean }
+    expect(s1.isNewUser).toBe(true)
+    expect(((await (await hit('GET', '/v1/me', undefined, s1.accessToken)).json()) as { user: { display_name: string; email_set: boolean } }).user).toMatchObject({ display_name: 'Sara Ali', email_set: true })
+    expect(mailbox.some((m) => m.to === 'sara.ali@example.com' && m.subject.includes('Welcome'))).toBe(true)
+    expect((await P('/v1/auth/register', { name: 'Other', email: 'sara.ali@example.com', password: 'Second1234' })).status).toBe(409)
+    expect((await P('/v1/auth/register', { name: 'Weak', email: 'weak@example.com', password: 'abc' })).status).toBe(400)
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(200)
+    mailbox.length = 0
+    expect((await P('/v1/auth/reset/request', { email: 'nobody@example.com' })).status).toBe(200) // same answer for an unknown address
+    expect(mailbox).toHaveLength(0)
+    expect((await P('/v1/auth/reset/request', { email: 'sara.ali@example.com' })).status).toBe(200)
+    const code = /\b(\d{6})\b/.exec(mailbox[0]!.text)![1]!
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code: code === '000000' ? '111111' : '000000', password: 'Newpass123' })).status).toBe(401)
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'abc' })).status).toBe(400)
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Newpass123' })).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'Newpass123' })).status).toBe(200)
+    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Another1234' })).status).toBe(401) // a used code never works twice
+  })
   it('email: welcome email first with a confirmation link; the invoice is emailed once the customer accepts the quotation, only to a confirmed address', async () => {
     const { mailbox } = await import('../src/mail')
     mailbox.length = 0
@@ -1536,7 +1562,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await J('PATCH', '/v1/me', t, { email: 'not-an-email' })).status).toBe(400)
     expect((await J('PATCH', '/v1/me', t, { email: 'Hind.Test@Example.com' })).status).toBe(200)
     expect(mailbox).toHaveLength(1)
-    expect(mailbox[0]!.to).toBe('hind.test@example.com'); expect(mailbox[0]!.subject).toContain('Welcome')
+    expect(mailbox[0]!.to).toBe('hind.test@example.com'); expect(mailbox[0]!.subject).toContain('مرحباً')
     expect(((await (await hit('GET', '/v1/me', undefined, t)).json()) as { user: { email_set: boolean; email_verified: boolean } }).user).toMatchObject({ email_set: true, email_verified: false })
     // the customer starts the transaction: nothing is invoiced at submission
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'H', title: { ar: 'ت', en: 'T' } } }, t)).json()) as { id: string }).id
@@ -1553,18 +1579,51 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
-    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'فاتورة'])
-    const inv = mailbox[1]!
-    expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('TEST COPY')
+    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'استلمنا', 'فاتورة', 'تم']) // welcome, request received (queued at submit), invoice, then "your email is confirmed" (next steps)
+    const inv = mailbox[2]!
+    expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('نسخة تجريبية')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
-    expect(mailbox).toHaveLength(2)
+    expect(mailbox).toHaveLength(4)
+    expect(mailbox[3]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
+    // under review, completed, and the 3-day payment reminder (only while the invoice is unpaid)
+    const { recordTransition } = await import('../src/ops'); const { flushUser } = await import('../src/mail'); const uid = (await e.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(id).first<{ user_id: string }>())!.user_id
+    const sys = { kind: 'system' as const, id: null }
+    await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
+    await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
+    expect(mailbox.slice(4).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
+    expect(mailbox[4]!.html).toContain('header-review.jpg'); expect(mailbox[5]!.html).toContain('header-completed.jpg')
+    await flushUser(e, uid); expect(mailbox).toHaveLength(6) // reminder not due yet
+    await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
+    await flushUser(e, uid)
+    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-reminder.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
     await hit('PATCH', '/v1/me', { email: 'nobody@example.com' }, t2)
     expect(mailbox).toHaveLength(0)
+  })
+  it('journey emails: request received on submit, documents needed when staff ask; in the customer app language, once each, confirmed address only', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test', EMAIL_TEMPLATES: JSON.stringify({ request_received: { ru: 501, en: 502 } }) } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const J = (method: string, path: string, token: string, body: unknown) => asEnv(e, method, path, token, json(body), { 'content-type': 'application/json' })
+    const t = await login('+971521190091')
+    await J('PATCH', '/v1/me', t, { language: 'ru', email: 'ivan.test@example.com' })
+    expect(mailbox[0]!.html).toContain('Добро пожаловать'); expect(mailbox[0]!.html).toContain('lang="ru"'); expect(mailbox[0]!.subject).toContain('Добро пожаловать') // one full email in the customer's language
+    const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'I', title: { ar: 'هوية', en: 'Emirates ID' } } }, t)).json()) as { id: string }).id
+    await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })
+    const got = mailbox.filter((m) => m.template?.kind === 'request_received')
+    expect(got).toHaveLength(1); expect(got[0]!.lang).toBe('ru'); expect(got[0]!.template!.params.request_ref).toBe(id.slice(0, 8).toUpperCase())
+    await asEnv(e, 'POST', `/staff/v1/requests/${id}/status`, owner, json({ status: 'review', overrideReason: 'test: fee paid at the counter' }), { 'content-type': 'application/json' })
+    expect((await asEnv(e, 'POST', `/staff/v1/requests/${id}/missing`, owner, json({ items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy' }] }), { 'content-type': 'application/json' })).status).toBe(200)
+    const need = mailbox.filter((m) => m.template?.kind === 'documents_needed')
+    expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
+    expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
   })
   it('cancellation after the government fee was paid: shows authority fee, earned fee and refundable amount; moves no money by itself', async () => {
     await hit('PUT', '/staff/v1/policies/emirates-id', { payGate: 'authority', retainPct: 30 }, owner)
@@ -2252,15 +2311,30 @@ describe('document slot content check (synthetic samples only)', () => {
   it('refuses an Emirates ID in the passport slot', async () => {
     expect((await put(doc(EID), { 'x-doc-slot': 'passport' })).status).toBe(422)
   })
+  it('instant check on pick: wrong document refused with a message, right one passes, nothing stored', async () => {
+    const before = await files()
+    const chk = (body: Uint8Array, slot: string) => call('PUT', '/v1/files/check', { token, raw: body, headers: { 'x-doc-slot': slot } })
+    const bad = await chk(doc(INVOICE), 'passport')
+    expect(bad.status).toBe(422)
+    const j = await bad.json() as { error: string; message: { ar: string } }
+    expect(j.error).toBe('wrong_document'); expect(j.message.ar).toContain('جواز')
+    expect((await chk(doc(EID), 'passport')).status).toBe(422)
+    const ok = await chk(doc(PASSPORT), 'passport')
+    expect(ok.status).toBe(200); expect(await ok.json()).toMatchObject({ check: 'match' })
+    expect((await chk(doc(PASSPORT), 'Bad Slot!')).status).toBe(400)
+    expect(await files()).toBe(before)
+  })
   it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
     expect(r.status).toBe(422)
     expect((await r.json() as { error: string }).error).toBe('wrong_document')
   })
-  it('stores an unreadable image for review in a non-identity slot, without accepting it', async () => {
+  it('refuses an image with no sign of the document in any typed slot, not only identity papers (owner, 22 Dec)', async () => {
+    const before = await files()
     const r = await put(jpeg(), { 'x-doc-slot': 'core-ejari', 'x-file-name': 'e.jpg' })
-    expect(r.status).toBe(201)
-    expect((await r.json() as { check: string; reason: string })).toMatchObject({ check: 'review', reason: 'unreadable' })
+    expect(r.status).toBe(422)
+    expect((await r.json() as { error: string }).error).toBe('wrong_document')
+    expect(await files()).toBe(before)
   })
   it('takes a payment receipt on any request without a type check', async () => {
     const r = await put(doc(INVOICE), { 'x-doc-slot': 'payment-proof' })
@@ -2297,5 +2371,70 @@ describe('dashboard contract', () => {
     const m = src.match(/export const STATUSES = \[([^\]]+)\]/)
     const dash = [...(m?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1])
     expect(dash).toEqual([...REQUEST_STATUSES])
+  })
+})
+
+describe('Google sign-in', () => {
+  const GID = 'test-client.apps.googleusercontent.com'
+  let kp: CryptoKeyPair, jwk: JsonWebKey & { kid: string }
+  const b64u = (x: string | ArrayBuffer) => Buffer.from(typeof x === 'string' ? x : new Uint8Array(x)).toString('base64url')
+  async function idToken(over: Record<string, unknown> = {}, sub = 'g-1') {
+    const h = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1' }))
+    const p = b64u(JSON.stringify({ iss: 'https://accounts.google.com', aud: GID, sub, exp: Math.floor(Date.now() / 1000) + 600, nonce: 'n-1', ...over }))
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(`${h}.${p}`))
+    return `${h}.${p}.${b64u(sig)}`
+  }
+  const social = (idt: string, nonce = 'n-1') => call('POST', '/v1/auth/social', { body: { provider: 'google', idToken: idt, nonce } })
+  const realFetch = globalThis.fetch
+  beforeAll(async () => {
+    kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair
+    jwk = { ...(await crypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1' } as JsonWebKey & { kid: string }
+    globalThis.fetch = (async (u: unknown) => String(u).includes('googleapis.com/oauth2/v3/certs') ? new Response(JSON.stringify({ keys: [jwk] })) : realFetch(u as string)) as typeof fetch
+    env = { ...env, GOOGLE_CLIENT_IDS: GID } as Env
+  })
+  afterAll(() => { globalThis.fetch = realFetch })
+
+  it('Google with a verified email creates the account at once (no phone), and signs in again', async () => {
+    const t = await idToken({ email: 'New.Person@Example.com', email_verified: true, name: 'New Person' }, 'g-direct')
+    const first = await (await social(t)).json() as { status: string; isNewUser: boolean; accessToken: string }
+    expect(first.status).toBe('signed_in'); expect(first.isNewUser).toBe(true)
+    const me = await (await call('GET', '/v1/me', { token: first.accessToken })).json() as { user: { display_name: string; email_set: boolean; email_verified: boolean } }
+    expect(me.user).toMatchObject({ display_name: 'New Person', email_set: true, email_verified: true })
+    const again = await (await social(await idToken({ email: 'new.person@example.com', email_verified: true }, 'g-direct'))).json() as { status: string; isNewUser: boolean }
+    expect(again).toMatchObject({ status: 'signed_in', isNewUser: false })
+  })
+  it('an unverified email claim never creates or takes an account', async () => {
+    const r = await (await social(await idToken({ email: 'x@example.com', email_verified: false }, 'g-unv'))).json() as { status: string }
+    expect(r.status).toBe('phone_required')
+  })
+  it('a new Google identity needs the phone first, then links, then signs in on its own', async () => {
+    const first = await (await social(await idToken())).json() as { status: string; linkToken: string }
+    expect(first.status).toBe('phone_required')
+    const { json: me } = await login('+971501119990')
+    expect((await call('POST', '/v1/auth/social/link', { token: me.accessToken, body: { linkToken: first.linkToken } })).status).toBe(200)
+    const again = await (await social(await idToken())).json() as { status: string; accessToken: string }
+    expect(again.status).toBe('signed_in')
+    const profile = await (await call('GET', '/v1/me', { token: again.accessToken })).json() as { user: { identities: string[] } }
+    expect(profile.user.identities).toEqual(['google'])
+  })
+  it('refuses a token with a wrong audience, a wrong nonce, an expired time or a forged signature', async () => {
+    expect((await social(await idToken({ aud: 'other' }))).status).toBe(401)
+    expect((await social(await idToken(), 'different')).status).toBe(401)
+    expect((await social(await idToken({ exp: 1 }))).status).toBe(401)
+    const t = (await idToken()).split('.'); t[2] = b64u('forged-signature-bytes'.repeat(15))
+    expect((await social(t.join('.'))).status).toBe(401)
+  })
+  it('does not let a second user take an identity that is already linked', async () => {
+    const first = await (await social(await idToken({}, 'g-2'))).json() as { linkToken: string }
+    const a = (await login('+971501119991')).json, b = (await login('+971501119992')).json
+    expect((await call('POST', '/v1/auth/social/link', { token: a.accessToken, body: { linkToken: first.linkToken } })).status).toBe(200)
+    expect((await call('POST', '/v1/auth/social/link', { token: b.accessToken, body: { linkToken: first.linkToken } })).status).toBe(409)
+    expect((await call('POST', '/v1/auth/social/link', { token: b.accessToken, body: { linkToken: 'junk' } })).status).toBe(401)
+  })
+  it('is refused as not configured when no client id is set', async () => {
+    const saved = env
+    env = { ...env, GOOGLE_CLIENT_IDS: '' } as Env
+    expect((await social(await idToken())).status).toBe(503)
+    env = saved
   })
 })

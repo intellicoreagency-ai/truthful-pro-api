@@ -1,6 +1,7 @@
 import type { Env } from './types'
 import { creditFor, govFor, totalsFor } from './finance'
 import { newId } from './crypto'
+import { enqueueJourneyEmail } from './mail'
 
 // The server is the reference for status, dates, money and files. This module records every move and answers two questions:
 // staff: "what do I do now, who must act, and by when?"   customer: "where is my transaction, and is anything needed from me?"
@@ -19,6 +20,8 @@ export async function recordTransition(env: Env, p: { requestId: string; from: s
       .bind(newId(), p.requestId, p.from, p.to, p.actor.kind, p.actor.id, now, p.reason?.slice(0, 300) ?? null, p.internalNote?.slice(0, 500) ?? null, p.reference ?? null, p.submissionId ?? null, p.attachments?.length ? JSON.stringify(p.attachments) : null),
     env.DB.prepare('UPDATE requests SET follow_up_at=? WHERE id=?').bind(fu, p.requestId),
   ])
+  // App journey emails (best effort; they never block or fail the status change).
+  if (p.from !== p.to && (p.to === 'submitted' || p.to === 'needs_documents' || p.to === 'review' || p.to === 'completed')) await enqueueJourneyEmail(env, p.requestId, p.to === 'submitted' ? 'request_received' : p.to === 'needs_documents' ? 'documents_needed' : p.to === 'review' ? 'under_review' : 'completed').catch(() => null)
 }
 
 /** A filing with the authority: a new row each time (history is kept); the reference and date are the evidence. */

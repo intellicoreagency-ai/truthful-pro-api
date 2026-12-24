@@ -1,0 +1,75 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: truthful-pro-production
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feat/backoffice-phase2'
+    environment: production
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.PRODUCTION_CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 2d08f2305b954bb3d557ea1cb1099eed
+      API_URL: https://truthful-pro-api-v2.mrkmallah.workers.dev
+      APP_URL: https://app.truthfulclearance.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate production configuration
+        env:
+          PEPPER: ${{ secrets.PEPPER }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
+          OWNER_SETUP_KEY: ${{ secrets.OWNER_SETUP_KEY }}
+          SCANNER_URL: ${{ secrets.SCANNER_URL }}
+          SCANNER_TOKEN: ${{ secrets.SCANNER_TOKEN }}
+        run: |
+          node <<'NODE'
+          for (const name of ['CLOUDFLARE_API_TOKEN', 'PEPPER', 'DATA_KEY', 'OWNER_PHONE', 'OWNER_SETUP_KEY', 'SCANNER_URL', 'SCANNER_TOKEN']) {
+            if (!process.env[name]?.trim()) {
+              console.error(`Missing production setting: ${name}`);
+              process.exitCode = 1;
+            }
+          }
+          if (process.env.SCANNER_URL && !process.env.SCANNER_URL.startsWith('https://')) {
+            console.error('The production scanner needs an HTTPS endpoint');
+            process.exitCode = 1;
+          }
+          NODE
+      - name: Build production artifacts
+        run: |
+          npm install --global npm@11.19.1
+          (cd api && npm ci)
+          (cd dashboard && npm ci && npm run build)
+          (cd mobile && npm ci && EXPO_PUBLIC_API_URL="$API_URL" EXPO_PUBLIC_ENVIRONMENT=production npx expo export -p web --output-dir dist-web)
+      - name: Deploy production API and dashboard
+        env:
+          PEPPER: ${{ secrets.PEPPER }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
+          OWNER_SETUP_KEY: ${{ secrets.OWNER_SETUP_KEY }}
+          SCANNER_URL: ${{ secrets.SCANNER_URL }}
+          SCANNER_TOKEN: ${{ secrets.SCANNER_TOKEN }}
+        run: |
+          umask 077
+          secrets_file=$(mktemp "$RUNNER_TEMP/truthful-worker.XXXXXX")
+          trap 'unlink "$secrets_file"' EXIT
+          node -e 'const keys=["PEPPER","DATA_KEY","OWNER_PHONE","OWNER_SETUP_KEY","SCANNER_URL","SCANNER_TOKEN"];require("fs").writeFileSync(process.argv[1],JSON.stringify(Object.fromEntries(keys.map(key=>[key,process.env[key]]))))' "$secrets_file"
+          cd api
+          npx wrangler d1 migrations apply truthful-pro-v2-db --remote
+          npx wrangler deploy --secrets-file "$secrets_file" --var "SCANNER_MODE:clamav-http" --var "INSPECT_MODE:none" --var "APP_URL:$APP_URL"
+      - name: Check API readiness and deploy customer web app
+        run: |
+          curl -fsS --retry 5 --retry-all-errors "$API_URL/health" | jq -e '.ok and .ready and .scanner == "clamav-http" and (.email == false)'
+          curl -fsS -o /dev/null "$API_URL/"
+          cd api
+          npx wrangler pages deploy ../mobile/dist-web --project-name truthful-pro-app --branch main
+          curl -fsS --retry 5 --retry-all-errors -o /dev/null https://truthful-pro-app.pages.dev/

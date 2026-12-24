@@ -40,7 +40,7 @@ import {AccountScreen} from './src/AccountScreen';
 import {readAccount,saveAccount,emptyAccount,type AccountData} from './src/accountStorage';
 import {LegalScreen} from './src/LegalScreen';
 import {TERMS,PRIVACY} from './src/legal';
-import {apiEnabled,setServerName,hasSession,loadTokens,logout,me,pullRequests,pushRequest,needsSync,exportMyData,deleteAccount,setServerEmail,setSessionExpiredHandler} from './src/api';
+import {apiEnabled,setServerName,hasSession,loadTokens,logout,me,pullRequests,pushRequest,needsSync,exportMyData,deleteAccount,setServerEmail,setApiLanguage,setServerLanguage,setSessionExpiredHandler} from './src/api';
 import {LANGS,LANG_INFO,LANG_MENU_TITLE,LANG_NAMES,isLang,isRTL,pick as pickCopy,tr} from './src/i18n';
 import {SelectSheet} from './src/newRequest/SelectSheet';
 
@@ -215,6 +215,7 @@ export default function App() {
    setClientSeed(source?{id:makeId(),serviceId,actionId:id,title:source.title,createdAt:now,updatedAt:now,status:'draft',stage:1,name:source.name,phone:source.phone,fields:{},files:[],missing:[],events:[],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},renewalOf:source.id}:null);
    setClientDraft(draftId??null);open(service,id)};
  React.useEffect(()=>{void initAttribution();},[]);
+ React.useEffect(()=>{setApiLanguage(lang);if(apiEnabled&&hasSession())void setServerLanguage(lang).catch(()=>{});},[lang]);
  React.useEffect(()=>{void pruneOrphanFiles(readRequests()).catch(()=>{});},[]);
  React.useEffect(()=>{
    if(!apiEnabled)return;

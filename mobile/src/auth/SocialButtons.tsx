@@ -5,7 +5,7 @@ import Svg,{Path} from 'react-native-svg';
 import {ScalePressable} from '../ui/Premium';
 import {authGlass,space,type} from '../theme';
 import {AText,type AuthText} from './AuthKit';
-import {SOCIAL_AUTH_ENABLED,type SocialProvider} from './social';
+import {socialReady,type SocialProvider} from './social';
 import {Icon} from '../Icons';
 import type {Lang} from './copy';
 
@@ -27,7 +27,7 @@ const orText:Record<Lang,{login:string;register:string;soon:string;bio:string}>=
 };
 
 /** "Continue with Apple / Google / fingerprint": frosted-glass buttons. Shown always (owner, 11 Dec 2026); Apple and Google
- *  say "coming soon" until SOCIAL_AUTH_ENABLED (backend endpoints + credentials). The fingerprint button appears when `onBio` is given. */
+ *  say "coming soon" until socialReady (client id for the platform). The fingerprint button appears when `onBio` is given. */
 export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Text?:AuthText;mode:'login'|'register';onPress:(p:SocialProvider)=>void;onBio?:()=>void;busy?:boolean}){
   const T=AText;
   const ar=isRTL(lang);
@@ -36,7 +36,7 @@ export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Te
     <ScalePressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press} rippleColor="rgba(255,255,255,0.2)" style={[s.btn,{flexDirection:ar?'row-reverse':'row'}]}>
       <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}<T lang={lang} style={s.label}>{label}</T></View>
     </ScalePressable>;
-  const social=(p:SocialProvider)=>()=>{if(SOCIAL_AUTH_ENABLED)onPress(p);else setSoon(true);};
+  const social=(p:SocialProvider)=>()=>{if(socialReady(p))onPress(p);else setSoon(true);};
   return <View style={s.wrap}>
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>

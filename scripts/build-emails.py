@@ -103,6 +103,64 @@ T['booking'] = {'kind': 'transactional', 'url': '', 'extra': 'booking',
  'hours': {'ar': 'الاثنين – السبت، من 9 صباحًا إلى 4 عصرًا', 'en': 'Mon – Sat, 9 AM – 4 PM', 'ru': 'Пн – Сб, 9:00 – 16:00', 'zh': '周一至周六，上午 9 点至下午 4 点', 'fr': 'Lun – Sam, 9 h – 16 h', 'ur': 'پیر تا ہفتہ، صبح 9 بجے سے شام 4 بجے تک'},
  'place': {'ar': 'القصيص بلازا، دبي', 'en': 'Al Qusais Plaza, Dubai', 'ru': 'Al Qusais Plaza, Дубай', 'zh': '迪拜 Al Qusais Plaza', 'fr': 'Al Qusais Plaza, Dubaï', 'ur': 'القصیص پلازہ، دبئی'},
  'note': {'ar': 'أحضر أصول المستندات معك. وإذا أردت تغيير الموعد فراسلنا على واتساب.', 'en': 'Please bring your original documents. Need to reschedule? Message us on WhatsApp.', 'ru': 'Возьмите с собой оригиналы документов. Нужно перенести? Напишите нам в WhatsApp.', 'zh': '请携带文件原件。需要改期？请通过 WhatsApp 联系我们。', 'fr': 'Apportez vos documents originaux. Besoin de reporter ? Écrivez-nous sur WhatsApp.', 'ur': 'اصل دستاویزات ساتھ لائیں۔ وقت بدلنا ہو تو واٹس ایپ پر لکھیں۔'}}
+
+# ---- App journey templates (v9 look: banner + contact cells footer, no personal signature). Sent by the API with {{ params.* }}.
+APP = 'https://truthfulclearance.com'
+def tl(ar, en, ru, zh, fr, ur): return {'ar': ar, 'en': en, 'ru': ru, 'zh': zh, 'fr': fr, 'ur': ur}
+T['app-welcome'] = dict(T['welcome-confirm'])
+T['app-invoice'] = dict(T['invoice'])
+T['app-confirmed'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': None,
+ 'subject': tl('تم تأكيد بريدك · هذه خطواتك التالية', 'Your email is confirmed · what happens next', 'Email подтверждён · что дальше', '邮箱已确认 · 接下来怎么办', 'E-mail confirmé · la suite', 'ای میل تصدیق شدہ · آگے کیا ہوگا'),
+ 'pre': tl('حسابك جاهز. أربع خطوات بسيطة.', 'Your account is ready. Four simple steps.', 'Аккаунт готов. Четыре простых шага.', '账户已就绪。四个简单步骤。', 'Votre compte est prêt. Quatre étapes simples.', 'آپ کا اکاؤنٹ تیار ہے۔ چار آسان مراحل۔'),
+ 'title': tl('تم تأكيد بريدك الإلكتروني', 'Your email is confirmed', 'Email подтверждён', '邮箱已确认', 'Votre e-mail est confirmé', 'آپ کی ای میل تصدیق شدہ ہے'),
+ 'body': {'ar': ['أصبح حسابك جاهزًا. هذه خطواتك:', '١) افتح التطبيق واختر الخدمة. ٢) أدخل بياناتك وارفع المستندات المطلوبة. ٣) نراجع طلبك ونتابعه مع الجهات الحكومية. ٤) نخبرك بكل مرحلة، وتصلك الفاتورة على بريدك.'],
+          'en': ['Your account is ready. Here is what happens next:', '1) Open the app and choose the service. 2) Enter your details and upload the required documents. 3) We review your request and follow it with the authorities. 4) We update you at every stage, and your invoice arrives by email.'],
+          'ru': ['Аккаунт готов. Дальше:', '1) Откройте приложение и выберите услугу. 2) Введите данные и загрузите документы. 3) Мы проверим заявку и поведём её в госорганах. 4) Сообщаем о каждом этапе, счёт придёт на email.'],
+          'zh': ['您的账户已就绪。接下来：', '1) 打开应用并选择服务。2) 填写资料并上传所需文件。3) 我们审核并向政府部门办理。4) 每个阶段都会通知您，发票将发送到邮箱。'],
+          'fr': ['Votre compte est prêt. La suite :', '1) Ouvrez l\'application et choisissez le service. 2) Saisissez vos informations et envoyez les documents. 3) Nous examinons et suivons votre demande auprès des autorités. 4) Nous vous informons à chaque étape, la facture arrive par e-mail.'],
+          'ur': ['آپ کا اکاؤنٹ تیار ہے۔ آگے:', '۱) ایپ کھولیں اور سروس چنیں۔ ۲) تفصیلات درج کریں اور مطلوبہ دستاویزات اپ لوڈ کریں۔ ۳) ہم درخواست کا جائزہ لے کر سرکاری اداروں میں پیروی کرتے ہیں۔ ۴) ہر مرحلے پر اطلاع ملے گی، انوائس ای میل پر آئے گی۔']},
+ 'btn': tl('افتح التطبيق', 'Open the app', 'Открыть приложение', '打开应用', 'Ouvrir l\'application', 'ایپ کھولیں')}
+T['app-request-received'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': 'ref',
+ 'subject': tl('استلمنا طلبك #{{ params.request_ref }} · تروثفول', 'We received your request #{{ params.request_ref }} · Truthful', 'Мы получили вашу заявку #{{ params.request_ref }} · Truthful', '我们已收到您的申请 #{{ params.request_ref }} · Truthful', 'Nous avons reçu votre demande #{{ params.request_ref }} · Truthful', 'ہمیں آپ کی درخواست #{{ params.request_ref }} مل گئی · ٹروتھفل'),
+ 'pre': tl('طلبك قيد المراجعة.', 'Your request is under review.', 'Ваша заявка на рассмотрении.', '您的申请正在审核中。', 'Votre demande est en cours d\'examen.', 'آپ کی درخواست زیرِ جائزہ ہے۔'),
+ 'title': tl('استلمنا طلبك', 'We received your request', 'Мы получили вашу заявку', '我们已收到您的申请', 'Nous avons reçu votre demande', 'ہمیں آپ کی درخواست مل گئی'),
+ 'body': {'ar': ['سيراجع فريقنا طلبك ويخبرك بالخطوة التالية. هذا يعني أن الطلب وصل إلينا، ولا يعني أنه قُدِّم للجهة الحكومية بعد.'],
+          'en': ['Our team will review your request and tell you the next step. This means your request reached us; it has not been submitted to the authority yet.'],
+          'ru': ['Наша команда рассмотрит заявку и сообщит о следующем шаге. Это значит, что заявка дошла до нас; в госорган она пока не подана.'],
+          'zh': ['我们的团队将审核您的申请并告知下一步。这表示申请已送达我们，尚未提交给政府部门。'],
+          'fr': ['Notre équipe examinera votre demande et vous indiquera la prochaine étape. Cela signifie que votre demande nous est parvenue ; elle n\'a pas encore été déposée auprès de l\'autorité.'],
+          'ur': ['ہماری ٹیم آپ کی درخواست دیکھ کر اگلا مرحلہ بتائے گی۔ اس کا مطلب ہے کہ درخواست ہم تک پہنچ گئی ہے؛ ابھی متعلقہ سرکاری ادارے میں جمع نہیں ہوئی۔']},
+ 'btn': tl('تابع طلبك في التطبيق', 'Track your request in the app', 'Следить за заявкой в приложении', '在应用中跟踪申请', 'Suivre ma demande dans l\'application', 'ایپ میں درخواست دیکھیں')}
+T['app-documents-needed'] = {'kind': 'transactional', 'url': '{{ params.app_url }}', 'extra': 'docs',
+ 'subject': tl('مستندات مطلوبة لطلبك #{{ params.request_ref }} · تروثفول', 'Documents needed for request #{{ params.request_ref }} · Truthful', 'Нужны документы по заявке #{{ params.request_ref }} · Truthful', '申请 #{{ params.request_ref }} 需要补充文件 · Truthful', 'Documents requis pour la demande #{{ params.request_ref }} · Truthful', 'درخواست #{{ params.request_ref }} کے لیے دستاویزات درکار ہیں · ٹروتھفل'),
+ 'pre': tl('نحتاج مستندات إضافية لمتابعة طلبك.', 'We need more documents to continue.', 'Для продолжения нужны документы.', '继续办理需要补充文件。', 'Il nous faut des documents pour continuer.', 'کارروائی جاری رکھنے کے لیے مزید دستاویزات چاہئیں۔'),
+ 'title': tl('نحتاج مستندات إضافية', 'We need more documents', 'Нужны дополнительные документы', '需要补充文件', 'Il nous faut des documents supplémentaires', 'مزید دستاویزات درکار ہیں'),
+ 'body': {'ar': ['لمتابعة طلبك نحتاج المستندات التالية. ارفعها من التطبيق وسنكمل مباشرة.'],
+          'en': ['To continue your request we need the documents below. Upload them in the app and we will carry on right away.'],
+          'ru': ['Чтобы продолжить, нам нужны документы ниже. Загрузите их в приложении, и мы сразу продолжим.'],
+          'zh': ['为继续办理，我们需要以下文件。请在应用中上传，我们会立即继续。'],
+          'fr': ['Pour poursuivre votre demande, il nous faut les documents ci-dessous. Envoyez-les dans l\'application et nous continuons aussitôt.'],
+          'ur': ['درخواست آگے بڑھانے کے لیے نیچے دی گئی دستاویزات درکار ہیں۔ انہیں ایپ میں اپ لوڈ کریں، ہم فوراً کارروائی جاری رکھیں گے۔']},
+ 'btn': tl('ارفع المستندات في التطبيق', 'Upload in the app', 'Загрузить в приложении', '在应用中上传', 'Envoyer dans l\'application', 'ایپ میں اپ لوڈ کریں')}
+CELL = {'tel': tl('الهاتف', 'Tel', 'Тел.', '电话', 'Tél.', 'فون'), 'wa': tl('واتساب', 'WhatsApp', 'WhatsApp', 'WhatsApp', 'WhatsApp', 'واٹس ایپ'),
+        'mail': tl('البريد', 'Email', 'Email', '邮箱', 'E-mail', 'ای میل'), 'addr': tl('العنوان', 'Address', 'Адрес', '地址', 'Adresse', 'پتہ')}
+REF = tl('رقم الطلب', 'Request no.', '№ заявки', '申请编号', 'N° de demande', 'درخواست نمبر')
+DOCS = tl('المستندات المطلوبة', 'Documents needed', 'Нужные документы', '所需文件', 'Documents requis', 'درکار دستاویزات')
+BANNER = 'https://truthfulclearance.com/email/footer-banner.jpg'
+HEADER_BASE = 'https://app.truthfulclearance.com/email/header-%s.jpg'  # hosted with the web app (mobile/public/email)
+HEADER_OF = {'welcome-confirm': 'welcome', 'app-welcome': 'welcome', 'app-confirmed': 'confirmed', 'request-received': 'request', 'app-request-received': 'request', 'app-documents-needed': 'docs', 'invoice': 'invoice', 'app-invoice': 'invoice'}  # everything else: the brand banner (dubai)
+def app_footer(lang):
+    def pill(label, href):
+        return ('<td align="center" width="50%%" style="border:1px solid #ff991c;border-radius:12px"><a href="%s" style="display:block;padding:13px 6px;color:#ff991c;font-size:15px;line-height:1.3;font-weight:700;text-decoration:none;text-align:center">%s</a></td>') % (href, label)
+    pills = [pill(CELL['tel'][lang], 'tel:+971525949522'), pill(CELL['wa'][lang], WA)]
+    if lang in RTL: pills.reverse()
+    btns = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;table-layout:fixed"><tr>%s<td width="12" style="width:12px;font-size:0">&nbsp;</td>%s</tr></table>' % (pills[0], pills[1])
+    line = 'margin:0;font-size:14px;line-height:1.9;text-align:center;color:#cfcfcf'
+    info = ('<p style="%s"><a href="mailto:support@truthfulclearance.com" style="color:#ffffff;text-decoration:none;font-weight:600">support@<wbr>truthfulclearance.com</a></p>'
+            '<p style="%s"><a href="https://www.google.com/maps/search/?api=1&query=Al+Qusais+Plaza+Dubai" style="color:#cfcfcf;text-decoration:none">Al Qusais Plaza, Dubai</a></p>'
+            '<p dir="ltr" style="%s;color:%s;font-size:13px">+971 52 594 9522 &nbsp;·&nbsp; +971 58 514 4005</p>') % (line, line, line, MUT)
+    return ('<tr><td style="padding:26px 22px 0">%s</td></tr><tr><td style="padding:14px 22px 0">%s</td></tr>') % (btns, info)
+
 # Booking links stay on the current Brevo meeting pages until Rashid's own pages exist.
 BOOK = ('https://meet.brevo.com/mahmoud-al-ahmad/office-visit', 'https://meet.brevo.com/mahmoud-al-ahmad/video-call')
 
@@ -117,14 +175,19 @@ def page(lang, name):
         title_var = '{{ params.request_title_ar }}' if lang == 'ar' else '{{ params.request_title_en }}'
         row = lambda k, v: '<tr><td style="padding:10px 0;border-bottom:1px solid #262626;color:%s;font-size:14px;text-align:%s">%s</td><td style="padding:10px 0;border-bottom:1px solid #262626;color:#fff;font-size:15px;font-weight:700;text-align:%s" dir="ltr">%s</td></tr>' % (MUT, al, k, 'left' if rtl else 'right', v)
         extra = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;table-layout:fixed;word-break:break-word">%s%s%s</table>' % (row(lab[2], title_var), row(lab[0], '{{ params.invoice_number }}'), row(lab[1], '{{ params.amount }}'))
+    if t['extra'] == 'ref':
+        extra = '<div style="margin:6px 0 18px;padding:14px 16px;border-radius:14px;background:#141414;border:1px solid #2a2a2a;color:#fff;font-size:15px"><span style="color:%s;font-size:13px">%s</span> <b dir="ltr" style="unicode-bidi:isolate">#{{ params.request_ref }}</b><div style="margin-top:6px;color:%s;font-size:14px">{{ params.request_title_%s }}</div></div>' % (MUT, REF[lang], TXT, 'ar' if lang == 'ar' else 'en')
+    if t['extra'] == 'docs':
+        extra = '<div style="margin:6px 0 18px;padding:14px 16px;border-radius:14px;background:#141414;border:1px solid #2a2a2a"><div style="color:%s;font-size:13px;margin-bottom:8px">%s #{{ params.request_ref }}</div><div style="color:#fff;font-size:15px;line-height:1.9;white-space:pre-line;font-weight:700">{{ params.documents }}</div></div>' % (MUT, DOCS[lang])
     book_btn = ''
     if t['extra'] == 'booking':
         extra = '<div style="margin:6px 0 20px;padding:16px 18px;border-radius:14px;background:#15110c;border:1px solid #4a3418"><div style="font-size:14px;color:%s;font-weight:700">%s: <span dir="ltr" style="unicode-bidi:isolate;color:#ffc46b">{{ contact.SERVICE }}</span></div><div style="font-size:13px;color:%s;margin-top:6px;line-height:1.7">%s</div><div style="font-size:13px;color:%s;line-height:1.7">%s</div></div>' % ('#ffc46b', t['svc'][lang], TXT, t['hours'][lang], TXT, t['place'][lang])
         book_btn = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px"><tr><td style="background:%s;border-radius:12px" align="center"><a href="%s" style="display:block;padding:16px 12px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr><tr><td height="10" style="font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="border:1px solid %s;border-radius:12px" align="center"><a href="%s" style="display:block;padding:15px 12px;color:%s;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table><p style="margin:10px 0 0;color:%s;font-size:13px;line-height:1.8">%s</p>' % (OR, BOOK[0], ff, t['btn'][lang], OR, BOOK[1], OR, ff, t['btn2'][lang], MUT, t['note'][lang])
-    btn = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px"><tr><td style="background:%s;border-radius:12px"><a href="%s" style="display:inline-block;padding:15px 30px;color:#0a0a0a;font-size:16px;font-weight:700;text-decoration:none;font-family:%s">%s</a></td></tr></table>' % (OR, t['url'], ff, t['btn'][lang])
+    btn = '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;width:100%%"><tr><td align="center" style="background:%s;border-radius:14px"><a href="%s" style="display:block;padding:16px 20px;color:#0a0a0a;font-size:17px;line-height:1.4;font-weight:700;text-align:center;text-decoration:none;font-family:%s">%s</a></td></tr></table>' % (OR, t['url'], ff, t['btn'][lang])
     soc = ' &nbsp;·&nbsp; '.join('<a href="%s" style="color:%s;text-decoration:none;font-size:15px;font-weight:600">%s</a>' % (u, OR, n) for n, u in SOC)
     why = S['why_m' if marketing else 'why_t'][lang]
     unsub = '<p style="margin:12px 0 0"><a href="{{ unsubscribe }}" style="color:%s;font-size:13px">%s</a></p>' % (MUT, S['unsub'][lang]) if marketing else ''
+    foot = app_footer(lang)
     return f'''<!DOCTYPE html>
 <html lang="{lang}" dir="{d}" xmlns="http://www.w3.org/1999/xhtml">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><title>{html.escape(t['subject'][lang], quote=False)}</title></head>
@@ -132,10 +195,10 @@ def page(lang, name):
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{BG}">{t['pre'][lang]}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:{CARD};border:1px solid #2a2a2a;border-radius:20px;font-family:{ff};direction:{d};text-align:{al}">
-<tr><td style="padding:30px 22px 0"><div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:{OR}">{S['brand'][lang]}</div><div style="font-size:12px;color:{MUT};margin-top:4px">{S['tag'][lang]}</div></td></tr>
+<tr><td style="padding:0"><a href="{SITE}"><img src="{HEADER_BASE % HEADER_OF.get(name, 'dubai')}" width="600" alt="{S['brand'][lang]} · {S['tag'][lang]}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:19px 19px 0 0"></a></td></tr>
 <tr><td style="padding:26px 22px 0"><h1 style="margin:0 0 16px;font-size:26px;line-height:1.4;color:#ffffff;font-weight:800">{t['title'][lang]}</h1>{greet}{paras}{extra}{book_btn if t['extra']=='booking' else btn}</td></tr>
 <tr><td style="padding:22px 22px 0"><p style="margin:0;color:{TXT};font-size:15px">{S['regards'][lang]}</p><p style="margin:6px 0 0;color:#fff;font-size:20px;font-weight:800">{S['team'][lang]}</p><div style="width:64px;height:3px;background:{OR};margin:14px 0 0;border-radius:2px"></div></td></tr>
-<tr><td style="padding:26px 22px 0" align="center"><a href="{SITE}"><img src="{IMG}" width="536" alt="{html.escape(S['alt'][lang])}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px"></a></td></tr>
+{foot}
 <tr><td style="padding:22px 22px 0"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.8">{S['disc'][lang]}</p></td></tr>
 <tr><td style="padding:22px 22px 0" align="center">{soc}</td></tr>
 <tr><td style="padding:18px 22px 30px;text-align:center"><p style="margin:0;color:{MUT};font-size:12px;line-height:1.7">{why}</p><p style="margin:6px 0 0;color:#6f6f6f;font-size:12px">{S['addr'][lang]}</p>{unsub}</td></tr>

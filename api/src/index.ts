@@ -9,7 +9,8 @@ import { scanBytes, scannerMode, uploadsBlocked } from './scanner'
 import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, requiredFileSlots, documentExpiry } from './docMatch'
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
-import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, setCustomerEmail, validEmail } from './mail'
+import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
+import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
@@ -42,7 +43,7 @@ app.get('/v1/email/confirm', async (c) => {
   return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;margin:15vh 16px"><h2>${ok ? 'تم تأكيد بريدك الإلكتروني ✓<br>Email confirmed ✓' : 'الرابط غير صالح أو منتهي<br>Link invalid or expired'}</h2></body>`, ok ? 200 : 400)
 })
 // readiness: live launch is refused while no real malware scanner is integrated
-app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), email: emailMode(c.env) !== 'none' }))
+app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), inspect: inspectMode(c.env), email: emailMode(c.env) !== 'none' }))
 
 // ---------- Auth ----------
 app.post('/v1/auth/otp/request', async (c) => {
@@ -223,6 +224,102 @@ app.post('/v1/auth/login', async (c) => {
   return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
 })
 
+
+// ---------- Email registration and password reset (no phone / WhatsApp step: owner decision, 22 Dec 2026) ----------
+/** Accounts without a phone keep the unique phone column valid with a placeholder; it reads as "no phone" everywhere. */
+const noPhone = async (c: C, id: string) => ({ hash: await hmacHex(c.env.PEPPER, `nophone:${id}`), enc: await sealText(c.env.DATA_KEY, 'user-phone', '') })
+app.post('/v1/auth/register', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const name = typeof b?.name === 'string' ? b.name.trim().slice(0, 80) : ''
+  const lang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : 'ar'
+  if (!(await allow(c.env, `reg:i:${clientIp(c)}`, 10, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (name.length < 2 || !validEmail(email)) return c.json({ error: 'invalid_request' }, 400)
+  if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (await c.env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first()) return c.json({ error: 'email_taken' }, 409)
+  const id = newId(), now = Date.now(), ph = await noPhone(c, id)
+  await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,language,email_lang,password_hash,password_set_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(id, ph.hash, ph.enc, name, lang === 'en' ? 'en' : 'ar', lang, await hashPassword(b.password), now, now).run()
+  try { await setCustomerEmail(c.env, id, email) } catch { await c.env.DB.prepare('UPDATE users SET deleted_at=? WHERE id=?').bind(now, id).run(); return c.json({ error: 'email_taken' }, 409) }
+  await audit(c, 'user.create_email', id)
+  return c.json({ ...(await issueSession(c, id)), isNewUser: true })
+})
+
+const RESET_WINDOW = 10 * 60 * 1000
+/** Stateless 6-digit code: HMAC of the account, its current password hash and a 10-minute window. A used code stops working because the password hash changes. */
+async function resetCode(env: Env, userId: string, pwHash: string | null, win: number) {
+  const h = await hmacHex(env.PEPPER, `reset:${userId}:${pwHash ?? ''}:${win}`)
+  return String(parseInt(h.slice(0, 8), 16) % 1_000_000).padStart(6, '0')
+}
+app.post('/v1/auth/reset/request', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  if (!validEmail(email)) return c.json({ ok: true })
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (!(await allow(c.env, `rst:i:${clientIp(c)}`, 10, 600)) || !(await allow(c.env, `rst:e:${emailHash}`, 3, 900))) return c.json({ error: 'too_many_requests' }, 429)
+  const u = await c.env.DB.prepare('SELECT id,password_hash,language,email_lang FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null; language: string; email_lang: string | null }>()
+  // the same answer whether or not the address has an account
+  if (u) await sendCodeEmail(c.env, email, u.email_lang ?? u.language, await resetCode(c.env, u.id, u.password_hash, Math.floor(Date.now() / RESET_WINDOW))).catch(() => false)
+  return c.json({ ok: true })
+})
+app.post('/v1/auth/reset/confirm', async (c) => {
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const code = typeof b?.code === 'string' ? b.code.trim() : ''
+  if (!validEmail(email) || !/^\d{6}$/.test(code)) return c.json({ error: 'invalid_code' }, 401)
+  if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
+  const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
+  if (!(await allow(c.env, `rstc:i:${clientIp(c)}`, 30, 600)) || !(await allow(c.env, `rstc:e:${emailHash}`, 5, 900))) return c.json({ error: 'too_many_requests' }, 429)
+  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
+  const win = Math.floor(Date.now() / RESET_WINDOW)
+  const ok = !!u && ((await Promise.all([win, win - 1].map((w) => resetCode(c.env, u.id, u.password_hash, w)))).some((x) => timingSafeEqual(x, code)))
+  if (!u || !ok) { await audit(c, 'auth.reset_fail', u?.id ?? null); return c.json({ error: 'invalid_code' }, 401) }
+  const now = Date.now()
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=?, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(await hashPassword(b.password), now, now, u.id),
+    c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, u.id),
+  ])
+  await audit(c, 'auth.reset_password', u.id)
+  return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
+})
+
+// ---------- Google / Apple sign-in. Google with a verified email signs in or creates the account directly; anything else confirms the phone (WhatsApp) first, then /auth/social/link ----------
+app.post('/v1/auth/social', async (c) => {
+  const b = await jsonBody(c)
+  const provider = b?.provider, idToken = typeof b?.idToken === 'string' ? b.idToken : '', nonce = typeof b?.nonce === 'string' ? b.nonce : ''
+  if (!isProvider(provider) || !idToken || idToken.length > 4096 || !nonce || nonce.length > 200) return c.json({ error: 'invalid_request' }, 400)
+  if (!socialConfigured(c.env, provider)) return c.json({ error: 'not_configured' }, 503)
+  if (!(await allow(c.env, `social:i:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  const v = await verifyIdToken(c.env, provider, idToken, nonce)
+  if (!v) { await audit(c, 'auth.social_fail', null); return c.json({ error: 'invalid_token' }, 401) }
+  const u = await c.env.DB.prepare('SELECT u.id FROM user_identities i JOIN users u ON u.id=i.user_id WHERE i.provider=? AND i.subject=? AND u.deleted_at IS NULL').bind(provider, v.sub).first<{ id: string }>()
+  if (u) { await audit(c, 'auth.social_login', u.id); return c.json({ status: 'signed_in', isNewUser: false, ...(await issueSession(c, u.id)) }) }
+  // Google proved the email: no phone step. Sign in to the account that already owns this (confirmed) email, or create one.
+  if (v.email && validEmail(v.email)) {
+    const emailHash = await hmacHex(c.env.PEPPER, `email:${v.email}`)
+    const same = await c.env.DB.prepare('SELECT id,email_verified_at FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; email_verified_at: number | null }>()
+    const now = Date.now()
+    // an unconfirmed address may have been typed by someone else: Google proves who owns it, so cut off whoever registered it first
+    if (same && !same.email_verified_at) await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE users SET password_hash=NULL, email_verified_at=? WHERE id=?').bind(now, same.id),
+      c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, same.id),
+    ])
+    let uid = same?.id ?? ''
+    const isNew = !same
+    if (!uid) {
+      uid = newId()
+      // phone is optional for Google accounts: a placeholder keeps the unique phone column valid and reads as "no phone" everywhere
+      await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,email_enc,email_hash,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(uid, await hmacHex(c.env.PEPPER, `nophone:${uid}`), await sealText(c.env.DATA_KEY, 'user-phone', ''), v.name || null, await sealText(c.env.DATA_KEY, `user-email:${uid}`, v.email), emailHash, now, now).run()
+    }
+    await c.env.DB.prepare('INSERT INTO user_identities (id,user_id,provider,subject,created_at) VALUES (?,?,?,?,?)').bind(newId(), uid, provider, v.sub, now).run()
+    await audit(c, isNew ? 'user.create_social' : 'auth.social_link_email', uid)
+    return c.json({ status: 'signed_in', isNewUser: isNew, ...(await issueSession(c, uid)) })
+  }
+  return c.json({ status: 'phone_required', linkToken: await makeLinkToken(c.env, provider, v.sub) })
+})
+
 app.post('/v1/auth/refresh', async (c) => {
   const body = await jsonBody(c)
   const token = typeof body?.refreshToken === 'string' ? body.refreshToken : ''
@@ -251,16 +348,30 @@ authed.post('/auth/logout', async (c) => {
   return c.json({ ok: true })
 })
 
+authed.post('/auth/social/link', async (c) => {
+  const b = await jsonBody(c)
+  const t = typeof b?.linkToken === 'string' && b.linkToken.length < 600 ? await readLinkToken(c.env, b.linkToken) : null
+  if (!t) return c.json({ error: 'invalid_token' }, 401)
+  const uid = c.get('userId')
+  const taken = await c.env.DB.prepare('SELECT user_id FROM user_identities WHERE provider=? AND subject=?').bind(t.provider, t.subject).first<{ user_id: string }>()
+  if (taken) return taken.user_id === uid ? c.json({ ok: true }) : c.json({ error: 'identity_taken' }, 409)
+  await c.env.DB.prepare('INSERT INTO user_identities (id,user_id,provider,subject,created_at) VALUES (?,?,?,?,?)').bind(newId(), uid, t.provider, t.subject, Date.now()).run()
+  await audit(c, 'auth.social_link', uid)
+  return c.json({ ok: true })
+})
+
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
   const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pw: number }>()
-  return c.json({ user: u ? { ...u, email_set: !!u.has_email, email_verified: !!u.email_verified_at, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pw: undefined } : u })
+  const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
+  return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pw: undefined } : u })
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
   const name = typeof b?.displayName === 'string' ? b.displayName.trim().slice(0, 80) : null
   const lang = b?.language === 'en' || b?.language === 'ar' ? b.language : null
-  await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language) WHERE id=?').bind(name, lang, c.get('userId')).run()
+  const emailLang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : null // app language: picks the email template
+  await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language), email_lang=COALESCE(?,email_lang) WHERE id=?').bind(name, lang, emailLang, c.get('userId')).run()
   if (b?.email !== undefined) {
     if (!validEmail(b.email)) return c.json({ error: 'invalid_email' }, 400)
     if (!(await allow(c.env, `email:${c.get('userId')}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)
@@ -353,6 +464,7 @@ authed.delete('/me', async (c) => {
     c.env.DB.prepare('UPDATE request_files SET deleted_at=?, name=?, r2_key=? WHERE user_id=?').bind(now, 'deleted', 'deleted', uid),
     c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE user_id=?").bind(now, uid),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=?').bind(now, uid),
+    c.env.DB.prepare('DELETE FROM user_identities WHERE user_id=?').bind(uid),
     c.env.DB.prepare("UPDATE users SET deleted_at=?, display_name=NULL, email_enc=NULL, email_hash=NULL, password_hash=NULL, email_token_hash=NULL, phone_enc='deleted', phone_hash='deleted:'||id WHERE id=?").bind(now, uid),
   ])
   await audit(c, 'privacy.delete', uid)
@@ -663,6 +775,26 @@ authed.post('/requests/:id/acknowledgments', async (c) => {
 })
 
 // ---------- Files (encrypted before they reach storage) ----------
+/** Instant check when the customer picks a file: is it the document this slot asks for? Nothing is stored. The same rule decides again at upload. */
+authed.put('/files/check', async (c) => {
+  const uid = c.get('userId'), slot = c.req.header('x-doc-slot') ?? ''
+  if (!/^[a-z0-9-]{1,40}$/.test(slot)) return c.json({ error: 'invalid_slot' }, 400)
+  if (!(await allow(c.env, `fcheck:${uid}`, 60, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = new Uint8Array(await c.req.arrayBuffer())
+  if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const kind = sniffFile(bytes)
+  if (!kind) return c.json({ error: 'unsupported_type' }, 415)
+  if (slot === 'payment-proof' || !SLOT_TYPES[slot]) return c.json({ check: 'not_checked' })
+  const verdict = decide(slot, await readDocumentText(c.env, bytes, kind.mime), kind.mime.startsWith('image/'))
+  const want = slotLabel(slot) ?? TYPE_LABEL[SLOT_TYPES[slot]![0]!]
+  const a = want?.ar ?? 'المستند المطلوب', e = want?.en ?? 'the requested document'
+  if (verdict.status === 'unrecognised') return c.json({ error: 'wrong_document', expected: want, detected: null,
+    message: { ar: `لم نتعرّف على ${a} في هذا الملف. ارفع صورة واضحة لـ${a} نفسه.`, en: `We could not recognise ${e} in this file. Upload a clear copy of it.` } }, 422)
+  if (verdict.status === 'mismatch') return c.json({ error: 'wrong_document', expected: want, detected: TYPE_LABEL[verdict.detected],
+    message: { ar: `هذا الملف لا يبدو ${a}. ارفع ${a} نفسه.`, en: `This file does not look like ${e}. Please upload ${e} itself.` } }, 422)
+  return c.json({ check: verdict.status === 'match' ? 'match' : verdict.status === 'not_checked' ? 'not_checked' : 'review' })
+})
 authed.put('/requests/:id/files', async (c) => {
   const id = c.req.param('id'), uid = c.get('userId')
   const owned = isUuid(id) ? await c.env.DB.prepare('SELECT id,status,service_id,data FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(id, uid).first<{ id: string; status: string; service_id: string; data: string }>() : null
