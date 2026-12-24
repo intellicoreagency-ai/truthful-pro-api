@@ -39,52 +39,16 @@ async function staffByPhone(env: Env, phoneHash: string) {
   return env.DB.prepare('SELECT id,role,active FROM staff WHERE phone_hash=?').bind(phoneHash).first<{ id: string; role: Role; active: number }>()
 }
 
-staff.post('/auth/wa/start', async (c) => {
-  const body = await jsonBody(c)
-  const phone = normalizePhone(body?.phone)
-  if (!phone) return c.json({ error: 'invalid_phone' }, 400)
-  if (!c.env.WA_BUSINESS_NUMBER) return c.json({ error: 'not_configured' }, 503)
-  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
-  if (!(await allow(c.env, `swa:p:${phoneHash}`, 5, 600)) || !(await allow(c.env, `swa:i:${clientIp(c)}`, 20, 600))) return c.json({ error: 'too_many_requests' }, 429)
-  const { waCode } = await import('./crypto')
-  const code = waCode(), poll = randomToken(24), id = newId(), now = Date.now()
-  await c.env.DB.prepare("INSERT INTO wa_challenges (id,phone_hash,code_hash,poll_hash,expires_at,created_at,purpose) VALUES (?,?,?,?,?,?,'staff')")
-    .bind(id, phoneHash, await hmacHex(c.env.PEPPER, `wa:${code}`), await sha256Hex(poll), now + 600_000, now).run()
-  const text = `تأكيد دخول فريق تروثفل: ${code}`
-  return c.json({ challengeId: id, pollToken: poll, code, expiresIn: 600, link: `https://wa.me/${c.env.WA_BUSINESS_NUMBER}?text=${encodeURIComponent(text)}` })
-})
-
-staff.post('/auth/wa/poll', async (c) => {
-  const body = await jsonBody(c)
-  const id = typeof body?.challengeId === 'string' ? body.challengeId : ''
-  const poll = typeof body?.pollToken === 'string' ? body.pollToken : ''
-  const phone = normalizePhone(body?.phone)
-  if (!isUuid(id) || !/^[A-Za-z0-9_-]{20,64}$/.test(poll) || !phone) return c.json({ error: 'invalid_request' }, 400)
-  if (!(await allow(c.env, `swapoll:${clientIp(c)}`, 300, 600))) return c.json({ error: 'too_many_requests' }, 429)
-  const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
-  const ch = await c.env.DB.prepare("SELECT poll_hash,phone_hash,expires_at,verified_at,consumed_at FROM wa_challenges WHERE id=? AND purpose='staff'").bind(id)
-    .first<{ poll_hash: string; phone_hash: string; expires_at: number; verified_at: number | null; consumed_at: number | null }>()
-  if (!ch || !timingSafeEqual(ch.poll_hash, await sha256Hex(poll)) || ch.phone_hash !== phoneHash) return c.json({ error: 'invalid_request' }, 400)
-  if (ch.consumed_at || ch.expires_at < Date.now()) return c.json({ status: 'expired' })
-  if (!ch.verified_at) return c.json({ status: 'pending' })
-  const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
-  if (!used.meta.changes) return c.json({ status: 'expired' })
-
-  let member = await staffByPhone(c.env, phoneHash)
-  // With OWNER_SETUP_KEY configured, the first owner can only be created through the setup-key route (authenticator),
-  // so control of the owner's WhatsApp number alone is not enough before the first sign-in.
-  if (!member && c.env.OWNER_PHONE && phone === c.env.OWNER_PHONE && !c.env.OWNER_SETUP_KEY) {
-    const any = await c.env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()
-    if (!any) { // bootstrap: the very first sign-in by the configured owner number
-      const sid = newId()
-      await c.env.DB.prepare("INSERT INTO staff (id,phone_hash,phone_enc,name,role,created_at) VALUES (?,?,?,?,'owner',?)")
-        .bind(sid, phoneHash, await sealText(c.env.DATA_KEY, 'staff-phone', phone), 'Owner', Date.now()).run()
-      member = { id: sid, role: 'owner', active: 1 }
-    }
-  }
-  if (!member || !member.active) { await audit(c, 'staff.denied', null); return c.json({ status: 'not_staff' }, 403) }
-  return openSession(c, member.id, member.role)
-})
+// Staff WhatsApp *message* sign-in is DISABLED: anyone who starts a challenge can forward the
+// wa.me link to a staff member, and if that member sends the message the starter polls and
+// receives the staff session. There is no reply-code/known-device gate for staff, so the only
+// safe state is refusal. Passkey, authenticator (TOTP) and the WhatsApp *code* (OTP template
+// delivered to the member, entered by the member) remain available. Routes stay registered so
+// old clients get a clear refusal instead of a 404, and pre-existing challenges can never poll
+// into a session.
+const waMessageDisabled = (c: C) => c.json({ error: 'whatsapp_message_disabled' }, 403)
+staff.post('/auth/wa/start', waMessageDisabled)
+staff.post('/auth/wa/poll', waMessageDisabled)
 
 async function openSession(c: C, staffId: string, role: Role) {
   const access = randomToken(32), refresh = randomToken(32), now = Date.now()
@@ -724,7 +688,7 @@ guarded.post('/files/:fileId/override', roles('owner', 'manager'), async (c) => 
 // ---------- which sign-in methods are available (public; reveals configuration only) ----------
 staff.get('/auth/methods', (c) => c.json({
   passkey: true, authenticator: true,
-  whatsappMessage: !!c.env.WA_BUSINESS_NUMBER,
+  whatsappMessage: false, // disabled, see /auth/wa/start above
   whatsappCode: !!(c.env.WA_TOKEN && c.env.WA_PHONE_NUMBER_ID && c.env.WA_OTP_TEMPLATE),
 }))
 

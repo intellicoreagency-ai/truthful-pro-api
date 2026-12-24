@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { ApiError, api, type WaStart } from './api'
+import { ApiError, api } from './api'
 import { useI18n, type Key } from './i18n'
 import { Field } from './ui'
 
@@ -17,9 +17,10 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [tab, setTab] = useState<Tab>('code')
   // Daily sign-in is biometric only; the authenticator app, WhatsApp and first sign-in live on a separate recovery screen.
   const [recover, setRecover] = useState(!api.passkeysSupported())
-  const [methods, setMethods] = useState<{ passkey: boolean; whatsappMessage: boolean; whatsappCode: boolean } | null>(null)
-  useEffect(() => { api.methods().then(setMethods).catch(() => setMethods({ passkey: true, whatsappMessage: false, whatsappCode: false })) }, [])
-  const waAvailable = !!methods && (methods.whatsappMessage || methods.whatsappCode)
+  const [methods, setMethods] = useState<{ passkey: boolean; whatsappCode: boolean } | null>(null)
+  useEffect(() => { api.methods().then(setMethods).catch(() => setMethods({ passkey: true, whatsappCode: false })) }, [])
+  // WhatsApp message sign-in is disabled server-side; only the code delivered to the member remains.
+  const waAvailable = !!methods?.whatsappCode
   const [phone, setPhone] = useState('')
   const [err, setErr] = useState<Key | ''>('')
   const [busy, setBusy] = useState(false)
@@ -64,7 +65,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         {err && <div className="msg" role="alert">{t(err)}</div>}
         {tab === 'code' && <CodeForm {...common} />}
         {tab === 'setup' && <SetupForm {...common} />}
-        {tab === 'wa' && <WaForm {...common} code={!!methods?.whatsappCode} message={!!methods?.whatsappMessage} />}
+        {tab === 'wa' && <WaCodeForm {...common} />}
         {api.passkeysSupported() && <p style={{ marginTop: 14 }}><button className="linkish" onClick={() => { setRecover(false); setErr('') }}>{t('backToBio')}</button></p>}
         </>}
         <p style={{ marginTop: 16 }}><button className="btn sm" onClick={toggle}>{t('lang')}</button></p>
@@ -142,21 +143,6 @@ function SetupForm({ phone, setPhone, setErr, busy, setBusy, onDone, fail }: P) 
   )
 }
 
-function WaForm(p: P & { code: boolean; message: boolean }) {
-  const { t } = useI18n()
-  const [mode, setMode] = useState<'code' | 'message'>(p.code ? 'code' : 'message')
-  return (
-    <div>
-      {mode === 'code' ? <WaCodeForm {...p} /> : <WaMessageForm {...p} />}
-      {p.code && p.message && (
-        <p className="small" style={{ marginTop: 14, textAlign: 'center' }}>
-          <button type="button" className="btn sm" onClick={() => { setMode(mode === 'code' ? 'message' : 'code'); p.setErr('') }}>{mode === 'code' ? t('waUseMessage') : t('waUseCode')}</button>
-        </p>
-      )}
-    </div>
-  )
-}
-
 function WaCodeForm({ phone, setPhone, setErr, busy, setBusy, onDone, fail }: P) {
   const { t, lang } = useI18n()
   const [challenge, setChallenge] = useState<string | null>(null)
@@ -184,50 +170,3 @@ function WaCodeForm({ phone, setPhone, setErr, busy, setBusy, onDone, fail }: P)
   )
 }
 
-function WaMessageForm({ phone, setPhone, setErr, busy, setBusy, onDone, fail }: P) {
-  const { t } = useI18n()
-  const [wa, setWa] = useState<WaStart | null>(null)
-  const alive = useRef(true)
-  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
-  const start = async () => {
-    setErr(''); const p = e164(phone)
-    if (!p) { setErr('e_phone'); return }
-    setBusy(true)
-    try { const c = await api.waStart(p); setWa(c); window.open(c.link, '_blank', 'noopener') } catch (e) { setErr(fail(e, 'wa')) } finally { setBusy(false) }
-  }
-  useEffect(() => {
-    if (!wa) return
-    const p = e164(phone); if (!p) return
-    let stop = false; let timer: ReturnType<typeof setTimeout>
-    const until = Date.now() + wa.expiresIn * 1000
-    const tick = async () => {
-      if (stop) return
-      try {
-        const s = await api.waPoll(p, wa)
-        if (s === 'verified') { stop = true; if (alive.current) onDone(); return }
-        if (s === 'expired' || Date.now() > until) { stop = true; if (alive.current) { setWa(null); setErr('e_expired') } return }
-      } catch (e) {
-        if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429) { stop = true; if (alive.current) { setWa(null); setErr(fail(e, 'wa')) } return }
-      }
-      timer = setTimeout(tick, 2000)
-    }
-    timer = setTimeout(tick, 2000)
-    return () => { stop = true; clearTimeout(timer) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wa])
-  return (
-    <div>
-      <p>{t('loginHint')}</p>
-      <PhoneField phone={phone} setPhone={setPhone} disabled={!!wa || busy} />
-      {wa ? (
-        <>
-          <p>{t('waSteps')}</p><p><span className="code">{wa.code}</span></p><p className="muted">{t('waiting')}</p>
-          <div className="row" style={{ justifyContent: 'center' }}>
-            <a className="btn primary" href={wa.link} target="_blank" rel="noopener noreferrer">{t('openWa')}</a>
-            <button className="btn" onClick={() => { setWa(null); setErr('') }}>{t('cancel')}</button>
-          </div>
-        </>
-      ) : <button className="btn primary" style={{ width: '100%' }} disabled={busy} onClick={start}>{t('verifyWa')}</button>}
-    </div>
-  )
-}
