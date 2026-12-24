@@ -557,12 +557,16 @@ authed.get('/me/export', async (c) => {
   const uid = c.get('userId')
   if (!(await allow(c.env, `export:${uid}`, 3, 3600))) return c.json({ error: 'too_many_requests' }, 429)
   const q = (sql: string) => c.env.DB.prepare(sql).bind(uid).all().then((r) => r.results)
-  const u = await c.env.DB.prepare('SELECT id,phone_enc,display_name,language,created_at FROM users WHERE id=?').bind(uid).first<{ phone_enc: string }>()
+  const u = await c.env.DB.prepare('SELECT id,phone_enc,email_enc,display_name,language,created_at,email_verified_at FROM users WHERE id=?').bind(uid).first<{ phone_enc: string; email_enc: string | null }>()
   const phone = u ? await openText(c.env.DATA_KEY, 'user-phone', u.phone_enc) : null
+  const email = u?.email_enc ? await openText(c.env.DATA_KEY, `user-email:${uid}`, u.email_enc).catch(() => null) : null
   await audit(c, 'privacy.export', uid)
   return c.json({
     exportedAt: Date.now(),
-    user: u ? { ...u, phone_enc: undefined, phone } : null,
+    user: u ? { ...u, phone_enc: undefined, email_enc: undefined, phone, email } : null,
+    identities: await q('SELECT provider,created_at FROM user_identities WHERE user_id=?'),
+    documents: await q('SELECT d.doc_type,d.number,d.status,d.total_fils,d.created_at FROM fin_documents d JOIN requests r ON r.id=d.request_id WHERE r.user_id=?'),
+    payments: await q('SELECT p.kind,p.amount_fils,p.method,p.reference,p.status,p.created_at FROM payments p JOIN requests r ON r.id=p.request_id WHERE r.user_id=?'),
     requests: await q('SELECT id,service_id,status,data,renewal_of,created_at,updated_at FROM requests WHERE user_id=? AND deleted_at IS NULL'),
     files: await q("SELECT id,request_id,name,mime,size,sha256,created_at FROM request_files WHERE user_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))"),
     consents: await q('SELECT type,version,accepted,created_at FROM consents WHERE user_id=?'),
@@ -576,10 +580,23 @@ authed.delete('/me', async (c) => {
   if (b?.confirm !== 'DELETE') return c.json({ error: 'confirmation_required' }, 400)
   const files = await c.env.DB.prepare('SELECT r2_key FROM request_files WHERE user_id=? AND deleted_at IS NULL').bind(uid).all<{ r2_key: string }>()
   for (const f of files.results) await c.env.DOCS.delete(f.r2_key)
+  const me = await c.env.DB.prepare('SELECT phone_hash FROM users WHERE id=?').bind(uid).first<{ phone_hash: string }>()
   const now = Date.now()
+  // The privacy policy promises immediate deletion except invoices/payment records the law
+  // requires keeping: wipe extracted document data, notes, events and contact traces too,
+  // not only the file bytes and request form data.
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE request_files SET deleted_at=?, name=?, r2_key=? WHERE user_id=?').bind(now, 'deleted', 'deleted', uid),
-    c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}' WHERE user_id=?").bind(now, uid),
+    c.env.DB.prepare('UPDATE request_files SET deleted_at=?, name=?, r2_key=?, label=NULL, extracted=NULL WHERE user_id=?').bind(now, 'deleted', 'deleted', uid),
+    c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}', staff_data='{}', company_pay_url=NULL WHERE user_id=?").bind(now, uid),
+    c.env.DB.prepare('DELETE FROM request_events WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
+    c.env.DB.prepare('DELETE FROM missing_documents WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
+    c.env.DB.prepare('DELETE FROM delivery_problems WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
+    c.env.DB.prepare('DELETE FROM document_checks WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
+    c.env.DB.prepare('DELETE FROM reminders WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
+    c.env.DB.prepare('DELETE FROM consents WHERE user_id=?').bind(uid),
+    c.env.DB.prepare('DELETE FROM email_outbox WHERE user_id=?').bind(uid),
+    c.env.DB.prepare('DELETE FROM wa_challenges WHERE user_id=? OR phone_hash=?').bind(uid, me?.phone_hash ?? ''),
+    c.env.DB.prepare('DELETE FROM otp_challenges WHERE phone_hash=?').bind(me?.phone_hash ?? ''),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=?').bind(now, uid),
     c.env.DB.prepare('DELETE FROM user_identities WHERE user_id=?').bind(uid),
     c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(uid),
