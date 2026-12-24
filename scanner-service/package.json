@@ -1,1 +1,1 @@
-{ "name": "truthful-scanner-service", "private": true, "type": "module", "version": "1.0.0", "scripts": { "start": "node server.mjs" } }
+{ "name": "truthful-scanner-service", "private": true, "type": "module", "version": "1.0.0", "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" } }
