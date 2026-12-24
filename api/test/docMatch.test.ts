@@ -86,6 +86,40 @@ describe('document content rules', () => {
   })
   it('generic slots are not type-checked', () => {
     expect(decide('document', INVOICE, false)).toEqual({ status: 'not_checked' })
+    // Only truly generic slots stay unchecked; every named document slot is typed (owner, 25 Dec 2026).
+    const GENERIC = ['core-other', 'extra', 'evidence', 'support', 'document', 'instrument', 'source', 'original', 'contracts', 'bank']
+    for (const slot of Object.keys((slots as { slots: Record<string, unknown> }).slots))
+      expect(GENERIC.includes(slot) || !!SLOT_TYPES[slot], slot).toBe(true)
+  })
+  it('instant check covers initial approvals and the other named documents (owner, 25 Dec 2026)', () => {
+    const SAMPLES: Record<string, string> = {
+      activity: 'INITIAL APPROVAL\nDepartment of Economy and Tourism\nGovernment of Dubai\nTrade name Test Trading\nLegal form Limited Liability Company\nموافقة مبدئية',
+      approval: 'AUTHORIZATION LETTER\nخطاب تفويض\nNotary Public\nكاتب العدل\nالوكيل Test Sample',
+      resolution: 'SHAREHOLDERS RESOLUTION\nقرار الشركاء\nMinutes of meeting\nResolved to appoint the manager',
+      'pro-licence': 'PROFESSIONAL LICENSE\nالترخيص المهني\nLicense No 777\nDepartment of Economy',
+      'home-id': 'NATIONAL IDENTITY CARD\nNational ID Number 123456789\nName Test Sample',
+      'mb-number': 'WORK PERMIT\nتصريح العمل\nMB Number 123456\nPerson Code 99\nMOHRE',
+      property: 'TITLE DEED\nسند ملكية\nDubai Land Department\nPlot No 123\nProperty No 456',
+      cancellation: 'TRADE LICENCE CANCELLATION\nشهادة إلغاء\nLiquidation completed\nالمصفي Test',
+      payroll: 'PAYROLL\nكشف رواتب\nSalary certificate\nNet salary 5000 AED\nWPS wage protection',
+      sale: 'SALE AGREEMENT\nعقد بيع\nSeller Test One\nBuyer Test Two\nPurchase price 100000 AED',
+      profession: 'NO OBJECTION\nعدم ممانعة\nTo whom it may concern\nProfession change letter for the employee',
+      voucher: 'PAYMENT VOUCHER\nإذن دفع\nVoucher No 42\nPaid to Test Trading',
+      translation: 'LEGAL TRANSLATION\nترجمة قانونية\nCertified translation\nSworn translator stamp\nPassport copy translated',
+      'core-visa': 'ENTRY PERMIT\nإذن دخول\nVisit visa\nUID No 123456\nValid until 01 JAN 2027',
+      employment: 'عقد عمل\nMOHRE Employment Contract\nEmployer Test Co\nEmployee Test Sample\nBasic salary 5000 AED',
+      permit: 'WORK PERMIT\nتصريح عمل\nLabour card\nPerson code 99\nJob title Clerk\nMOHRE',
+    }
+    for (const [slot, text] of Object.entries(SAMPLES)) {
+      expect(decide(slot, text, false).status, slot).toBe('match')
+      expect(decide(slot, INVOICE, false).status, `${slot} refuses an invoice`).toBe('mismatch')
+      expect(decide(slot, '', true).status, `${slot} refuses a blank image`).toBe('unrecognised')
+    }
+    // An initial approval is not a trade licence, and a UAE ID is not a home-country national ID.
+    expect(decide('core-licence', SAMPLES.activity!, false).status).not.toBe('match')
+    expect(decide('home-id', EID, false).status).not.toBe('match')
+    expect(slotFromLabel('موافقة مبدئية', 'Initial approval')).toBe('activity')
+    expect(slotFromLabel('عقد عمل', 'Employment contract')).toBe('employment')
   })
   it('reads Arabic wording too', () => {
     expect(scoreTypes('فاتورة ضريبية\nالمجموع').invoice).toBeGreaterThanOrEqual(2)

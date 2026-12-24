@@ -8,6 +8,7 @@ export type DocType = 'passport' | 'emirates_id' | 'trade_licence' | 'driving_li
   | 'poa' | 'bank_statement' | 'invoice' | 'photo'
   | 'employment' | 'work_permit' | 'police_clearance' | 'establishment_card' | 'academic' | 'birth' | 'marriage' | 'medical'
   | 'vehicle' | 'court' | 'customs' | 'ticket' | 'noc' | 'fine_letter' | 'mohre_form' | 'audit'
+  | 'approval' | 'resolution' | 'national_id' | 'title_deed' | 'cancellation' | 'payroll' | 'sale_agreement' | 'payment_voucher' | 'legal_translation'
 export type MatchStatus = 'match' | 'review' | 'not_checked'
 export type Verdict =
   | { status: 'match'; type: DocType }
@@ -44,6 +45,15 @@ export const SLOT_TYPES: Record<string, DocType[]> = {
   certificate: ['academic'], degree: ['academic'], birth: ['birth'], 'newborn-birth': ['birth'], marriage: ['marriage'], medical: ['medical'],
   vehicle: ['vehicle'], notice: ['court'], declaration: ['customs'], shipment: ['customs'], ticket: ['ticket'], 'company-noc': ['noc'], 'fine-letter': ['fine_letter'],
   'cancel-form': ['mohre_form'], audit: ['audit'],
+  // Owner, 25 Dec 2026: the instant slot check covers every named document, initial approvals included.
+  // Only truly generic slots (other/extra/evidence/support, originals to translate or notarise, case contracts, bank-specific papers) stay unchecked.
+  activity: ['approval', 'noc'], approval: ['poa', 'approval'], resolution: ['resolution'],
+  'pro-licence': ['trade_licence'], 'home-id': ['national_id'], 'mb-number': ['work_permit'],
+  property: ['title_deed'], owner: ['title_deed', 'emirates_id', 'passport', 'trade_licence'],
+  cancellation: ['cancellation', 'mohre_form'], 'cancel-proof': ['cancellation', 'mohre_form', 'residence', 'visa'],
+  'support-cancel': ['cancellation', 'mohre_form', 'residence', 'visa'],
+  payroll: ['payroll'], sale: ['sale_agreement', 'moa'], profession: ['noc', 'employment'],
+  voucher: ['payment_voucher'], translation: ['legal_translation'],
 }
 
 export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
@@ -58,6 +68,11 @@ export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
   medical: { ar: 'شهادة اللياقة الطبية', en: 'medical fitness certificate' }, vehicle: { ar: 'ملكية المركبة', en: 'vehicle registration' }, court: { ar: 'إشعار المحكمة', en: 'court notice' },
   customs: { ar: 'مستند الجمارك أو الشحنة', en: 'customs or shipment document' }, ticket: { ar: 'تذكرة السفر', en: 'flight ticket' }, noc: { ar: 'رسالة عدم الممانعة', en: 'no-objection letter' },
   fine_letter: { ar: 'خطاب المخالفة', en: 'fine letter' }, mohre_form: { ar: 'نموذج الوزارة', en: 'ministry form' }, audit: { ar: 'تقرير مدقق الحسابات', en: 'auditor\'s report' },
+  approval: { ar: 'الموافقة المبدئية أو موافقة الجهة', en: 'initial or authority approval' }, resolution: { ar: 'قرار الشركاء', en: 'shareholders resolution' },
+  national_id: { ar: 'الهوية الوطنية', en: 'national ID' }, title_deed: { ar: 'سند الملكية', en: 'title deed' },
+  cancellation: { ar: 'مستند الإلغاء أو التصفية', en: 'cancellation or liquidation document' }, payroll: { ar: 'مستند الرواتب', en: 'payroll document' },
+  sale_agreement: { ar: 'عقد البيع أو التنازل', en: 'sale or transfer agreement' }, payment_voucher: { ar: 'إذن الدفع', en: 'payment voucher' },
+  legal_translation: { ar: 'الترجمة القانونية', en: 'legal translation' },
 }
 
 /** The slot belongs to this request: it is one of the documents its service (and transaction, when known) asks for. */
@@ -103,6 +118,13 @@ export function slotFromLabel(labelAr: string, labelEn: string): string | null {
   if (has('birth certificate', 'شهادة ميلاد', 'شهاده ميلاد')) return 'birth'
   if (has('marriage', 'عقد الزواج', 'شهادة زواج')) return 'marriage'
   if (has('flight ticket', 'تذكرة سفر', 'تذكره سفر')) return 'ticket'
+  if (has('initial approval', 'موافقة مبدئية', 'موافقه مبدئيه', 'activity approval', 'موافقة الجهة')) return 'activity'
+  if (has('employment contract', 'labour contract', 'labor contract', 'job offer', 'عقد عمل', 'عرض عمل')) return 'employment'
+  if (has('work permit', 'تصريح عمل', 'تصريح العمل')) return 'permit'
+  if (has('shareholders resolution', 'board resolution', 'قرار الشركاء', 'قرار مجلس')) return 'resolution'
+  if (has('title deed', 'سند ملكية', 'سند الملكية')) return 'property'
+  if (has('national id', 'الهوية الوطنية', 'هوية وطنية')) return 'home-id'
+  if (has('legal translation', 'ترجمة قانونية', 'الترجمة القانونية')) return 'translation'
   return null
 }
 
@@ -147,17 +169,17 @@ export function scoreTypes(raw: string): Score {
   const pm = passportMrz(lines)
   s.passport = (pm === 'strong' ? 4 : pm === 'weak' ? 2 : 0) + count(['PASSPORT', 'جواز سفر', 'جواز السفر', 'PASSPORT NO', 'DATE OF EXPIRY', 'PLACE OF BIRTH', 'COUNTRY CODE'])
   s.emirates_id = (EID_NO.test(t) ? 3 : 0) + (idMrz(t) ? 3 : 0) + count(['IDENTITY CARD', 'ID NUMBER', 'بطاقه هويه', 'رقم الهويه', 'FEDERAL AUTHORITY FOR IDENTITY', 'CARD NUMBER', 'ISSUING DATE', 'ISSUING PLACE', 'رقم البطاقه', 'تاريخ الاصدار', 'UNITED ARAB EMIRATES RESIDENT'])
-  s.trade_licence = count(['TRADE LICENSE', 'TRADE LICENCE', 'COMMERCIAL LICENSE', 'رخصه تجاريه', 'الرخصه التجاريه', 'DEPARTMENT OF ECONOMY', 'دائره الاقتصاد', 'LICENSE NO', 'رقم الرخصه', 'LEGAL FORM', 'الشكل القانوني', 'GOVERNMENT OF DUBAI', 'BUSINESS LICENSE', 'BUSINESS LICENCE', 'COMMERCIAL LICENCE', 'ABU DHABI DEPARTMENT OF ECONOMIC DEVELOPMENT', 'TAMM', 'SHARJAH ECONOMIC DEVELOPMENT', 'AJMAN DEPARTMENT OF ECONOMIC DEVELOPMENT', 'FREE ZONE', 'DMCC', 'JAFZA', 'IFZA', 'RAKEZ', 'DIFC', 'ADGM', 'MEYDAN', 'SHAMS', 'دائره التنميه الاقتصاديه', 'حكومه دبي', 'رخصه مهنيه', 'رخصه صناعيه', 'المنطقه الحره', 'الاسم التجاري', 'الانشطه'])
+  s.trade_licence = count(['TRADE LICENSE', 'TRADE LICENCE', 'COMMERCIAL LICENSE', 'رخصه تجاريه', 'الرخصه التجاريه', 'DEPARTMENT OF ECONOMY', 'دائره الاقتصاد', 'LICENSE NO', 'رقم الرخصه', 'LEGAL FORM', 'الشكل القانوني', 'GOVERNMENT OF DUBAI', 'BUSINESS LICENSE', 'BUSINESS LICENCE', 'COMMERCIAL LICENCE', 'ABU DHABI DEPARTMENT OF ECONOMIC DEVELOPMENT', 'TAMM', 'SHARJAH ECONOMIC DEVELOPMENT', 'AJMAN DEPARTMENT OF ECONOMIC DEVELOPMENT', 'FREE ZONE', 'DMCC', 'JAFZA', 'IFZA', 'RAKEZ', 'DIFC', 'ADGM', 'MEYDAN', 'SHAMS', 'دائره التنميه الاقتصاديه', 'حكومه دبي', 'رخصه مهنيه', 'رخصه صناعيه', 'المنطقه الحره', 'الاسم التجاري', 'الانشطه', 'PROFESSIONAL LICENSE', 'PROFESSIONAL LICENCE', 'ترخيص مهني', 'الترخيص المهني', 'COMMERCIAL REGISTER', 'السجل التجاري'])
   s.driving_licence = count(['DRIVING LICENSE', 'DRIVING LICENCE', 'رخصه قياده', 'رخصه القياده', 'TRAFFIC CODE', 'LICENSING AUTHORITY'])
   s.visa = (visaMrz(t) ? 3 : 0) + count(['ENTRY PERMIT', 'اذن دخول', 'VISIT VISA', 'تاشيره', 'تاشيره زياره', 'UID NO', 'FILE NO', 'VALID UNTIL'])
   s.residence = count(['RESIDENCE PERMIT', 'RESIDENCE VISA', 'اقامه', 'تصريح اقامه', 'SPONSOR', 'الكفيل'])
   s.tenancy = count(['EJARI', 'ايجاري', 'TENANCY CONTRACT', 'عقد ايجار', 'LANDLORD', 'TENANT', 'المؤجر', 'المستاجر', 'ANNUAL RENT', 'E-CONTRACT REGISTRATION', 'REGISTRATION CERTIFICATE', 'TAWTHEEQ', 'توثيق', 'TASDEEQ', 'DUBAI LAND DEPARTMENT', 'دائره الاراضي والاملاك', 'LESSOR', 'LESSEE', 'PREMISES NO', 'PROPERTY USAGE', 'CONTRACT PERIOD', 'SECURITY DEPOSIT', 'PLOT NO', 'MAKANI', 'عقد الايجار الموحد', 'مده العقد', 'قيمه الايجار'])
   s.moa = count(['MEMORANDUM OF ASSOCIATION', 'ARTICLES OF ASSOCIATION', 'عقد التاسيس', 'SHAREHOLDERS', 'الشركاء', 'SHARE CAPITAL', 'راس المال'])
-  s.poa = count(['POWER OF ATTORNEY', 'وكاله', 'NOTARY PUBLIC', 'كاتب العدل', 'ATTORNEY', 'الوكيل', 'الموكل'])
+  s.poa = count(['POWER OF ATTORNEY', 'وكاله', 'AUTHORIZATION LETTER', 'خطاب تفويض', 'تفويض', 'NOTARY PUBLIC', 'كاتب العدل', 'ATTORNEY', 'الوكيل', 'الموكل'])
   s.bank_statement = count(['STATEMENT OF ACCOUNT', 'ACCOUNT STATEMENT', 'كشف حساب', 'IBAN', 'OPENING BALANCE', 'CLOSING BALANCE', 'الرصيد'])
   s.invoice = count(['INVOICE', 'فاتوره', 'TAX INVOICE', 'فاتوره ضريبيه', 'SUBTOTAL', 'AMOUNT DUE', 'TOTAL DUE', 'BILL TO', 'VAT', 'TRN'])
-  s.employment = count(['EMPLOYMENT CONTRACT', 'JOB OFFER', 'OFFER OF EMPLOYMENT', 'LABOUR CONTRACT', 'LABOR CONTRACT', 'عقد عمل', 'عرض عمل', 'العرض الوظيفي', 'BASIC SALARY', 'SALARY', 'الراتب', 'EMPLOYER', 'EMPLOYEE', 'صاحب العمل', 'العامل', 'PROBATION', 'MINISTRY OF HUMAN RESOURCES', 'MOHRE', 'وزاره الموارد'])
-  s.work_permit = count(['WORK PERMIT', 'تصريح عمل', 'تصريح العمل', 'LABOUR CARD', 'LABOR CARD', 'MB NUMBER', 'PERSON CODE', 'JOB TITLE', 'MOHRE', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'PERMIT NO'])
+  s.employment = count(['EMPLOYMENT CONTRACT', 'JOB OFFER', 'OFFER OF EMPLOYMENT', 'LABOUR CONTRACT', 'LABOR CONTRACT', 'عقد عمل', 'عرض عمل', 'العرض الوظيفي', 'BASIC SALARY', 'SALARY', 'الراتب', 'EMPLOYER', 'EMPLOYEE', 'صاحب العمل', 'العامل', 'PROBATION', 'عقد العمل الموحد', 'TASHEEL', 'تسهيل', 'MINISTRY OF HUMAN RESOURCES', 'MOHRE', 'وزاره الموارد'])
+  s.work_permit = count(['WORK PERMIT', 'تصريح عمل', 'تصريح العمل', 'LABOUR CARD', 'LABOR CARD', 'MB NUMBER', 'PERSON CODE', 'JOB TITLE', 'MOHRE', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'PERMIT NO', 'بطاقه عمل', 'رقم تصريح العمل', 'TEMPORARY WORK PERMIT'])
   s.police_clearance = count(['POLICE CLEARANCE', 'GOOD CONDUCT', 'CERTIFICATE OF GOOD CONDUCT', 'حسن السيره', 'شهاده حسن', 'CRIMINAL RECORD', 'NO CRIMINAL', 'سجل جنائي', 'POLICE', 'الشرطه'])
   s.establishment_card = count(['ESTABLISHMENT CARD', 'بطاقه المنشاه', 'بطاقه منشاه', 'ESTABLISHMENT NO', 'رقم المنشاه', 'COMPANY CODE', 'رمز المنشاه', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'FEDERAL AUTHORITY', 'ICP', 'ESTABLISHMENT'])
   s.academic = count(['CERTIFICATE', 'DEGREE', 'BACHELOR', 'MASTER', 'DIPLOMA', 'UNIVERSITY', 'COLLEGE', 'GRADUATION', 'شهاده', 'جامعه', 'بكالوريوس', 'ماجستير', 'دبلوم', 'كليه', 'يشهد'])
@@ -172,6 +194,21 @@ export function scoreTypes(raw: string): Score {
   s.fine_letter = count(['FINE', 'VIOLATION', 'مخالفه', 'غرامه', 'OVERSTAY', 'GDRFA', 'LETTER', 'خطاب', 'PENALTY'])
   s.mohre_form = count(['CANCELLATION', 'الغاء', 'MOHRE', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'EMPLOYEE', 'FORM', 'نموذج', 'طلب'])
   s.audit = count(['AUDITOR', 'AUDIT', 'تقرير مدقق', 'مدقق الحسابات', 'تدقيق', 'FINANCIAL STATEMENTS', 'OPINION', 'BALANCE SHEET', 'قائمه المركز المالي', 'INDEPENDENT'])
+  s.approval = count(['INITIAL APPROVAL', 'موافقه مبدئيه', 'الموافقه المبدئيه', 'APPROVAL LETTER', 'خطاب موافقه', 'موافقه الجهه', 'EXTERNAL APPROVAL', 'APPROVED ACTIVITY', 'موافقه على النشاط', 'NO OBJECTION', 'عدم ممانعه', 'APPROVAL', 'موافقه'])
+  s.resolution = count(['SHAREHOLDERS RESOLUTION', 'BOARD RESOLUTION', 'قرار الشركاء', 'قرار مجلس الاداره', 'MINUTES OF MEETING', 'محضر اجتماع', 'RESOLVED', 'قرر الشركاء', 'AUTHORIZED BODY', 'الجهه المخوله', 'RESOLUTION', 'قرار'])
+  s.national_id = count(['NATIONAL IDENTITY', 'NATIONAL ID', 'الهويه الوطنيه', 'بطاقه وطنيه', 'الرقم الوطني', 'CNIC', 'AADHAAR', 'IDENTITY CARD', 'بطاقه هويه', 'NATIONAL NUMBER', 'رقم الهويه'])
+  s.title_deed = count(['TITLE DEED', 'سند ملكيه', 'سند الملكيه', 'OWNERSHIP CERTIFICATE', 'شهاده ملكيه', 'DUBAI LAND DEPARTMENT', 'دائره الاراضي والاملاك', 'PLOT NO', 'رقم القطعه', 'PROPERTY NO', 'رقم العقار', 'FREEHOLD', 'MAKANI'])
+  s.cancellation = count(['CANCELLATION CERTIFICATE', 'شهاده الغاء', 'الغاء الرخصه', 'LICENCE CANCELLATION', 'LICENSE CANCELLATION', 'LIQUIDATION', 'تصفيه', 'مصفي', 'LIQUIDATOR', 'CANCELLED', 'ملغي', 'الغاء', 'CANCELLATION'])
+  s.payroll = count(['PAYROLL', 'كشف رواتب', 'SALARY CERTIFICATE', 'شهاده راتب', 'PAYSLIP', 'PAY SLIP', 'قسيمه راتب', 'WAGE PROTECTION', 'WPS', 'حمايه الاجور', 'SALARY TRANSFER', 'تحويل راتب', 'NET SALARY', 'صافي الراتب'])
+  s.sale_agreement = count(['SALE AGREEMENT', 'عقد بيع', 'TRANSFER AGREEMENT', 'عقد تنازل', 'ASSIGNMENT AGREEMENT', 'بيع وشراء', 'SELLER', 'البائع', 'BUYER', 'المشتري', 'PURCHASE PRICE', 'ثمن البيع', 'تنازل عن'])
+  s.payment_voucher = count(['PAYMENT VOUCHER', 'اذن دفع', 'سند صرف', 'RECEIPT VOUCHER', 'سند قبض', 'PAYMENT RECEIPT', 'ايصال دفع', 'VOUCHER NO', 'رقم الاذن', 'PAID TO', 'دفع الى'])
+  s.legal_translation = count(['LEGAL TRANSLATION', 'ترجمه قانونيه', 'الترجمه القانونيه', 'CERTIFIED TRANSLATION', 'ترجمه معتمده', 'SWORN TRANSLATOR', 'مترجم قانوني', 'TRANSLATED BY', 'ترجم بواسطه', 'TRUE TRANSLATION'])
+  // Distinctive headings outweigh the issuing authority's name, which several document types share
+  // (an initial approval from the economy department is not a trade licence).
+  if (has('INITIAL APPROVAL') || has('موافقه مبدئيه')) s.approval += 2
+  if (has('SHAREHOLDERS RESOLUTION') || has('قرار الشركاء')) s.resolution += 2
+  if (has('LEGAL TRANSLATION') || has('ترجمه قانونيه')) s.legal_translation += 2
+  if (has('TITLE DEED') || has('سند ملكيه')) s.title_deed += 2
   s.photo = 0
   return s
 }
