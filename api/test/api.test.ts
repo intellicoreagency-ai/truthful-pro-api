@@ -1827,9 +1827,21 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(mailbox).toHaveLength(0)
     expect((await P('/v1/auth/reset/request', { email: 'sara.ali@example.com' })).status).toBe(200)
     const code = /\b(\d{6})\b/.exec(mailbox[0]!.text)![1]!
+    // Enrolled biometric sign-in + a trusted device: a password reset must wipe both,
+    // so a lost/stolen device cannot keep signing in after the mailbox owner resets.
+    const sara = await env.DB.prepare("SELECT id FROM users WHERE display_name='Sara Ali'").first<{ id: string }>()
+    await env.DB.prepare('INSERT INTO client_passkeys (id,user_id,credential_id,public_key,counter,transports,device_name,created_at) VALUES (?,?,?,?,?,?,?,?)')
+      .bind('pk-reset-test', sara!.id, 'cred-reset-test', 'pk', 0, null, 'Sara phone', Date.now()).run()
+    await env.DB.prepare('INSERT INTO known_devices (user_id,device_hash,created_at,last_seen_at) VALUES (?,?,?,?)')
+      .bind(sara!.id, 'device-reset-test', Date.now(), Date.now()).run()
+    const passkeys = async () => (await env.DB.prepare('SELECT COUNT(*) n FROM client_passkeys WHERE user_id=?').bind(sara!.id).first<{ n: number }>())!.n
+    const knownDevices = async () => (await env.DB.prepare('SELECT COUNT(*) n FROM known_devices WHERE user_id=?').bind(sara!.id).first<{ n: number }>())!.n
+    expect(await passkeys()).toBe(1); expect(await knownDevices()).toBe(1)
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code: code === '000000' ? '111111' : '000000', password: 'Newpass123' })).status).toBe(401)
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'abc' })).status).toBe(400)
+    expect(await passkeys()).toBe(1); expect(await knownDevices()).toBe(1) // failed attempts delete nothing
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Newpass123' })).status).toBe(200)
+    expect(await passkeys()).toBe(0); expect(await knownDevices()).toBe(0) // reset wipes passkeys + trusted devices
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'Newpass123' })).status).toBe(200)
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Another1234' })).status).toBe(401) // a used code never works twice

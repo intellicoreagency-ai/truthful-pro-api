@@ -380,6 +380,11 @@ app.post('/v1/auth/reset/confirm', async (c) => {
     c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=?, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(await hashPassword(b.password), now, now, u.id),
     c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, u.id),
     c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(u.id),
+    // A reset proves mailbox control, not device control: enrolled passkeys (biometric
+    // sign-in) must not survive it, or a lost/stolen device keeps signing in. The user
+    // re-enrols biometric sign-in after signing in with the new password.
+    c.env.DB.prepare('DELETE FROM client_passkeys WHERE user_id=?').bind(u.id),
+    c.env.DB.prepare('DELETE FROM client_webauthn_challenges WHERE user_id=?').bind(u.id),
   ])
   await audit(c, 'auth.reset_password', u.id)
   return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
