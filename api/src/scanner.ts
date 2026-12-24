@@ -32,7 +32,9 @@ export function scannerFetch(env: Env, path: '/scan' | '/inspect' | '/warm', byt
     method: 'POST',
     headers: { authorization: `Bearer ${env.SCANNER_TOKEN}`, 'content-type': mime },
     body: bytes as BodyInit,
-    signal: AbortSignal.timeout(path === '/warm' ? 5_000 : service ? 55_000 : path === '/scan' ? 20_000 : 30_000),
+    // Service path budget covers a cold container start (45s ready-wait in scannerContainer.ts)
+    // plus the scan/inspect itself; the old 55s could abort a check that was about to answer.
+    signal: AbortSignal.timeout(path === '/warm' ? 5_000 : service ? 100_000 : path === '/scan' ? 20_000 : 30_000),
   }
   return service ? service.fetch(new Request(url, init)) : fetch(url, init)
 }

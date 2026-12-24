@@ -11,6 +11,26 @@ case "$API" in *truthful-pro-api-v2-staging*) ;; *) echo "refusing: $API is not 
 echo "== dashboard (same origin as the API)"; ( cd "$ROOT/dashboard" && npm run build )
 echo "== customer app web preview -> $API"; rm -rf "$ROOT/mobile/dist-web"
 ( cd "$ROOT/mobile" && EXPO_PUBLIC_API_URL="$API" EXPO_PUBLIC_ENVIRONMENT=staging npx expo export -p web --output-dir dist-web )
+# Expo exports assets that live in node_modules (the @expo-google-fonts .ttf files) under
+# dist-web/assets/node_modules/… and the bundle references them by that path. Wrangler Pages
+# deploy drops every node_modules path from the upload, so on staging those URLs fell through
+# to the SPA fallback (200 text/html) and no bundled font ever loaded. Rename the directory
+# and rewrite the references, then prove every referenced .ttf is really in the export.
+DIST="$ROOT/mobile/dist-web"
+if [ -d "$DIST/assets/node_modules" ]; then
+  rm -rf "$DIST/assets/vendor"
+  mv "$DIST/assets/node_modules" "$DIST/assets/vendor"
+  grep -rlI '/assets/node_modules/' "$DIST" | while read -r f; do
+    sed -i 's#/assets/node_modules/#/assets/vendor/#g' "$f"
+  done
+fi
+if grep -rqI '/assets/node_modules/' "$DIST"; then echo "error: export still references /assets/node_modules/" >&2; exit 1; fi
+missing=0
+for font in $(grep -rhoE '/assets/[^"]+\.ttf' "$DIST"/_expo/static/js/web/*.js | sort -u); do
+  [ -f "$DIST$font" ] || { echo "error: referenced font missing from export: $font" >&2; missing=1; }
+done
+[ "$missing" = 0 ] || exit 1
+echo "== fonts in export: $(find "$DIST/assets" -name '*.ttf' | wc -l) .ttf files, all bundle references resolve"
 cat <<NEXT
 
 Built. Nothing was deployed. When you decide to publish staging:

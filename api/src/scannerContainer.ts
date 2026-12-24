@@ -12,7 +12,7 @@ const json = (status: number, error: string) => Response.json({ error }, {
 })
 const PORT = 8080
 // Document checks come in bursts (check, then upload of the same file). A 60s idle meant a cold start
-// (up to 25s ready-wait) on most bursts, so keep the container warm a little longer between them.
+// (up to 45s ready-wait) on most bursts, so keep the container warm a little longer between them.
 const IDLE_MS = 5 * 60_000
 const MAX_WAITING = 16 // beyond this, keep today's backpressure: 429 scanner_busy
 
@@ -45,7 +45,9 @@ export class ScannerContainer extends DurableObject<ScannerEnv> {
     this.start(container)
     await container.setInactivityTimeout(IDLE_MS)
     const port = container.getTcpPort(PORT)
-    const deadline = Date.now() + 25_000
+    // 45s: a cold container (image start + bridge boot) can pass 25s, and giving up early
+    // turned every first check after sleep into manual review. The API fetch budget covers this.
+    const deadline = Date.now() + 45_000
     while (Date.now() < deadline) {
       try {
         const response = await port.fetch('http://scanner' + probe, { signal: AbortSignal.timeout(1000) })
