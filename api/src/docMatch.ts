@@ -2,6 +2,7 @@
 // It is a match check for the requested type, NOT proof that the document is genuine. Never logs or returns the text itself.
 import slotsFile from './slots.generated.json'
 import { applicantOf } from './validate'
+import { canonicalActionId } from './actionAliases'
 
 export type DocType = 'passport' | 'emirates_id' | 'trade_licence' | 'driving_licence' | 'visa' | 'residence' | 'tenancy' | 'moa'
   | 'poa' | 'bank_statement' | 'invoice' | 'photo'
@@ -63,13 +64,14 @@ export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
 export function slotAllowed(serviceId: string, actionId: unknown, slot: string): boolean {
   const svc = SLOTS.services[serviceId]
   if (!svc) return false
-  const lists = typeof actionId === 'string' && svc.actions[actionId] ? [svc.actions[actionId]] : Object.values(svc.actions)
+  const canonical = canonicalActionId(serviceId, actionId)
+  const lists = typeof canonical === 'string' && svc.actions[canonical] ? [svc.actions[canonical]] : Object.values(svc.actions)
   return lists.some((l) => l.includes(slot))
 }
 /** Required file slots are resolved from the transaction and applicant, not from upload claims. */
 export function requiredFileSlots(serviceId: string, data: { actionId?: unknown; fields?: Record<string, unknown> }, now = new Date()): string[] | null {
   if (typeof data.actionId !== 'string') return null
-  const action = SLOTS.services[serviceId]?.required[data.actionId]
+  const action = SLOTS.services[serviceId]?.required[canonicalActionId(serviceId, data.actionId) as string]
   if (!action) return null
   const requirements = action[applicantOf(data) ?? 'resident']
   const dob = data.fields?.['applicant-dob']

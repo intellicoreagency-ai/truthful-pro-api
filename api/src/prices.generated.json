@@ -36,11 +36,6 @@
    15000
   ]
  },
- "courts-legal-companies:collect-claims": {
-  "fees": [
-   15000
-  ]
- },
  "courts-legal-companies:enforce-judgment": {
   "fees": [
    15000
@@ -98,20 +93,20 @@
  "emirates-id:issue-id": {
   "fees": [
    15000,
-   20600,
-   35600
+   22600,
+   39100
   ]
  },
  "emirates-id:renew-id": {
   "fees": [
    15000,
-   20600,
-   35600
+   22600,
+   39100
   ]
  },
  "emirates-id:replace-id": {
   "fees": [
-   15000
+   16000
   ]
  },
  "family-sponsorship:cancel-family": {
@@ -122,24 +117,24 @@
  },
  "family-sponsorship:issue-family": {
   "fees": [
-   95800,
-   57200
+   105400,
+   62900
   ]
  },
  "family-sponsorship:issue-family-warranty": {
   "fees": [
-   105000
+   115500
   ]
  },
  "family-sponsorship:issue-golden-family": {
   "fees": [
-   81300
+   89400
   ]
  },
  "family-sponsorship:issue-newborn": {
   "fees": [
-   15300,
-   39300
+   16800,
+   43200
   ]
  },
  "family-sponsorship:open-sponsor-file": {
@@ -149,8 +144,8 @@
  },
  "family-sponsorship:renew-family": {
   "fees": [
-   36500,
-   33500
+   40200,
+   36900
   ]
  },
  "immigration-visas:amend-establishment-card": {
@@ -165,7 +160,7 @@
  },
  "immigration-visas:amend-status": {
   "fees": [
-   20300
+   22300
   ]
  },
  "immigration-visas:cancel-establishment-card": {
@@ -186,52 +181,52 @@
  },
  "immigration-visas:file-absconding": {
   "fees": [
-   15000
+   16100
   ]
  },
  "immigration-visas:issue-entry-visa": {
   "fees": [
-   33800,
-   15000
+   100000,
+   100000
   ]
  },
  "immigration-visas:issue-establishment-card": {
   "fees": [
-   15000
+   15700
   ]
  },
  "immigration-visas:issue-pro-card": {
   "fees": [
-   15000,
-   17300
+   15700,
+   19000
   ]
  },
  "immigration-visas:issue-residency": {
   "fees": [
-   91600,
-   51900
+   100000,
+   100000
   ]
  },
  "immigration-visas:register-online-user": {
   "fees": [
-   71400
+   78500
   ]
  },
  "immigration-visas:renew-establishment-card": {
   "fees": [
-   17300,
-   47300
+   19000,
+   52000
   ]
  },
  "immigration-visas:renew-pro-card": {
   "fees": [
-   15000,
-   17300
+   15700,
+   19000
   ]
  },
  "immigration-visas:renew-residency": {
   "fees": [
-   37600
+   41400
   ]
  },
  "immigration-visas:review-sponsor-report": {
@@ -246,8 +241,8 @@
  },
  "immigration-visas:transfer-residency": {
   "fees": [
-   91600,
-   51900
+   100800,
+   57100
   ]
  },
  "labor-employment:amend-permit": {
@@ -262,9 +257,9 @@
  },
  "labor-employment:issue-permit": {
   "fees": [
-   15000,
-   37500,
-   105000
+   100000,
+   100000,
+   100000
   ]
  },
  "labor-employment:manage-establishment": {
@@ -274,16 +269,16 @@
  },
  "labor-employment:renew-permit": {
   "fees": [
-   15000,
-   37500,
-   105000
+   100000,
+   100000,
+   100000
   ]
  },
  "labor-employment:transfer-worker": {
   "fees": [
-   15000,
-   37500,
-   105000
+   100000,
+   100000,
+   100000
   ]
  },
  "legal-translation-companies:translate-contract": {
@@ -308,13 +303,6 @@
   "perPage": true
  },
  "legal-translation-individuals:translate-legal": {
-  "fees": [
-   2000,
-   3000
-  ],
-  "perPage": true
- },
- "legal-translation-individuals:translate-official": {
   "fees": [
    2000,
    3000
@@ -368,7 +356,7 @@
  },
  "notary-companies:notarize-contract": {
   "fees": [
-   15000,
+   16500,
    15000
   ]
  },
@@ -379,19 +367,19 @@
  },
  "notary-companies:notarize-resolution": {
   "fees": [
-   15000,
+   16500,
    15000
   ]
  },
  "notary-individuals:notarize-declaration": {
   "fees": [
-   15000,
+   16500,
    15000
   ]
  },
  "notary-individuals:notarize-instrument": {
   "fees": [
-   15000,
+   16500,
    15000
   ]
  },
@@ -408,7 +396,7 @@
  "residency-fines:issue-outpass": {
   "fees": [
    15000,
-   15800
+   17300
   ]
  },
  "residency-fines:remove-ban": {
@@ -434,25 +422,25 @@
  },
  "residency-individuals:amend-status": {
   "fees": [
-   19500
+   21500
   ]
  },
  "residency-individuals:issue-golden-visa": {
   "fees": [
-   81300
+   89400
   ]
  },
  "residency-individuals:issue-medical": {
   "fees": [
    15000,
-   22500,
-   32100
+   24800,
+   35300
   ]
  },
  "residency-individuals:issue-residency": {
   "fees": [
-   91600,
-   51900
+   100000,
+   100000
   ]
  },
  "residency-individuals:issue-return-permit": {
@@ -462,20 +450,20 @@
  },
  "residency-individuals:issue-visit-visa": {
   "fees": [
-   44400,
-   49500,
-   52500
+   48800,
+   54500,
+   57800
   ]
  },
  "residency-individuals:renew-entry-permit": {
   "fees": [
-   25400
+   27900
   ]
  },
  "residency-individuals:renew-residency": {
   "fees": [
-   36500,
-   45500
+   40200,
+   50100
   ]
  },
  "rta-companies:manage-fleet": {
@@ -545,16 +533,16 @@
  },
  "work-permits:issue-permit": {
   "fees": [
-   15000,
-   37500,
-   105000
+   100000,
+   100000,
+   100000
   ]
  },
  "work-permits:renew-permit": {
   "fees": [
-   15000,
-   37500,
-   105000
+   100000,
+   100000,
+   100000
   ]
  }
 }

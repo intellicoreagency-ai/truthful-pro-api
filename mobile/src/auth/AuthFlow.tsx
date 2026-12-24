@@ -34,7 +34,7 @@ export function AuthFlow(p:Props){
       :screen==='contact'
       ?<ContactScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} Text={AText} inputFont={inputFontFor(p.lang)} onDone={()=>p.onSignedIn(phoneRef.current)} onSignOut={()=>{void logout().finally(()=>setScreen('login'))}}/>
       :<RegisterScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} Text={AText} inputFont={inputFontFor(p.lang)}
-          mode={screen==='complete'?'complete':'register'} onSignedIn={ph=>p.onSignedIn(ph??phoneRef.current)} onLogin={()=>setScreen('login')} onLegal={p.onLegal}/>}
+          mode={screen==='complete'?'complete':'register'} onSignedIn={ph=>p.onSignedIn(ph??phoneRef.current)} onLogin={()=>setScreen('login')} onLegal={p.onLegal} onSocialSignedIn={isNew=>enter({isNewUser:isNew})}/>}
   </View>;
 }
 const s=StyleSheet.create({fill:{flex:1,backgroundColor:colors.background}});

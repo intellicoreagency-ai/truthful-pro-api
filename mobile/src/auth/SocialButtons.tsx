@@ -1,11 +1,12 @@
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import {isRTL} from '../i18n';
-import {StyleSheet,View} from 'react-native';
+import {Platform,StyleSheet,View} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {ScalePressable} from '../ui/Premium';
 import {authGlass,space,type} from '../theme';
 import {AText,type AuthText} from './AuthKit';
 import {socialReady,type SocialProvider} from './social';
+import {biometricKind,type BiometricKind} from './biometric';
 import {Icon} from '../Icons';
 import type {Lang} from './copy';
 
@@ -17,35 +18,48 @@ const GoogleLogo=()=><Svg width={22} height={22} viewBox="0 0 48 48">
   <Path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
 </Svg>;
 
-const orText:Record<Lang,{login:string;register:string;soon:string;bio:string}>={
-  ar:{login:'أو تابع باستخدام',register:'أو سجّل باستخدام',soon:'الدخول عبر جوجل وأبل متاح قريباً.',bio:'البصمة'},
-  en:{login:'Or continue with',register:'Or sign up with',soon:'Google and Apple sign-in are coming soon.',bio:'Fingerprint'},
-  ru:{login:'Или продолжить через',register:'Или зарегистрироваться через',soon:'Вход через Google и Apple скоро появится.',bio:'Отпечаток'},
-  zh:{login:'或使用以下方式继续',register:'或使用以下方式注册',soon:'Google 和 Apple 登录即将推出。',bio:'指纹'},
-  fr:{login:'Ou continuer avec',register:"Ou s'inscrire avec",soon:'La connexion Google et Apple arrive bientôt.',bio:'Empreinte'},
-  ur:{login:'یا اس کے ساتھ جاری رکھیں',register:'یا اس کے ساتھ رجسٹر کریں',soon:'گوگل اور ایپل سے لاگ ان جلد دستیاب ہوگا۔',bio:'فنگر پرنٹ'},
+const orText:Record<Lang,{login:string;register:string;bio:string;face:string;soon:string}>={
+  ar:{login:'أو تابع باستخدام',register:'أو سجّل باستخدام',bio:'البصمة',face:'التعرف على الوجه',soon:'قريبًا'},
+  en:{login:'Or continue with',register:'Or sign up with',bio:'Fingerprint',face:'Face recognition',soon:'Coming soon'},
+  ru:{login:'Или продолжить через',register:'Или зарегистрироваться через',bio:'Отпечаток',face:'Распознавание лица',soon:'Скоро'},
+  zh:{login:'或使用以下方式继续',register:'或使用以下方式注册',bio:'指纹',face:'面容识别',soon:'即将推出'},
+  fr:{login:'Ou continuer avec',register:"Ou s'inscrire avec",bio:'Empreinte',face:'Reconnaissance faciale',soon:'Bientôt'},
+  ur:{login:'یا اس کے ساتھ جاری رکھیں',register:'یا اس کے ساتھ رجسٹر کریں',bio:'فنگر پرنٹ',face:'چہرے کی شناخت',soon:'جلد آ رہا ہے'},
 };
 
-/** "Continue with Apple / Google / fingerprint": frosted-glass buttons. Shown always (owner, 11 Dec 2026); Apple and Google
- *  say "coming soon" until socialReady (client id for the platform). The fingerprint button appears when `onBio` is given. */
+/** "Continue with Google / Apple / biometric": frosted-glass containers (owner decision, 24 Dec 2026:
+ *  Apple and biometric are visible on Welcome, Login and Register, on web and mobile alike).
+ *  Apple (and Google where it is not configured yet) renders disabled with a localized "coming soon" tag
+ *  until socialReady(provider) turns true, then enables automatically — see social.ts and
+ *  docs/SIGN_IN_WITH_APPLE_SETUP.md. Biometric is icon-only (name kept for screen readers): face icon on
+ *  Face ID devices, fingerprint otherwise. On mobile it is always tappable; tapping before a first
+ *  password sign-in explains that it must be enabled first (handled by the caller). On web there is no
+ *  biometric sign-in yet, so it renders disabled with the "coming soon" tag until the client
+ *  Passkey/WebAuthn PR merges. */
 export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Text?:AuthText;mode:'login'|'register';onPress:(p:SocialProvider)=>void;onBio?:()=>void;busy?:boolean}){
   const T=AText;
   const ar=isRTL(lang);
-  const [soon,setSoon]=useState(false);
-  const btn=(key:string,label:string,logo:React.ReactNode,press:()=>void)=>
-    <ScalePressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press} rippleColor="rgba(255,255,255,0.2)" style={[s.btn,{flexDirection:ar?'row-reverse':'row'}]}>
-      <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}<T lang={lang} style={s.label}>{label}</T></View>
+  // label is the accessibility name; showLabel=false renders icon-only (fingerprint: the word overflowed
+  // the button frame in several languages, so per owner instruction only the glyph shows, name kept for
+  // screen readers)
+  const btn=(key:string,label:string,logo:React.ReactNode,press:()=>void,showLabel=true,disabled=false,soon=false)=>
+    <ScalePressable key={key} accessibilityRole="button" accessibilityLabel={soon?`${label} — ${orText[lang].soon}`:label} accessibilityState={{disabled:disabled||busy}} disabled={busy||disabled} onPress={press} rippleColor="rgba(255,255,255,0.2)" style={[s.btn,{flexDirection:ar?'row-reverse':'row'},disabled?s.btnDisabled:null]}>
+      <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}{showLabel?<T lang={lang} style={s.label}>{label}</T>:null}{soon?<T lang={lang} style={s.soon}>{orText[lang].soon}</T>:null}</View>
     </ScalePressable>;
-  const social=(p:SocialProvider)=>()=>{if(socialReady(p))onPress(p);else setSoon(true);};
+  const web=Platform.OS==='web';
+  const [kind,setKind]=useState<BiometricKind|null>(null);
+  useEffect(()=>{let live=true;if(onBio&&!web)void biometricKind().then(v=>{if(live)setKind(v)});return()=>{live=false};},[onBio,web]);
+  // Always visible when the screen offers it: face where the device has it, fingerprint otherwise
+  // (including web and devices with nothing enrolled yet — the tap explains how to enable it).
+  const bioKind:BiometricKind=kind==='face'?'face':'fingerprint';
+  const providers=['google','apple'] as SocialProvider[];
   return <View style={s.wrap}>
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>
       {/* owner's order, 11 Dec 2026: fingerprint, Google, Apple (first is at the reading start) */}
-      {onBio?btn('bio',orText[lang].bio,<Icon name="fingerprint" size={22} color="#FFFFFF"/>,onBio):null}
-      {btn('google','Google',<GoogleLogo/>,social('google'))}
-      {btn('apple','Apple',<AppleLogo/>,social('apple'))}
+      {onBio?btn('bio',bioKind==='face'?orText[lang].face:orText[lang].bio,<Icon name={bioKind==='face'?'faceId':'fingerprint'} size={26} color="#FFFFFF"/>,onBio,false,web,web):null}
+      {providers.map(p=>{const ready=socialReady(p);return btn(p,p==='google'?'Google':'Apple',p==='google'?<GoogleLogo/>:<AppleLogo/>,()=>onPress(p),true,!ready,!ready);})}
     </View>
-    {soon?<View accessibilityLiveRegion="polite"><T lang={lang} style={s.or}>{orText[lang].soon}</T></View>:null}
   </View>;
 }
 const s=StyleSheet.create({
@@ -54,7 +68,10 @@ const s=StyleSheet.create({
   line:{flex:1,height:1,backgroundColor:'rgba(255,255,255,0.35)'},
   or:{fontSize:type.footnote,color:authGlass.soft,textAlign:'center'},
   row:{gap:space.sm},
-  btn:{flex:1,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
-  inner:{alignItems:'center',gap:space.sm},
-  label:{fontSize:type.subhead,fontWeight:'600',color:authGlass.text,textAlign:'center'},
+  btn:{flex:1,minWidth:0,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
+  // the label may shrink and wrap inside the button (long fingerprint words) instead of overflowing it
+  inner:{alignItems:'center',justifyContent:'center',flexWrap:'wrap',flexShrink:1,minWidth:0,maxWidth:'100%',gap:space.sm,paddingVertical:space.xs},
+  label:{fontSize:type.subhead,lineHeight:type.subhead*1.3,fontWeight:'600',color:authGlass.text,textAlign:'center',flexShrink:1,minWidth:0},
+  btnDisabled:{opacity:0.55},
+  soon:{fontSize:type.footnote,color:authGlass.soft,textAlign:'center',flexShrink:1,minWidth:0},
 });

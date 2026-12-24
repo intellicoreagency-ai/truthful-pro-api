@@ -2,12 +2,18 @@ export const MAX_FILE_BYTES = 5 * 1024 * 1024
 export const MAX_JSON_BYTES = 32 * 1024
 export const MAX_FILES_PER_REQUEST = 20
 
+/** Only the placeholder 0500000000 is a dummy number. Repeated-digit mobiles such as 0588888888 are
+ *  real and must be accepted (mirrors mobile/src/auth/phone.ts isDummyNumber). Accepts the local part
+ *  (500000000), the local form (0500000000) or E.164 (+971500000000). */
+export const isDummyNumber = (s: string) => s === '500000000' || s === '0500000000' || s === '+971500000000'
+
 /** E.164 only. Accepts +9715XXXXXXXX (UAE mobile) and other international numbers. */
 export function normalizePhone(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   const s = raw.replace(/[\s\-()]/g, '')
   if (!/^\+[1-9]\d{7,14}$/.test(s)) return null
   if (s.startsWith('+971') && !/^\+9715\d{8}$/.test(s)) return null // UAE mobile numbers only
+  if (isDummyNumber(s)) return null
   return s
 }
 

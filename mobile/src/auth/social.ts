@@ -16,11 +16,26 @@ export type SocialProvider='google'|'apple';
 export type SocialResult={status:'signed_in';isNewUser:boolean}|{status:'phone_required'}|{status:'cancelled'};
 
 /** Public OAuth client ids (Google Cloud → Auth Platform → Clients). Android/iOS stay empty until those clients exist. */
-/** Apple: the iOS app uses its bundle id (native sheet, no setup in the app). The web needs a Services ID created in Apple Developer (Identifiers → Services IDs → Sign in with Apple, domain app.truthfulclearance.com); paste it here. */
+/** Apple: the iOS app uses its bundle id (native sheet, no setup in the app). The web needs a Services ID
+ *  created in Apple Developer (Identifiers → Services IDs → Sign in with Apple); paste it into APPLE.web.
+ *  Full owner walkthrough: docs/SIGN_IN_WITH_APPLE_SETUP.md. */
 const APPLE={web:'',ios:'com.truthfulclearance.pro'};
 const GOOGLE={web:'6735078239-fq0bb75hgu4go783i1vhme5vn6qtemrg.apps.googleusercontent.com',android:'',ios:''};
 const clientId=()=>Platform.OS==='web'?GOOGLE.web:Platform.OS==='android'?GOOGLE.android:GOOGLE.ios;
-export const socialReady=(p:SocialProvider)=>p==='google'?!!clientId():Platform.OS==='ios'||(Platform.OS==='web'&&!!APPLE.web);
+/**
+ * Apple stays visible but disabled ("coming soon") on Welcome/Login/Register until it is configured end
+ * to end, then enables automatically through socialReady('apple') — no UI change needed. To configure:
+ * (1) create the Services ID and fill APPLE.web above, (2) set APPLE_CLIENT_IDS (Services ID + iOS bundle
+ * id, comma-separated) in api/wrangler.toml [vars] and [env.staging.vars] and deploy the API, then
+ * (3) flip APPLE_API_CONFIGURED to true in the same change. The flag exists because the app cannot see
+ * the API's APPLE_CLIENT_IDS: without it the iOS native sheet would open only to be rejected by
+ * /v1/auth/social as not_configured. Android has no Apple flow yet, so it stays "coming soon" there.
+ * Google is ready on web only: GOOGLE.web matches GOOGLE_CLIENT_IDS in wrangler.toml; the Android/iOS
+ * client ids are still empty, so the button stays disabled "coming soon" there until those clients exist.
+ */
+const APPLE_API_CONFIGURED=false;
+export const socialReady=(p:SocialProvider)=>p==='google'?!!clientId()
+  :APPLE_API_CONFIGURED&&(Platform.OS==='ios'?!!APPLE.ios:Platform.OS==='web'&&!!APPLE.web);
 
 const DISCOVERY={authorizationEndpoint:'https://accounts.google.com/o/oauth2/v2/auth',tokenEndpoint:'https://oauth2.googleapis.com/token'};
 

@@ -22,16 +22,17 @@ export const uploadsBlocked = (env: Env): boolean => env.ENVIRONMENT === 'produc
 const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
 
 /** A verdict other than an explicit "clean"/"infected" (timeout, outage, odd answer) stays "pending": never clean. */
-export function scannerFetch(env: Env, path: '/scan' | '/inspect', bytes: Uint8Array, mime: string) {
+export function scannerFetch(env: Env, path: '/scan' | '/inspect' | '/warm', bytes: Uint8Array, mime: string) {
   const service = env.SCANNER_SERVICE
   const url = service ? 'https://scanner.internal' + path
     : path === '/scan' ? env.SCANNER_URL!
-    : env.INSPECT_URL ?? env.SCANNER_URL!.replace(/\/scan\/?$/, '/inspect')
+    : path === '/inspect' && env.INSPECT_URL ? env.INSPECT_URL
+    : env.SCANNER_URL!.replace(/\/scan\/?$/, path)
   const init: RequestInit = {
     method: 'POST',
     headers: { authorization: `Bearer ${env.SCANNER_TOKEN}`, 'content-type': mime },
     body: bytes as BodyInit,
-    signal: AbortSignal.timeout(service ? 55_000 : path === '/scan' ? 20_000 : 30_000),
+    signal: AbortSignal.timeout(path === '/warm' ? 5_000 : service ? 55_000 : path === '/scan' ? 20_000 : 30_000),
   }
   return service ? service.fetch(new Request(url, init)) : fetch(url, init)
 }
@@ -53,4 +54,17 @@ export async function scanBytes(env: Env, bytes: Uint8Array): Promise<{ status: 
     } catch { /* timeout / network: fall through to pending */ }
   }
   return { status: 'pending', engine: null } // no result is not a clean result
+}
+
+/** Wake the scanner/inspect container ahead of need (customer opened "start transaction"), so the
+ *  cold start overlaps filling the form instead of landing on the first document check. Fire-and-
+ *  forget: no file is sent, nothing about the scanner is returned to the caller, and a failure here
+ *  changes nothing — the first real check simply waits as it does today. */
+export async function wakeScanner(env: Env): Promise<boolean> {
+  if (scannerMode(env) !== 'clamav-http') return false
+  try {
+    const res = await scannerFetch(env, '/warm', new Uint8Array(0), 'application/octet-stream')
+    await res.body?.cancel()
+    return res.ok || res.status === 202
+  } catch { return false }
 }

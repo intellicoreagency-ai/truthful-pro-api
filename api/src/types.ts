@@ -13,6 +13,8 @@ export interface Env {
   OWNER_SETUP_KEY?: string      // secret, 24+ random chars: lets the owner enrol their authenticator app once
   WEBAUTHN_RP_ID?: string       // e.g. ops.example.com (defaults to the request host)
   WEBAUTHN_ORIGINS?: string     // e.g. https://ops.example.com (comma separated; defaults to the request origin)
+  CLIENT_WEBAUTHN_RP_ID?: string   // client passkeys, separate from staff: e.g. app.truthfulclearance.com (required in production/staging, no host fallback)
+  CLIENT_WEBAUTHN_ORIGINS?: string // e.g. https://app.truthfulclearance.com (comma separated; required in production/staging)
   SCANNER_SERVICE?: Fetcher     // private Worker service binding, configured in staging after verification
   SCANNER_URL?: string          // https endpoint of the ClamAV service (secret-ish: keep as a Worker secret)
   SCANNER_TOKEN?: string        // bearer token for that service (Worker secret)
