@@ -36,8 +36,9 @@ export function e164From(dial:string,local:string):string|null{
   return '+'+dial+l;
 }
 
-/** Placeholder numbers (500000000, 555555555…) are not real mobiles. */
-export const isDummyNumber=(l:string)=>/^(\d)\1+$/.test(l)||/^5(0{8}|(\d)\2{7})$/.test(l);
+/** Only the placeholder 0500000000 (local part 500000000) is a dummy. Repeated-digit numbers such as
+ *  0588888888 are real mobiles and must be accepted. */
+export const isDummyNumber=(l:string)=>l==='500000000';
 
 /** A phone number from free text (request forms): an international number starting with + or 00, or a UAE number
  *  written locally (05XXXXXXXX, 5XXXXXXXX). Returns E.164 or null. */

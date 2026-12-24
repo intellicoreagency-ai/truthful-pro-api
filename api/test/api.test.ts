@@ -50,6 +50,16 @@ describe('auth', () => {
       expect((await call('POST', '/v1/auth/otp/request', { body: { phone } })).status).toBe(400)
     }
   })
+  it('rejects only the 0500000000 placeholder; 0588888888 is a real mobile', async () => {
+    expect((await call('POST', '/v1/auth/otp/request', { body: { phone: '+971500000000' } })).status).toBe(400)
+    const r = await call('POST', '/v1/auth/otp/request', { body: { phone: '+971588888888' } })
+    expect(r.status).toBe(200)
+    expect(((await r.json()) as { devCode?: string }).devCode).toMatch(/^\d{6}$/)
+    const { isDummyNumber, normalizePhone } = await import('../src/validate')
+    expect(isDummyNumber('+971500000000')).toBe(true); expect(isDummyNumber('0500000000')).toBe(true); expect(isDummyNumber('500000000')).toBe(true)
+    expect(isDummyNumber('+971588888888')).toBe(false); expect(normalizePhone('+971588888888')).toBe('+971588888888')
+    expect(normalizePhone('+971555555555')).toBe('+971555555555'); expect(normalizePhone('+971500000000')).toBeNull()
+  })
   it('logs in with OTP and creates a user once', async () => {
     const a = await login('+971521110001')
     expect(a.res.status).toBe(200)
