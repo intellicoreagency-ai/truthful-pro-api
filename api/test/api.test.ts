@@ -229,22 +229,41 @@ describe('cors', () => {
 
 describe('whatsapp verification (free, user-initiated)', () => {
   const SECRET = 'test-app-secret'
-  const waEnv = () => ({ ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: 'vt' } as Env)
+  const waEnv = () => ({ ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123' } as Env)
   const sign = async (raw: string, secret = SECRET) => {
     const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
     return 'sha256=' + Buffer.from(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw))).toString('hex')
   }
   const fetchWa = (path: string, init: RequestInit, e: Env = waEnv()) => app.fetch(new Request('https://api.test' + path, { ...init, headers: { 'cf-connecting-ip': `10.1.0.${++ipCounter % 250}`, ...(init.headers ?? {}) } }), e)
-  const start = async (phone: string) => {
-    const r = await fetchWa('/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, language: 'en' }) })
+  const replyCodes = new Map<string, string>(); const waReplies: string[] = []
+  const start = async (phone: string, deviceId = 'test-device-00000001') => {
+    const r = await fetchWa('/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, language: 'en', deviceId }) })
     return { r, j: await r.json() as { challengeId: string; pollToken: string; code: string; link: string } }
   }
   const inbound = async (from: string, text: string, secret = SECRET) => {
     const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from, type: 'text', text: { body: text } }] } }] }] })
-    return fetchWa('/webhooks/whatsapp', { method: 'POST', headers: { 'x-hub-signature-256': await sign(raw, secret), 'content-type': 'application/json' }, body: raw })
+    const orig = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.startsWith('https://graph.facebook.com/')) {
+        const body = JSON.parse(String(init?.body)).text.body as string
+        waReplies.push(body); const m = /(\d{6})/.exec(body); if (m) replyCodes.set(from, m[1]!)
+        return new Response('{}', { status: 200 })
+      }
+      return orig(input as RequestInfo, init)
+    }) as typeof fetch
+    try { return await fetchWa('/webhooks/whatsapp', { method: 'POST', headers: { 'x-hub-signature-256': await sign(raw, secret), 'content-type': 'application/json' }, body: raw }) }
+    finally { globalThis.fetch = orig }
+  }
+  const pollRaw = async (s: { challengeId: string; pollToken: string }, phone: string) => {
+    const r = await fetchWa('/v1/auth/wa/poll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone }) })
+    return await r.json() as { status?: string; accessToken?: string; error?: string }
   }
   const poll = async (s: { challengeId: string; pollToken: string }, phone: string) => {
-    const r = await fetchWa('/v1/auth/wa/poll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone }) })
+    const j = await pollRaw(s, phone)
+    if (j.status !== 'code_required') return j
+    const code = replyCodes.get(phone.replace('+', ''))
+    const r = await fetchWa('/v1/auth/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone, code }) })
     return await r.json() as { status?: string; accessToken?: string; error?: string }
   }
 
@@ -255,6 +274,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
   })
   it('logs in when the real owner of the number sends the code', async () => {
     const phone = '+971521120002'
+    await login(phone) // number already linked to an account
     const s = await start(phone)
     expect(s.r.status).toBe(200)
     expect(s.j.link).toContain('https://wa.me/971500000000?text=')
@@ -281,6 +301,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
   })
   it('will not hand a session to someone without the poll token', async () => {
     const phone = '+971521120005'
+    await login(phone)
     const s = await start(phone)
     await inbound('971521120005', s.j.code)
     const r = await fetchWa('/v1/auth/wa/poll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: s.j.challengeId, pollToken: 'x'.repeat(30), phone }) })
@@ -294,6 +315,101 @@ describe('whatsapp verification (free, user-initiated)', () => {
     await inbound('971521120006', s.j.code)
     expect((await poll(s.j, phone)).status).toBe('expired')
   })
+  it('is hidden until Meta linking is complete', async () => {
+    const bare = { ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: 'vt', WA_TOKEN: undefined, WA_PHONE_NUMBER_ID: undefined } as Env
+    const a = await fetchWa('/v1/auth/wa/available', { method: 'GET' }, bare)
+    expect(await a.json()).toEqual({ available: false })
+    const r = await fetchWa('/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: '+971521120010' }) }, bare)
+    expect(r.status).toBe(503)
+    const ok = await fetchWa('/v1/auth/wa/available', { method: 'GET' })
+    expect(await ok.json()).toEqual({ available: true })
+  })
+  it('never creates a duplicate account: an unlinked number gets link_required and no user', async () => {
+    const phone = '+971521120011'
+    const before = (await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n
+    const s = await start(phone)
+    await inbound('971521120011', s.j.code)
+    const done = await poll(s.j, phone)
+    expect(done.status).toBe('link_required'); expect(done.accessToken).toBeUndefined()
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before)
+  })
+  it('duplicate webhook sends verify once and reply once with a 6-digit code and no token in it', async () => {
+    const phone = '+971521120012'
+    await login(phone)
+    const before = waReplies.length
+    const s = await start(phone)
+    await inbound('971521120012', s.j.code)
+    await inbound('971521120012', s.j.code)
+    expect((await poll(s.j, phone)).status).toBe('verified')
+    expect((await poll(s.j, phone)).status).toBe('expired')
+    const replies = waReplies.slice(before)
+    expect(replies).toHaveLength(1)
+    expect(replies[0]).toMatch(/\d{6}/)
+    expect(replies[0]).not.toMatch(/TP-|token|code=/i)
+  })
+  it('an email account links its number from inside, then WhatsApp sign-in works; a taken number is refused', async () => {
+    const reg = await call('POST', '/v1/auth/register', { body: { name: 'Link Test', email: 'link-wa@example.test', password: 'LinkPass2026', language: 'en' } })
+    const token = ((await reg.json()) as { accessToken: string }).accessToken
+    const phone = '+971521120013'
+    const startLink = async (tok: string, ph: string) => fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ phone: ph, language: 'en' }) })
+    const s = await (await startLink(token, phone)).json() as { challengeId: string; pollToken: string; code: string }
+    await inbound('971521120013', s.code)
+    const pollLink = await fetchWa('/v1/me/phone/wa/poll', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone }) })
+    expect(await pollLink.json()).toEqual({ status: 'linked' })
+    // now WhatsApp sign-in reaches the same account
+    const s2 = await start(phone)
+    await inbound('971521120013', s2.j.code)
+    const done = await poll(s2.j, phone)
+    expect(done.status).toBe('verified')
+    const me1 = await (await call('GET', '/v1/me', { token })).json() as { user: { id: string } }
+    const me2 = await (await call('GET', '/v1/me', { token: done.accessToken })).json() as { user: { id: string } }
+    expect(me2.user.id).toBe(me1.user.id)
+    // another account cannot link the same number
+    const reg2 = await call('POST', '/v1/auth/register', { body: { name: 'Link Two', email: 'link-wa2@example.test', password: 'LinkPass2026', language: 'en' } })
+    const token2 = ((await reg2.json()) as { accessToken: string }).accessToken
+    expect((await startLink(token2, phone)).status).toBe(409)
+  })
+  it('attacker scenario: forwarded wa.me link gives the attacker no session; only the code replied to the victim works', async () => {
+    const phone = '+971521120014'
+    await login(phone)
+    const atk = await start(phone, 'attacker-device-0001')
+    expect(decodeURIComponent(atk.j.link)).toContain('Do not send this message if someone else asked you to')
+    await inbound('971521120014', atk.j.code)
+    const p = await pollRaw(atk.j, phone)
+    expect(p.status).toBe('code_required'); expect(p.accessToken).toBeUndefined()
+    const victimCode = replyCodes.get('971521120014')!
+    expect(victimCode).toMatch(/^\d{6}$/)
+    const wrong = victimCode === '000000' ? '111111' : '000000'
+    const bad = await fetchWa('/v1/auth/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challengeId: atk.j.challengeId, pollToken: atk.j.pollToken, phone, code: wrong }) })
+    expect(bad.status).toBe(401)
+    const own = await start(phone, 'victim-device-000001')
+    await inbound('971521120014', own.j.code)
+    expect((await poll(own.j, phone)).status).toBe('verified')
+    const again = await start(phone, 'victim-device-000001')
+    await inbound('971521120014', again.j.code)
+    expect((await pollRaw(again.j, phone)).status).toBe('verified')
+    const stranger = await start(phone, 'stranger-device-0001')
+    await inbound('971521120014', stranger.j.code)
+    expect((await pollRaw(stranger.j, phone)).status).toBe('code_required')
+  })
+  it('poll after the reply code expires says expired, not code_required forever', async () => {
+    const phone = '+971521120016'
+    await login(phone)
+    const s = await start(phone, 'fresh-device-0000001')
+    await inbound('971521120016', s.j.code)
+    expect((await pollRaw(s.j, phone)).status).toBe('code_required')
+    await env.DB.prepare('UPDATE wa_challenges SET reply_expires_at=? WHERE id=?').bind(Date.now() - 1000, s.j.challengeId).run()
+    expect((await pollRaw(s.j, phone)).status).toBe('expired')
+  })
+  it('linking a number needs a fresh session (older than 15 minutes must re-authenticate)', async () => {
+    const reg = await call('POST', '/v1/auth/register', { body: { name: 'Reauth Test', email: 'reauth-wa@example.test', password: 'LinkPass2026', language: 'en' } })
+    const token = ((await reg.json()) as { accessToken: string }).accessToken
+    const accessHash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))).toString('hex')
+    await env.DB.prepare('UPDATE sessions SET created_at=? WHERE access_hash=?').bind(Date.now() - 16 * 60 * 1000, accessHash).run()
+    const r = await fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ phone: '+971521120015', language: 'en' }) })
+    expect(r.status).toBe(401)
+    expect(((await r.json()) as { error: string }).error).toBe('reauth_required')
+  })
   it('answers Meta’s webhook handshake only with the right token', async () => {
     const ok = await fetchWa('/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=vt&hub.challenge=12345', { method: 'GET' })
     expect(await ok.text()).toBe('12345')
@@ -304,7 +420,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
 describe('staff operations hub', () => {
   const SECRET = 's-secret'
   const OWNER = '+971521140001'
-  const senv = () => ({ ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, OWNER_PHONE: OWNER } as Env)
+  const senv = () => ({ ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123', OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789' } as Env)
   const hit = (method: string, path: string, o: { body?: unknown; token?: string; raw?: Uint8Array; headers?: Record<string, string> } = {}) => {
     const headers: Record<string, string> = { 'cf-connecting-ip': `10.3.0.${++ipCounter % 250}`, ...(o.headers ?? {}) }
     let body: BodyInit | undefined
@@ -318,16 +434,19 @@ describe('staff operations hub', () => {
     const sig = 'sha256=' + Buffer.from(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw))).toString('hex')
     return hit('POST', '/webhooks/whatsapp', { headers: { 'x-hub-signature-256': sig, 'content-type': 'application/json' }, raw: new TextEncoder().encode(raw) })
   }
-  async function staffLogin(phone: string) {
-    const s = await (await hit('POST', '/staff/v1/auth/wa/start', { body: { phone } })).json() as { challengeId: string; pollToken: string; code: string }
-    await deliver(phone.replace('+', ''), s.code)
-    const r = await hit('POST', '/staff/v1/auth/wa/poll', { body: { phone, challengeId: s.challengeId, pollToken: s.pollToken } })
+  // Staff WhatsApp message sign-in is disabled; enrolment is authenticator (TOTP) only.
+  // The owner uses OWNER_SETUP_KEY, a member added by the owner uses their one-time enrolment key.
+  async function staffLogin(phone: string, setupKey = 'owner-setup-key-0123456789') {
+    const { hotp } = await import('../src/totp')
+    const st = await hit('POST', '/staff/v1/auth/setup/start', { body: { phone, setupKey } })
+    const sj = await st.json() as { secret?: string }
+    if (!sj.secret) return { status: st.status, j: sj as { status: string; accessToken: string } }
+    const r = await hit('POST', '/staff/v1/auth/setup/confirm', { body: { phone, code: await hotp(sj.secret, Math.floor(Date.now() / 30000)) } })
     return { status: r.status, j: await r.json() as { status: string; accessToken: string } }
   }
   async function customerLogin(phone: string) {
-    const s = await (await hit('POST', '/v1/auth/wa/start', { body: { phone } })).json() as { challengeId: string; pollToken: string; code: string }
-    await deliver(phone.replace('+', ''), s.code)
-    const r = await hit('POST', '/v1/auth/wa/poll', { body: { phone, challengeId: s.challengeId, pollToken: s.pollToken } })
+    const s = await (await hit('POST', '/v1/auth/otp/request', { body: { phone } })).json() as { challengeId: string; devCode: string }
+    const r = await hit('POST', '/v1/auth/otp/verify', { body: { phone, challengeId: s.challengeId, code: s.devCode } })
     const token = (await r.json() as { accessToken: string }).accessToken
     await hit('PATCH', '/v1/me', { token, body: { email: `u${phone.replace(/\D/g, '')}@example.test` } }) // essential contact data
     return token
@@ -339,28 +458,38 @@ describe('staff operations hub', () => {
   }
   let owner = '', agentA = '', agentB = '', accountant = ''
 
-  it('with a setup key configured, WhatsApp alone cannot create the first owner', async () => {
-    const kenv = { ...senv(), OWNER_SETUP_KEY: 'owner-setup-key-0123456789' } as Env
-    const call = (path: string, body: unknown) => app.fetch(new Request('https://api.test' + path, { method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.3.1.${++ipCounter % 250}` }, body: JSON.stringify(body) }), kenv)
-    const s = await (await call('/staff/v1/auth/wa/start', { phone: OWNER })).json() as { challengeId: string; pollToken: string; code: string }
-    await deliver(OWNER.replace('+', ''), s.code)
-    const r = await call('/staff/v1/auth/wa/poll', { phone: OWNER, challengeId: s.challengeId, pollToken: s.pollToken })
+  it('staff WhatsApp message sign-in is disabled: start and poll refuse, even a verified challenge', async () => {
+    const start = await hit('POST', '/staff/v1/auth/wa/start', { body: { phone: OWNER } })
+    expect(start.status).toBe(403)
+    expect(await start.json()).toEqual({ error: 'whatsapp_message_disabled' })
+    // A challenge created before the disable (already verified by the owner's message) must not poll into a session.
+    const { hmacHex, sha256Hex, newId } = await import('../src/crypto')
+    const id = newId(), poll = 'p'.repeat(30), now = Date.now()
+    await env.DB.prepare("INSERT INTO wa_challenges (id,phone_hash,code_hash,poll_hash,expires_at,created_at,purpose,verified_at) VALUES (?,?,?,?,?,?,'staff',?)")
+      .bind(id, await hmacHex(env.PEPPER, `phone:${OWNER}`), 'x', await sha256Hex(poll), now + 600_000, now, now).run()
+    const r = await hit('POST', '/staff/v1/auth/wa/poll', { body: { phone: OWNER, challengeId: id, pollToken: poll } })
     expect(r.status).toBe(403)
-    expect(await env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()).toBeNull()
+    expect(await r.json()).toEqual({ error: 'whatsapp_message_disabled' })
+    expect(await env.DB.prepare('SELECT 1 x FROM staff_sessions LIMIT 1').first()).toBeNull()
+    expect(await env.DB.prepare('SELECT 1 x FROM staff LIMIT 1').first()).toBeNull() // no owner bootstrapped by WhatsApp
+    const m = await (await hit('GET', '/staff/v1/auth/methods')).json() as { whatsappMessage: boolean; passkey: boolean; authenticator: boolean }
+    expect(m.whatsappMessage).toBe(false); expect(m.passkey).toBe(true); expect(m.authenticator).toBe(true)
   })
-  it('denies a verified number that is not on the team, and bootstraps the owner', async () => {
-    const stranger = await staffLogin('+971521140099')
-    expect(stranger.status).toBe(403); expect(stranger.j.status).toBe('not_staff')
+  it('denies enrolment to a number that is not on the team, and bootstraps the owner by TOTP setup', async () => {
+    const stranger = await staffLogin('+971521140099', 'not-a-real-enrolment-key')
+    expect(stranger.status).toBe(403)
     const o = await staffLogin(OWNER)
     expect(o.status).toBe(200); owner = o.j.accessToken
   })
   it('lets only the owner manage the team; roles are enforced', async () => {
-    for (const [phone, role] of [['+971521140002', 'agent'], ['+971521140003', 'agent'], ['+971521140004', 'accountant']] as const)
-      expect((await hit('POST', '/staff/v1/team', { token: owner, body: { phone, name: role, role } })).status).toBe(201)
-    agentA = (await staffLogin('+971521140002')).j.accessToken
-    agentB = (await staffLogin('+971521140003')).j.accessToken
-    accountant = (await staffLogin('+971521140004')).j.accessToken
+    const keys: Record<string, string> = {}
+    for (const [phone, role] of [['+971521140002', 'agent'], ['+971521140003', 'agent'], ['+971521140004', 'accountant']] as const) {
+      const r = await hit('POST', '/staff/v1/team', { token: owner, body: { phone, name: role, role } })
+      expect(r.status).toBe(201); keys[phone] = ((await r.json()) as { enrollKey: string }).enrollKey
+    }
+    agentA = (await staffLogin('+971521140002', keys['+971521140002'])).j.accessToken
+    agentB = (await staffLogin('+971521140003', keys['+971521140003'])).j.accessToken
+    accountant = (await staffLogin('+971521140004', keys['+971521140004'])).j.accessToken
     expect((await hit('POST', '/staff/v1/team', { token: agentA, body: { phone: '+971521140005', name: 'x', role: 'agent' } })).status).toBe(403)
     expect((await hit('GET', '/staff/v1/requests', { token: accountant })).status).toBe(403)
     expect((await hit('POST', '/staff/v1/team', { token: owner, body: { phone: '+971521140005', name: 'x', role: 'owner' } })).status).toBe(400)
@@ -660,7 +789,7 @@ describe('passkeys (guards; the full ceremony is exercised in the browser smoke 
 
 describe('override, overview and customers', () => {
   const OWNER = '+971521170001'
-  const oenv = () => ({ ...env, OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789', WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: 'o-secret' } as Env)
+  const oenv = () => ({ ...env, OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789', WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: 'o-secret', WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123' } as Env)
   let k = 0
   const hit = (method: string, path: string, body?: unknown, token?: string, raw?: Uint8Array) => {
     const headers: Record<string, string> = { 'cf-connecting-ip': `10.6.${Math.floor(++k / 250)}.${k % 250}` }
@@ -685,9 +814,8 @@ describe('override, overview and customers', () => {
     const as = await (await hit('POST', '/staff/v1/auth/setup/start', { phone: '+971521170002', setupKey: add.enrollKey })).json() as { secret: string }
     agent = ((await (await hit('POST', '/staff/v1/auth/setup/confirm', { phone: '+971521170002', code: await hotp(as.secret, Math.floor(Date.now() / 30000)) })).json()) as { accessToken: string }).accessToken
     const ph = '+971521170010'
-    const st = await (await hit('POST', '/v1/auth/wa/start', { phone: ph })).json() as { challengeId: string; pollToken: string; code: string }
-    expect(await deliver('971521170010', st.code)).toBe(200)
-    custToken = ((await (await hit('POST', '/v1/auth/wa/poll', { phone: ph, challengeId: st.challengeId, pollToken: st.pollToken })).json()) as { accessToken: string }).accessToken
+    const st = await (await hit('POST', '/v1/auth/otp/request', { phone: ph })).json() as { challengeId: string; devCode: string }
+    custToken = ((await (await hit('POST', '/v1/auth/otp/verify', { phone: ph, challengeId: st.challengeId, code: st.devCode })).json()) as { accessToken: string }).accessToken
     await hit('PATCH', '/v1/me', { email: 'u971521170010@example.test' }, custToken)
     rid = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'Layla', title: { ar: 'تجديد', en: 'Renew' } } }, custToken)).json()) as { id: string }).id
     await hit('PATCH', `/v1/requests/${rid}`, { status: 'submitted' }, custToken)
@@ -813,7 +941,7 @@ describe('staff WhatsApp login code (authentication template)', () => {
 
 describe('workflow spec: idempotency, versions, authority evidence, acknowledgements', () => {
   const OWNER = '+971521190001'
-  const wenv = () => ({ ...env, OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789', WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: 'w-secret' } as Env)
+  const wenv = () => ({ ...env, OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789', WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: 'w-secret', WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123' } as Env)
   let k = 0
   const hit = (method: string, path: string, body?: unknown, token?: string, headers: Record<string, string> = {}, raw?: Uint8Array) => {
     const h: Record<string, string> = { 'cf-connecting-ip': `10.8.${Math.floor(++k / 250)}.${k % 250}`, ...headers }
@@ -822,12 +950,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     return app.fetch(new Request('https://api.test' + path, { method, headers: h, body: raw ? (raw as BodyInit) : body === undefined ? undefined : JSON.stringify(body) }), wenv())
   }
   const login = async (phone: string) => {
-    const st = await (await hit('POST', '/v1/auth/wa/start', { phone })).json() as { challengeId: string; pollToken: string; code: string }
-    const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: phone.replace('+', ''), type: 'text', text: { body: st.code } }] } }] }] })
-    const kx = await crypto.subtle.importKey('raw', new TextEncoder().encode('w-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-    const sig = 'sha256=' + Buffer.from(await crypto.subtle.sign('HMAC', kx, new TextEncoder().encode(raw))).toString('hex')
-    await app.fetch(new Request('https://api.test/webhooks/whatsapp', { method: 'POST', headers: { 'x-hub-signature-256': sig, 'content-type': 'application/json', 'cf-connecting-ip': '10.8.99.99' }, body: raw }), wenv())
-    const token = ((await (await hit('POST', '/v1/auth/wa/poll', { phone, challengeId: st.challengeId, pollToken: st.pollToken })).json()) as { accessToken: string }).accessToken
+    const st = await (await hit('POST', '/v1/auth/otp/request', { phone })).json() as { challengeId: string; devCode: string }
+    const token = ((await (await hit('POST', '/v1/auth/otp/verify', { phone, challengeId: st.challengeId, code: st.devCode })).json()) as { accessToken: string }).accessToken
     await hit('PATCH', '/v1/me', { email: `u${phone.replace(/\D/g, '')}@example.test` }, token) // email is essential contact data: no submission without it
     return token
   }
@@ -1470,12 +1594,16 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(o.stagingConfirm).toBeUndefined()
     expect((await call(staging, '/v1/auth/wa/staging-confirm', { phone: '+971521150009', challengeId: o.challengeId, pollToken: o.pollToken })).status).toBe(404)
     // staging, listed tester: offered; needs the matching poll token; then the normal poll signs in
+    await login('+971521150002') // linked number: WhatsApp sign-in never creates a duplicate account
     const t = await start(staging, '+971521150002')
     expect(t.stagingConfirm).toBe(true)
     expect((await call(staging, '/v1/auth/wa/staging-confirm', { phone: '+971521150002', challengeId: t.challengeId, pollToken: 'x'.repeat(32) })).status).toBe(400)
-    expect((await call(staging, '/v1/auth/wa/staging-confirm', { phone: '+971521150002', challengeId: t.challengeId, pollToken: t.pollToken })).status).toBe(200)
+    const conf = await (await call(staging, '/v1/auth/wa/staging-confirm', { phone: '+971521150002', challengeId: t.challengeId, pollToken: t.pollToken })).json() as { replyCode?: string }
+    expect(conf.replyCode).toMatch(/^\d{6}$/)
     const poll = (await (await call(staging, '/v1/auth/wa/poll', { phone: '+971521150002', challengeId: t.challengeId, pollToken: t.pollToken })).json()) as { status: string; accessToken?: string }
-    expect(poll.status).toBe('verified'); expect(poll.accessToken).toBeTruthy()
+    expect(poll.status).toBe('code_required'); expect(poll.accessToken).toBeUndefined()
+    const done = (await (await call(staging, '/v1/auth/wa/verify-code', { phone: '+971521150002', challengeId: t.challengeId, pollToken: t.pollToken, code: conf.replyCode })).json()) as { status: string; accessToken?: string }
+    expect(done.status).toBe('verified'); expect(done.accessToken).toBeTruthy()
   })
   it('real scanner (clamav-http): configuration rules, explicit verdicts only; outage or odd answers stay pending, never clean', async () => {
     const { scanBytes, scannerMode, uploadsBlocked } = await import('../src/scanner')
@@ -1830,12 +1958,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   })
   it('the customer email is essential: no request can be submitted without one, and staff see the customer\'s email and phone', async () => {
     // an account created at verification time has no email yet (the helper `login` adds one, so verify by hand)
-    const st = await (await hit('POST', '/v1/auth/wa/start', { phone: '+971521190088' })).json() as { challengeId: string; pollToken: string; code: string }
-    const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: '971521190088', type: 'text', text: { body: st.code } }] } }] }] })
-    const kx = await crypto.subtle.importKey('raw', new TextEncoder().encode('w-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-    const sig = 'sha256=' + Buffer.from(await crypto.subtle.sign('HMAC', kx, new TextEncoder().encode(raw))).toString('hex')
-    await app.fetch(new Request('https://api.test/webhooks/whatsapp', { method: 'POST', headers: { 'x-hub-signature-256': sig, 'content-type': 'application/json', 'cf-connecting-ip': '10.8.99.98' }, body: raw }), wenv())
-    const t = ((await (await hit('POST', '/v1/auth/wa/poll', { phone: '+971521190088', challengeId: st.challengeId, pollToken: st.pollToken })).json()) as { accessToken: string }).accessToken
+    const st = await (await hit('POST', '/v1/auth/otp/request', { phone: '+971521190088' })).json() as { challengeId: string; devCode: string }
+    const t = ((await (await hit('POST', '/v1/auth/otp/verify', { phone: '+971521190088', challengeId: st.challengeId, code: st.devCode })).json()) as { accessToken: string }).accessToken
     const uid = (await env.DB.prepare("SELECT id FROM users ORDER BY created_at DESC LIMIT 1").first<{ id: string }>())!.id
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'M', title: { ar: 'ت', en: 'T' } } }, t)).json()) as { id: string }).id
     const no = await hit('PATCH', `/v1/requests/${id}`, { status: 'submitted' }, t)
@@ -2259,14 +2383,14 @@ describe('email + password sign-in', () => {
     expect((await signIn('u971521160005@example.test', pw)).status).toBe(401)
   })
   it('the WhatsApp confirmation message is written in the customer\'s language', async () => {
-    const wa = { ...env, WA_BUSINESS_NUMBER: '971500000000' } as Env
+    const wa = { ...env, WA_BUSINESS_NUMBER: '971500000000', WA_APP_SECRET: 'x', WA_VERIFY_TOKEN: 'vt', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123' } as Env
     let n = 10
     const text = async (language: string) => {
       const r = await app.fetch(new Request('https://api.test/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.9.0.${++ipCounter % 250}` }, body: JSON.stringify({ phone: `+9715211600${n++}`, language }) }), wa)
       const j = await r.json() as { link: string; code: string }
       return { msg: decodeURIComponent(new URL(j.link).searchParams.get('text') ?? ''), code: j.code }
     }
-    for (const [l, word] of [['ar', 'تأكيد'], ['en', 'Confirm'], ['ru', 'Подтверждаю'], ['zh', '确认'], ['fr', 'Je confirme'], ['es', 'Confirmo'], ['xx', 'تأكيد']] as const) {
+    for (const [l, word] of [['ar', 'لا ترسل هذه الرسالة إذا طلبها منك شخص آخر'], ['en', 'Do not send this message if someone else asked you to'], ['ru', 'Не отправляйте это сообщение'], ['zh', '请不要发送'], ['fr', "N'envoyez pas ce message"], ['ur', 'نہ بھیجیں'], ['xx', 'لا ترسل هذه الرسالة']] as const) {
       const { msg, code } = await text(l)
       expect(msg).toContain(word); expect(msg).toContain(code)
     }

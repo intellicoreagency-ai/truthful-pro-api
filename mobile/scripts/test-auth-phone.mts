@@ -24,7 +24,7 @@ assert.equal(splitInternational('0501234567'),null,'a local number is not intern
 assert.equal(localPhone('+971 50 123 4567','971'),'501234567');
 // free-text numbers in request forms
 for(const [input,want] of [['0501234567','+971501234567'],['+971 50 123 4567','+971501234567'],['00971501234567','+971501234567'],['+86 138 0013 8000','+8613800138000'],['+7 916 123 45 67','+79161234567']] as const)assert.equal(toE164(input),want,input);
-for(const bad of ['','0401234567','abc','+97145551234'])assert.equal(toE164(bad),null,bad);
+for(const bad of ['','0401234567','abc','+97145551234','+971500000000','0500000000','500000000','+971555555555'])assert.equal(toE164(bad),null,bad);
 for(const ok of ['a@b.co','name.surname@example.com'])assert.ok(isEmail(ok),ok);
 for(const bad of ['','a@b','a b@c.com','a@@b.com','<x>@b.com'])assert.ok(!isEmail(bad),bad);
 console.log(`PASS: phone numbers with a country code (${COUNTRIES.length} countries; UAE mobiles enforced), pasted international numbers, email.`);

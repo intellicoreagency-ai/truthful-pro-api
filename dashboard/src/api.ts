@@ -92,16 +92,8 @@ export type GovStage = { id: string; label_ar: string; label_en: string; amount_
 export type Finance = { govStages: GovStage[]; companyPayUrl: string | null; credit: { received: number; allocated: number; refundedOut: number; unallocated: number }; refundRequests: RefundReq[]; gov: { total: number; payUrl: string | null; verified: number; reported: number; remaining: number; state: string }; authorityPayments: AuthPay[]; quotes: FinQuote[]; payments: FinPayment[]; documents: FinDoc[]; totals: { total: number; paid: number; refunded: number; net: number; pending: number; remaining: number; state: string; invoice: { id: string; number: string } | null }; tax: TaxSetting; test: boolean }
 export type QueuePayment = { id: string; requestId: string; amount_fils: number; method: string; reference: string | null; createdBy: string; createdAt: number; hasProof: boolean; title: Bi | null; customer: string }
 export type QuoteLine = { kind: 'government_fee' | 'service_fee'; descriptionAr: string; descriptionEn: string; amountFils: number }
-export type WaStart = { challengeId: string; pollToken: string; code: string; link: string; expiresIn: number }
 
 export const api = {
-  waStart: async (phone: string) => j<WaStart>(await call('POST', '/staff/v1/auth/wa/start', { auth: false, body: { phone } })),
-  async waPoll(phone: string, c: WaStart): Promise<'pending' | 'expired' | 'verified'> {
-    const r = await j<{ status: 'pending' | 'expired' | 'verified'; accessToken?: string; refreshToken?: string }>(
-      await call('POST', '/staff/v1/auth/wa/poll', { auth: false, body: { phone, challengeId: c.challengeId, pollToken: c.pollToken } }))
-    if (r.status === 'verified' && r.accessToken && r.refreshToken) store(r.accessToken, r.refreshToken)
-    return r.status
-  },
   async totpLogin(phone: string, code: string) {
     const r = await j<{ accessToken: string; refreshToken: string }>(await call('POST', '/staff/v1/auth/totp', { auth: false, body: { phone, code } }))
     store(r.accessToken, r.refreshToken)
@@ -125,7 +117,7 @@ export const api = {
   },
   passkeys: async () => (await j<{ passkeys: { id: string; device_name: string; created_at: number; last_used_at: number | null }[] }>(await call('GET', '/staff/v1/passkeys'))).passkeys,
   removePasskey: (id: string) => call('DELETE', `/staff/v1/passkeys/${id}`),
-  methods: async () => j<{ passkey: boolean; authenticator: boolean; whatsappMessage: boolean; whatsappCode: boolean }>(await call('GET', '/staff/v1/auth/methods', { auth: false })),
+  methods: async () => j<{ passkey: boolean; authenticator: boolean; whatsappCode: boolean }>(await call('GET', '/staff/v1/auth/methods', { auth: false })),
   otpRequest: async (phone: string, language: 'ar' | 'en') => j<{ challengeId: string; expiresIn: number }>(await call('POST', '/staff/v1/auth/otp/request', { auth: false, body: { phone, language } })),
   async otpVerify(phone: string, challengeId: string, code: string) {
     const r = await j<{ accessToken: string; refreshToken: string }>(await call('POST', '/staff/v1/auth/otp/verify', { auth: false, body: { phone, challengeId, code } }))

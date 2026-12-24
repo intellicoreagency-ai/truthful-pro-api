@@ -144,7 +144,7 @@ const BY:Record<string,GovFees>={
   'courts-legal-companies:respond-notice':notice,
   'courts-legal-companies:file-claim':caseFiling,'courts-legal-companies:enforce-judgment':caseFiling,'courts-legal-companies:review-cheque':caseFiling,
   'courts-individuals:file-request':caseRequests,'courts-individuals:review-case':caseRequests,
-  'legal-translation-individuals:translate-legal':translation,'legal-translation-individuals:translate-official':translation,
+  'legal-translation-individuals:translate-legal':translation,
   'legal-translation-companies:translate-document':translation,'legal-translation-companies:translate-contract':translation,'legal-translation-companies:translate-incorporation':translation,
 };
 /** Published or estimated outside fees for this transaction, or undefined when we have none. */

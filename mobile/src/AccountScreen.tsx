@@ -16,6 +16,7 @@ import {colors,layout,radius,space,type} from './theme';
 import {chooseAccountPhoto,type AccountData} from './accountStorage';
 import {LANGS,LANG_INFO,pick,isRTL} from './i18n';
 import {apiEnabled,listAccountDocuments} from './api';
+import {WaLink} from './WaLink';
 import {previewFile} from './clientStorage';
 import type {ClientFile,RequestAlert} from './clientModel';
 import type {SyncStatus} from './dashboard/DashboardScreen';
@@ -302,6 +303,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
           <GlassButton lang={lang} fill compact label={t.policy} onPress={()=>onLegal('privacy')}/>
         </View>
         {signedIn&&<>
+          <WaLink lang={lang}/>
           <GlassButton lang={lang} icon="download" label={t.exportData} busy={working&&!confirmDelete} onPress={()=>{if(!working)void run(onExport,t.exported)}}/>
           <GlassButton lang={lang} icon="power" label={t.signOut} disabled={working} onPress={()=>{if(!working)void run(async()=>{await onSignOut()})}}/>
           {!confirmDelete
