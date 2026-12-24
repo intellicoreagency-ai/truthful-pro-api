@@ -22,3 +22,9 @@ jobs:
           curl --silent --max-time 20 --output /dev/null --write-out '%{http_code}\n' \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/me"
+          curl --silent --max-time 20 --output /dev/null --write-out 'user-token verify: %{http_code}\n' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/user/tokens/verify"
+          curl --silent --max-time 20 --output /dev/null --write-out 'account-token verify: %{http_code}\n' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify"
