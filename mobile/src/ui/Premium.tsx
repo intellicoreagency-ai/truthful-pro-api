@@ -85,7 +85,7 @@ export function LuxCard({children,reduce,style,contentStyle,radius:r=radius.card
   return <View style={[styles.shadow,{borderRadius:r,borderCurve:'continuous'},style]}>
     <LinearGradient colors={lux.goldBorder} start={{x:0,y:0}} end={{x:1,y:1}} style={[styles.border,{borderRadius:r,borderCurve:'continuous'}]}>
       <View style={[styles.inner,{borderRadius:r-1,borderCurve:'continuous'}]}>
-        {!reduce&&<BlurView pointerEvents="none" tint="light" intensity={55} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined} style={StyleSheet.absoluteFill}/>}
+        {!reduce&&<BlurView pointerEvents="none" tint="dark" intensity={55} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined} style={StyleSheet.absoluteFill}/>}
         <LinearGradient pointerEvents="none" colors={reduce?[lux.ivory,lux.ivory]:lux.sheen} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>
         <View style={contentStyle}>{children}</View>
       </View>
@@ -97,10 +97,10 @@ const styles=StyleSheet.create({
   badge:{alignItems:'center',justifyContent:'center'},
   shadow:Platform.select({
     ios:{shadowColor:lux.shadow,shadowOffset:{width:0,height:14},shadowOpacity:0.14,shadowRadius:28},
-    android:{elevation:6,backgroundColor:'rgba(255,255,255,0.6)'},
+    android:{elevation:6,backgroundColor:'rgba(20,19,17,0.9)'},
     default:{shadowColor:lux.shadow,shadowOffset:{width:0,height:14},shadowOpacity:0.14,shadowRadius:28},
   }) as ViewStyle,
   border:{padding:1},
   // Pearl base so the gold gradient behind the 1 pt border does not tint the whole card through the glass.
-  inner:{overflow:'hidden',backgroundColor:'rgba(247,248,251,0.88)'},
+  inner:{overflow:'hidden',backgroundColor:'rgba(20,19,17,0.94)'},
 });

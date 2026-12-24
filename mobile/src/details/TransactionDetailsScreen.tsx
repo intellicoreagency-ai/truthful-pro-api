@@ -7,7 +7,7 @@
  *
  *  - Data: the synced `ClientRequest` is shown at once; on open a fresh copy comes from `fetchRequest`
  *    (GET /v1/requests/:id) unless local changes are still waiting to upload. Pull-to-refresh runs the app's full sync.
- *  - Fonts: `Txt` (Cairo for Arabic, system font for English). Icons: `Icon`. Touch: `Pressable` from Touch.tsx.
+ *  - Fonts: `Txt` (per-language faces from ui/fonts.ts). Icons: `Icon`. Touch: `Pressable` from Touch.tsx.
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Linking,Platform,RefreshControl,StyleSheet,View} from 'react-native';
@@ -349,7 +349,7 @@ const styles=StyleSheet.create({
 
 
   syncRow:{alignItems:'center',gap:space.sm,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:colors.white},
-  syncError:{backgroundColor:'#FBE6E3'},
+  syncError:{backgroundColor:'#2A1410'},
   syncText:{fontSize:type.subhead,lineHeight:22,color:colors.muted},
 
   summaryTop:{alignItems:'center',gap:space.md},
