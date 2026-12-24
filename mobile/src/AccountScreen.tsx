@@ -211,7 +211,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
   };
   const shortcut=(label:string,value:number,icon:IconName,onPress:()=>void,alert=false)=>
     <ScalePressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} style={[styles.shortcut,alert&&styles.shortcutAlert]}>
-      <Icon name={icon} size={22} color={alert?'#76592A':colors.brand}/>
+      <Icon name={icon} size={22} color={alert?'#E8CF94':colors.brand}/>
       <Txt lang={lang} bold style={styles.count}>{String(value)}</Txt>
       <Txt lang={lang} style={styles.shortcutName}>{label}</Txt>
     </ScalePressable>;
@@ -237,7 +237,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
               {account.photo&&!photoFailed?<Image key={account.photo} source={{uri:account.photo}} style={styles.photo}
                 onError={()=>{setPhotoFailed(true);setPhotoMessage(t.photoError)}} accessible={false}/>:<Icon name="user" size={34} color={colors.brand}/>}
             </View>
-            <View style={styles.camera}><Icon name="camera" size={16} color="#FFFFFF"/></View>
+            <View style={styles.camera}><Icon name="camera" size={16} color="#1A1508"/></View>
           </ScalePressable>
           <View style={[g.flex1,styles.identityText]}>
             <Txt lang={lang} bold style={styles.name} numberOfLines={2}>{account.name||(signedIn?t.member:t.guest)}</Txt>
@@ -289,7 +289,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
         {alertSync==='error'&&<><Note lang={lang} tone="danger">{t.failed}</Note><GlassButton lang={lang} label={accountDocCopy[lang].retry} onPress={()=>void onRefreshAlerts()}/></>}
         {alerts.length?<View>{alerts.map((a,i)=><ScalePressable key={a.id} onPress={()=>onAlert(a.requestId)} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.note}`}
             style={[styles.item,{flexDirection:row},i===alerts.length-1&&g.noBorder]}>
-            <View style={styles.alertIcon}><Icon name="info" size={18} color="#76592A"/></View>
+            <View style={styles.alertIcon}><Icon name="info" size={18} color="#E8CF94"/></View>
             <View style={g.flex1}><Txt lang={lang} bold style={g.valueText}>{a.title}</Txt><Txt lang={lang} style={g.meta}>{a.note}</Txt></View>
             <Icon name={forward} size={16} color={colors.muted}/>
           </ScalePressable>)}</View>:alertSync==='error'?null:<View accessibilityLiveRegion="polite"><Txt lang={lang} style={g.body}>{alertSync==='syncing'?t.working:t.emptyNotifications}</Txt></View>}
@@ -378,40 +378,40 @@ function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props
 }
 
 const styles=StyleSheet.create({
-  logo:{width:44,height:44,borderRadius:22,borderCurve:'continuous',borderWidth:1.5,borderColor:'#D9BC7E'},
+  logo:{width:44,height:44,borderRadius:22,borderCurve:'continuous',borderWidth:1.5,borderColor:'#C9A45C'},
   identity:{alignItems:'center',gap:space.md},
   identityText:{gap:2},
   name:{fontSize:type.title2,lineHeight:30},
   pill:{alignItems:'center',gap:4,paddingVertical:3,paddingHorizontal:space.sm,borderRadius:radius.pill,borderCurve:'continuous',backgroundColor:colors.brandTint,marginTop:space.xs},
   pillText:{fontSize:type.caption,lineHeight:16,color:colors.brand},
   avatarButton:{width:80,height:80},
-  avatar:{width:76,height:76,borderRadius:38,borderCurve:'continuous',overflow:'hidden',borderWidth:1.5,borderColor:'#D9BC7E',alignItems:'center',justifyContent:'center',backgroundColor:'#E8EDFB'},
+  avatar:{width:76,height:76,borderRadius:38,borderCurve:'continuous',overflow:'hidden',borderWidth:1.5,borderColor:'#C9A45C',alignItems:'center',justifyContent:'center',backgroundColor:'#2A2110'},
   photo:{width:'100%',height:'100%'},
   camera:{position:'absolute',bottom:0,right:0,width:30,height:30,borderRadius:15,borderCurve:'continuous',backgroundColor:colors.orange,borderWidth:2,borderColor:colors.white,alignItems:'center',justifyContent:'center'},
   shortcuts:{gap:space.sm},
   shortcut:{flex:1,minHeight:88,alignItems:'center',justifyContent:'center',gap:2,paddingHorizontal:space.xs,borderRadius:radius.card,borderCurve:'continuous',
-    backgroundColor:'rgba(255,255,255,0.85)',borderWidth:1,borderColor:'rgba(255,255,255,0.9)',overflow:'hidden'},
-  shortcutAlert:{backgroundColor:'#F6EDD6',borderColor:'#D9BC7E'},
+    backgroundColor:'rgba(20,19,17,0.92)',borderWidth:1,borderColor:'rgba(58,51,37,0.95)',overflow:'hidden'},
+  shortcutAlert:{backgroundColor:'#2A2110',borderColor:'#C9A45C'},
   count:{fontSize:type.title2,lineHeight:28},
   shortcutName:{fontSize:type.caption,lineHeight:16,textAlign:'center',color:colors.muted},
   menuItem:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+16,paddingVertical:space.sm,borderBottomWidth:layout.hairline,borderBottomColor:colors.line},
   menuIcon:{width:36,height:36,borderRadius:radius.control-2,borderCurve:'continuous',backgroundColor:colors.brandTint,alignItems:'center',justifyContent:'center'},
   label:{fontSize:type.subhead,lineHeight:22},
   badgeCount:{minWidth:24,height:24,borderRadius:12,borderCurve:'continuous',paddingHorizontal:6,alignItems:'center',justifyContent:'center',backgroundColor:colors.orange},
-  badgeCountText:{fontSize:type.caption,lineHeight:16,color:'#FFFFFF'},
-  exit:{minHeight:52,alignItems:'center',justifyContent:'center',gap:space.sm,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'#E3B9AF',backgroundColor:'rgba(255,244,240,0.9)',overflow:'hidden'},
+  badgeCountText:{fontSize:type.caption,lineHeight:16,color:'#1A1508'},
+  exit:{minHeight:52,alignItems:'center',justifyContent:'center',gap:space.sm,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,157,143,0.45)',backgroundColor:'rgba(42,20,16,0.92)',overflow:'hidden'},
   exitText:{fontSize:type.subhead,color:colors.danger},
   item:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+8,paddingVertical:space.sm,borderBottomWidth:layout.hairline,borderBottomColor:colors.line},
-  alertIcon:{width:34,height:34,borderRadius:17,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'#F6EDD6'},
+  alertIcon:{width:34,height:34,borderRadius:17,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'#2A2110'},
   pair:{gap:space.sm},
-  danger:{minHeight:52,alignItems:'center',justifyContent:'center',gap:space.sm,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'#E3B9AF',backgroundColor:'rgba(255,244,240,0.9)',overflow:'hidden'},
+  danger:{minHeight:52,alignItems:'center',justifyContent:'center',gap:space.sm,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(255,157,143,0.45)',backgroundColor:'rgba(42,20,16,0.92)',overflow:'hidden'},
   dangerText:{fontSize:type.subhead,color:colors.danger},
   confirm:{gap:space.sm},
-  dangerFill:{minHeight:52,alignItems:'center',justifyContent:'center',borderRadius:16,borderCurve:'continuous',backgroundColor:colors.danger,overflow:'hidden'},
-  dangerFillText:{fontSize:type.subhead,color:'#FFFFFF'},
+  dangerFill:{minHeight:52,alignItems:'center',justifyContent:'center',borderRadius:14,borderCurve:'continuous',backgroundColor:'#A3261A',overflow:'hidden'},
+  dangerFillText:{fontSize:type.subhead,color:'#F5F1E8'},
   languages:{gap:space.sm},
-  radio:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+8,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.7)',overflow:'hidden'},
-  radioOn:{borderColor:colors.orange,backgroundColor:'#E8EDFB'},
+  radio:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+8,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)',overflow:'hidden'},
+  radioOn:{borderColor:colors.orange,backgroundColor:'#2A2110'},
   radioDot:{width:22,height:22,borderRadius:11,borderCurve:'continuous',borderWidth:2,borderColor:colors.muted,alignItems:'center',justifyContent:'center'},
   radioDotOn:{borderColor:colors.orange},
   radioInner:{width:10,height:10,borderRadius:5,borderCurve:'continuous',backgroundColor:colors.orange},
