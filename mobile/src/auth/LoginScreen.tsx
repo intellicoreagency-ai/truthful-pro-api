@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {Alert,Linking,StyleSheet,View} from 'react-native';
+import {Alert,Linking,StyleSheet,Text,View} from 'react-native';
 import {ApiError,biometricArmed,passwordLogin,resetConfirm,resetRequest} from '../api';
 import {SocialButtons} from './SocialButtons';
 import {socialSignIn} from './social';
@@ -91,8 +91,8 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
       {/* support contacts, visible before sign-in; numbers stay LTR and tappable */}
       <View style={[s.supportRow,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}>
         <T lang={lang} style={s.muted}>{t.support}</T>
-        <TextLink tone="photo" lang={lang} Text={T} label="WhatsApp +971585144005" onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})}/>
-        <TextLink tone="photo" lang={lang} Text={T} label={`${t.supportPhone} +971525949522`} onPress={()=>void Linking.openURL('tel:+971525949522').catch(()=>{})}/>
+        <TextLink tone="photo" lang={lang} Text={T} label={'WhatsApp \u2066+971585144005\u2069'} onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})}/>
+        <TextLink tone="photo" lang={lang} Text={T} label={`${t.supportPhone} \u2066+971525949522\u2069`} onPress={()=>void Linking.openURL('tel:+971525949522').catch(()=>{})}/>
       </View>
     </>}>
     <StepTransition stepKey={step}>
@@ -104,11 +104,8 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
           {formError}
           <PrimaryButton lang={lang} Text={T} label={t.signIn} onPress={()=>void signIn()} busy={busy}/>
           <SocialButtons lang={lang} Text={T} mode="login" onPress={social} onBio={()=>{if(bioHw&&bio)void bioSignIn();else setErr({field:'form',key:'bioFirst'});}}/>
-          <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.loginNotice} {t.terms} {t.and} {t.privacy}</T>
-          <View style={[s.legalRow,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}>
-            <TextLink lang={lang} Text={T} label={t.termsLink} onPress={()=>onLegal('terms')}/>
-            <TextLink lang={lang} Text={T} label={t.privacyLink} onPress={()=>onLegal('privacy')}/>
-          </View>
+          {/* consent sentence with the legal links inline (owner, 24 Dec 2026); no duplicated legal row */}
+          <T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{t.loginNotice} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('terms')}>{t.termsLink}</Text> {t.and} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('privacy')}>{t.privacyLink}</Text></T>
         </View>
       :step==='code'?<View style={s.form}>
           <RoundedField lang={lang} Text={T} label={f.code} icon="mail" value={code} onChangeText={v=>{setCode(v.replace(/\D/g,'').slice(0,6));clearField('code');}} ltr error={msg('code')} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode"/>
@@ -134,5 +131,5 @@ const s=StyleSheet.create({
   muted:{fontSize:type.callout,color:glass.textSoft},
   notice:{fontSize:type.footnote,color:authGlass.soft,lineHeight:type.footnote*1.5},
   formError:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
-  legalRow:{alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:space.xs},
+  legalLink:{color:authGlass.link,textDecorationLine:'underline',fontWeight:'600'},
 });
