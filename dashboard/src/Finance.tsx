@@ -23,7 +23,7 @@ export function openDocument(setPreview: (p: { url: string; mime: string; name: 
   return api.docBlob(doc.id).then((b) => setPreview({ url: URL.createObjectURL(new Blob([b], { type: 'text/html' })), mime: 'text/html', name: doc.number }))
 }
 
-type Pricing = { fee: number | null; ours: (number | null)[]; gov: { title: { ar: string; en: string }; note: { ar: string; en: string }; lines: { ar: string; en: string; aed: string }[]; totals: { ar: string; en: string; aed: number }[]; lump?: true } | null }
+type Pricing = { fee: number | null; ours: (number | null)[]; quoteOnly?: { fromAed: number; awardedRate: number }; gov: { title: { ar: string; en: string }; note: { ar: string; en: string }; lines: { ar: string; en: string; aed: string }[]; totals: { ar: string; en: string; aed: number }[]; lump?: true } | null }
 const PRICING = PRICING_JSON as Record<string, Pricing>
 
 export function FinanceCard({ requestId, role, setPreview, priceKey }: { requestId: string; role: Role; setPreview: (p: { url: string; mime: string; name: string }) => void; priceKey?: string }) {
@@ -244,6 +244,9 @@ function PriceGuide({ p, add }: { p?: Pricing; add: (l: { kind: QuoteLine['kind'
   return (
     <div className="msg" style={{ margin: '6px 0 10px' }}>
       <b className="small">{t('priceGuide')}</b>
+      {p.quoteOnly && <div className="small">{lang === 'ar'
+        ? <>تحصيل ديون — عرض يدوي فقط، لا فاتورة تلقائية: من <b dir="ltr">AED {p.quoteOnly.fromAed.toLocaleString('en-US')}</b> مقدماً (يؤكد الفريق المبلغ) + {Math.round(p.quoteOnly.awardedRate * 100)}% من المبلغ المحكوم به فقط. أدخل المبلغ المؤكد يدوياً كبند في عرض السعر.</>
+        : <>Debt collection — manual quote only, no automatic invoice: from <b dir="ltr">AED {p.quoteOnly.fromAed.toLocaleString('en-US')}</b> upfront (team confirms the amount) + {Math.round(p.quoteOnly.awardedRate * 100)}% of the awarded amount only. Enter the confirmed amount by hand as a quote line.</>}</div>}
       {p.fee !== null && <div className="row small" style={{ justifyContent: 'space-between' }}><span>{t('ourFixedFee')}: <b dir="ltr">AED {p.fee.toLocaleString('en-US')}</b></span>
         <button className="btn sm" onClick={() => add({ kind: 'service_fee', ar: 'أتعاب الشركة', en: 'Company fee', amount: String(p.fee) })}>{t('addAsLine')}</button></div>}
       {p.gov && (!p.gov.lump || p.fee === null) && <>

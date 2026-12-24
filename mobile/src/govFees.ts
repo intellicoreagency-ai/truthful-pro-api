@@ -8,7 +8,7 @@ type Line={ar:string;en:string;aed:string};
 /** totals: the outside fees added up per case (AED), so the customer sees outside fees + our fee as one estimate. */
 export type GovTotal={ar:string;en:string;aed:number};
 /** lump: an all-in price (outside costs and our fee together), so no fee is added on top. */
-/** lump: all-in price (no fee on top). perPage: amounts are per page. fees: our fee per case set by the owner (else 30% rule). */
+/** lump: all-in price (no fee on top). perPage: amounts are per page. fees: our fee per case set by the owner (else the 33% rule in servicePrices.ts). */
 export type GovFees={title:{ar:string;en:string};note:{ar:string;en:string};lines:Line[];totals:GovTotal[];lump?:true;perPage?:true;fees?:number[]};
 const T=(ar:string,en:string,aed:number):GovTotal=>({ar,en,aed});
 const L=(ar:string,en:string,aed:string):Line=>({ar,en,aed});
