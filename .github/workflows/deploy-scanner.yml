@@ -55,6 +55,9 @@ jobs:
         run: |
           npm install --global npm@11.19.1
           (cd api && npm ci)
+      - name: Diagnostic containers/me (read-only)
+        run: |
+          body=$(mktemp); status=$(curl -sS --max-time 20 -o "$body" -w "%{http_code}" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/me" || echo curl_failed); echo "containers/me HTTP status: $status"; jq -r '.errors[]? | [.code, .message] | @tsv' "$body" 2>/dev/null || true; rm -f "$body"
       - name: Deploy the staging scanner (fresh signatures)
         working-directory: api
         run: |
