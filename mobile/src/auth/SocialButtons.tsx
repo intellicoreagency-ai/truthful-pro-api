@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {isRTL} from '../i18n';
-import {StyleSheet,View} from 'react-native';
+import {Platform,StyleSheet,View} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {ScalePressable} from '../ui/Premium';
 import {authGlass,space,type} from '../theme';
@@ -27,16 +27,16 @@ const orText:Record<Lang,{login:string;register:string;bio:string;face:string;so
   ur:{login:'یا اس کے ساتھ جاری رکھیں',register:'یا اس کے ساتھ رجسٹر کریں',bio:'فنگر پرنٹ',face:'چہرے کی شناخت',soon:'جلد آ رہا ہے'},
 };
 
-/** "Continue with Google / Apple / biometric": frosted-glass containers.
- *  Biometric (owner, 24 Dec 2026): present on the main sign-in screens whenever the device has enrolled
- *  biometrics — face icon on Face ID devices, fingerprint icon otherwise, icon-only with the name kept for
- *  screen readers. Never on web, where biometricKind() is always null. Tapping before a first password
- *  sign-in explains that biometric must be enabled first (handled by the caller).
- *  Providers on sign-in: only functional ones render (socialReady; Google on web, Apple hidden until its
- *  Services ID/API config exists — see social.ts). On registration (showAllProviders) both Google and Apple
- *  containers are present and interface-ready; a provider that is not configured yet renders disabled with a
- *  "coming soon" tag instead of a broken tap, and enables automatically once socialReady turns true. */
-export function SocialButtons({lang,mode,onPress,onBio,busy=false,showAllProviders=false}:{lang:Lang;Text?:AuthText;mode:'login'|'register';onPress:(p:SocialProvider)=>void;onBio?:()=>void;busy?:boolean;showAllProviders?:boolean}){
+/** "Continue with Google / Apple / biometric": frosted-glass containers (owner decision, 24 Dec 2026:
+ *  Apple and biometric are visible on Welcome, Login and Register, on web and mobile alike).
+ *  Apple (and Google where it is not configured yet) renders disabled with a localized "coming soon" tag
+ *  until socialReady(provider) turns true, then enables automatically — see social.ts and
+ *  docs/SIGN_IN_WITH_APPLE_SETUP.md. Biometric is icon-only (name kept for screen readers): face icon on
+ *  Face ID devices, fingerprint otherwise. On mobile it is always tappable; tapping before a first
+ *  password sign-in explains that it must be enabled first (handled by the caller). On web there is no
+ *  biometric sign-in yet, so it renders disabled with the "coming soon" tag until the client
+ *  Passkey/WebAuthn PR merges. */
+export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Text?:AuthText;mode:'login'|'register';onPress:(p:SocialProvider)=>void;onBio?:()=>void;busy?:boolean}){
   const T=AText;
   const ar=isRTL(lang);
   // label is the accessibility name; showLabel=false renders icon-only (fingerprint: the word overflowed
@@ -46,16 +46,18 @@ export function SocialButtons({lang,mode,onPress,onBio,busy=false,showAllProvide
     <ScalePressable key={key} accessibilityRole="button" accessibilityLabel={soon?`${label} — ${orText[lang].soon}`:label} accessibilityState={{disabled:disabled||busy}} disabled={busy||disabled} onPress={press} rippleColor="rgba(255,255,255,0.2)" style={[s.btn,{flexDirection:ar?'row-reverse':'row'},disabled?s.btnDisabled:null]}>
       <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}{showLabel?<T lang={lang} style={s.label}>{label}</T>:null}{soon?<T lang={lang} style={s.soon}>{orText[lang].soon}</T>:null}</View>
     </ScalePressable>;
+  const web=Platform.OS==='web';
   const [kind,setKind]=useState<BiometricKind|null>(null);
-  useEffect(()=>{let live=true;if(onBio)void biometricKind().then(v=>{if(live)setKind(v)});return()=>{live=false};},[onBio]);
-  const showBio=!!onBio&&kind!==null;
-  const providers=showAllProviders?(['google','apple'] as SocialProvider[]):(['google','apple'] as SocialProvider[]).filter(socialReady);
-  if(!showBio&&providers.length===0)return null;
+  useEffect(()=>{let live=true;if(onBio&&!web)void biometricKind().then(v=>{if(live)setKind(v)});return()=>{live=false};},[onBio,web]);
+  // Always visible when the screen offers it: face where the device has it, fingerprint otherwise
+  // (including web and devices with nothing enrolled yet — the tap explains how to enable it).
+  const bioKind:BiometricKind=kind==='face'?'face':'fingerprint';
+  const providers=['google','apple'] as SocialProvider[];
   return <View style={s.wrap}>
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>
       {/* owner's order, 11 Dec 2026: fingerprint, Google, Apple (first is at the reading start) */}
-      {showBio?btn('bio',kind==='face'?orText[lang].face:orText[lang].bio,<Icon name={kind==='face'?'faceId':'fingerprint'} size={26} color="#FFFFFF"/>,onBio!,false):null}
+      {onBio?btn('bio',bioKind==='face'?orText[lang].face:orText[lang].bio,<Icon name={bioKind==='face'?'faceId':'fingerprint'} size={26} color="#FFFFFF"/>,onBio,false,web,web):null}
       {providers.map(p=>{const ready=socialReady(p);return btn(p,p==='google'?'Google':'Apple',p==='google'?<GoogleLogo/>:<AppleLogo/>,()=>onPress(p),true,!ready,!ready);})}
     </View>
   </View>;
