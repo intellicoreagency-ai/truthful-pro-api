@@ -65,7 +65,7 @@ export function ShareSheet({lang,r,visible,onClose,summary,financial,selected,in
     <View style={styles.overlay}>
       <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onClose} style={StyleSheet.absoluteFill} rippleColor="transparent"/>
       <View style={[styles.sheet,{paddingBottom:Math.max(insets.bottom,space.lg)}]}>
-        {!reduce&&<BlurView pointerEvents="none" tint="light" intensity={70}
+        {!reduce&&<BlurView pointerEvents="none" tint="dark" intensity={70}
           experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined} style={StyleSheet.absoluteFill}/>}
         <View style={[StyleSheet.absoluteFill,reduce?styles.opaque:styles.tint]} pointerEvents="none"/>
         {r&&<ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
@@ -118,21 +118,21 @@ export function ShareSheet({lang,r,visible,onClose,summary,financial,selected,in
 }
 
 const styles=StyleSheet.create({
-  overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(10,20,48,0.28)'},
+  overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(10,10,11,0.28)'},
   sheet:{maxHeight:'94%',width:'100%',maxWidth:600,alignSelf:'center',borderTopLeftRadius:radius.card+10,borderTopRightRadius:radius.card+10,overflow:'hidden',
-    borderWidth:1,borderBottomWidth:0,borderColor:'rgba(255,255,255,0.8)'},
-  tint:{backgroundColor:Platform.select({ios:'rgba(255,255,255,0.62)',default:'rgba(255,255,255,0.94)'})},
+    borderWidth:1,borderBottomWidth:0,borderColor:'rgba(58,51,37,0.95)'},
+  tint:{backgroundColor:Platform.select({ios:'rgba(20,19,17,0.72)',default:'rgba(20,19,17,0.96)'})},
   opaque:{backgroundColor:colors.white},
   body:{paddingHorizontal:space.xl,paddingTop:space.sm,gap:space.md},
-  handle:{width:40,height:5,borderRadius:3,borderCurve:'continuous',backgroundColor:'#C3CAD6',alignSelf:'center',marginBottom:space.xs},
+  handle:{width:40,height:5,borderRadius:3,borderCurve:'continuous',backgroundColor:'#7D7666',alignSelf:'center',marginBottom:space.xs},
   head:{alignItems:'center',gap:space.md},
-  close:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'rgba(255,255,255,0.8)',overflow:'hidden'},
+  close:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'rgba(29,26,19,0.9)',overflow:'hidden'},
   requestChip:{padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:colors.brandTint},
   options:{gap:space.sm},
   groupLabel:{fontSize:type.footnote+1,lineHeight:20,color:colors.brand,marginTop:space.xs},
-  preview:{gap:space.xs,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.7)'},
+  preview:{gap:space.xs,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)'},
   channels:{gap:space.md},
   channel:{flex:1,minHeight:84,alignItems:'center',justifyContent:'center',gap:space.xs+2,padding:space.sm,borderRadius:radius.card-4,borderCurve:'continuous',
-    borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.75)',overflow:'hidden'},
+    borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)',overflow:'hidden'},
   channelText:{fontSize:type.footnote+1,lineHeight:20,textAlign:'center'},
 });
