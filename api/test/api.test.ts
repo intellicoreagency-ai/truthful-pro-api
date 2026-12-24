@@ -2357,7 +2357,7 @@ describe('email + password sign-in', () => {
       const j = await r.json() as { link: string; code: string }
       return { msg: decodeURIComponent(new URL(j.link).searchParams.get('text') ?? ''), code: j.code }
     }
-    for (const [l, word] of [['ar', 'تأكيد'], ['en', 'Confirm'], ['ru', 'Подтверждаю'], ['zh', '确认'], ['fr', 'Je confirme'], ['es', 'Confirmo'], ['xx', 'تأكيد']] as const) {
+    for (const [l, word] of [['ar', 'لا ترسل هذه الرسالة إذا طلبها منك شخص آخر'], ['en', 'Do not send this message if someone else asked you to'], ['ru', 'Не отправляйте это сообщение'], ['zh', '请不要发送'], ['fr', "N'envoyez pas ce message"], ['ur', 'نہ بھیجیں'], ['xx', 'لا ترسل هذه الرسالة']] as const) {
       const { msg, code } = await text(l)
       expect(msg).toContain(word); expect(msg).toContain(code)
     }
