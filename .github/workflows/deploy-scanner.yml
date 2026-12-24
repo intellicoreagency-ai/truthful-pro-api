@@ -13,7 +13,7 @@ name: Deploy scanner
 
 on:
   schedule:
-    - cron: "0 7 * * 1"   # Mondays 07:00 UTC = 11:00 Asia/Dubai, staging only
+    - cron: "17 7 * * 1,4"
   workflow_dispatch:
     inputs:
       confirm:
@@ -97,6 +97,39 @@ jobs:
           npm install --global npm@11.19.1
           (cd api && npm ci)
       - name: Deploy the production scanner (fresh signatures)
+        working-directory: api
+        run: |
+          docker version --format 'docker {{.Server.Version}}'
+          npx wrangler deploy -c wrangler.scanner-production.toml
+
+  deploy-scanner-production-auto:
+    if: github.event_name == 'schedule'
+    needs: deploy-scanner-staging
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check scanner secret exists (names only) and record restore point
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN secret is missing."; exit 1; }
+          if ! scanner_secrets=$(curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/truthful-scanner-production/secrets" | jq -r 'if .success == true and (.result | type) == "array" then .result[].name else error("Unexpected response") end'); then
+            echo "::error::Could not verify secrets for truthful-scanner-production (does the Worker exist? does the token have Workers Scripts Read?)."
+            exit 1
+          fi
+          grep -Fxq SCANNER_TOKEN <<< "$scanner_secrets" || { echo "::error::SCANNER_TOKEN secret is missing on truthful-scanner-production; refusing to deploy."; exit 1; }
+          echo "Restore point: current truthful-scanner-production deployments (newest first):"
+          curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/truthful-scanner-production/deployments" | jq -r '.result.deployments[]? | "\(.id) \(.created_on)"' | head -5 || echo "(could not list deployments)"
+      - name: Install api tooling (wrangler)
+        run: |
+          npm install --global npm@11.19.1
+          (cd api && npm ci)
+      - name: Deploy the production scanner automatically (fresh signatures)
         working-directory: api
         run: |
           docker version --format 'docker {{.Server.Version}}'
