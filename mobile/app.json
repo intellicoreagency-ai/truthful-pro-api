@@ -18,6 +18,7 @@
     },
     "android": {
       "package": "com.truthfulclearance.pro",
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app/adaptive-icon.png",
         "monochromeImage": "./assets/app/adaptive-icon-mono.png",

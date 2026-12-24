@@ -42,7 +42,7 @@ const ui={
     emptyNotifications:'لا توجد إشعارات جديدة.',emptyFavorites:'لم تضف أي خدمة إلى المفضلة.',openRequests:'فتح طلباتي',
     browse:'تصفّح الخدمات',settings:'إعدادات الحساب',
     privacy:'أنت تتصفح كضيف: تُحفظ صورتك وبياناتك على هذا الجهاز فقط. سجّل الدخول برقم جوالك لإرسال الطلبات ومتابعتها.',
-    terms:'شروط الاستخدام',policy:'سياسة الخصوصية',exportData:'تصدير بياناتي',deleteAccount:'حذف حسابي',deleteWarn:'سيُحذف حسابك وطلباتك ومستنداتك نهائياً ولا يمكن التراجع.',deleteConfirm:'نعم، احذف كل شيء',cancel:'إلغاء',signOut:'تسجيل الخروج',working:'جارٍ التنفيذ…',exported:'تم تجهيز نسخة من بياناتك.',failed:'تعذّر التنفيذ. تحقق من الاتصال وحاول مجدداً.',signedInNote:'حسابك مرتبط بالخادم. لك حق الاطلاع على بياناتك وتصحيحها وحذفها.',
+    terms:'شروط الاستخدام',policy:'سياسة الخصوصية',exportData:'تصدير بياناتي',deleteAccount:'حذف حسابي',deleteWarn:'سيُحذف حسابك وطلباتك ومستنداتك نهائياً ولا يمكن التراجع.',deletePassword:'كلمة المرور (إن لم تسجّل الدخول حديثاً)',deletePasswordHint:'لحمايتك، قد يطلب الخادم كلمة المرور أو تسجيل دخول حديثاً قبل الحذف النهائي.',deleteConfirm:'نعم، احذف كل شيء',cancel:'إلغاء',signOut:'تسجيل الخروج',working:'جارٍ التنفيذ…',exported:'تم تجهيز نسخة من بياناتك.',failed:'تعذّر التنفيذ. تحقق من الاتصال وحاول مجدداً.',signedInNote:'حسابك مرتبط بالخادم. لك حق الاطلاع على بياناتك وتصحيحها وحذفها.',
     name:'الاسم الكامل',email:'البريد الإلكتروني',phone:'رقم الهاتف',companyName:'اسم الشركة',license:'رقم الرخصة',
     emailInvalid:'أدخل بريداً إلكترونياً صحيحاً، مثل name@example.com.',emailSent:'أرسلنا رسالة ترحيب إلى بريدك، يرجى تأكيده.',emailServerError:'تعذر حفظ البريد على الخادم.',
     selected:'محددة',
@@ -62,7 +62,7 @@ const ui={
     emptyNotifications:'No new notifications.',emptyFavorites:'You haven’t added any favorite services.',openRequests:'Open My Requests',
     browse:'Browse Services',settings:'Account Settings',
     privacy:'You are browsing as a guest: your profile and photo are stored on this device only. Sign in with your mobile number to send and track requests.',
-    terms:'Terms of Use',policy:'Privacy Policy',exportData:'Export my data',deleteAccount:'Delete my account',deleteWarn:'Your account, requests and documents will be permanently deleted. This cannot be undone.',deleteConfirm:'Yes, delete everything',cancel:'Cancel',signOut:'Sign out',working:'Working…',exported:'A copy of your data is ready.',failed:'Could not complete. Check your connection and try again.',signedInNote:'Your account is linked to our server. You can access, correct and delete your data.',
+    terms:'Terms of Use',policy:'Privacy Policy',exportData:'Export my data',deleteAccount:'Delete my account',deleteWarn:'Your account, requests and documents will be permanently deleted. This cannot be undone.',deletePassword:'Password (if you did not sign in recently)',deletePasswordHint:'For your protection, the server may require your password or a recent sign-in before permanent deletion.',deleteConfirm:'Yes, delete everything',cancel:'Cancel',signOut:'Sign out',working:'Working…',exported:'A copy of your data is ready.',failed:'Could not complete. Check your connection and try again.',signedInNote:'Your account is linked to our server. You can access, correct and delete your data.',
     name:'Full name',email:'Email address',phone:'Phone number',companyName:'Company name',license:'Trade licence number',
     emailInvalid:'Enter a valid email address, like name@example.com.',emailSent:'We sent a welcome email: please confirm your address.',emailServerError:'Could not save the email on the server.',
     selected:'selected',
@@ -82,7 +82,7 @@ const ui={
     emptyNotifications:'Новых уведомлений нет.',emptyFavorites:'Вы ещё не добавили услуги в избранное.',openRequests:'Открыть мои заявки',
     browse:'Перейти к услугам',settings:'Настройки аккаунта',
     privacy:'Вы просматриваете как гость: профиль и фото хранятся только на этом устройстве. Войдите по номеру телефона, чтобы отправлять и отслеживать заявки.',
-    terms:'Условия',policy:'Конфиденциальность',exportData:'Выгрузить мои данные',deleteAccount:'Удалить аккаунт',deleteWarn:'Аккаунт, заявки и документы будут удалены навсегда. Это действие нельзя отменить.',deleteConfirm:'Да, удалить всё',cancel:'Отмена',signOut:'Выйти',working:'Выполняется…',exported:'Копия ваших данных готова.',failed:'Не удалось выполнить. Проверьте соединение и повторите.',signedInNote:'Ваш аккаунт связан с нашим сервером. Вы можете просматривать, исправлять и удалять свои данные.',
+    terms:'Условия',policy:'Конфиденциальность',exportData:'Выгрузить мои данные',deleteAccount:'Удалить аккаунт',deleteWarn:'Аккаунт, заявки и документы будут удалены навсегда. Это действие нельзя отменить.',deletePassword:'Пароль (если вы входили давно)',deletePasswordHint:'Для вашей защиты сервер может потребовать пароль или недавний вход перед окончательным удалением.',deleteConfirm:'Да, удалить всё',cancel:'Отмена',signOut:'Выйти',working:'Выполняется…',exported:'Копия ваших данных готова.',failed:'Не удалось выполнить. Проверьте соединение и повторите.',signedInNote:'Ваш аккаунт связан с нашим сервером. Вы можете просматривать, исправлять и удалять свои данные.',
     name:'Полное имя',email:'Эл. почта',phone:'Телефон',companyName:'Название компании',license:'Номер торговой лицензии',
     emailInvalid:'Введите корректный адрес, например name@example.com.',emailSent:'Мы отправили приветственное письмо — подтвердите адрес.',emailServerError:'Не удалось сохранить e-mail на сервере.',
     selected:'выбрано',
@@ -102,7 +102,7 @@ const ui={
     emptyNotifications:'暂无新通知。',emptyFavorites:'您还没有收藏任何服务。',openRequests:'打开我的申请',
     browse:'浏览服务',settings:'账户设置',
     privacy:'您正以访客身份浏览：资料和照片仅保存在本设备上。使用手机号登录即可发送和跟踪申请。',
-    terms:'使用条款',policy:'隐私政策',exportData:'导出我的数据',deleteAccount:'删除我的账户',deleteWarn:'您的账户、申请和文件将被永久删除，且无法恢复。',deleteConfirm:'是，全部删除',cancel:'取消',signOut:'退出登录',working:'处理中…',exported:'您的数据副本已准备好。',failed:'未能完成，请检查网络后重试。',signedInNote:'您的账户已与我们的服务器关联。您可以查看、更正和删除您的数据。',
+    terms:'使用条款',policy:'隐私政策',exportData:'导出我的数据',deleteAccount:'删除我的账户',deleteWarn:'您的账户、申请和文件将被永久删除，且无法恢复。',deletePassword:'密码（如您并非最近登录）',deletePasswordHint:'为保护您，服务器可能要求输入密码或重新登录后才能永久删除。',deleteConfirm:'是，全部删除',cancel:'取消',signOut:'退出登录',working:'处理中…',exported:'您的数据副本已准备好。',failed:'未能完成，请检查网络后重试。',signedInNote:'您的账户已与我们的服务器关联。您可以查看、更正和删除您的数据。',
     name:'全名',email:'电子邮箱',phone:'电话',companyName:'公司名称',license:'营业执照编号',
     emailInvalid:'请输入有效邮箱，例如 name@example.com。',emailSent:'我们已发送欢迎邮件，请确认您的邮箱。',emailServerError:'无法在服务器上保存邮箱。',
     selected:'已选择',
@@ -122,7 +122,7 @@ const ui={
     emptyNotifications:'Aucune nouvelle notification.',emptyFavorites:'Vous n’avez encore aucun service favori.',openRequests:'Ouvrir mes demandes',
     browse:'Voir les services',settings:'Paramètres du compte',
     privacy:'Vous naviguez en invité : votre profil et votre photo restent sur cet appareil. Connectez-vous avec votre numéro de mobile pour envoyer et suivre vos demandes.',
-    terms:'Conditions',policy:'Confidentialité',exportData:'Exporter mes données',deleteAccount:'Supprimer mon compte',deleteWarn:'Votre compte, vos demandes et vos documents seront définitivement supprimés. Action irréversible.',deleteConfirm:'Oui, tout supprimer',cancel:'Annuler',signOut:'Se déconnecter',working:'En cours…',exported:'Une copie de vos données est prête.',failed:'Échec. Vérifiez votre connexion et réessayez.',signedInNote:'Votre compte est relié à notre serveur. Vous pouvez consulter, corriger et supprimer vos données.',
+    terms:'Conditions',policy:'Confidentialité',exportData:'Exporter mes données',deleteAccount:'Supprimer mon compte',deleteWarn:'Votre compte, vos demandes et vos documents seront définitivement supprimés. Action irréversible.',deletePassword:'Mot de passe (si connexion non récente)',deletePasswordHint:'Pour votre protection, le serveur peut exiger votre mot de passe ou une connexion récente avant la suppression définitive.',deleteConfirm:'Oui, tout supprimer',cancel:'Annuler',signOut:'Se déconnecter',working:'En cours…',exported:'Une copie de vos données est prête.',failed:'Échec. Vérifiez votre connexion et réessayez.',signedInNote:'Votre compte est relié à notre serveur. Vous pouvez consulter, corriger et supprimer vos données.',
     name:'Nom complet',email:'Adresse e-mail',phone:'Téléphone',companyName:'Nom de la société',license:'N° de licence commerciale',
     emailInvalid:'Saisissez une adresse valide, par ex. name@example.com.',emailSent:'Nous avons envoyé un e-mail de bienvenue : confirmez votre adresse.',emailServerError:'Impossible d’enregistrer l’e-mail sur le serveur.',
     selected:'sélectionné',
@@ -142,7 +142,7 @@ const ui={
     emptyNotifications:'کوئی نئی اطلاع نہیں۔',emptyFavorites:'آپ نے ابھی تک کوئی پسندیدہ سروس شامل نہیں کی۔',openRequests:'میری درخواستیں کھولیں',
     browse:'خدمات دیکھیں',settings:'اکاؤنٹ کی سیٹنگز',
     privacy:'آپ مہمان کے طور پر براؤز کر رہے ہیں: آپ کا پروفائل اور تصویر صرف اسی ڈیوائس پر محفوظ ہیں۔ درخواستیں بھیجنے اور ان کی پیروی کے لیے اپنے موبائل نمبر سے سائن اِن کریں۔',
-    terms:'شرائط',policy:'رازداری',exportData:'میرا ڈیٹا برآمد کریں',deleteAccount:'میرا اکاؤنٹ حذف کریں',deleteWarn:'آپ کا اکاؤنٹ، درخواستیں اور دستاویزات مستقل طور پر حذف ہو جائیں گی۔ اسے واپس نہیں کیا جا سکتا۔',deleteConfirm:'ہاں، سب حذف کریں',cancel:'منسوخ کریں',signOut:'سائن آؤٹ',working:'کارروائی جاری ہے…',exported:'آپ کے ڈیٹا کی ایک کاپی تیار ہے۔',failed:'مکمل نہیں ہو سکا۔ اپنا انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں۔',signedInNote:'آپ کا اکاؤنٹ ہمارے سرور سے منسلک ہے۔ آپ اپنا ڈیٹا دیکھ، درست اور حذف کر سکتے ہیں۔',
+    terms:'شرائط',policy:'رازداری',exportData:'میرا ڈیٹا برآمد کریں',deleteAccount:'میرا اکاؤنٹ حذف کریں',deleteWarn:'آپ کا اکاؤنٹ، درخواستیں اور دستاویزات مستقل طور پر حذف ہو جائیں گی۔ اسے واپس نہیں کیا جا سکتا۔',deletePassword:'پاس ورڈ (اگر حال ہی میں سائن ان نہیں کیا)',deletePasswordHint:'آپ کی حفاظت کے لیے سرور مستقل حذف سے پہلے پاس ورڈ یا حالیہ سائن ان مانگ سکتا ہے۔',deleteConfirm:'ہاں، سب حذف کریں',cancel:'منسوخ کریں',signOut:'سائن آؤٹ',working:'کارروائی جاری ہے…',exported:'آپ کے ڈیٹا کی ایک کاپی تیار ہے۔',failed:'مکمل نہیں ہو سکا۔ اپنا انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں۔',signedInNote:'آپ کا اکاؤنٹ ہمارے سرور سے منسلک ہے۔ آپ اپنا ڈیٹا دیکھ، درست اور حذف کر سکتے ہیں۔',
     name:'پورا نام',email:'ای میل',phone:'فون',companyName:'کمپنی کا نام',license:'تجارتی لائسنس نمبر',
     emailInvalid:'درست ای میل درج کریں، مثلاً name@example.com۔',emailSent:'ہم نے آپ کو خوش آمدیدی ای میل بھیجی ہے: اپنا پتہ تصدیق کریں۔',emailServerError:'ای میل سرور پر محفوظ نہیں ہو سکی۔',
     selected:'منتخب',
@@ -155,7 +155,7 @@ type Props={
   alerts:RequestAlert[];alertSync:SyncStatus;onRefreshAlerts:()=>Promise<void>;
   showNotifications?:boolean;onAlert:(id:string)=>void;
   onFavorite:(id:string)=>void;onRequests:()=>void;onBrowse:()=>void;onLanguage:(lang:Language)=>void;onLeave:()=>void;
-  signedIn:boolean;onLegal:(kind:'terms'|'privacy')=>void;onExport:()=>Promise<boolean>;onDelete:()=>Promise<boolean>;onSignOut:()=>Promise<void>;
+  signedIn:boolean;onLegal:(kind:'terms'|'privacy')=>void;onExport:()=>Promise<boolean>;onDelete:(password?:string)=>Promise<boolean>;onSignOut:()=>Promise<void>;
   onEmail?:(email:string)=>Promise<void>;
 };
 
@@ -171,6 +171,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
   const [photoFailed,setPhotoFailed]=useState(false);
   const [privacyMsg,setPrivacyMsg]=useState('');
   const [confirmDelete,setConfirmDelete]=useState(false);
+  const [deletePw,setDeletePw]=useState('');
   const [working,setWorking]=useState(false);
   const run=async(f:()=>Promise<boolean|void>,ok?:string)=>{setWorking(true);setPrivacyMsg(t.working);try{const r=await f();setPrivacyMsg(r===false?t.failed:ok??'')}catch{setPrivacyMsg(t.failed)}finally{setWorking(false);setConfirmDelete(false)}};
   const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -312,7 +313,9 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
             </ScalePressable>
             :<View style={styles.confirm}>
               <Note lang={lang} tone="danger">{t.deleteWarn}</Note>
-              <ScalePressable accessibilityRole="button" accessibilityState={{disabled:working,busy:working}} disabled={working} onPress={()=>{if(!working)void run(onDelete)}}
+              <GlassField lang={lang} label={t.deletePassword} value={deletePw} onChangeText={setDeletePw} secureTextEntry autoCapitalize="none" autoCorrect={false}/>
+              <Txt lang={lang} style={g.meta}>{t.deletePasswordHint}</Txt>
+              <ScalePressable accessibilityRole="button" accessibilityState={{disabled:working,busy:working}} disabled={working} onPress={()=>{if(!working)void run(()=>onDelete(deletePw||undefined))}}
                 rippleColor="rgba(255,255,255,0.3)" style={[styles.dangerFill,{flexDirection:row},working&&g.disabled]}>
                 <Txt lang={lang} bold style={styles.dangerFillText}>{t.deleteConfirm}</Txt>
               </ScalePressable>

@@ -117,22 +117,30 @@ export async function socialAuth(provider:'google'|'apple',idToken:string,nonce:
 /** Display name for the account (the server stores it with the profile). */
 export async function setServerName(displayName:string){await call('PATCH','/v1/me',{body:{displayName}})}
 /* ---- Biometric unlock: the session (refresh token) is kept in the OS keystore; the fingerprint/face check gates its use. ---- */
-const KBIO='tp.bio.refresh',KBON='tp.bio.on';
+const KBIO='tp.bio.refresh',KBON='tp.bio.on',KBSAVED='tp.bio.saved';
 export const biometricArmed=async()=>{if(!native)return false;try{return (await SecureStore.getItemAsync(KBON))==='1'}catch{return false}};
 export async function armBiometric(){if(!native)return;await SecureStore.setItemAsync(KBON,'1',{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}
-export async function disarmBiometric(){if(!native)return;try{await SecureStore.deleteItemAsync(KBON);await SecureStore.deleteItemAsync(KBIO)}catch{}}
-export const biometricSessionSaved=async()=>{if(!native)return false;try{return !!(await SecureStore.getItemAsync(KBIO))}catch{return false}};
-/** Call only after the person passed the fingerprint/face check. Returns false when the server no longer accepts the saved session. */
-export async function resumeBiometricSession(){
+export async function disarmBiometric(){if(!native)return;try{await SecureStore.deleteItemAsync(KBON);await SecureStore.deleteItemAsync(KBIO);await SecureStore.deleteItemAsync(KBSAVED)}catch{}}
+// Existence is tracked by a plain flag: reading the token itself requires biometric auth and must not prompt just to show the button.
+export const biometricSessionSaved=async()=>{if(!native)return false;try{return (await SecureStore.getItemAsync(KBSAVED))==='1'}catch{return false}};
+/** Reads the saved session: the OS itself demands fingerprint/face (requireAuthentication), so a copied
+ *  keystore entry or a bypassed UI check is not enough. Returns false on cancel or a dead session. */
+export async function resumeBiometricSession(prompt?:string){
   if(!native)return false;
-  const r=await SecureStore.getItemAsync(KBIO).catch(()=>null);if(!r)return false;
+  const r=await SecureStore.getItemAsync(KBIO,{requireAuthentication:true,authenticationPrompt:prompt}).catch(()=>null);if(!r)return false;
   mem={refresh:r};const ok=await refresh();
   if(!ok&&!mem.refresh)await disarmBiometric(); // rejected by the server: stop offering the fingerprint
   return ok;
 }
-/** Sign out. With the fingerprint on, this only LOCKS the app (the session is kept for the next fingerprint sign-in); pass forget to end it for real. */
+/** Sign out. With the fingerprint on, this only LOCKS the app: the refresh token is rotated first
+ *  (any earlier copy becomes reuse-detectable), then stored bound to OS biometric auth for the next
+ *  fingerprint sign-in. Pass forget to revoke the server session and end it for real. */
 export async function logout(opts:{forget?:boolean}={}){
-  if(!opts.forget&&await biometricArmed()&&mem.refresh){try{await SecureStore.setItemAsync(KBIO,mem.refresh,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}catch{}await clearTokens();return}
+  if(!opts.forget&&await biometricArmed()&&mem.refresh){
+    await refresh().catch(()=>false); // rotate before locking; offline keeps the current token
+    try{await SecureStore.setItemAsync(KBIO,mem.refresh,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,requireAuthentication:true});
+      await SecureStore.setItemAsync(KBSAVED,'1',{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}catch{}
+    await clearTokens();return}
   try{if(mem.access)await call('POST','/v1/auth/logout')}catch{}await clearTokens();await disarmBiometric();
 }
 export const me=async()=>json<{user:{id:string;display_name:string|null;language:'ar'|'en';email_set?:boolean;email_verified?:boolean;password_set?:boolean}}>(await call('GET','/v1/me'));
@@ -144,7 +152,8 @@ let apiLang:string|undefined;
 export const setApiLanguage=(l:string)=>{apiLang=l};
 export async function setServerLanguage(l:string){apiLang=l;await call('PATCH','/v1/me',{body:{language:l}})}
 export async function setServerEmail(email:string){await call('PATCH','/v1/me',{body:{email,...(apiLang?{language:apiLang}:{})}})}
-export async function deleteAccount(){await call('DELETE','/v1/me',{body:{confirm:'DELETE'}});await clearTokens();await disarmBiometric()}
+/** Irreversible. The server requires re-authentication: a fresh sign-in, or the account password (pass it when the session is not fresh). */
+export async function deleteAccount(password?:string){await call('DELETE','/v1/me',{body:{confirm:'DELETE',...(password?{password}:{})}});await clearTokens();await disarmBiometric()}
 
 // ---- requests ----
 type Row=ServerRow;
