@@ -13,6 +13,7 @@ import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { b64, unb64, otpCode } from './crypto'
 import { sendWhatsAppCode } from './sms'
+import { websiteInquiryRetentionReport } from './retention'
 
 type Role = Vars['staffRole']
 const ACCESS_TTL = 15 * 60 * 1000
@@ -208,6 +209,17 @@ guarded.patch('/team/:id', roles('owner'), async (c) => {
 // ---------- requests ----------
 type Row = { email_enc?: string | null; email_verified_at?: number | null; version: number; delivery_version: number; id: string; user_id: string; service_id: string; status: string; data: string; staff_data: string; assignee_id: string | null; created_at: number; updated_at: number; display_name: string | null; phone_enc: string; assignee_name?: string | null }
 const canSee = (c: C, assignee: string | null) => c.get('staffRole') !== 'agent' || assignee === null || assignee === c.get('staffId')
+
+// Retention report (Topic D): counts of non-converted website inquiries by age
+// bucket, REPORT ONLY — nothing is ever deleted here. Owner-only. Website
+// inquiries are not stored in this database (they go to Formspree/Brevo, see
+// retention.ts), so counts are null/unknown until that feed is connected.
+// App requests and invoices are out of scope and are not read.
+guarded.get('/retention/website-inquiries/report', roles('owner'), async (c) => {
+  const report = websiteInquiryRetentionReport()
+  await audit(c, 'retention.report', null, { staffId: c.get('staffId'), dueOver12Months: report.dueForReviewOver12Months, sourceAvailable: report.source.available })
+  return c.json({ report })
+})
 
 guarded.get('/stats', roles(...OPS), async (c) => {
   const r = await c.env.DB.prepare("SELECT status, COUNT(*) n FROM requests WHERE deleted_at IS NULL AND status!='draft' GROUP BY status").all<{ status: string; n: number }>()
