@@ -1,7 +1,8 @@
 import { documentExpiry } from '../src/docMatch'
 // Content check rules on SYNTHETIC text only (no real identity data anywhere in this file).
 import { describe, expect, it } from 'vitest'
-import { SLOT_TYPES, decide, scoreTypes, slotAllowed, slotFromLabel } from '../src/docMatch'
+import { SLOT_TYPES, decide, requiredFileSlots, scoreTypes, slotAllowed, slotFromLabel } from '../src/docMatch'
+import { fixedFee } from '../src/finance'
 import slots from '../src/slots.generated.json'
 
 const PASSPORT = 'REPUBLIC OF TESTLAND\nPASSPORT\nPassport No X1234567\nPlace of birth TESTCITY\nDate of expiry 01 JAN 2031\nP<TSTSAMPLE<<TEST<<<<<<<<<<<<<<<<<<<<<<<<<<<\nX1234567<0TST9001017F3101017<<<<<<<<<<<<<<00'
@@ -86,6 +87,17 @@ describe('document content rules', () => {
     expect(slotAllowed('residency-individuals', 'issue-residency', 'passport')).toBe(true)
     expect(slotAllowed('residency-individuals', 'issue-residency', 'core-licence')).toBe(false)
     expect(slotAllowed('no-such-service', undefined, 'passport')).toBe(false)
+  })
+  it('old translate-official drafts resolve as translate-legal (slots and fee), nothing stranded', () => {
+    const legacy = requiredFileSlots('legal-translation-individuals', { actionId: 'translate-official' })
+    expect(legacy).not.toBeNull()
+    expect(legacy).toEqual(requiredFileSlots('legal-translation-individuals', { actionId: 'translate-legal' }))
+    expect(slotAllowed('legal-translation-individuals', 'translate-official', 'document')).toBe(true)
+    expect(fixedFee('legal-translation-individuals', 'translate-official', { case: 0, pages: 2 }))
+      .toBe(fixedFee('legal-translation-individuals', 'translate-legal', { case: 0, pages: 2 }))
+    expect(fixedFee('legal-translation-individuals', 'translate-official', { case: 0, pages: 2 })).toBeGreaterThan(0)
+    // The alias is scoped: it does not invent actions for other services.
+    expect(requiredFileSlots('legal-translation-companies', { actionId: 'translate-official' })).toBeNull()
   })
   it('every typed slot exists in the catalogue the app exports', () => {
     for (const s of Object.keys(SLOT_TYPES)) expect((slots as { slots: Record<string, unknown> }).slots[s], s).toBeTruthy()

@@ -18,6 +18,7 @@ PUBLIC_BASE_URL = "https://truthful-pro-api-v2.mrkmallah.workers.dev"
 ALLOWED_ORIGINS = "https://app.truthfulclearance.com,https://truthful-pro-app.pages.dev"
 OTP_TTL_SECONDS = "300"
 GOOGLE_CLIENT_IDS = "6735078239-fq0bb75hgu4go783i1vhme5vn6qtemrg.apps.googleusercontent.com"   # public OAuth client id (Web); add Android/iOS ids comma-separated
+# APPLE_CLIENT_IDS = "<Services ID>,com.truthfulclearance.pro"   # Sign in with Apple audiences (web Services ID + iOS bundle id); uncomment once created — docs/SIGN_IN_WITH_APPLE_SETUP.md
 WA_BUSINESS_NUMBER = "971585144005"   # public: customers send their verification message here
 # WA_PHONE_NUMBER_ID = ""           # optional, from Meta, only for the free confirmation reply
 
@@ -34,12 +35,12 @@ bucket_name = "truthful-pro-v2-documents"
 # Secrets (never commit): wrangler secret put <NAME>
 #   PEPPER        random 32+ bytes, base64  (OTP + phone hashing)
 #   DATA_KEY      random 32 bytes, base64   (AES-GCM for phone + documents)
-#   TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM   (SMS delivery)
+#   (no Twilio / WhatsApp-template OTP secrets: phone verification is client-initiated WhatsApp only)
 
 # ============================ STAGING (separate Worker, database and file store) ============================
 # Deploy ONLY with:  npx wrangler deploy --env staging   (see docs/STAGING.md). Never touches the default Worker above.
 # Safety: no outbound messages or payments are possible in staging as configured here:
-#   - WhatsApp: WA_TOKEN / WA_OTP_TEMPLATE are NOT set, so the server never sends a WhatsApp message;
+#   - WhatsApp: WA_TOKEN is NOT set, so the server never sends a WhatsApp message (no authentication template exists);
 #   - email: EMAIL_MODE is NOT set, so nothing is emailed (the outbox only queues);
 #   - payments: there is no payment gateway in the code; payments are reported and verified by hand.
 [env.staging]
@@ -55,6 +56,7 @@ crons = ["*/10 * * * *"]
 
 [env.staging.vars]
 ENVIRONMENT = "staging"
+# GOOGLE_CLIENT_IDS / APPLE_CLIENT_IDS: same public ids as production [vars] once social sign-in is tested on staging (docs/SIGN_IN_WITH_APPLE_SETUP.md)
 OTP_TTL_SECONDS = "300"
 WA_BUSINESS_NUMBER = "971585144005"
 SCANNER_MODE = "clamav-http"

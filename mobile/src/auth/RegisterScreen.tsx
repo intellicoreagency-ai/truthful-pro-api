@@ -1,13 +1,13 @@
 import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
-import {ApiError,recordConsent,registerEmail,setServerEmail,setServerName,socialProfile} from '../api';
+import {ApiError,recordConsent,registerEmail,setServerEmail,setServerName,socialProfile,waAvailable} from '../api';
 import {LEGAL_VERSION,PRIVACY_VERSION} from '../legal';
 import {authCopy,type Lang} from './copy';
 import {isEmail} from './phone';
-import {biometricSupported,enableBiometric} from './biometric';
+import {biometricReady,biometricSignIn,biometricSupported,enableBiometric} from './biometric';
 import {SocialButtons} from './SocialButtons';
 import {socialSignIn,type SocialProvider} from './social';
-import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,TextLink,type AuthText,AText} from './AuthKit';
+import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,SecondaryButton,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
 import {Icon} from '../Icons';
 import {glass,authGlass,space,type} from '../theme';
@@ -17,14 +17,14 @@ type Props={
   lang:Lang;onLanguage:(l:Lang)=>void;logo:number;Text?:AuthText;inputFont?:string;
   /** 'register' = name, email, password. 'complete' = signed in with Google/Apple (account exists): name and email are pre-filled, only the consent is left. */
   mode:'register'|'complete';
-  onSignedIn:(verifiedPhone?:string)=>void;onLogin:()=>void;onLegal:(k:'terms'|'privacy')=>void;
+  onSignedIn:(verifiedPhone?:string)=>void;onLogin:()=>void;onWhatsApp?:()=>void;onLegal:(k:'terms'|'privacy')=>void;
   /** Google/Apple from the registration containers: signed in (isNewUser still needs the consent/complete step). */
   onSocialSignedIn?:(isNewUser:boolean)=>void;
 };
 const strong=(p:string)=>p.length>=8&&/\p{L}/u.test(p)&&/\d/.test(p);
 
-/** Create account: name, email, password. No phone and no WhatsApp step (owner, 22 Dec 2026). */
-export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onLegal,onSocialSignedIn}:Props){
+/** Create account: name, email, password — or register/continue via WhatsApp (owner, 24 Dec 2026). 'complete' also serves a new WhatsApp account (name/email/consent still missing). */
+export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,onLogin,onWhatsApp,onLegal,onSocialSignedIn}:Props){
   const t=pick(authCopy,lang),ar=isRTL(lang);
   const T=AText;
   const social=mode==='complete'; // Google/Apple: the account and its verified email already exist
@@ -33,6 +33,8 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
   const [bioOn,setBioOn]=useState(false);const [bioCan,setBioCan]=useState(false);
   useEffect(()=>{let live=true;void biometricSupported().then(v=>{if(live)setBioCan(v)});return()=>{live=false};},[]);
   const [saveError,setSaveError]=useState('');const [saving,setSaving]=useState(false);
+  const [waOk,setWaOk]=useState(false);
+  useEffect(()=>{let live=true;if(mode==='register')void waAvailable().then(v=>{if(live)setWaOk(v)});return()=>{live=false};},[mode]);
   const clear=(k:keyof typeof errors)=>setErrors(x=>({...x,[k]:undefined}));
 
   const validate=()=>{
@@ -64,6 +66,9 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     setSaving(false);onSignedIn();
   };
 
+  // Biometric container (owner, 24 Dec 2026): always visible next to Google/Apple. A saved, armed
+  // session signs straight in; otherwise the tap explains the one password sign-in needed first.
+  const bioPress=()=>{setSaveError('');void (async()=>{try{if((await biometricReady())&&(await biometricSignIn(t.bioPrompt,t.bioCancel)))onSocialSignedIn?.(false);else setSaveError(t.bioFirst);}catch{setSaveError(t.bioFirst);}})();};
   const socialPress=(p:SocialProvider)=>{setSaveError('');void socialSignIn(p).then(r=>{if(r.status==='signed_in')onSocialSignedIn?.(r.isNewUser);else if(r.status==='phone_required')setSaveError(t.e_gen);}).catch(e=>setSaveError(e instanceof ApiError&&e.code==='email_taken'?t.e_taken:t.e_gen));};
   const row={flexDirection:(ar?'row-reverse':'row') as 'row'|'row-reverse'};
   const align={textAlign:(ar?'right':'left') as 'right'|'left'};
@@ -73,16 +78,17 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     <View style={s.form}>
       <RoundedField lang={lang} Text={T} inputFont={inputFont} label={t.name} icon="user" value={name} onChangeText={v=>{setName(v);clear('name');}}
         placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
-      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social}
+      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social||!socialProfile().email}
         placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
         hint={social?undefined:t.emailHint} error={errors.email}/>
       {!social&&<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
       {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
       {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
       <PrimaryButton lang={lang} Text={T} label={social?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>
-      {/* Google + Apple containers, interface-ready (owner, 24 Dec 2026): Google works as configured;
-          Apple stays disabled "coming soon" until its Services ID/API config exists — see social.ts */}
-      {!social?<SocialButtons lang={lang} Text={T} mode="register" showAllProviders onPress={socialPress} busy={saving}/>:null}
+      {/* Biometric + Google + Apple containers, always visible (owner, 24 Dec 2026): each enables
+          automatically once configured; until then it is disabled with a "coming soon" tag — see social.ts */}
+      {!social?<SocialButtons lang={lang} Text={T} mode="register" onPress={socialPress} onBio={bioPress} busy={saving}/>:null}
+      {!social&&waOk&&onWhatsApp?<SecondaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={onWhatsApp}/>:null}
       {/* consent sentence with the legal links inline, same as sign-in (owner, 24 Dec 2026); no duplicated legal row */}
       <T lang={lang} style={[s.notice,align]}>{t.regNoticePre} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('terms')}>{t.terms}</Text> {t.and} <Text accessibilityRole="link" style={s.legalLink} onPress={()=>onLegal('privacy')}>{t.privacy}</Text>{t.regNoticePost}</T>
     </View>
