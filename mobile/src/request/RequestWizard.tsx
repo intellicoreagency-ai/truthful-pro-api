@@ -84,7 +84,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     :code==='size'||code==='too_large'?tx('الملف أكبر من الحد الأقصى ٥ ميغابايت. ارفع نسخة أصغر.','The file is over the 5 MB limit. Upload a smaller copy.')
     :code==='empty'?tx('الملف فارغ. اختر ملفاً سليماً.','The file is empty. Choose a valid file.')
     :tx('تعذر رفع الملف. أعد المحاولة.','Upload failed. Please retry.'))}).finally(()=>setBusy(false))};
-  const slotBadge=(id:string)=>{const st=files[id]?.rejected?'rejected':slotStates[id];if(!st)return null;return <View pointerEvents="none" style={[styles.slotBadge,st==='accepted'?styles.slotOk:st==='rejected'?styles.slotBad:styles.slotReview]}><Txt lang={lang} bold numberOfLines={1} style={{...styles.slotBadgeText,color:st==='accepted'?'#14632B':st==='rejected'?colors.danger:'#7A4A00'}}>{SLOT_STATE_LABEL[st][lang]}</Txt></View>};
+  const slotBadge=(id:string)=>{const st=files[id]?.rejected?'rejected':slotStates[id];if(!st)return null;return <View pointerEvents="none" style={[styles.slotBadge,st==='accepted'?styles.slotOk:st==='rejected'?styles.slotBad:styles.slotReview]}><Txt lang={lang} bold numberOfLines={1} style={{...styles.slotBadgeText,color:st==='accepted'?'#8FE3A0':st==='rejected'?colors.danger:'#E8CF94'}}>{SLOT_STATE_LABEL[st][lang]}</Txt></View>};
   const labels=[tx('البيانات','Details'),tx('المستندات','Documents'),tx('المراجعة','Review'),tx('الدفع','Payment'),tx('التأكيد','Confirm')];
 
   return <GlassScreen>
@@ -96,7 +96,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       accessibilityValue={{min:1,max:5,now:step}} style={{flexDirection:row}}>
       {labels.map((v,i)=>{const done=i<step-1,now=i===step-1;return <View key={v} style={styles.step}>
         {i<4&&<View style={[styles.connector,ar?{right:'50%'}:{left:'50%'},done&&styles.connectorDone]}/>}
-        <View style={[styles.circle,(done||now)&&styles.circleOn]}>{done?<Icon name="check" size={14} color="#FFFFFF"/>:<Txt lang={lang} bold style={{...styles.circleText,...(now?{color:'#FFFFFF'}:null)}}>{digit(i+1,lang)}</Txt>}</View>
+        <View style={[styles.circle,(done||now)&&styles.circleOn]}>{done?<Icon name="check" size={14} color="#1A1508"/>:<Txt lang={lang} bold style={{...styles.circleText,...(now?{color:'#1A1508'}:null)}}>{digit(i+1,lang)}</Txt>}</View>
         <Txt lang={lang} bold={now} style={{...styles.stepText,...(now?{color:colors.brand}:null)}}>{v}</Txt>
       </View>})}
     </View>
@@ -161,11 +161,11 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         const f=files[d.id],optional=d.id==='core-other'?tx(' (اختياري)',' (optional)'):'',label=tileName(d,lang)+(d.optional?optional:'\u00A0*'),wide=all.length%2===1&&i===all.length-1,st=f?.rejected?'rejected':slotStates[d.id];
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)+optional+(st?' — '+SLOT_STATE_LABEL[st][lang]:'')} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn,st==='rejected'&&styles.chipTileBad,st==='review'&&styles.chipTileReview]}>
           <GlassFill radius={22}/>
-          <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
+          <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(184,176,160,0.8)'}/></View>
           <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
           {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
           {slotBadge(d.id)}
-          <View pointerEvents="none" style={[styles.chipArrow,f&&styles.chipDone]}><Icon name={f?'check':'upload'} size={f?14:16} color={f?colors.white:colors.brand}/></View>
+          <View pointerEvents="none" style={[styles.chipArrow,f&&styles.chipDone]}><Icon name={f?'check':'upload'} size={f?14:16} color={f?'#1A1508':colors.brand}/></View>
           {f&&<View style={[styles.tileTools,{flexDirection:row}]}>
             <IconButton icon="eye" label={tx('معاينة ','Preview ')+tr(d,lang)} onPress={()=>void previewFile(f).catch(()=>setMessage(tx('تعذرت المعاينة','Preview failed')))}/>
             <IconButton icon="close" label={tx('إزالة المرفق ','Remove attachment ')+tr(d,lang)} onPress={()=>{setFiles(a=>{const n={...a};delete n[d.id];return n});setSlotStates(a=>{const n={...a};delete n[d.id];return n})}}/>
@@ -241,7 +241,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       <GlassButton lang={lang} primary busy={busy} label={tx('تسجيل الدخول','Sign in')} onPress={()=>{if(doneRef.current)return;doneRef.current=true;if(create(build('draft')))onSignIn?.();else{doneRef.current=false;setMessage(tx('تعذر الحفظ.','Save failed.'))}}}/>
     </GlassCard>}
     {step===5&&!guest&&<GlassCard reduce={reduce}>
-      <View style={styles.center}><View style={[styles.bigIcon,styles.bigIconOn]}><Icon name="check" size={32} color="#FFFFFF"/></View>
+      <View style={styles.center}><View style={[styles.bigIcon,styles.bigIconOn]}><Icon name="check" size={32} color="#1A1508"/></View>
         <Txt lang={lang} bold style={{...g.sectionTitle,textAlign:'center'}}>{live?tx('راجع ثم أكّد إرسال طلبك','Review, then confirm sending your request'):tx('راجع ثم أكد إنشاء الطلب التجريبي','Confirm creation of your demonstration request')}</Txt>
         <Txt lang={lang} style={{...g.body,textAlign:'center'}}>{live?tx('سيُحفظ الطلب في حسابك ويظهر في «طلباتي». لا يعني ذلك تقديمه للجهة الحكومية بعد.','The request is saved to your account and appears under My Requests. This does not yet submit it to a government authority.'):tx('سيظهر الطلب في «طلباتي» على هذا الجهاز. لا يعني ذلك تقديمه للجهة الحكومية.','The request will appear under My Requests on this device. This does not submit it to a government authority.')}</Txt>
       </View>
@@ -258,7 +258,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
 }
 
 const styles=StyleSheet.create({
-  govBox:{alignSelf:'stretch',gap:space.xs,marginTop:space.sm,padding:space.md,borderRadius:16,backgroundColor:'rgba(255,255,255,0.5)'},
+  govBox:{alignSelf:'stretch',gap:space.xs,marginTop:space.sm,padding:space.md,borderRadius:16,backgroundColor:'rgba(29,26,19,0.7)'},
   govCaseOn:{borderWidth:1.5,borderColor:colors.brand,borderRadius:12,paddingHorizontal:space.xs,backgroundColor:'rgba(20,48,127,0.05)'},
   govCase:{marginTop:space.xs,paddingTop:space.xs,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
   govRow:{alignItems:'center',gap:space.sm},
@@ -270,13 +270,13 @@ const styles=StyleSheet.create({
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},
   circleText:{fontSize:type.footnote,lineHeight:18,color:colors.muted,textAlign:'center'},
   stepText:{fontSize:type.caption,lineHeight:18,textAlign:'center',color:colors.muted},
-  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:clipForShadow,borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)'},
+  segment:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',overflow:clipForShadow,borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)'},
   segmentItem:{flex:1,minHeight:layout.minTouch,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  segmentOn:{backgroundColor:colors.white,...Platform.select({ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:6},shadowOpacity:0.1,shadowRadius:14},default:{elevation:2}})},
+  segmentOn:{backgroundColor:colors.brandTint,...Platform.select({ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:6},shadowOpacity:0.1,shadowRadius:14},default:{elevation:2}})},
   segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',rowGap:space.sm,justifyContent:'space-between'},
   full:{width:'100%',marginBottom:space.sm},
-  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipTile:{width:'48.5%',minHeight:60,paddingVertical:space.sm,paddingLeft:32,paddingRight:32,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
   chipArrow:{position:'absolute',right:8,top:'50%',marginTop:-11,width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'},
   chipDone:{backgroundColor:colors.brand},
   chipKind:{position:'absolute',left:9,top:0,bottom:0,justifyContent:'center'},
@@ -287,14 +287,14 @@ const styles=StyleSheet.create({
   chipTileReview:{borderWidth:1.5,borderColor:'#B26A00',borderBottomColor:'#B26A00'},
   // marginHorizontal:-24 reclaims the tile's icon padding so the label fits whole at 320px wide
   slotBadge:{alignSelf:'center',marginTop:6,marginHorizontal:-24,paddingHorizontal:8,paddingVertical:2,borderRadius:999,borderCurve:'continuous'},
-  slotOk:{backgroundColor:'#E3F2E6'},slotBad:{backgroundColor:'#FBE7E3'},slotReview:{backgroundColor:'#FFF1D6'},
+  slotOk:{backgroundColor:'#12240F'},slotBad:{backgroundColor:'#2A1410'},slotReview:{backgroundColor:'#2A2110'},
   slotBadgeText:{fontSize:11,lineHeight:16,textAlign:'center'},
   chipInner:{alignItems:'center',justifyContent:'center',gap:6},
   chipTitle:{fontSize:type.subhead,lineHeight:20,textAlign:'center'},
   tileTools:{gap:2},
   docHead:{alignItems:'center',gap:space.sm},
   docTitle:{fontSize:type.callout,lineHeight:24},
-  fileChip:{alignItems:'center',gap:space.sm,paddingVertical:space.xs,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.7)'},
+  fileChip:{alignItems:'center',gap:space.sm,paddingVertical:space.xs,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)'},
   fileName:{fontSize:type.subhead,lineHeight:22},
   reviewRow:{gap:2,paddingVertical:space.sm,borderBottomWidth:layout.hairline,borderBottomColor:colors.line},
   links:{gap:space.sm,alignItems:'stretch'},
