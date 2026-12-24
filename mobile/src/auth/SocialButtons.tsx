@@ -33,9 +33,12 @@ const orText:Record<Lang,{login:string;register:string;bio:string}>={
 export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Text?:AuthText;mode:'login'|'register';onPress:(p:SocialProvider)=>void;onBio?:()=>void;busy?:boolean}){
   const T=AText;
   const ar=isRTL(lang);
-  const btn=(key:string,label:string,logo:React.ReactNode,press:()=>void)=>
+  // label is the accessibility name; showLabel=false renders icon-only (fingerprint: the word overflowed
+  // the button frame in several languages, so per owner instruction only the glyph shows, name kept for
+  // screen readers)
+  const btn=(key:string,label:string,logo:React.ReactNode,press:()=>void,showLabel=true)=>
     <ScalePressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press} rippleColor="rgba(255,255,255,0.2)" style={[s.btn,{flexDirection:ar?'row-reverse':'row'}]}>
-      <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}<T lang={lang} style={s.label}>{label}</T></View>
+      <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}{showLabel?<T lang={lang} style={s.label}>{label}</T>:null}</View>
     </ScalePressable>;
   const showBio=!!onBio&&Platform.OS!=='web';
   const providers=(['google','apple'] as SocialProvider[]).filter(socialReady);
@@ -44,7 +47,7 @@ export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Te
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>
       {/* owner's order, 11 Dec 2026: fingerprint, Google, Apple (first is at the reading start) */}
-      {showBio?btn('bio',orText[lang].bio,<Icon name="fingerprint" size={22} color="#FFFFFF"/>,onBio!):null}
+      {showBio?btn('bio',orText[lang].bio,<Icon name="fingerprint" size={26} color="#FFFFFF"/>,onBio!,false):null}
       {providers.map(p=>btn(p,p==='google'?'Google':'Apple',p==='google'?<GoogleLogo/>:<AppleLogo/>,()=>onPress(p)))}
     </View>
   </View>;
