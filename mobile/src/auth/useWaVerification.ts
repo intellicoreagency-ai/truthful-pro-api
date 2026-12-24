@@ -1,12 +1,21 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,Linking,Platform} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import {ApiError,waLinkPoll,waLinkStart,waPoll,waStagingConfirm,waStart,type WaChallenge} from './../api';
+import {ApiError,waLinkPoll,waLinkStart,waPoll,waStagingConfirm,waStart,waVerifyCode,type WaChallenge} from './../api';
 import {authCopy,type Lang} from './copy';
 import {pick} from '../i18n';
 
 type Attempt=WaChallenge&{phone:string;expiresAt:number;mode:'signin'|'link'};
-const KEY='tp.wa.attempt';
+const KEY='tp.wa.attempt';const DEVICE_KEY='tp.device.id';
+async function deviceId():Promise<string>{
+  try{
+    let id=Platform.OS==='web'?(typeof localStorage!=='undefined'?localStorage.getItem(DEVICE_KEY):null):await SecureStore.getItemAsync(DEVICE_KEY);
+    if(!id){id=Array.from({length:24},()=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[Math.floor(Math.random()*64)]).join('');
+      if(Platform.OS==='web'){if(typeof localStorage!=='undefined')localStorage.setItem(DEVICE_KEY,id);}
+      else await SecureStore.setItemAsync(DEVICE_KEY,id,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});}
+    return id;
+  }catch{return 'unknown-device-000000';}
+}
 
 /** The attempt survives leaving for WhatsApp (and an app restart): keychain/keystore on native,
  *  sessionStorage on web (never localStorage). It holds only the poll token, which expires in 10 minutes. */
@@ -37,7 +46,7 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
   const t=pick(authCopy,lang);
   const [challenge,setChallenge]=useState<Attempt|null>(null);
   const [busy,setBusy]=useState(false);
-  const [error,setError]=useState('');
+  const [error,setError]=useState('');const [needsCode,setNeedsCode]=useState(false);
   const alive=useRef(true);
   const done=useRef(onVerified);done.current=onVerified;
   const linkReq=useRef(onLinkRequired);linkReq.current=onLinkRequired;
@@ -45,7 +54,7 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
 
   const message=useCallback((e:unknown)=>{
     const c=e instanceof ApiError?e.code:'';
-    return c==='too_many_requests'?t.e_many:c==='not_configured'?t.e_notcfg:c==='invalid_phone'?t.e_phone:c==='phone_taken'?t.waLinkFirst:c==='network'?t.e_net:t.e_gen;
+    return c==='too_many_requests'?t.e_many:c==='not_configured'?t.e_notcfg:c==='invalid_phone'?t.e_phone:c==='phone_taken'?t.phoneTaken:c==='reauth_required'?t.waReauth:c==='invalid_code'?t.waCodeWrong:c==='network'?t.e_net:t.e_gen;
   },[t]);
 
   const finish=useCallback((a:Attempt|null)=>{setChallenge(a);void saveAttempt(a);},[]);
@@ -59,7 +68,7 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
     // Web: browsers only allow a new tab inside the tap itself, and the code comes from the server a moment later. Open a blank tab now, send it to WhatsApp when the code is ready.
     const tab=opts.open&&Platform.OS==='web'&&typeof window!=='undefined'?window.open('','_blank'):null;
     try{
-      const c=mode==='link'?await waLinkStart(phone,lang):await waStart(phone,lang);
+      const c=mode==='link'?await waLinkStart(phone,lang):await waStart(phone,lang,await deviceId());
       finish({...c,phone,mode,expiresAt:Date.now()+c.expiresIn*1000});
       if(opts.open&&!c.stagingConfirm){
         if(tab&&!tab.closed){tab.location.href=c.link;setTimeout(()=>{try{tab.close();}catch{/* already closed */}},2500);}
@@ -70,7 +79,14 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
     finally{if(alive.current)setBusy(false);}
   },[lang,message,mode,finish]);
 
-  const cancel=useCallback(()=>{finish(null);setError('');},[finish]);
+  const cancel=useCallback(()=>{finish(null);setError('');setNeedsCode(false);},[finish]);
+  const submitCode=useCallback(async(code:string)=>{
+    if(!challenge)return;setBusy(true);setError('');
+    try{const r=await waVerifyCode(challenge.phone,challenge,code);
+      if(r.status==='verified'){finish(null);setNeedsCode(false);if(alive.current)done.current({isNewUser:false,phone:challenge.phone});}
+      else{finish(null);setNeedsCode(false);setError(t.waLinkFirst);linkReq.current?.();}
+    }catch(e){setError(message(e));}finally{if(alive.current)setBusy(false);}
+  },[challenge,t,message,finish]);
   /** STAGING ONLY (offered by the server to listed testers): confirm without WhatsApp; the normal polling then signs in. */
   const stagingConfirm=useCallback(()=>{if(challenge?.stagingConfirm)void waStagingConfirm(challenge.phone,challenge).catch(e=>setError(message(e)));},[challenge,message]);
   const openWhatsApp=useCallback(()=>{if(challenge)void Linking.openURL(challenge.link).catch(()=>{});},[challenge]);
@@ -84,6 +100,7 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
         const r=mode==='link'?await waLinkPoll(challenge.phone,challenge):await waPoll(challenge.phone,challenge);
         if(r.status==='verified'||r.status==='linked'){stop=true;finish(null);if(alive.current)done.current({isNewUser:false,phone:challenge.phone});return;}
         if(r.status==='link_required'){stop=true;finish(null);if(alive.current){setError(t.waLinkFirst);linkReq.current?.();}return;}
+        if(r.status==='code_required'){stop=true;if(alive.current)setNeedsCode(true);return;}
         if(r.status==='expired'||Date.now()>challenge.expiresAt){stop=true;finish(null);if(alive.current)setError(t.e_expired);return;}
       }catch(e){
         if(e instanceof ApiError&&e.status>=400&&e.status<500&&e.status!==429){stop=true;finish(null);if(alive.current)setError(message(e));return;}
@@ -99,5 +116,5 @@ export function useWaVerification(lang:Lang,mode:'signin'|'link',onVerified:(inf
     return()=>{stop=true;if(timer)clearTimeout(timer);sub.remove();if(Platform.OS==='web'&&typeof document!=='undefined')document.removeEventListener('visibilitychange',onVis);};
   },[challenge,t,message,mode,finish]);
 
-  return {challenge,busy,error,setError,start,cancel,openWhatsApp,stagingConfirm:challenge?.stagingConfirm?stagingConfirm:undefined};
+  return {challenge,busy,error,setError,start,cancel,openWhatsApp,needsCode,submitCode,stagingConfirm:challenge?.stagingConfirm?stagingConfirm:undefined};
 }
