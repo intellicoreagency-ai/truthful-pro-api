@@ -7,13 +7,20 @@ import {TabBarLayoutProvider,ScrollView} from './src/navigation/TabBarLayout';
 import {activeTab,showsTabBar,type TabKey} from './src/navigation/tabs';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {useFonts} from 'expo-font';
-import {Cairo_400Regular,Cairo_600SemiBold,Cairo_700Bold} from '@expo-google-fonts/cairo';
-import {Unbounded_600SemiBold} from '@expo-google-fonts/unbounded';
-import {NotoNastaliqUrdu_400Regular,NotoNastaliqUrdu_600SemiBold,NotoNastaliqUrdu_700Bold} from '@expo-google-fonts/noto-nastaliq-urdu';
+import {Unbounded_600SemiBold} from '@expo-google-fonts/unbounded/600SemiBold';
+import {NotoNastaliqUrdu_400Regular} from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
+import {NotoNastaliqUrdu_600SemiBold} from '@expo-google-fonts/noto-nastaliq-urdu/600SemiBold';
+import {NotoNastaliqUrdu_700Bold} from '@expo-google-fonts/noto-nastaliq-urdu/700Bold';
+import {IBMPlexSansArabic_400Regular} from '@expo-google-fonts/ibm-plex-sans-arabic/400Regular';
 import {IBMPlexSansArabic_500Medium} from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
+import {IBMPlexSansArabic_600SemiBold} from '@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold';
 import {IBMPlexSansArabic_700Bold} from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
-import {PlusJakartaSans_500Medium} from '@expo-google-fonts/plus-jakarta-sans/500Medium';
-import {PlusJakartaSans_700Bold} from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import {Amiri_700Bold} from '@expo-google-fonts/amiri/700Bold';
+import {Manrope_400Regular} from '@expo-google-fonts/manrope/400Regular';
+import {Manrope_500Medium} from '@expo-google-fonts/manrope/500Medium';
+import {Manrope_600SemiBold} from '@expo-google-fonts/manrope/600SemiBold';
+import {Manrope_700Bold} from '@expo-google-fonts/manrope/700Bold';
+import {fontFor,lineHeightFor} from './src/ui/fonts';
 import {SERVICES, catalogueServices, Service, serviceLabel, serviceDescription} from './src/services';
 import {structureFor, wording} from './src/serviceDetails';
 import {matchesService} from './src/search';
@@ -55,20 +62,20 @@ type RequestDraft={
   fields:Record<string,string>;
   saved?:boolean;
 };
+// Per-language faces (see src/ui/fonts.ts + FONTS.md): IBM Plex Sans Arabic + Amiri
+// display for Arabic, Noto Nastaliq Urdu for Urdu, Manrope + Unbounded display for
+// English/French/Russian, platform system font for Chinese (no 21 MB CJK bundle).
 const fonts={
-  UnboundedSemiBold:Unbounded_600SemiBold,NastaliqRegular:NotoNastaliqUrdu_400Regular,NastaliqSemiBold:NotoNastaliqUrdu_600SemiBold,NastaliqBold:NotoNastaliqUrdu_700Bold,
-  CairoRegular:Cairo_400Regular,CairoSemiBold:Cairo_600SemiBold,CairoBold:Cairo_700Bold, // Arabic on the auth screens (English there uses the platform system font: SF Pro on iOS)
-  ReferenceArabic:require('./assets/fonts/NotoSansArabic-Bold.ttf'),
+  UnboundedSemiBold:Unbounded_600SemiBold,
+  NastaliqRegular:NotoNastaliqUrdu_400Regular,NastaliqSemiBold:NotoNastaliqUrdu_600SemiBold,NastaliqBold:NotoNastaliqUrdu_700Bold,
+  ArabicRegular:IBMPlexSansArabic_400Regular,ArabicMedium:IBMPlexSansArabic_500Medium,
+  ArabicSemiBold:IBMPlexSansArabic_600SemiBold,ArabicBold:IBMPlexSansArabic_700Bold,
+  AmiriBold:Amiri_700Bold,
+  ManropeRegular:Manrope_400Regular,ManropeMedium:Manrope_500Medium,
+  ManropeSemiBold:Manrope_600SemiBold,ManropeBold:Manrope_700Bold,
   ...companyBannerFonts,
-  ArabicMedium:IBMPlexSansArabic_500Medium,
-  ArabicBold:IBMPlexSansArabic_700Bold,
-  EnglishMedium:PlusJakartaSans_500Medium,
-  EnglishBold:PlusJakartaSans_700Bold,
 };
-const font=(lang:Language,bold:boolean)=>({
-  fontFamily:isRTL(lang)?(bold?'ArabicBold':'ArabicMedium'):(bold?'EnglishBold':'EnglishMedium'),
-  fontWeight:'normal' as const,
-});
+const font=(lang:Language,bold:boolean)=>fontFor(lang,bold?'700':'500');
 const emptyDraft:RequestDraft={name:'',phone:'',files:{},fields:{}};
 const keyFor=(serviceId:string,actionId:string)=>serviceId+'/'+actionId;
 const officialLogo=require('./assets/brand/truthful_official_logo.jpg');
@@ -394,7 +401,7 @@ export default function App() {
        :page==='requests'?<ClientWorkspace initialRequestId={openedRequest} onRefresh={syncNow} syncStatus={syncStatus} loadedOnce={loadedOnce} lang={lang} onLanguage={switchLang} onFocusChange={setClientFocused} records={clientRecords} save={saveClientRecords} onStart={()=>{setClientDraft(null);go('newrequest');}} onResume={resumeClient} drafts={savedDrafts.map(item=>({key:item.key,title:wording(item.action,lang),resume:()=>open(item.service,item.action.id)}))}/>:page==='request'&&action?<RequestWizard visitor={visitor} onLegal={setLegal} onSignIn={()=>{setClientSeed(null);setNewRequestChoice(null);go('welcome');}} key={chosen.id+'/'+action.id+'/'+(clientDraft??clientSeed?.id??'new')} lang={lang} serviceId={chosen.id} action={action} create={createClientRequest} onDone={()=>{setClientSeed(null);setNewRequestChoice(null);go('requests');}} onKeep={kept=>{setClientSeed(kept);if(requestOrigin==='newrequest')setNewRequestChoice(c=>c&&c.serviceId===kept.serviceId&&c.actionId===kept.actionId?{...c,name:kept.name,phone:kept.phone,notes:kept.fields.notes??''}:c)}} onBack={()=>{if(requestOrigin==='newrequest')go('newrequest');else{go('detail');setTab('about');}}} defaults={{name:account.name,phone:account.phone}} initial={clientRecords.find(r=>r.id===clientDraft)??(clientSeed&&clientSeed.serviceId===chosen.id&&clientSeed.actionId===action.id?clientSeed:undefined)}/>:<FallbackScreen lang={lang} onServices={()=>openCatalogue()}/>}
    </BlurTargetView>
    {legal&&<View style={StyleSheet.absoluteFill}><LegalScreen lang={lang} doc={legal==='terms'?TERMS:PRIVACY} onBack={()=>setLegal(null)}/></View>}
-   {barVisible&&<TabBar active={activeTab(page)} labels={tabLabels} onSelect={selectNav} blurTarget={blurTarget} accessory={page==='detail'?<StartRequestBar lang={lang} onPress={()=>startRequest()}/>:undefined} rtl={isRTL(lang)} labelFont={sel=>isRTL(lang)?{fontFamily:sel?'CairoBold':'CairoSemiBold',fontWeight:'normal'}:{fontWeight:sel?'700':'500'}}/>}
+   {barVisible&&<TabBar active={activeTab(page)} labels={tabLabels} onSelect={selectNav} blurTarget={blurTarget} accessory={page==='detail'?<StartRequestBar lang={lang} onPress={()=>startRequest()}/>:undefined} rtl={isRTL(lang)} labelFont={sel=>({...fontFor(lang,sel?'700':'600'),lineHeight:lineHeightFor(lang,11)})}/>}
  </SafeAreaView></TabBarLayoutProvider></SafeAreaProvider>;
 }
 const styles=StyleSheet.create({

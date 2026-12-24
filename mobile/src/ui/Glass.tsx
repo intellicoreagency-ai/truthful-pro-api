@@ -17,6 +17,7 @@ import {COMMON,isRTL} from '../i18n';
 const STATUS_WORD={ar:'الحالة',en:'Status',ru:'Статус',zh:'状态',fr:'Statut',ur:'حالت'} as const;
 const REQUEST_STATUS={ar:'حالة المعاملة',en:'Request status',ru:'Статус заявки',zh:'申请状态',fr:'État de la demande',ur:'درخواست کی حالت'} as const;
 import {tr} from '../i18n';
+import {inputFontFor} from './fonts';
 
 /** Keeps references, amounts and phone numbers left-to-right inside Arabic text. */
 export const ltr=(s:string)=>'⁦'+s+'⁩';
@@ -123,7 +124,7 @@ export function GlassField({lang,label,...input}:{lang:Lang;label:string}&TextIn
     <Txt lang={lang} style={g.fieldLabel}>{label}</Txt>
     <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={label}
       placeholderTextColor={onGlass.placeholder} {...input}
-      style={[g.input,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:ar?'CairoRegular':undefined},input.multiline&&g.inputMulti]}/>
+      style={[g.input,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)},input.multiline&&g.inputMulti]}/>
   </View>;
 }
 
