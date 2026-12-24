@@ -9,6 +9,7 @@ import {isEmail} from './phone';
 import {AuthScaffold,PrimaryButton,RoundedField,SecondaryButton,StepTransition,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
 import {glass,authGlass,space,type} from '../theme';
+import {Icon} from '../Icons';
 import {pick,isRTL} from '../i18n';
 
 type Props={
@@ -88,9 +89,10 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
   return <AuthScaffold lang={lang} onLanguage={onLanguage} logo={logo} title={title} subtitle={subtitle}
     footer={step!=='password'?null:<>
       <View style={[s.row,{flexDirection:isRTL(lang)?'row-reverse':'row'}]}><T lang={lang} style={s.muted}>{t.noAccount}</T><TextLink tone="photo" lang={lang} Text={T} label={t.toRegister} onPress={onRegister}/></View>
-      {/* support is WhatsApp only, inside its container (owner, 24 Dec 2026); no support text lines, no phone number */}
-      <Pressable accessibilityRole="link" accessibilityLabel={'WhatsApp +971585144005'} onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})} style={s.waSupport}>
-        <T lang={lang} style={s.waSupportText}>{'WhatsApp \u2066+971585144005\u2069'}</T>
+      {/* support is a WhatsApp click only (owner, 24 Dec 2026): icon + label in its container, no number displayed */}
+      <Pressable accessibilityRole="link" accessibilityLabel="WhatsApp" onPress={()=>void Linking.openURL('https://wa.me/971585144005').catch(()=>{})} style={s.waSupport}>
+        <Icon name="whatsapp" size={18} color={glass.link}/>
+        <T lang={lang} style={s.waSupportText}>WhatsApp</T>
       </Pressable>
     </>}>
     <StepTransition stepKey={step}>
@@ -125,7 +127,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
 const s=StyleSheet.create({
   form:{gap:space.lg},
   row:{alignItems:'center',gap:space.xs},
-  waSupport:{alignSelf:'center',backgroundColor:glass.fill,borderColor:glass.border,borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm},
+  waSupport:{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:space.sm,backgroundColor:glass.fill,borderColor:glass.border,borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm},
   waSupportText:{fontSize:type.callout,fontWeight:'700',color:glass.link},
   muted:{fontSize:type.callout,color:glass.textSoft},
   notice:{fontSize:type.footnote,color:authGlass.soft,lineHeight:type.footnote*1.5},
