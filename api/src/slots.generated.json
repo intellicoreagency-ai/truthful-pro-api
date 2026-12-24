@@ -3117,30 +3117,10 @@
      "core-residency",
      "core-visa",
      "document"
-    ],
-    "translate-official": [
-     "core-bank",
-     "core-ejari",
-     "core-id",
-     "core-other",
-     "core-passport",
-     "core-photo",
-     "core-poa",
-     "core-residency",
-     "core-visa",
-     "document"
     ]
    },
    "required": {
     "translate-legal": {
-     "resident": {
-      "document": null
-     },
-     "visitor": {
-      "document": null
-     }
-    },
-    "translate-official": {
      "resident": {
       "document": null
      },

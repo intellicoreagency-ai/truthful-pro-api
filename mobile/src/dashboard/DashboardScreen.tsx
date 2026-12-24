@@ -138,9 +138,11 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
   const [headerH,setHeaderH]=useState(190);
   const barH=useTabBarHeight();
   const list=useMemo(()=>records.filter(r=>r.status!=='draft'),[records]);
+  const draftRecords=useMemo(()=>records.filter(r=>r.status==='draft').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[records]);
+  const draftCount=drafts.length+draftRecords.length;
   const q=query.trim().toLowerCase();
   const visible=useMemo(()=>list.filter(r=>inBucket(r,bucket)&&(!q||JSON.stringify([r.title.ar,r.title.en,r.id,r.name]).toLowerCase().includes(q))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[list,bucket,q]);
-  const counts=useMemo(()=>({all:list.length,active:list.filter(r=>inBucket(r,'active')).length,action:list.filter(r=>inBucket(r,'action')).length,done:list.filter(r=>inBucket(r,'done')).length}),[list]);
+  const counts=useMemo(()=>({all:list.length+draftCount,active:list.filter(r=>inBucket(r,'active')).length,action:list.filter(r=>inBucket(r,'action')).length,done:list.filter(r=>inBucket(r,'done')).length}),[list,draftCount]);
 
   const doRefresh=useCallback(async()=>{
     setRefreshing(true);const t0=Date.now();
@@ -148,7 +150,7 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
   },[onRefresh]);
 
   const loading=syncStatus==='syncing'&&!loadedOnce&&list.length===0;
-  const empty=!loading&&list.length===0;
+  const empty=!loading&&list.length===0&&draftCount===0;
   const filters:Bucket[]=['all','active','action','done'];
   return <View style={s.fill}>
     <View pointerEvents="none" style={s.backdrop} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -191,8 +193,15 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
         <Txt lang={lang} bold style={s.noMatchTitle}>{t.noMatchTitle}</Txt><Txt lang={lang} style={s.emptyBody}>{t.noMatchBody}</Txt>
       </Animated.View>:null}
 
-      {drafts.length&&bucket==='all'&&!q?<Animated.View entering={enter(1)} layout={flow} style={s.section}>
+      {draftCount>0&&bucket==='all'&&!q?<Animated.View entering={enter(1)} layout={flow} style={s.section}>
         <Txt lang={lang} bold style={s.sectionTitle}>{t.drafts}</Txt>
+        {draftRecords.map(r=><ScalePressable key={r.id} accessibilityRole="button" accessibilityLabel={`${t.resume}: ${tr(r.title,lang)}`} onPress={()=>onOpen(r)} style={s.draftPress}>
+          <LuxCard reduce={reduce} radius={18} contentStyle={[s.draft,{flexDirection:row}]}>
+            <GoldBadge icon="edit" size={34}/>
+            <View style={s.flex1}><Txt lang={lang} bold style={s.draftText} numberOfLines={1}>{tr(r.title,lang)}</Txt></View>
+            <Txt lang={lang} style={s.draftResume}>{t.resume}</Txt>
+          </LuxCard>
+        </ScalePressable>)}
         {drafts.map(d=><ScalePressable key={d.key} accessibilityRole="button" accessibilityLabel={`${t.resume}: ${d.title}`} onPress={d.resume} style={s.draftPress}>
           <LuxCard reduce={reduce} radius={18} contentStyle={[s.draft,{flexDirection:row}]}>
             <GoldBadge icon="edit" size={34}/>
@@ -216,7 +225,7 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
       <LinearGradient pointerEvents="none" colors={['rgba(217,188,126,0)','rgba(217,188,126,0.7)','rgba(217,188,126,0)']} start={{x:0,y:0}} end={{x:1,y:0}} style={s.headerLine}/>
       <View style={s.headerInner}>
         <GoldText lang={lang} style={s.largeTitle}>{t.title}</GoldText>
-        <Txt lang={lang} style={s.subtitle}>{loading?t.loading:t.subtitle(list.length)}{syncStatus==='syncing'&&loadedOnce?' · …':''}</Txt>
+        <Txt lang={lang} style={s.subtitle}>{loading?t.loading:t.subtitle(list.length+draftCount)}{syncStatus==='syncing'&&loadedOnce?' · …':''}</Txt>
         <LuxCard reduce={reduce} radius={16} contentStyle={[s.search,{flexDirection:row}]}>
           <Icon name="search" size={18} color={colors.brand}/>
           <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(14,21,38,0.5)"
