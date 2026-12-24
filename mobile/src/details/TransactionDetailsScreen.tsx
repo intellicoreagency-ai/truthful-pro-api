@@ -349,7 +349,7 @@ const styles=StyleSheet.create({
 
 
   syncRow:{alignItems:'center',gap:space.sm,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:colors.white},
-  syncError:{backgroundColor:'#FBE6E3'},
+  syncError:{backgroundColor:'#2A1410'},
   syncText:{fontSize:type.subhead,lineHeight:22,color:colors.muted},
 
   summaryTop:{alignItems:'center',gap:space.md},
