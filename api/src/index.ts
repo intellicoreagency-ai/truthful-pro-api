@@ -3,7 +3,6 @@ import type { Env, Vars } from './types'
 import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword, waCode, newId, open, openText, otpCode, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
 import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
-import { sendOtp } from './sms'
 import { staff } from './staff'
 import { mountClientPasskeys } from './clientPasskeys'
 import { scanBytes, scannerMode, uploadsBlocked, wakeScanner } from './scanner'
@@ -47,10 +46,14 @@ app.get('/v1/email/confirm', async (c) => {
 app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), inspect: inspectMode(c.env), email: emailMode(c.env) !== 'none' }))
 
 // ---------- Auth ----------
+/** Phone OTP delivery is disabled: no Twilio SMS and no WhatsApp authentication template. The only phone
+ *  verification is client-initiated WhatsApp (/v1/auth/wa/*: the customer messages us). These endpoints stay
+ *  only as a local test harness (DEV_OTP_ECHO outside production/staging, code echoed, nothing sent). */
+const otpHarnessOnly = (env: Env) => env.ENVIRONMENT !== 'production' && env.ENVIRONMENT !== 'staging' && env.DEV_OTP_ECHO === '1'
 app.post('/v1/auth/otp/request', async (c) => {
+  if (!otpHarnessOnly(c.env)) return c.json({ error: 'otp_disabled', method: 'whatsapp' }, 410)
   const body = await jsonBody(c)
   const phone = normalizePhone(body?.phone)
-  const lang = body?.language === 'en' ? 'en' : 'ar'
   if (!phone) return c.json({ error: 'invalid_phone' }, 400)
   const phoneHash = await hmacHex(c.env.PEPPER, `phone:${phone}`)
   if (!(await allow(c.env, `otp:p:${phoneHash}`, 3, 600)) || !(await allow(c.env, `otp:i:${clientIp(c)}`, 10, 600))) {
@@ -61,12 +64,8 @@ app.post('/v1/auth/otp/request', async (c) => {
   const ttl = Number(c.env.OTP_TTL_SECONDS ?? '300') * 1000
   await c.env.DB.prepare('INSERT INTO otp_challenges (id,phone_hash,code_hash,expires_at,created_at) VALUES (?,?,?,?,?)')
     .bind(id, phoneHash, await hmacHex(c.env.PEPPER, `otp:${id}:${code}`), Date.now() + ttl, Date.now()).run()
-  const sent = await sendOtp(c.env, phone, code, lang)
-  if (!sent) return c.json({ error: 'delivery_failed' }, 502)
   await audit(c, 'otp.request', null)
-  const out: Record<string, unknown> = { challengeId: id, expiresIn: ttl / 1000 }
-  if (c.env.ENVIRONMENT !== 'production' && c.env.DEV_OTP_ECHO === '1') out.devCode = code
-  return c.json(out)
+  return c.json({ challengeId: id, expiresIn: ttl / 1000, devCode: code })
 })
 
 async function issueSession(c: C, userId: string) {
@@ -77,6 +76,7 @@ async function issueSession(c: C, userId: string) {
 }
 
 app.post('/v1/auth/otp/verify', async (c) => {
+  if (!otpHarnessOnly(c.env)) return c.json({ error: 'otp_disabled', method: 'whatsapp' }, 410)
   const body = await jsonBody(c)
   const phone = normalizePhone(body?.phone)
   const challengeId = typeof body?.challengeId === 'string' ? body.challengeId : ''
