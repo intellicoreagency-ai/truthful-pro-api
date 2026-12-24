@@ -35,13 +35,13 @@ function Art({flip}:{flip:boolean}){
   return <Svg width="100%" height="100%" viewBox="0 0 400 150" preserveAspectRatio="none" accessible={false}>
     <Defs>
       <SvgGradient id="bpanel" x1="0" y1="0" x2="1" y2="1">
-        <Stop offset="0" stopColor="#1A2C66"/><Stop offset="0.55" stopColor="#0F1B45"/><Stop offset="1" stopColor="#0A1430"/>
+        <Stop offset="0" stopColor="#241E12"/><Stop offset="0.55" stopColor="#141311"/><Stop offset="1" stopColor="#0A0A0B"/>
       </SvgGradient>
       <SvgGradient id="bshade" x1="0" y1="0" x2="1" y2="0">
-        <Stop offset="0" stopColor="#0A1430" stopOpacity="0.85"/><Stop offset="1" stopColor="#0A1430" stopOpacity="0"/>
+        <Stop offset="0" stopColor="#0A0A0B" stopOpacity="0.85"/><Stop offset="1" stopColor="#0A0A0B" stopOpacity="0"/>
       </SvgGradient>
       <SvgGradient id="bgold" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor="#FFF1C9"/><Stop offset="0.45" stopColor="#E7C985"/><Stop offset="1" stopColor="#B8893F"/>
+        <Stop offset="0" stopColor="#E8CF94"/><Stop offset="0.45" stopColor="#C9A45C"/><Stop offset="1" stopColor="#A8823F"/>
       </SvgGradient>
       <SvgGradient id="bsheen" x1="0" y1="0" x2="0" y2="1">
         <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.10"/><Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0"/>
@@ -51,10 +51,10 @@ function Art({flip}:{flip:boolean}){
       <Rect x={214} y={0} width={90} height={150} fill="url(#bshade)"/>
       <Path d={PANEL} fill="url(#bpanel)"/>
       <Path d={PANEL} fill="url(#bsheen)"/>
-      <G opacity={0.08} fill="none" stroke="#F1DDAA" strokeWidth={0.7}>
+      <G opacity={0.08} fill="none" stroke="#E8CF94" strokeWidth={0.7}>
         {[[18,16],[44,16],[31,36],[18,56]].map(([x,y])=><Path key={`${x}-${y}`} d={`M${x} ${y!-9}L${x!+3.5} ${y!-3.5}L${x!+9} ${y}L${x!+3.5} ${y!+3.5}L${x} ${y!+9}L${x!-3.5} ${y!+3.5}L${x!-9} ${y}L${x!-3.5} ${y!-3.5}Z`}/>)}
       </G>
-      <Path d={WAVE} fill="none" stroke="#E7C985" strokeOpacity={0.22} strokeWidth={9}/>
+      <Path d={WAVE} fill="none" stroke="#E8CF94" strokeOpacity={0.22} strokeWidth={9}/>
       <Path d={WAVE_2} fill="none" stroke="url(#bgold)" strokeOpacity={0.55} strokeWidth={0.9}/>
       <Path d={WAVE} fill="none" stroke="url(#bgold)" strokeWidth={2.6} strokeLinecap="round"/>
     </G>
@@ -93,7 +93,7 @@ const s=StyleSheet.create({
   eyebrow:{fontSize:type.caption,lineHeight:16,color:lux.goldBright[0]},
   title:{fontSize:type.callout,lineHeight:21,color:lux.onDark},
   subtitle:{fontSize:type.caption+0.5,lineHeight:17,color:lux.onDarkSoft},
-  chip:{marginTop:4,paddingHorizontal:space.sm,paddingVertical:1,borderRadius:radius.pill,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(217,188,126,0.65)',backgroundColor:'rgba(217,188,126,0.14)'},
+  chip:{marginTop:4,paddingHorizontal:space.sm,paddingVertical:1,borderRadius:radius.pill,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(201,164,92,0.65)',backgroundColor:'rgba(201,164,92,0.14)'},
   chipText:{fontSize:type.caption-0.5,lineHeight:16,color:lux.goldBright[0]},
-  rim:{position:'absolute',top:0,left:0,right:0,bottom:0,borderRadius:radius.card,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(241,221,170,0.45)'},
+  rim:{position:'absolute',top:0,left:0,right:0,bottom:0,borderRadius:radius.card,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(232,207,148,0.45)'},
 });

@@ -68,7 +68,7 @@ const styles=StyleSheet.create({
   row:{alignItems:'center',gap:space.sm+2,paddingVertical:space.sm+2,borderBottomWidth:layout.hairline,borderBottomColor:colors.line},
   fileIcon:{width:40,height:40,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:colors.brandTint},
   name:{fontSize:type.subhead,lineHeight:22},
-  badge:{marginTop:4,paddingHorizontal:8,paddingVertical:2,borderRadius:radius.pill,borderCurve:'continuous',backgroundColor:'rgba(217,188,126,0.25)'},
-  badgeDone:{backgroundColor:'rgba(29,58,158,0.12)'},
+  badge:{marginTop:4,paddingHorizontal:8,paddingVertical:2,borderRadius:radius.pill,borderCurve:'continuous',backgroundColor:'rgba(201,164,92,0.25)'},
+  badgeDone:{backgroundColor:'rgba(201,164,92,0.12)'},
   badgeText:{fontSize:12,lineHeight:16,color:colors.ink},
 });
