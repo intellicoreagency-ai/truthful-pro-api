@@ -24,7 +24,7 @@ h1{font-size:26px;color:#0A1430;margin:0 0 8px}h2{font-size:18px;color:#1D3A9E;m
 footer,.meta{font-size:13px;color:#5B6478}a{color:#1D3A9E}
 </style></head><body><main>
 <header><img src="/logo.png" alt=""><div><strong>TRUTHFUL PRO · تروثفل برو</strong><div class="meta">${esc(COMPANY.name.en)} · ${esc(COMPANY.name.ar)}</div></div></header>
-${d.version.startsWith('draft')?`<p class="note" dir="rtl">مسودة بانتظار المراجعة القانونية — النسخة ${esc(d.version)}.</p><p class="note">Draft pending legal review — version ${esc(d.version)}.</p>`:`<p class="meta" dir="rtl">النسخة المعتمدة: ${esc(d.version)}</p><p class="meta">Adopted version: ${esc(d.version)}</p>`}
+<p class="note" dir="rtl">مسودة بانتظار اعتماد المالك والمراجعة القانونية — لم تُعتمد بعد — النسخة ${esc(d.version)}.</p><p class="note">Draft pending owner approval and legal review — not yet adopted — version ${esc(d.version)}.</p>
 <p class="meta" dir="rtl">النسختان العربية والإنجليزية هما المعتمدتان.</p><p class="meta">The Arabic and English versions are the authoritative texts.</p>
 ${block(d,'ar')}
 ${block(d,'en')}
