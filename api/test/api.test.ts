@@ -193,14 +193,20 @@ describe('privacy rights', () => {
     expect((await call('POST', '/v1/consents', { token: a.accessToken, body: { type: 'privacy', version: '1.0', accepted: true } })).status).toBe(200)
     const { id } = await (await call('POST', '/v1/requests', { token: a.accessToken, body: { serviceId: 'emirates-id', data: { n: 1 } } })).json() as { id: string }
     const up = await (await call('PUT', `/v1/requests/${id}/files`, { token: a.accessToken, raw: pdf() })).json() as { id: string }
-    const exp = await (await call('GET', '/v1/me/export', { token: a.accessToken })).json() as { user: { phone: string }; requests: unknown[]; consents: unknown[]; files: unknown[] }
+    const exp = await (await call('GET', '/v1/me/export', { token: a.accessToken })).json() as { user: { phone: string; email: string }; requests: unknown[]; consents: unknown[]; files: unknown[]; documents: unknown[]; payments: unknown[] }
     expect(exp.user.phone).toBe('+971521110031')
+    expect(exp.user.email).toBe('u971521110031@example.test')
+    expect(exp.documents).toEqual([]); expect(exp.payments).toEqual([])
+    await env.DB.prepare("UPDATE request_files SET extracted='{\"holder\":\"Secret Name\"}', label='passport' WHERE id=?").bind(up.id).run()
+    await env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?, 'staff','note','x','secret note',0,?)").bind(crypto.randomUUID(), id, Date.now()).run()
     expect(exp.requests).toHaveLength(1); expect(exp.consents).toHaveLength(1); expect(exp.files).toHaveLength(1)
     expect((await call('DELETE', '/v1/me', { token: a.accessToken, body: {} })).status).toBe(400) // needs confirmation
     expect((await call('DELETE', '/v1/me', { token: a.accessToken, body: { confirm: 'DELETE' } })).status).toBe(200)
     expect((await call('GET', '/v1/me', { token: a.accessToken })).status).toBe(401)
-    const row = await env.DB.prepare('SELECT r2_key FROM request_files WHERE id=?').bind(up.id).first<{ r2_key: string }>()
-    expect(row?.r2_key).toBe('deleted')
+    const row = await env.DB.prepare('SELECT r2_key,extracted,label FROM request_files WHERE id=?').bind(up.id).first<{ r2_key: string; extracted: string | null; label: string | null }>()
+    expect(row?.r2_key).toBe('deleted'); expect(row?.extracted).toBeNull(); expect(row?.label).toBeNull()
+    const left = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM request_events WHERE request_id=?) events, (SELECT COUNT(*) FROM consents WHERE user_id=(SELECT user_id FROM requests WHERE id=?)) consents').bind(id, id).first<{ events: number; consents: number }>()
+    expect(left).toEqual({ events: 0, consents: 0 })
     const after = await login('+971521110031') // number can sign up fresh
     expect(after.json.isNewUser).toBe(true)
   })
