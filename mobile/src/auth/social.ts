@@ -20,7 +20,16 @@ export type SocialResult={status:'signed_in';isNewUser:boolean}|{status:'phone_r
 const APPLE={web:'',ios:'com.truthfulclearance.pro'};
 const GOOGLE={web:'6735078239-fq0bb75hgu4go783i1vhme5vn6qtemrg.apps.googleusercontent.com',android:'',ios:''};
 const clientId=()=>Platform.OS==='web'?GOOGLE.web:Platform.OS==='android'?GOOGLE.android:GOOGLE.ios;
-export const socialReady=(p:SocialProvider)=>p==='google'?!!clientId():Platform.OS==='ios'||(Platform.OS==='web'&&!!APPLE.web);
+/**
+ * Apple is not ready on any platform yet, so its button is hidden (SocialButtons only renders ready providers):
+ * the web has no Apple Services ID (APPLE.web above is empty) and the API has no APPLE_CLIENT_IDS in
+ * api/wrangler.toml, so even the iOS native sheet would be rejected by /v1/auth/social as not_configured.
+ * To enable Apple: create the Services ID, fill APPLE.web, set APPLE_CLIENT_IDS (Services ID + bundle id)
+ * in wrangler.toml, then restore `Platform.OS==='ios'||(Platform.OS==='web'&&!!APPLE.web)` here.
+ * Google is ready on web only: GOOGLE.web matches GOOGLE_CLIENT_IDS in wrangler.toml; the Android/iOS
+ * client ids are still empty, so the button stays hidden there until those clients exist.
+ */
+export const socialReady=(p:SocialProvider)=>p==='google'&&!!clientId();
 
 const DISCOVERY={authorizationEndpoint:'https://accounts.google.com/o/oauth2/v2/auth',tokenEndpoint:'https://oauth2.googleapis.com/token'};
 
