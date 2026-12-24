@@ -1,6 +1,6 @@
 import {DocIcon,docKind} from '../ui/DocIcons';
 import {TransactionPrices} from '../ui/TransactionPrices';
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
 import {KeyboardAvoidingView,Platform,StyleSheet,TextInput,View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Entrance,GoldBadge,GoldText,LuxCard,ScalePressable} from '../ui/Premium';
@@ -15,6 +15,7 @@ import {structureFor,type ServiceAction} from '../serviceDetails';
 import {toE164} from '../auth/phone';
 import {SelectSheet,type SheetSection} from './SelectSheet';
 import {pick,tr,isRTL} from '../i18n';
+import {warmScanner} from '../api';
 
 type Lang=import('../i18n').Lang;
 /** What the customer chose and typed here. It is handed to the ONE request flow (RequestWizard) and given back if they return. */
@@ -93,6 +94,7 @@ const copy={
 /** Create a clearance request: service + type pickers, applicant details, one primary action; the server stores it (POST /v1/requests) before we confirm. */
 export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props){
   const t=pick(copy,lang),ar=isRTL(lang);
+  useEffect(()=>{warmScanner()},[]); // opening "start transaction" wakes the document scanner in the background
   // restore what the customer chose/typed before (coming back from the next step loses nothing)
   const init=useMemo(()=>{
     if(!initial)return null;

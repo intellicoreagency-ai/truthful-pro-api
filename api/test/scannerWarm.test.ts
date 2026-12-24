@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { wakeScanner } from '../src/scanner'
+import { probeFor } from '../src/scannerReadiness'
+import { app } from '../src/index'
+import type { Env } from '../src/types'
+
+const base = { ENVIRONMENT: 'staging', SCANNER_MODE: 'clamav-http', SCANNER_TOKEN: 'synthetic-token' } as unknown as Env
+
+describe('scanner wake-up (start transaction)', () => {
+  it('posts an empty authenticated /warm to the scanner service and nothing else', async () => {
+    const seen: { url: string; auth: string | null; body: string }[] = []
+    const env = {
+      ...base,
+      SCANNER_SERVICE: {
+        fetch: async (req: Request) => {
+          seen.push({ url: req.url, auth: req.headers.get('authorization'), body: await req.text() })
+          return Response.json({ ok: true }, { status: 202 })
+        },
+      },
+    } as unknown as Env
+    await expect(wakeScanner(env)).resolves.toBe(true)
+    expect(seen).toEqual([{ url: 'https://scanner.internal/warm', auth: 'Bearer synthetic-token', body: '' }])
+  })
+
+  it('does nothing (and sends nothing) when no real scanner is configured', async () => {
+    await expect(wakeScanner({ ENVIRONMENT: 'staging' } as unknown as Env)).resolves.toBe(false)
+    await expect(wakeScanner({ ...base, SCANNER_MODE: 'fake-test' } as unknown as Env)).resolves.toBe(false)
+  })
+
+  it('a scanner outage is swallowed: wake-up failure must not break starting a transaction', async () => {
+    const env = { ...base, SCANNER_SERVICE: { fetch: async () => { throw new Error('down') } } } as unknown as Env
+    await expect(wakeScanner(env)).resolves.toBe(false)
+  })
+
+  it('the API endpoint requires sign-in (no anonymous wake-ups)', async () => {
+    const res = await app.fetch(new Request('https://api.test/v1/files/warm', { method: 'POST' }), base)
+    expect(res.status).toBe(401)
+  })
+})
+
+describe('readiness probe per request kind', () => {
+  it('/inspect waits only for the bridge process, never for ClamAV', () => {
+    expect(probeFor('/inspect')).toBe('/health')
+  })
+  it('/scan still waits for ClamAV itself', () => {
+    expect(probeFor('/scan')).toBe('/ready')
+  })
+  it('/warm waits for nothing', () => {
+    expect(probeFor('/warm')).toBeNull()
+  })
+})

@@ -31,10 +31,13 @@ export function splitInternational(input:string):{dial:string;local:string}|null
 export function e164From(dial:string,local:string):string|null{
   const l=localPhone(local,dial);
   if(!/^[1-9]\d{0,3}$/.test(dial))return null;
-  if(dial===UAE_DIAL)return /^5\d{8}$/.test(l)?'+971'+l:null;
+  if(dial===UAE_DIAL)return /^5\d{8}$/.test(l)&&!isDummyNumber(l)?'+971'+l:null;
   if(l.length<4||dial.length+l.length<8||dial.length+l.length>15)return null;
   return '+'+dial+l;
 }
+
+/** Placeholder numbers (500000000, 555555555…) are not real mobiles. */
+export const isDummyNumber=(l:string)=>/^(\d)\1+$/.test(l)||/^5(0{8}|(\d)\2{7})$/.test(l);
 
 /** A phone number from free text (request forms): an international number starting with + or 00, or a UAE number
  *  written locally (05XXXXXXXX, 5XXXXXXXX). Returns E.164 or null. */
@@ -44,7 +47,7 @@ export function toE164(input:string):string|null{
   let d=phoneDigits(input);
   if(d.startsWith('9710'))d='971'+d.slice(4);
   const n=d.startsWith('971')?d:d.startsWith('0')?'971'+d.slice(1):d.length===9?'971'+d:'';
-  return /^9715\d{8}$/.test(n)?'+'+n:null;
+  return /^9715\d{8}$/.test(n)&&!isDummyNumber(n.slice(3))?'+'+n:null;
 }
 /** Optional email check (the server validates again). */
 export const isEmail=(v:string)=>/^[^\s@<>"',;:()[\]\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v.trim())&&v.trim().length<=120;

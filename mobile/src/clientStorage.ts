@@ -5,12 +5,13 @@ import * as Camera from 'expo-image-picker';
 import {ImageManipulator,SaveFormat} from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 import type {ClientRequest,ClientFile} from './clientModel';
-import {makeId,validateFile,validateFileSignature,shareSummary} from './clientModel';
+import {makeId,migrateLegacyAction,validateFile,validateFileSignature,shareSummary} from './clientModel';
 import {downloadRemote,hasSession} from './api';
 import {tr,type Lang} from './i18n';
+import {downscaleWebImage} from './imageScale';
 const key='truthful-client-workspace-v1';
 const db=()=>new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('truthful-client-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
-export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money):[]}catch{return []}}
+export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money).map(migrateLegacyAction):[]}catch{return []}}
 export function writeRequests(r:ClientRequest[]){if(Platform.OS==='web')localStorage.setItem(key,JSON.stringify(r));else new File(Paths.document,key+'.json').writeSync(JSON.stringify(r));}
 async function storeBytes(id:string,blob:Blob){const d=await db();try{await new Promise<void>((res,rej)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
 /** Deletes stored attachment bytes no saved request references (removed attachments, abandoned drafts, demo files).
@@ -21,8 +22,17 @@ async function getLocalBytes(f:ClientFile):Promise<Blob>{if(Platform.OS!=='web')
 export async function getBytes(f:ClientFile):Promise<Blob>{try{return await getLocalBytes(f)}catch(e){if(f.remoteId&&hasSession())return await downloadRemote(f.remoteId);throw e}}
 async function savePickedFile(uri:string,name:string,declaredMime:string,label:ClientFile['label'],kind:ClientFile['kind']):Promise<ClientFile>{
   const id=makeId();
-  const blob=Platform.OS==='web'?await (await fetch(uri)).blob():undefined;
+  let blob=Platform.OS==='web'?await (await fetch(uri)).blob():undefined;
   const source=blob?undefined:new File(uri);
+  // Web: cap images at 2000px on the long side BEFORE storing/checking/uploading (native camera
+  // capture already does this). Done before the size check, so a huge phone photo that shrinks
+  // under the limit is accepted at its smaller size; the signature is still verified first.
+  const ext=name.split('.').pop()?.toLowerCase();
+  const imageMime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':null;
+  if(blob&&imageMime){
+    validateFileSignature(imageMime,new Uint8Array(await blob.slice(0,8).arrayBuffer()));
+    blob=await downscaleWebImage(blob,imageMime);
+  }
   const size=blob?.size??source!.size;
   const mime=validateFile(name,declaredMime,size);
   const bytes=blob?new Uint8Array(await blob.slice(0,8).arrayBuffer()):new Uint8Array((await source!.bytes()).slice(0,8));
