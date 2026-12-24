@@ -25,7 +25,11 @@ async function login(phone = '+971501234567') {
   const j = await r.json() as { challengeId: string; devCode: string }
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, challengeId: j.challengeId, code: j.devCode } })
   const json = await v.json() as { accessToken: string; refreshToken: string; isNewUser: boolean }
-  if (json.accessToken) await call('PATCH', '/v1/me', { token: json.accessToken, body: { email: `u${phone.replace(/\D/g, '')}@example.test` } }) // essential contact data: needed to submit
+  if (json.accessToken) {
+    await call('PATCH', '/v1/me', { token: json.accessToken, body: { email: `u${phone.replace(/\D/g, '')}@example.test` } }) // essential contact data: needed to submit
+    const me = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string } }
+    await env.DB.prepare('UPDATE users SET email_verified_at=? WHERE id=?').bind(Date.now(), me.user.id).run() // as if the welcome-link confirmation was used
+  }
   return { res: v, json }
 }
 
@@ -87,21 +91,11 @@ describe('auth', () => {
     for (let i = 0; i < 4; i++) codes.push((await call('POST', '/v1/auth/otp/request', { body: { phone } })).status)
     expect(codes).toEqual([200, 200, 200, 429])
   })
-  it('OTP delivery is disabled in production and staging, even if Twilio/template vars are set; WhatsApp stays client-initiated', async () => {
-    const outbound: string[] = []
-    const orig = globalThis.fetch
-    globalThis.fetch = (async (input: RequestInfo | URL) => { outbound.push(String(input instanceof Request ? input.url : input)); return new Response('{}', { status: 200 }) }) as typeof fetch
-    try {
-      for (const ENVIRONMENT of ['production', 'staging']) {
-        const e = { ...env, ENVIRONMENT, TWILIO_SID: 'ACx', TWILIO_TOKEN: 'x', TWILIO_FROM: '+10000000000', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123', WA_OTP_TEMPLATE: 'login_code' } as unknown as Env
-        const r = await app.fetch(new Request('https://api.test/v1/auth/otp/request', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.9' }, body: JSON.stringify({ phone: '+971521110005' }) }), e)
-        expect(r.status, ENVIRONMENT).toBe(410)
-        expect(await r.json()).toEqual({ error: 'otp_disabled', method: 'whatsapp' })
-        const v = await app.fetch(new Request('https://api.test/v1/auth/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.9' }, body: JSON.stringify({ phone: '+971521110005', challengeId: crypto.randomUUID(), code: '123456' }) }), e)
-        expect(v.status, ENVIRONMENT).toBe(410)
-      }
-    } finally { globalThis.fetch = orig }
-    expect(outbound).toEqual([]) // no Twilio call, no WhatsApp template call
+  it('never echoes the code in production', async () => {
+    const prod = { ...env, ENVIRONMENT: 'production' } as Env
+    const r = await app.fetch(new Request('https://api.test/v1/auth/otp/request', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.9' }, body: JSON.stringify({ phone: '+971521110005' }) }), prod)
+    expect(r.status).toBe(502) // no SMS provider configured => fail closed, no code leaked
+    expect(await r.text()).not.toMatch(/devCode/)
   })
   it('requires a valid bearer token', async () => {
     expect((await call('GET', '/v1/me')).status).toBe(401)
@@ -203,14 +197,20 @@ describe('privacy rights', () => {
     expect((await call('POST', '/v1/consents', { token: a.accessToken, body: { type: 'privacy', version: '1.0', accepted: true } })).status).toBe(200)
     const { id } = await (await call('POST', '/v1/requests', { token: a.accessToken, body: { serviceId: 'emirates-id', data: { n: 1 } } })).json() as { id: string }
     const up = await (await call('PUT', `/v1/requests/${id}/files`, { token: a.accessToken, raw: pdf() })).json() as { id: string }
-    const exp = await (await call('GET', '/v1/me/export', { token: a.accessToken })).json() as { user: { phone: string }; requests: unknown[]; consents: unknown[]; files: unknown[] }
+    const exp = await (await call('GET', '/v1/me/export', { token: a.accessToken })).json() as { user: { phone: string; email: string }; requests: unknown[]; consents: unknown[]; files: unknown[]; documents: unknown[]; payments: unknown[] }
     expect(exp.user.phone).toBe('+971521110031')
+    expect(exp.user.email).toBe('u971521110031@example.test')
+    expect(exp.documents).toEqual([]); expect(exp.payments).toEqual([])
+    await env.DB.prepare("UPDATE request_files SET extracted='{\"holder\":\"Secret Name\"}', label='passport' WHERE id=?").bind(up.id).run()
+    await env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?, 'staff','note','x','secret note',0,?)").bind(crypto.randomUUID(), id, Date.now()).run()
     expect(exp.requests).toHaveLength(1); expect(exp.consents).toHaveLength(1); expect(exp.files).toHaveLength(1)
     expect((await call('DELETE', '/v1/me', { token: a.accessToken, body: {} })).status).toBe(400) // needs confirmation
     expect((await call('DELETE', '/v1/me', { token: a.accessToken, body: { confirm: 'DELETE' } })).status).toBe(200)
     expect((await call('GET', '/v1/me', { token: a.accessToken })).status).toBe(401)
-    const row = await env.DB.prepare('SELECT r2_key FROM request_files WHERE id=?').bind(up.id).first<{ r2_key: string }>()
-    expect(row?.r2_key).toBe('deleted')
+    const row = await env.DB.prepare('SELECT r2_key,extracted,label FROM request_files WHERE id=?').bind(up.id).first<{ r2_key: string; extracted: string | null; label: string | null }>()
+    expect(row?.r2_key).toBe('deleted'); expect(row?.extracted).toBeNull(); expect(row?.label).toBeNull()
+    const left = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM request_events WHERE request_id=?) events, (SELECT COUNT(*) FROM consents WHERE user_id=(SELECT user_id FROM requests WHERE id=?)) consents').bind(id, id).first<{ events: number; consents: number }>()
+    expect(left).toEqual({ events: 0, consents: 0 })
     const after = await login('+971521110031') // number can sign up fresh
     expect(after.json.isNewUser).toBe(true)
   })
@@ -883,10 +883,9 @@ describe('override, overview and customers', () => {
   })
 })
 
-describe('staff WhatsApp login code (authentication template) is disabled', () => {
+describe('staff WhatsApp login code (authentication template)', () => {
   const OWNER = '+971521180001'
-  // Even with every template variable set, the method stays hidden and the routes refuse: no template is sent.
-  const base = () => ({ ...env, OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123', WA_OTP_TEMPLATE: 'login_code', TWILIO_SID: 'ACx', TWILIO_TOKEN: 'x', TWILIO_FROM: '+10000000000' } as unknown as Env)
+  const base = () => ({ ...env, OWNER_PHONE: OWNER, OWNER_SETUP_KEY: 'owner-setup-key-0123456789', WA_TOKEN: 't', WA_PHONE_NUMBER_ID: '123', WA_OTP_TEMPLATE: 'login_code' } as Env)
   let k = 0
   const hit = (method: string, path: string, body?: unknown, token?: string, e: Env = base()) => {
     const headers: Record<string, string> = { 'cf-connecting-ip': `10.7.${Math.floor(++k / 250)}.${k % 250}` }
@@ -894,27 +893,69 @@ describe('staff WhatsApp login code (authentication template) is disabled', () =
     if (token) headers.authorization = `Bearer ${token}`
     return app.fetch(new Request('https://api.test' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), e)
   }
-  const outbound: string[] = []
+  const sent: { to: string; code: string; template: string; lang: string }[] = []
   let owner = ''
   beforeAll(async () => {
+    const orig = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.startsWith('https://graph.facebook.com/')) {
+        const b = JSON.parse(String(init?.body))
+        sent.push({ to: b.to, code: b.template.components[0].parameters[0].text, template: b.template.name, lang: b.template.language.code })
+        return new Response('{}', { status: 200 })
+      }
+      return orig(input as RequestInfo, init)
+    }) as typeof fetch
     const { hotp } = await import('../src/totp')
     await env.DB.prepare('DELETE FROM staff_sessions').run(); await env.DB.prepare('DELETE FROM staff_passkeys').run(); await env.DB.prepare('DELETE FROM staff').run()
     const s = await (await hit('POST', '/staff/v1/auth/setup/start', { phone: OWNER, setupKey: 'owner-setup-key-0123456789' })).json() as { secret: string }
     owner = ((await (await hit('POST', '/staff/v1/auth/setup/confirm', { phone: OWNER, code: await hotp(s.secret, Math.floor(Date.now() / 30000)) })).json()) as { accessToken: string }).accessToken
     await hit('POST', '/staff/v1/team', { phone: '+971521180002', name: 'Noura', role: 'agent' }, owner)
   })
-  it('hides whatsappCode and refuses OTP request/verify without sending anything', async () => {
-    const orig = globalThis.fetch
-    globalThis.fetch = (async (input: RequestInfo | URL) => { outbound.push(String(input instanceof Request ? input.url : input)); return new Response('{}', { status: 200 }) }) as typeof fetch
-    try {
-      const m = await (await hit('GET', '/staff/v1/auth/methods')).json() as { whatsappCode: boolean; passkey: boolean; authenticator: boolean }
-      expect(m.whatsappCode).toBe(false); expect(m.passkey).toBe(true); expect(m.authenticator).toBe(true)
-      const r = await hit('POST', '/staff/v1/auth/otp/request', { phone: '+971521180002', language: 'en' })
-      expect(r.status).toBe(410); expect(await r.json()).toEqual({ error: 'otp_disabled' })
-      const v = await hit('POST', '/staff/v1/auth/otp/verify', { phone: '+971521180002', challengeId: crypto.randomUUID(), code: '123456' })
-      expect(v.status).toBe(410)
-    } finally { globalThis.fetch = orig }
-    expect(outbound).toEqual([]) // no WhatsApp template call, no Twilio call
+  it('reports which methods are configured', async () => {
+    const m = await (await hit('GET', '/staff/v1/auth/methods')).json() as { whatsappCode: boolean; passkey: boolean }
+    expect(m.whatsappCode).toBe(true); expect(m.passkey).toBe(true)
+    const none = await (await hit('GET', '/staff/v1/auth/methods', undefined, undefined, { ...env } as Env)).json() as { whatsappCode: boolean }
+    expect(none.whatsappCode).toBe(false)
+    expect((await hit('POST', '/staff/v1/auth/otp/request', { phone: '+971521180002' }, undefined, { ...env } as Env)).status).toBe(503)
+  })
+  it('sends the code to a member and signs them in once', async () => {
+    const r = await (await hit('POST', '/staff/v1/auth/otp/request', { phone: '+971521180002', language: 'en' })).json() as { challengeId: string }
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ to: '971521180002', template: 'login_code', lang: 'en' }); expect(sent[0]!.code).toMatch(/^\d{6}$/)
+    const wrong = sent[0]!.code === '000000' ? '111111' : '000000'
+    expect((await hit('POST', '/staff/v1/auth/otp/verify', { phone: '+971521180002', challengeId: r.challengeId, code: wrong })).status).toBe(401)
+    const ok = await hit('POST', '/staff/v1/auth/otp/verify', { phone: '+971521180002', challengeId: r.challengeId, code: sent[0]!.code })
+    expect(ok.status).toBe(200); expect((await ok.json() as { role: string }).role).toBe('agent')
+    expect((await hit('POST', '/staff/v1/auth/otp/verify', { phone: '+971521180002', challengeId: r.challengeId, code: sent[0]!.code })).status).toBe(401) // single use
+  })
+  it('does not reveal whether a number is on the team, and sends nothing to strangers', async () => {
+    const before = sent.length
+    const a = await hit('POST', '/staff/v1/auth/otp/request', { phone: '+971521189999' })
+    const b = await hit('POST', '/staff/v1/auth/otp/request', { phone: '+971521180002' })
+    expect(a.status).toBe(200); expect(b.status).toBe(200)
+    expect(Object.keys(await a.json() as object).sort()).toEqual(Object.keys(await b.json() as object).sort())
+    expect(sent.length).toBe(before + 1) // only the real member got a message
+  })
+  it('locks a challenge after 5 wrong guesses, even for the right code', async () => {
+    await hit('POST', '/staff/v1/team', { phone: '+971521180003', name: 'Layla', role: 'agent' }, owner)
+    const phone = '+971521180003'
+    const r = await (await hit('POST', '/staff/v1/auth/otp/request', { phone })).json() as { challengeId: string }
+    const code = sent[sent.length - 1]!.code
+    const wrong = code === '123456' ? '654321' : '123456'
+    for (let i = 0; i < 5; i++) expect((await hit('POST', '/staff/v1/auth/otp/verify', { phone, challengeId: r.challengeId, code: wrong })).status).toBe(401)
+    expect((await hit('POST', '/staff/v1/auth/otp/verify', { phone, challengeId: r.challengeId, code })).status).toBe(401)
+  })
+  it('caps code requests per number', async () => {
+    await hit('POST', '/staff/v1/team', { phone: '+971521180004', name: 'Huda', role: 'agent' }, owner)
+    const codes: number[] = []
+    for (let i = 0; i < 4; i++) codes.push((await hit('POST', '/staff/v1/auth/otp/request', { phone: '+971521180004' })).status)
+    expect(codes).toEqual([200, 200, 200, 429])
+  })
+  it('a staff code cannot be replayed through the customer login', async () => {
+    const row = await env.DB.prepare("SELECT id FROM otp_challenges WHERE purpose='staff' LIMIT 1").first<{ id: string }>()
+    const r = await hit('POST', '/v1/auth/otp/verify', { phone: '+971521180002', challengeId: row!.id, code: '123456' })
+    expect(r.status).toBe(401)
   })
 })
 
@@ -1646,6 +1687,14 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(mailbox.some((m) => m.to === 'sara.ali@example.com' && m.subject.includes('Welcome'))).toBe(true)
     expect((await P('/v1/auth/register', { name: 'Other', email: 'sara.ali@example.com', password: 'Second1234' })).status).toBe(409)
     expect((await P('/v1/auth/register', { name: 'Weak', email: 'weak@example.com', password: 'abc' })).status).toBe(400)
+    // an unconfirmed address cannot sign in or reset the password yet
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
+    const welcome = mailbox.find((m) => m.to === 'sara.ali@example.com')!
+    const link = /confirm\?token=([A-Za-z0-9_-]+)/.exec(welcome.html)![1]!
+    mailbox.length = 0
+    expect((await P('/v1/auth/reset/request', { email: 'sara.ali@example.com' })).status).toBe(200)
+    expect(mailbox).toHaveLength(0) // no reset code to an unconfirmed address
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(200)
     mailbox.length = 0
     expect((await P('/v1/auth/reset/request', { email: 'nobody@example.com' })).status).toBe(200) // same answer for an unknown address
@@ -1658,6 +1707,40 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'Newpass123' })).status).toBe(200)
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Another1234' })).status).toBe(401) // a used code never works twice
+  })
+  it('email change stays pending until the new address confirms; old address is notified and keeps working', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const P = (path: string, body: unknown, token = '') => asEnv(e, 'POST', path, token, json(body), { 'content-type': 'application/json' })
+    const reg = await P('/v1/auth/register', { name: 'Omar Change', email: 'omar.old@example.com', password: 'First1234', language: 'en' })
+    const { accessToken } = await reg.json() as { accessToken: string }
+    const link1 = /confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox.find((m) => m.to === 'omar.old@example.com')!.html)![1]!
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link1}`, '')).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(200)
+    mailbox.length = 0
+    // a stolen session tries to move the account to a new inbox
+    const patch = await asEnv(e, 'PATCH', '/v1/me', accessToken, json({ email: 'omar.new@example.com' }), { 'content-type': 'application/json' })
+    expect(patch.status).toBe(200); expect(await patch.json()).toMatchObject({ email_pending: true })
+    const me = await (await asEnv(e, 'GET', '/v1/me', accessToken)).json() as { user: { email_verified: boolean; email_pending: boolean } }
+    expect(me.user).toMatchObject({ email_verified: true, email_pending: true })
+    // confirmation link to the NEW address, security notice to the verified OLD address
+    expect(mailbox.some((m) => m.to === 'omar.new@example.com' && m.html.includes('/v1/email/confirm?token='))).toBe(true)
+    expect(mailbox.some((m) => m.to === 'omar.old@example.com' && m.subject.includes('Email change requested'))).toBe(true)
+    // until confirmation: new address cannot sign in or reset; old address still can
+    expect((await P('/v1/auth/login', { email: 'omar.new@example.com', password: 'First1234' })).status).toBe(401)
+    expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(200)
+    mailbox.length = 0
+    expect((await P('/v1/auth/reset/request', { email: 'omar.new@example.com' })).status).toBe(200)
+    expect(mailbox).toHaveLength(0)
+    // confirming the new address completes the change (re-request for a fresh link; mailbox was cleared)
+    const patch2 = await asEnv(e, 'PATCH', '/v1/me', accessToken, json({ email: 'omar.new@example.com' }), { 'content-type': 'application/json' })
+    expect(await patch2.json()).toMatchObject({ email_pending: true })
+    const link3 = /confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox.find((m) => m.to === 'omar.new@example.com')!.html)![1]!
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link3}`, '')).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'omar.new@example.com', password: 'First1234' })).status).toBe(200)
+    expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(401)
   })
   it('email: welcome email first with a confirmation link; the invoice is emailed once the customer accepts the quotation, only to a confirmed address', async () => {
     const { mailbox } = await import('../src/mail')
@@ -2358,7 +2441,14 @@ describe('email + password sign-in', () => {
   it('deleting the account removes the email and password, so sign-in stops working', async () => {
     const { json } = await login('+971521160005')
     await call('POST', '/v1/me/password', { token: json.accessToken, body: { password: pw } })
-    expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE' } })).status).toBe(200)
+    // re-authentication: an old session alone cannot delete the account; the password can
+    const me5 = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string } }
+    await env.DB.prepare('UPDATE sessions SET created_at=? WHERE user_id=?').bind(Date.now() - 3600_000, me5.user.id).run()
+    const noPw = await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE' } })
+    expect(noPw.status).toBe(401); expect(await noPw.json()).toEqual({ error: 'reauth_required' })
+    expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE', password: 'WrongPass2026' } })).status).toBe(401)
+    expect((await call('GET', '/v1/me', { token: json.accessToken })).status).toBe(200) // still alive
+    expect((await call('DELETE', '/v1/me', { token: json.accessToken, body: { confirm: 'DELETE', password: pw } })).status).toBe(200)
     expect((await signIn('u971521160005@example.test', pw)).status).toBe(401)
   })
   it('the WhatsApp confirmation message is written in the customer\'s language', async () => {
