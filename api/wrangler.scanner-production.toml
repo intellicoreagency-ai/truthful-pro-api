@@ -1,0 +1,29 @@
+# Production scanner Worker/container. Mirrors wrangler.scanner-staging.toml except for the
+# Worker name. The ClamAV signatures are bundled into the container image at build time and
+# clamd refuses a database older than 7 days (scanner-service/clamd.cloudflare.conf), so this
+# Worker must be redeployed at least weekly: see
+# .github/workflows/deploy-scanner.yml (manual dispatch + production environment
+# approval only; it never auto-runs).
+#
+# No public URL: the production API reaches this scanner only through the SCANNER_SERVICE
+# service binding in api/wrangler.toml. Do not add routes/workers.dev here.
+name = "truthful-scanner-production"
+main = "src/scannerContainer.ts"
+compatibility_date = "2026-12-19"
+workers_dev = false
+preview_urls = false
+
+[[containers]]
+class_name = "ScannerContainer"
+scheduling_policy = "durable_object"
+
+[containers.images.base]
+dockerfile = "../scanner-service/Dockerfile.cloudflare"
+
+[[durable_objects.bindings]]
+name = "SCANNER_CONTAINER"
+class_name = "ScannerContainer"
+
+[exports.ScannerContainer]
+type = "durable-object"
+storage = "sqlite"
