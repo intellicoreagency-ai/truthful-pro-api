@@ -32,6 +32,13 @@ migrations_dir = "migrations"
 binding = "DOCS"
 bucket_name = "truthful-pro-v2-documents"
 
+# Private service binding to the production scanner Worker/container (ClamAV /scan + OCR
+# /inspect). There is NO public SCANNER_URL: without this binding a deploy disconnects the
+# scanner and document checks stop. Mirrors [[env.staging.services]] below.
+[[services]]
+binding = "SCANNER_SERVICE"
+service = "truthful-scanner-production"
+
 # Secrets (never commit): wrangler secret put <NAME>
 #   PEPPER        random 32+ bytes, base64  (OTP + phone hashing)
 #   DATA_KEY      random 32 bytes, base64   (AES-GCM for phone + documents)
