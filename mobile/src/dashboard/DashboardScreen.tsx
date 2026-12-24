@@ -19,6 +19,7 @@ import {dateText,steps,type ClientRequest} from '../clientModel';
 import {inBucket,type Bucket} from './statusStyle';
 import {useTabBarHeight} from '../navigation/TabBarLayout';
 import {pick,tr,isRTL} from '../i18n';
+import {inputFontFor} from '../ui/fonts';
 
 type Lang=import('../i18n').Lang;
 export type SyncStatus='idle'|'syncing'|'error';
@@ -229,7 +230,7 @@ export function DashboardScreen({lang,records,drafts,syncStatus,loadedOnce,demo,
         <LuxCard reduce={reduce} radius={16} contentStyle={[s.search,{flexDirection:row}]}>
           <Icon name="search" size={18} color={colors.brand}/>
           <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(14,21,38,0.5)"
-            value={query} onChangeText={setQuery} returnKeyType="search" style={[s.searchInput,ar?{fontFamily:'CairoRegular',textAlign:'right',writingDirection:'rtl'}:{textAlign:'left'}]}/>
+            value={query} onChangeText={setQuery} returnKeyType="search" style={[s.searchInput,{fontFamily:inputFontFor(lang),textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'}]}/>
           {!!query&&<ScalePressable accessibilityRole="button" accessibilityLabel={t.clear} onPress={()=>setQuery('')} style={s.clear}><View pointerEvents="none"><Icon name="close" size={16} color={colors.muted}/></View></ScalePressable>}
         </LuxCard>
         {/* Four equal filter tiles: everything visible at once, in both directions (no sideways scrolling). */}

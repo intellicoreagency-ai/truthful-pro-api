@@ -19,7 +19,7 @@ type Props={
   blurTarget?:React.RefObject<React.ComponentRef<typeof View>|null>;
   /** Optional strip above the bar (e.g. the "Start request" call to action). */
   accessory?:React.ReactNode;
-  /** Label font per state (Cairo for Arabic, system font for English). */
+  /** Label font per state (per-language face from ui/fonts.ts). */
   labelFont:(selected:boolean)=>TextStyle;
   /** Right-to-left: the first tab (Home) sits on the right. */
   rtl?:boolean;

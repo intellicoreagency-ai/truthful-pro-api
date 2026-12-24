@@ -21,6 +21,7 @@ import {colors,layout,lux,radius,space,type} from './theme';
 import {LanguageButton} from './ui/LanguageButton';
 import {LiveHero} from './ui/LiveHero';
 import {pick,isRTL} from './i18n';
+import {inputFontFor} from './ui/fonts';
 
 export type Audience='individual'|'business'|'visitor';
 type Props={lang:Lang;onLanguage:()=>void;onServices:(audience:Audience)=>void;onSearch:(query:string)=>void;onNotifications:()=>void;alerts?:boolean};
@@ -143,7 +144,7 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
             <Icon name="search" size={20} color={colors.brand}/>
             <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" value={query} onChangeText={setQuery}
               accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(14,21,38,0.5)" returnKeyType="search" onSubmitEditing={search}
-              style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:ar?'CairoRegular':undefined}]}/>
+              style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)}]}/>
             {query.trim().length>0&&<ScalePressable accessibilityRole="button" accessibilityLabel={t.searchGo} onPress={search}
               style={styles.searchGo} rippleColor="rgba(255,255,255,0.3)">
               <LinearGradient colors={lux.orangeDeep} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>

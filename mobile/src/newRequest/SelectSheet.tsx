@@ -9,6 +9,7 @@ import {Icon} from '../Icons';
 import {Txt} from '../ui/Txt';
 import {COMMON,isRTL} from '../i18n';
 import {colors,layout,lux,onGlass,radius,space,type} from '../theme';
+import {inputFontFor} from '../ui/fonts';
 
 export type SheetItem={id:string;title:string;subtitle?:string};
 export type SheetSection={title?:string;items:SheetItem[]};
@@ -42,7 +43,7 @@ export function SelectSheet({visible,lang,title,sections,selectedId,searchPlaceh
         {searchPlaceholder?<View style={[s.search,{flexDirection:ar?'row-reverse':'row'}]}>
           <Icon name="search" size={18} color={onGlass.soft}/>
           <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={searchPlaceholder} placeholder={searchPlaceholder} placeholderTextColor={onGlass.placeholder}
-            value={q} onChangeText={setQ} style={[s.searchInput,ar?{fontFamily:'CairoRegular',textAlign:'right',writingDirection:'rtl'}:{textAlign:'left'}]}/>
+            value={q} onChangeText={setQ} style={[s.searchInput,{fontFamily:inputFontFor(lang),textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'}]}/>
         </View>:null}
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.list}>
           {filtered.map((sec,si)=><View key={si} style={s.section}>

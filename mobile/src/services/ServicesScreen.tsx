@@ -19,6 +19,7 @@ import {Entrance} from '../ui/Premium';
 import {LanguageButton} from '../ui/LanguageButton';
 import {pick,tr,isRTL} from '../i18n';
 import type {Audience} from '../HomeScreen';
+import {inputFontFor} from '../ui/fonts';
 
 const COPY={
   ar:{brand:'تروثفل برو',tagline:'خدمات تخليص المعاملات',languageA11y:'التبديل إلى الإنجليزية',profile:'حسابي',
@@ -123,7 +124,7 @@ export function ServicesScreen({lang,business,visitor,onAudience,query,onQuery,s
       <Icon name="search" size={20} color={colors.muted}/>
       <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" value={query} onChangeText={onQuery}
         accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor={onGlass.placeholder} returnKeyType="search" autoCorrect={false}
-        style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:ar?'CairoRegular':undefined}]}/>
+        style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)}]}/>
       {!!query&&<ScalePressable accessibilityRole="button" accessibilityLabel={t.clear} onPress={()=>onQuery('')} style={styles.clear}>
         <Icon name="close" size={16} color={colors.muted}/>
       </ScalePressable>}

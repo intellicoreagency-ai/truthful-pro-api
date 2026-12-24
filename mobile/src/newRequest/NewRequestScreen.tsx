@@ -16,6 +16,7 @@ import {toE164} from '../auth/phone';
 import {SelectSheet,type SheetSection} from './SelectSheet';
 import {pick,tr,isRTL} from '../i18n';
 import {warmScanner} from '../api';
+import {inputFontFor} from '../ui/fonts';
 
 type Lang=import('../i18n').Lang;
 /** What the customer chose and typed here. It is handed to the ONE request flow (RequestWizard) and given back if they return. */
@@ -216,7 +217,7 @@ function Field({lang,label,error,last,children}:{lang:Lang;label:string;error?:s
 function Input({lang,ltr,tall,...p}:{lang:Lang;ltr?:boolean;tall?:boolean}&React.ComponentProps<typeof TextInput>){
   const ar=isRTL(lang);
   return <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" placeholderTextColor={onGlass.placeholder} selectionColor={colors.brand}
-    {...p} style={[s.input,tall&&s.inputTall,ar?{fontFamily:'CairoRegular'}:null,{textAlign:ar?'right':'left',writingDirection:ltr?'ltr':ar?'rtl':'ltr'}]}/>;
+    {...p} style={[s.input,tall&&s.inputTall,{fontFamily:inputFontFor(lang)},{textAlign:ar?'right':'left',writingDirection:ltr?'ltr':ar?'rtl':'ltr'}]}/>;
 }
 function Err({lang,children}:{lang:Lang;children:React.ReactNode}){return <Txt lang={lang} style={s.fieldError}>{children}</Txt>}
 

@@ -8,6 +8,7 @@ import {GoldText,ScalePressable} from '../ui/Premium';
 import {Icon,type IconName} from '../Icons';
 import {colors,glass,layout,lux,authGlass,radius,space,type} from '../theme';
 import {LanguageButton} from '../ui/LanguageButton';
+import {textStyleFor,inputFontFor} from '../ui/fonts';
 import type {Lang} from './copy';
 
 const cover=require('../../assets/brand/cover-dubai.jpg'); // the approved Dubai cover, full screen behind the glass
@@ -15,17 +16,18 @@ const cover=require('../../assets/brand/cover-dubai.jpg'); // the approved Dubai
 export type AuthText=React.ComponentType<{lang:Lang;children:React.ReactNode;style?:object;numberOfLines?:number}>;
 
 /**
- * Text for the auth screens. Arabic: Cairo (Regular / SemiBold / Bold by fontWeight). English: the platform system font
- * (San Francisco / SF Pro on iOS, Roboto on Android): Apple's font is only licensed as the system font, so it is never bundled.
+ * Text for the auth screens. The face per language (IBM Plex Sans Arabic / Noto
+ * Nastaliq Urdu / Manrope / system Chinese, display faces for large titles) and
+ * the safe line heights live in ../ui/fonts.ts.
  */
 export const AText:AuthText=({lang,children,style,numberOfLines})=>{
-  const w=String((StyleSheet.flatten(style) as {fontWeight?:string}|undefined)?.fontWeight??'400');
+  const flat=StyleSheet.flatten(style) as {fontWeight?:string;fontSize?:number;lineHeight?:number}|undefined;
   const ar=isRTL(lang);
   return <Text maxFontSizeMultiplier={layout.maxFontScale} numberOfLines={numberOfLines}
     style={[{color:glass.text,textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'},style,
-      ar?{fontFamily:['700','800','900','bold'].includes(w)?'CairoBold':w==='600'?'CairoSemiBold':'CairoRegular',fontWeight:'normal'}:null]}>{children}</Text>;
+      textStyleFor(lang,flat)]}>{children}</Text>;
 };
-export const inputFontFor=(lang:Lang)=>isRTL(lang)?'CairoRegular':undefined;
+export {inputFontFor};
 
 /** Android needs the content behind the glass wrapped in a BlurTargetView; elsewhere a plain View (iOS/web blur what is behind natively). */
 const Backdrop=(Platform.OS==='android'?BlurTargetView:View) as typeof View;
