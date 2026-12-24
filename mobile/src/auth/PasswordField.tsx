@@ -7,7 +7,9 @@ import {authCopy,type Lang} from './copy';
 import {authGlass,layout} from '../theme';
 import {pick} from '../i18n';
 
-/** Password input with a show/hide button. `isNew` asks the keyboard/password manager for a new password. */
+/** Password input with a show/hide button. `isNew` asks the keyboard/password manager for a new password.
+ *  The new-password placeholder (copy.ts `passwordPh`) is kept short in every language so it fits between
+ *  the lock and eye icons without clipping; the field's line-height fix lives in AuthKit's input style. */
 export function PasswordField({lang,Text,label,value,onChangeText,error,hint,isNew=false,onSubmitEditing}:{lang:Lang;Text?:AuthText;label:string;value:string;onChangeText:(v:string)=>void;error?:string|null;hint?:string;isNew?:boolean;onSubmitEditing?:()=>void}){
   const t=pick(authCopy,lang);
   const [shown,setShown]=useState(false);

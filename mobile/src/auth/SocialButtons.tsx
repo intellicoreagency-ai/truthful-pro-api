@@ -1,6 +1,6 @@
-import React,{useState} from 'react';
+import React from 'react';
 import {isRTL} from '../i18n';
-import {StyleSheet,View} from 'react-native';
+import {Platform,StyleSheet,View} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {ScalePressable} from '../ui/Premium';
 import {authGlass,space,type} from '../theme';
@@ -17,35 +17,36 @@ const GoogleLogo=()=><Svg width={22} height={22} viewBox="0 0 48 48">
   <Path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
 </Svg>;
 
-const orText:Record<Lang,{login:string;register:string;soon:string;bio:string}>={
-  ar:{login:'أو تابع باستخدام',register:'أو سجّل باستخدام',soon:'الدخول عبر جوجل وأبل متاح قريباً.',bio:'البصمة'},
-  en:{login:'Or continue with',register:'Or sign up with',soon:'Google and Apple sign-in are coming soon.',bio:'Fingerprint'},
-  ru:{login:'Или продолжить через',register:'Или зарегистрироваться через',soon:'Вход через Google и Apple скоро появится.',bio:'Отпечаток'},
-  zh:{login:'或使用以下方式继续',register:'或使用以下方式注册',soon:'Google 和 Apple 登录即将推出。',bio:'指纹'},
-  fr:{login:'Ou continuer avec',register:"Ou s'inscrire avec",soon:'La connexion Google et Apple arrive bientôt.',bio:'Empreinte'},
-  ur:{login:'یا اس کے ساتھ جاری رکھیں',register:'یا اس کے ساتھ رجسٹر کریں',soon:'گوگل اور ایپل سے لاگ ان جلد دستیاب ہوگا۔',bio:'فنگر پرنٹ'},
+const orText:Record<Lang,{login:string;register:string;bio:string}>={
+  ar:{login:'أو تابع باستخدام',register:'أو سجّل باستخدام',bio:'البصمة'},
+  en:{login:'Or continue with',register:'Or sign up with',bio:'Fingerprint'},
+  ru:{login:'Или продолжить через',register:'Или зарегистрироваться через',bio:'Отпечаток'},
+  zh:{login:'或使用以下方式继续',register:'或使用以下方式注册',bio:'指纹'},
+  fr:{login:'Ou continuer avec',register:"Ou s'inscrire avec",bio:'Empreinte'},
+  ur:{login:'یا اس کے ساتھ جاری رکھیں',register:'یا اس کے ساتھ رجسٹر کریں',bio:'فنگر پرنٹ'},
 };
 
-/** "Continue with Apple / Google / fingerprint": frosted-glass buttons. Shown always (owner, 11 Dec 2026); Apple and Google
- *  say "coming soon" until socialReady (client id for the platform). The fingerprint button appears when `onBio` is given. */
+/** "Continue with Google / fingerprint": frosted-glass buttons. Only functional options are shown: a provider
+ *  renders only when socialReady for this platform (Google on web; Apple hidden until it is configured — see
+ *  social.ts), and the fingerprint button never renders on web, where biometricSupported() is always false.
+ *  With nothing functional to offer, the whole block (divider included) is omitted. */
 export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Text?:AuthText;mode:'login'|'register';onPress:(p:SocialProvider)=>void;onBio?:()=>void;busy?:boolean}){
   const T=AText;
   const ar=isRTL(lang);
-  const [soon,setSoon]=useState(false);
   const btn=(key:string,label:string,logo:React.ReactNode,press:()=>void)=>
     <ScalePressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press} rippleColor="rgba(255,255,255,0.2)" style={[s.btn,{flexDirection:ar?'row-reverse':'row'}]}>
       <View pointerEvents="none" style={[s.inner,{flexDirection:ar?'row-reverse':'row'}]}>{logo}<T lang={lang} style={s.label}>{label}</T></View>
     </ScalePressable>;
-  const social=(p:SocialProvider)=>()=>{if(socialReady(p))onPress(p);else setSoon(true);};
+  const showBio=!!onBio&&Platform.OS!=='web';
+  const providers=(['google','apple'] as SocialProvider[]).filter(socialReady);
+  if(!showBio&&providers.length===0)return null;
   return <View style={s.wrap}>
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>
       {/* owner's order, 11 Dec 2026: fingerprint, Google, Apple (first is at the reading start) */}
-      {onBio?btn('bio',orText[lang].bio,<Icon name="fingerprint" size={22} color="#FFFFFF"/>,onBio):null}
-      {btn('google','Google',<GoogleLogo/>,social('google'))}
-      {btn('apple','Apple',<AppleLogo/>,social('apple'))}
+      {showBio?btn('bio',orText[lang].bio,<Icon name="fingerprint" size={22} color="#FFFFFF"/>,onBio!):null}
+      {providers.map(p=>btn(p,p==='google'?'Google':'Apple',p==='google'?<GoogleLogo/>:<AppleLogo/>,()=>onPress(p)))}
     </View>
-    {soon?<View accessibilityLiveRegion="polite"><T lang={lang} style={s.or}>{orText[lang].soon}</T></View>:null}
   </View>;
 }
 const s=StyleSheet.create({
@@ -54,7 +55,8 @@ const s=StyleSheet.create({
   line:{flex:1,height:1,backgroundColor:'rgba(255,255,255,0.35)'},
   or:{fontSize:type.footnote,color:authGlass.soft,textAlign:'center'},
   row:{gap:space.sm},
-  btn:{flex:1,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
-  inner:{alignItems:'center',gap:space.sm},
-  label:{fontSize:type.subhead,fontWeight:'600',color:authGlass.text,textAlign:'center'},
+  btn:{flex:1,minWidth:0,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
+  // the label may shrink and wrap inside the button (long fingerprint words) instead of overflowing it
+  inner:{alignItems:'center',justifyContent:'center',flexWrap:'wrap',flexShrink:1,minWidth:0,maxWidth:'100%',gap:space.sm,paddingVertical:space.xs},
+  label:{fontSize:type.subhead,lineHeight:type.subhead*1.3,fontWeight:'600',color:authGlass.text,textAlign:'center',flexShrink:1,minWidth:0},
 });
