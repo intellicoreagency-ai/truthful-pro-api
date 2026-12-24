@@ -352,10 +352,15 @@ describe('whatsapp verification (free, user-initiated)', () => {
     const token = ((await reg.json()) as { accessToken: string }).accessToken
     const phone = '+971521120013'
     const startLink = async (tok: string, ph: string) => fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ phone: ph, language: 'en' }) })
-    const s = await (await startLink(token, phone)).json() as { challengeId: string; pollToken: string; code: string }
+    const s = await (await startLink(token, phone)).json() as { challengeId: string; pollToken: string; code: string; link: string }
+    expect(decodeURIComponent(s.link)).toContain('Do not send this message if someone else asked you to')
     await inbound('971521120013', s.code)
     const pollLink = await fetchWa('/v1/me/phone/wa/poll', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone }) })
-    expect(await pollLink.json()).toEqual({ status: 'linked' })
+    expect(await pollLink.json()).toEqual({ status: 'code_required' }) // the message alone never links
+    const linkCode = replyCodes.get('971521120013')!
+    expect(linkCode).toMatch(/^\d{6}$/)
+    const verifyLink = await fetchWa('/v1/me/phone/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ challengeId: s.challengeId, pollToken: s.pollToken, phone, code: linkCode }) })
+    expect(await verifyLink.json()).toEqual({ status: 'linked' })
     // now WhatsApp sign-in reaches the same account
     const s2 = await start(phone)
     await inbound('971521120013', s2.j.code)
@@ -400,6 +405,85 @@ describe('whatsapp verification (free, user-initiated)', () => {
     expect((await pollRaw(s.j, phone)).status).toBe('code_required')
     await env.DB.prepare('UPDATE wa_challenges SET reply_expires_at=? WHERE id=?').bind(Date.now() - 1000, s.j.challengeId).run()
     expect((await pollRaw(s.j, phone)).status).toBe('expired')
+  })
+  it('attacker scenario: a link started in the attacker account cannot complete without the code replied to the victim', async () => {
+    const phone = '+971521120017' // victim number, not linked to any account yet
+    const atkReg = await call('POST', '/v1/auth/register', { body: { name: 'Attacker', email: 'link-attacker@example.test', password: 'LinkPass2026', language: 'en' } })
+    const atkToken = ((await atkReg.json()) as { accessToken: string }).accessToken
+    const startLink = async (tok: string) => (await (await fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ phone, language: 'en' }) })).json()) as { challengeId: string; pollToken: string; code: string; link: string }
+    const pollLink = async (tok: string, ch: { challengeId: string; pollToken: string }) =>
+      (await (await fetchWa('/v1/me/phone/wa/poll', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ challengeId: ch.challengeId, pollToken: ch.pollToken, phone }) })).json()) as { status: string }
+    const verifyLink = (tok: string, ch: { challengeId: string; pollToken: string }, code: string) =>
+      fetchWa('/v1/me/phone/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ challengeId: ch.challengeId, pollToken: ch.pollToken, phone, code }) })
+    const atk = await startLink(atkToken)
+    expect(decodeURIComponent(atk.link)).toContain('Do not send this message if someone else asked you to')
+    await inbound('971521120017', atk.code) // victim is tricked into sending the forwarded message
+    expect((await pollLink(atkToken, atk)).status).toBe('code_required') // not linked
+    const victimCode = replyCodes.get('971521120017')!
+    expect(victimCode).toMatch(/^\d{6}$/)
+    const wrong = victimCode === '000000' ? '111111' : '000000'
+    expect((await verifyLink(atkToken, atk, wrong)).status).toBe(401)
+    expect((await pollLink(atkToken, atk)).status).toBe('code_required')
+    // the number is still free: its real owner can link it to their own account with their own reply code
+    const ownReg = await call('POST', '/v1/auth/register', { body: { name: 'Victim', email: 'link-victim@example.test', password: 'LinkPass2026', language: 'en' } })
+    const ownToken = ((await ownReg.json()) as { accessToken: string }).accessToken
+    const own = await startLink(ownToken)
+    await inbound('971521120017', own.code)
+    expect((await pollLink(ownToken, own)).status).toBe('code_required')
+    const ownCode = replyCodes.get('971521120017')!
+    expect(await (await verifyLink(ownToken, own, ownCode)).json()).toEqual({ status: 'linked' })
+    // and now the attacker's challenge can never take it, even with the victim's first code
+    expect((await verifyLink(atkToken, atk, victimCode)).status).toBe(409)
+  })
+  it('changing the password in-account and changing the number both clear known devices', async () => {
+    const reg = await call('POST', '/v1/auth/register', { body: { name: 'Devices', email: 'link-devices@example.test', password: 'LinkPass2026', language: 'en' } })
+    let token = ((await reg.json()) as { accessToken: string }).accessToken
+    const uid = ((await (await call('GET', '/v1/me', { token })).json()) as { user: { id: string } }).user.id
+    const known = async () => (await env.DB.prepare('SELECT COUNT(*) n FROM known_devices WHERE user_id=?').bind(uid).first<{ n: number }>())!.n
+    const link = async (tok: string, ph: string) => {
+      const ch = (await (await fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ phone: ph, language: 'en' }) })).json()) as { challengeId: string; pollToken: string; code: string }
+      await inbound(ph.replace('+', ''), ch.code)
+      const code = replyCodes.get(ph.replace('+', ''))!
+      const r = await fetchWa('/v1/me/phone/wa/verify-code', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify({ challengeId: ch.challengeId, pollToken: ch.pollToken, phone: ph, code }) })
+      expect(await r.json()).toEqual({ status: 'linked' })
+    }
+    const phoneA = '+971521120018', phoneB = '+971521120019'
+    await link(token, phoneA)
+    const s1 = await start(phoneA, 'device-clear-0000001')
+    await inbound('971521120018', s1.j.code)
+    const done1 = await poll(s1.j, phoneA) // types the reply code, device becomes known
+    expect(done1.status).toBe('verified'); token = done1.accessToken!
+    expect(await known()).toBe(1)
+    // in-account password change un-trusts the device
+    expect((await call('POST', '/v1/me/password', { token, body: { password: 'NewLinkPass2026', currentPassword: 'LinkPass2026' } })).status).toBe(200)
+    expect(await known()).toBe(0)
+    const s2 = await start(phoneA, 'device-clear-0000001')
+    await inbound('971521120018', s2.j.code)
+    expect((await pollRaw(s2.j, phoneA)).status).toBe('code_required') // same device, code needed again
+    const done2 = await poll(s2.j, phoneA)
+    expect(done2.status).toBe('verified'); token = done2.accessToken!
+    expect(await known()).toBe(1)
+    // changing the number un-trusts the device too
+    await link(token, phoneB)
+    expect(await known()).toBe(0)
+    const s3 = await start(phoneB, 'device-clear-0000001')
+    await inbound('971521120019', s3.j.code)
+    expect((await pollRaw(s3.j, phoneB)).status).toBe('code_required')
+  })
+  it('the link message carries the warning in all 6 app languages', async () => {
+    const reg = await call('POST', '/v1/auth/register', { body: { name: 'Langs', email: 'link-langs@example.test', password: 'LinkPass2026', language: 'en' } })
+    const token = ((await reg.json()) as { accessToken: string }).accessToken
+    const warnings: Record<string, string> = {
+      ar: 'لا ترسل هذه الرسالة إذا طلبها منك شخص آخر', en: 'Do not send this message if someone else asked you to',
+      ru: 'Не отправляйте это сообщение', zh: '请不要发送', fr: "N'envoyez pas ce message", ur: 'تو نہ بھیجیں',
+    }
+    let i = 0
+    for (const [lang, warning] of Object.entries(warnings)) {
+      const r = await fetchWa('/v1/me/phone/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ phone: `+97152112003${i++}`, language: lang }) })
+      const j = await r.json() as { link: string; code: string }
+      expect(decodeURIComponent(j.link), lang).toContain(warning)
+      expect(decodeURIComponent(j.link), lang).toContain(j.code)
+    }
   })
   it('linking a number needs a fresh session (older than 15 minutes must re-authenticate)', async () => {
     const reg = await call('POST', '/v1/auth/register', { body: { name: 'Reauth Test', email: 'reauth-wa@example.test', password: 'LinkPass2026', language: 'en' } })
