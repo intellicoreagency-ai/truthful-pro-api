@@ -199,6 +199,21 @@ describe('files', () => {
     const up = await call('PUT', `/v1/requests/${id}/files`, { token: a.accessToken, raw: pdf(), headers: { 'x-file-name': encodeURIComponent('../../etc/pass‮wd.pdf') } })
     expect((await up.json() as { name: string }).name).toBe('passwd.pdf')
   })
+  it('a malformed percent-escape in x-file-name never 500s and leaves no orphan object', async () => {
+    const a = (await login('+971521110025')).json
+    const { id } = await (await call('POST', '/v1/requests', { token: a.accessToken, body: { serviceId: 'emirates-id' } })).json() as { id: string }
+    for (const bad of ['100%.pdf', '%E0%A4%A.pdf', '%.pdf']) {
+      const up = await call('PUT', `/v1/requests/${id}/files`, { token: a.accessToken, raw: pdf(), headers: { 'x-file-name': bad } })
+      expect(up.status).toBe(201)
+      const f = await up.json() as { id: string; name: string }
+      expect(f.name).toBe(bad) // raw fallback, sanitised
+      expect((await call('GET', `/v1/files/${f.id}`, { token: a.accessToken })).status).toBe(200)
+    }
+    // every stored object has a database row: nothing was put in R2 before the name was decoded
+    const keys = (await env.DOCS.list()).objects.map((o) => o.key)
+    const rows = (await env.DB.prepare('SELECT r2_key FROM request_files WHERE deleted_at IS NULL').all<{ r2_key: string }>()).results.map((r) => r.r2_key)
+    expect(keys.filter((k) => !rows.includes(k))).toEqual([])
+  })
 })
 
 describe('privacy rights', () => {
@@ -1376,15 +1391,18 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const fid = ((await up.json()) as { id: string }).id
     expect((await env.DB.prepare('SELECT scan_status s FROM request_files WHERE id=?').bind(fid).first<{ s: string }>())!.s).toBe('pending')
     expect((await hit('GET', `/staff/v1/files/${fid}`, undefined, owner)).status).toBe(423)
-    expect((await hit('GET', `/v1/files/${fid}`, undefined, cust)).status).toBe(200) // the customer may fetch back their own upload
+    const custDl = await hit('GET', `/v1/files/${fid}`, undefined, cust)
+    expect(custDl.status).toBe(423) // same gate as staff: pending is not clean, even for the owner
+    expect((await custDl.json() as { error: string }).error).toBe('scan_pending')
     expect((await hit('POST', `/staff/v1/files/${fid}/extracted`, { docType: 'passport', expiry: '2035-01-01' }, owner)).status).toBe(423)
     expect((await hit('POST', `/staff/v1/files/${fid}/checks`, { ruleCode: 'name_match', outcome: 'fail' }, owner)).status).toBe(423)
     await toReview(id)
     const gate = await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'ready_for_authority' }, owner)
     expect(gate.status).toBe(409); expect((await gate.json() as { error: string }).error).toBe('scan_pending')
     // a pending delivery file cannot be published either
-    const staged = await asEnv(noScan, 'PUT', `/staff/v1/requests/${id}/files?kind=final`, owner, pdf(), { 'x-file-name': 'f.pdf' })
-    expect(staged.status).toBe(201)
+    const staged = await asEnv(noScan, 'PUT', `/staff/v1/requests/${id}/files?kind=final`, owner, pdf(), { 'x-file-name': '100%.pdf', 'x-file-label': '%E0%A4%A' })
+    expect(staged.status).toBe(201) // malformed escapes in name/label never 500 (decoded safely before the R2 put)
+    expect(((await staged.clone().json()) as { name: string }).name).toBe('100%.pdf')
     const pub = await hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, {}, owner)
     expect(pub.status).toBe(409); expect((await pub.json() as { error: string }).error).toBe('scan_pending')
   })
