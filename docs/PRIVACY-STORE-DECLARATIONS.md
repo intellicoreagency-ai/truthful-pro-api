@@ -11,12 +11,33 @@ flags at the bottom are resolved.
 - Controller: Truthful Clearance Services LLC, Dubai, UAE.
 - Privacy contact: support@truthfulclearance.com; WhatsApp +971585144005;
   phone +971525949522.
-- No sale of personal data. No sharing for advertising/marketing. Government
-  sharing only with UAE government/official bodies for the client's
-  transaction. Processors only: Cloudflare (hosting/DB/encrypted storage),
-  Brevo (account email/invoices/newsletter), Formspree (website forms),
-  Twilio (SMS verification code), Meta WhatsApp (contact / sign-in code),
-  Google & Apple (sign-in, name + email + provider ID only).
+- No sale of personal data. No sharing for third-party advertising and no
+  advertising profiles. Government sharing only with UAE
+  government/official bodies for the client's transaction. Processors only:
+  Cloudflare (hosting/DB/encrypted storage), Brevo (account email/invoices;
+  Web SDK on the website only after explicit cookie consent), Formspree
+  (website contact forms), Meta WhatsApp (client-initiated conversations
+  only, including a verification code the client requests in that
+  conversation — no WhatsApp Authentication-template messages, no Twilio,
+  no SMS verification codes), Google (Google Tag Manager / Google
+  Analytics 4 on the website only after explicit cookie consent; sign-in),
+  Apple (sign-in; Google/Apple sign-in = name + email + provider ID only).
+- Website cookies/analytics: Google Tag Manager, the Google Analytics 4
+  tags loaded through it and the Brevo Web SDK load only after explicit
+  consent in the cookie banner; "Reject" is as prominent and easy as
+  "Accept"; rejecting or making no choice keeps them off; the choice can
+  be changed/withdrawn via the "Cookie settings" link; there is no Google
+  Tag Manager <noscript> iframe. This is website-only — it does not change
+  the app declarations below (no analytics/ads SDK in the app).
+- Newsletter: the sign-up form is currently hidden; no new newsletter
+  subscriptions are collected through the website (earlier subscribers may
+  unsubscribe).
+- Retention: the 12-month period applies only to website contact-form
+  enquiries that do not become a transaction (12 months after last
+  contact); it does not apply to app requests or to quotations/invoices/
+  receipts/payment records. Currently report-only: enquiries older than
+  12 months are identified/reported, automatic deletion is not yet in
+  operation (policy section 8 says so).
 - No advertising or third-party analytics SDK in the app; no cross-app
   tracking; no location, contacts or microphone. Camera/photo library only
   on user choice. Biometrics stay on device; passkey = public key only.
@@ -64,28 +85,37 @@ advertising. Privacy policy URL: the published /privacy page.
 - User data deletion instructions URL: truthfulclearance.com/delete-account
   (policy section 13 also covers data received via Meta).
 - Contact email: support@truthfulclearance.com.
-- WhatsApp use: client-initiated contact and, where configured, authentication
-  template codes; no marketing messages without opt-in.
+- WhatsApp use: client-initiated contact only, including a verification
+  code the client requests in a conversation they started. No WhatsApp
+  Authentication-template messages, no Twilio/SMS codes, no marketing
+  messages without opt-in.
 
 ## Flags — resolve before publishing (code vs policy)
 
-1. Website code (`website/contact-us.html` and likely other Framer pages)
-   loads Google Tag Manager (GTM-57BHZC3C) and the Brevo Web SDK. These may
-   set cookies and collect device/browsing data, contradicting a "no
-   analytics/tracking" claim for the website. Policy section 11 carries a
-   bracketed warning: remove them, or add prior consent for non-essential
-   cookies and list every tag/purpose. The app itself has no such SDK.
+1. Cookie gate must actually be live before this policy is published:
+   Google Tag Manager (GTM-57BHZC3C), its Google Analytics 4 tags and the
+   Brevo Web SDK load only after explicit consent, "Reject" equal to
+   "Accept", a working "Cookie settings" change/withdraw link, and no GTM
+   <noscript> iframe — on every website page, not only
+   `website/contact-us.html`. Verify the GTM container contains no tags
+   beyond GA4 (any extra tag/purpose must be listed in section 11), and
+   that nothing fires before consent / after rejection or withdrawal.
+   The app itself has no such SDK.
 2. First-touch campaign attribution (`mobile/src/attribution*.ts`, utm tag
    stored on device, attached to requests) and the hidden utm fields in the
    website form are now disclosed (sections 3/4/11) — keep them only if the
    owner wants channel measurement.
-3. Twilio SMS OTP and Meta WhatsApp OTP are now named processors; confirm
-   which are actually enabled in production and drop any that are not.
-4. Newsletter signup (Formspree form + Brevo) is marketing by consent;
-   confirm double opt-in/unsubscribe handling before relying on section 4.
-5. Contact-form retention "12 months after last contact" (section 8) is a
-   proposal — owner to confirm, and to confirm Formspree/Brevo retention
-   settings match it.
+3. WhatsApp verification is client-initiated only: confirm no
+   Authentication template is configured/sent and no Twilio/SMS code path
+   is enabled in production, matching sections 5/14.
+4. Newsletter sign-up form is hidden: confirm it is hidden on every page
+   and no new subscriptions are collected; earlier subscribers'
+   unsubscribe handling must still work.
+5. Website-enquiry retention (section 8) is report-only: enquiries older
+   than 12 months (not converted; app requests and invoices excluded) are
+   identified/reported but not yet automatically deleted. Activate
+   deletion (and match Formspree/Brevo retention settings) before
+   publishing, or keep the report-only wording in section 8.
 6. EU/EEA clients: GDPR Art. 27 EU representative may be required if EU
    clients are targeted regularly; none is named in the policy. Owner/legal
    to decide. Transfer safeguards (SCCs etc.) with processors to be verified.
