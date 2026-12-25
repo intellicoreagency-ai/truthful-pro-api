@@ -10,7 +10,6 @@ import {Entrance,GoldText,LuxCard,ScalePressable} from './Premium';
 import {Icon,type IconName} from '../Icons';
 import {Txt,type Lang} from './Txt';
 import {colors,layout,lux,master,onGlass,radius,space,type} from '../theme';
-import {MasterButtonBackground} from './MasterButtonBackground';
 import {ScrollView} from '../navigation/TabBarLayout';
 import {statusLabels,steps,type Status} from '../clientModel';
 import {statusTone} from '../dashboard/statusStyle';
@@ -98,7 +97,7 @@ export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
     disabled={off} onPress={onPress} rippleColor={primary?'rgba(26,21,8,0.18)':undefined}
     style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,goldArrow&&g.arrowEdge,off&&g.disabled]}>
-    {primary&&<MasterButtonBackground/>}
+    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:14}]}/>}
     {primary?null:<GlassFill radius={14}/>}
     {goldArrow&&<View pointerEvents="none" style={[g.arrowTrack,{flexDirection:rowFor(lang)}]}>
       <LinearGradient colors={['#241E12','#1A1508']} start={{x:0,y:0}} end={{x:0,y:1}} style={g.goldArrow}><Icon name={isRTL(lang)?'back':'next'} size={20} color="#E8CF94"/></LinearGradient>
@@ -106,28 +105,6 @@ export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,
     <View pointerEvents="none" style={[g.buttonInner,goldArrow&&g.royalButtonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
       {!!label&&<Txt lang={lang} bold style={{...g.buttonText,color:fg}}>{label}</Txt>}
-    </View>
-  </ScalePressable>;
-}
-
-
-/** Start-your-application master CTA: option 5 exactly — tall silk-gold pill,
- * Arabic line with reading-direction arrow over the English line, as on the
- * owner-confirmed reference board (25 Dec 2026). */
-export function StartApplicationButton({lang,onPress,disabled,busy}:{lang:Lang;onPress:()=>void;disabled?:boolean;busy?:boolean}){
-  const ar=isRTL(lang),off=!!disabled||!!busy;
-  return <ScalePressable accessibilityRole="button" accessibilityLabel={ar?'ابدأ معاملتك':'Start Your Application'}
-    accessibilityState={{disabled:off,busy:!!busy}} disabled={off} onPress={onPress}
-    rippleColor="rgba(26,21,8,0.18)" style={[g.startApp,off&&g.disabled]}>
-    <MasterButtonBackground/>
-    <View pointerEvents="none" style={g.startAppInner}>
-      {busy?<ActivityIndicator color={master.text}/>:<>
-        <View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:10}}>
-          <Txt lang={lang} bold style={g.startAppAr}>{ar?'ابدأ معاملتك':'Start Your Application'}</Txt>
-          <Icon name={ar?'back':'next'} size={20} color={master.text}/>
-        </View>
-        <Txt lang={lang} style={g.startAppEn}>{ar?'Start Your Application':'ابدأ معاملتك'}</Txt>
-      </>}
     </View>
   </ScalePressable>;
 }
@@ -329,7 +306,7 @@ export const g=StyleSheet.create({
   button:{minHeight:52,borderRadius:14,borderCurve:'continuous',justifyContent:'center',overflow:clipForShadow},
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
-  primary:{minHeight:64,borderRadius:radius.pill,backgroundColor:'#E4AD46',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
+  primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
   arrowEdge:{borderColor:'rgba(201,164,92,0.4)'},
   royalButtonInner:{paddingHorizontal:48},
   arrowTrack:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:5},
@@ -338,10 +315,6 @@ export const g=StyleSheet.create({
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   glass:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
-  startApp:{minHeight:92,borderRadius:radius.pill,backgroundColor:'#E4AD46',justifyContent:'center',overflow:'hidden',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
-  startAppInner:{alignItems:'center',justifyContent:'center',gap:2,paddingHorizontal:space.xl,paddingVertical:space.md},
-  startAppAr:{fontSize:28,lineHeight:36,color:master.text,textAlign:'center'},
-  startAppEn:{fontSize:17,lineHeight:22,fontFamily:Platform.select({ios:'Georgia',android:'serif',default:'Georgia,serif'}),color:master.text,textAlign:'center'},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',

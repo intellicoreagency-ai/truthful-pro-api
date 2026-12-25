@@ -14,7 +14,7 @@ import {Icon} from './Icons';
 import {ContactGlyph,officialLogo} from './ReferenceUI';
 import {ServiceGlyph} from './ui/ServiceGlyph';
 import {Txt,type Lang} from './ui/Txt';
-import {GlassBackdrop,rowFor,StartApplicationButton,useReduceTransparency} from './ui/Glass';
+import {GlassBackdrop,rowFor,useReduceTransparency} from './ui/Glass';
 import {Entrance,GoldBadge,GoldText,LuxCard,ScalePressable} from './ui/Premium';
 import {useTabBarHeight} from './navigation/TabBarLayout';
 import {colors,layout,lux,radius,space,type} from './theme';
@@ -160,15 +160,12 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
           <Txt lang={lang} style={styles.lead}>{t.heroBody}</Txt>
         </Entrance>
 
-        {/* Start your application — owner-confirmed master button, option 5 */}
-        <Entrance index={2}><StartApplicationButton lang={lang} onPress={()=>onServices('individual')}/></Entrance>
-
         {/* Services */}
-        <Entrance index={3}><View accessibilityRole="header"><Txt lang={lang} bold style={styles.section}>{t.services}</Txt></View></Entrance>
+        <Entrance index={2}><View accessibilityRole="header"><Txt lang={lang} bold style={styles.section}>{t.services}</Txt></View></Entrance>
         {(['individual','business','visitor'] as const).map((audience,i)=>{
           const business=audience==='business';
           const title=business?t.business:audience==='visitor'?t.visitors:t.individuals,body=business?t.businessBody:audience==='visitor'?t.visitorsBody:t.individualsBody;
-          return <Entrance key={audience} index={4+i}>
+          return <Entrance key={audience} index={3+i}>
             <ScalePressable accessibilityRole="button" accessibilityLabel={`${title}${ar?'، ':', '}${body}`} onPress={()=>onServices(audience)} style={styles.servicePress}>
               <LuxCard reduce={reduce} contentStyle={[styles.service,{flexDirection:row}]}>
                 <LinearGradient colors={lux.goldBadge} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.artFrame}>
@@ -185,7 +182,7 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
         })}
 
         {/* Concierge */}
-        <Entrance index={7}>
+        <Entrance index={6}>
           <View style={styles.conciergeShadow}>
             <LinearGradient colors={lux.goldBright} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.conciergeBorder}>
               <LinearGradient colors={[lux.espressoSoft,lux.espresso]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.concierge}>
