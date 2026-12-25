@@ -20,8 +20,21 @@ export async function recordTransition(env: Env, p: { requestId: string; from: s
       .bind(newId(), p.requestId, p.from, p.to, p.actor.kind, p.actor.id, now, p.reason?.slice(0, 300) ?? null, p.internalNote?.slice(0, 500) ?? null, p.reference ?? null, p.submissionId ?? null, p.attachments?.length ? JSON.stringify(p.attachments) : null),
     env.DB.prepare('UPDATE requests SET follow_up_at=? WHERE id=?').bind(fu, p.requestId),
   ])
-  // App journey emails (best effort; they never block or fail the status change).
-  if (p.from !== p.to && (p.to === 'submitted' || p.to === 'needs_documents' || p.to === 'review' || p.to === 'completed')) await enqueueJourneyEmail(env, p.requestId, p.to === 'submitted' ? 'request_received' : p.to === 'needs_documents' ? 'documents_needed' : p.to === 'review' ? 'under_review' : 'completed').catch(() => null)
+  // App journey emails (best effort; they never block or fail the status change). Each is
+  // deduped by a stable event key and re-checked against its exit condition at send time.
+  if (p.from !== p.to) {
+    const fire = (kind: Parameters<typeof enqueueJourneyEmail>[2], eventKey?: string, dueAt?: number) => enqueueJourneyEmail(env, p.requestId, kind, { eventKey, dueAt }).catch(() => null)
+    if (p.to === 'submitted') await fire('request_received')
+    else if (p.to === 'needs_documents') await fire('documents_needed', `${p.requestId}:docs:${now}`)
+    else if (p.to === 'review') {
+      if (p.from === 'needs_documents') await fire('documents_received', `${p.requestId}:docs-received:${now}`)
+      await fire('under_review', `${p.requestId}:review:${now}`)
+    } else if (p.to === 'authority') await fire('submitted', `${p.requestId}:authority:${now}`)
+    else if (p.to === 'completed') {
+      await fire('completed', `${p.requestId}:completed`)
+      await fire('review_request', p.requestId, now + 2 * DAY) // S2-14: once, 2 days later
+    } else if (['ready_for_authority', 'decision', 'rejected', 'cancelled'].includes(p.to)) await fire('status_update', `${p.requestId}:${p.to}:${now}`)
+  }
 }
 
 /** A filing with the authority: a new row each time (history is kept); the reference and date are the evidence. */
@@ -54,6 +67,7 @@ export async function fireReminders(env: Env, now = Date.now()): Promise<number>
     const renewed = await env.DB.prepare("SELECT 1 y FROM requests WHERE renewal_of=? AND deleted_at IS NULL AND status NOT IN ('cancelled','rejected')").bind(x.request_id).first()
     if (renewed) continue // already renewing: no need to nag
     await env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'staff','status',?,?,1,?)").bind(newId(), x.request_id, `يقترب موعد انتهاء مستندك (خلال ${x.days_before} يوماً). يمكنك طلب التجديد من التطبيق.`, `Your document expires in about ${x.days_before} days. You can request a renewal in the app.`, now).run()
+    if (x.days_before === 30 || x.days_before === 7) await enqueueJourneyEmail(env, x.request_id, 'renewal_reminder', { eventKey: `${x.request_id}:${x.days_before}` }).catch(() => null) // S2-15: max 2 (30d, 7d)
   }
   return due.length
 }
@@ -153,9 +167,9 @@ export async function completeMissing(env: Env, requestId: string, missingId: st
   const left = await env.DB.prepare('SELECT COUNT(*) n FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(requestId).first<{ n: number }>()
   const cur = await env.DB.prepare('SELECT status FROM requests WHERE id=?').bind(requestId).first<{ status: string }>()
   if ((left?.n ?? 0) !== 0 || cur?.status !== 'needs_documents') return
-  await recordTransition(env, { requestId, from: 'needs_documents', to: 'review', actor, reason: 'customer sent the requested documents' }).catch(() => null)
   await env.DB.batch([
     env.DB.prepare("UPDATE requests SET status='review', version=version+1, updated_at=? WHERE id=?").bind(Date.now(), requestId),
     env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), requestId, 'أرسل العميل المستندات المطلوبة', 'Customer sent the requested documents', Date.now()),
   ])
+  await recordTransition(env, { requestId, from: 'needs_documents', to: 'review', actor, reason: 'customer sent the requested documents' }).catch(() => null)
 }

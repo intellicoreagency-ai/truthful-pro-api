@@ -29,6 +29,8 @@ export interface Env {
   GOOGLE_CLIENT_IDS?: string    // comma separated OAuth client ids (Web, Android, iOS); public identifiers, not secrets
   APPLE_CLIENT_IDS?: string     // comma separated Apple Services ID / bundle id
   APP_URL?: string              // link used in journey emails (the web app), default the website
+  BREVO_JOURNEY_ENABLED?: string // 'true' only after the owner activates the 120 Brevo templates (IDs 190-309); otherwise built-in HTML
+  REVIEW_URL?: string          // review link for the S2-14 email; defaults to the app
   EMAIL_TEMPLATES?: string      // optional JSON {"welcome":{"ar":1,"en":2,...},"invoice":{...},"request_received":{...},"documents_needed":{...}}: Brevo template id per kind and language (falls back to the two ids above, then to built-in HTML)
   PUBLIC_BASE_URL?: string      // e.g. https://api.example.com (used in the email confirmation link)
   COMPANY_PAYMENT_NOTE?: string // optional bank details / instructions shown in the invoice email
