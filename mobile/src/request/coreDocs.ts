@@ -39,7 +39,23 @@ export const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
 /** Conditions ("if needed", "if available", "according to ...") stay in the full name; the tile shows the document itself. */
 const COND=/\s+(?:عند\s+(?:الحاجة|انطباقه|التعديل|الاقتضاء|اللزوم)|إن\s+(?:وجدت?|توفرت|طُلب|صدر|لم\s+.*)|إذا\s+.*|حسب\s+.*|لمن\s+.*|الخاصة\s+به|وفق\s+.*|بخلفية\s+بيضاء|مصدقة?\s+من\s+.*|المعتمد\s+من\s+الوزارة.*|الرسمي\s+من\s+الوزارة.*)$|,?\s+(?:if|when|as|according|for applicants)\b.*$/i;
 const trim=(s:string)=>s.replace(COND,'').replace(COND,'').replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+(?:حديثة|ملونة)/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').replace(/,?\s+(?:Signed by Both Parties|for Private Sponsor|depending on legal form|where applicable).*$/i,'').trim();
-export const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(sh?tr(sh,lang):tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
+/** Same id, different wording per transaction: shorten by what the full name actually says, so every tile label fits one line. */
+const BY_NAME:[RegExp,{ar:string;en:string}][]=[
+  [/قيادة|Driving/,{ar:'رخصة القيادة',en:'Driving licence'}],[/ملحق الشركاء|Partners Addendum/,{ar:'ملحق الشركاء',en:'Partners addendum'}],
+  [/جوازات المفوضين|Signatories.*Passport/,{ar:'هويات المفوضين',en:'Signatories’ IDs'}],[/جوازات الشركاء|Partners.*Passport/,{ar:'هويات الشركاء',en:'Partners’ IDs'}],
+  [/عقد عمل الكفيل|Sponsor Labour/,{ar:'عقد عمل الكفيل',en:'Sponsor labour contract'}],[/إيجار|Tenancy/,{ar:'عقد الإيجار',en:'Tenancy contract'}],
+  [/عقد العمل|Employment Contract/,{ar:'عقد العمل',en:'Employment contract'}],[/كنسلة|Cancellation copy/,{ar:'الكنسلة',en:'Cancellation'}],
+  [/إلغاء أو التصفية|liquidation/,{ar:'مستندات الإلغاء',en:'Cancellation documents'}],[/شهادة التصديق|Previous Attestation/,{ar:'شهادة التصديق',en:'Attestation certificate'}],
+  [/صلاحية التوقيع|Signing Authority/,{ar:'إثبات الصلاحية',en:'Signing authority'}],[/للممثل|Representative Authorization/,{ar:'تفويض الممثل',en:'Representative authorization'}],
+  [/وكالة أو تفويض|Authorization or POA/,{ar:'وكالة / تفويض',en:'Authorization / POA'}],[/مالك العقار|المالك أو التفويض|Landlord/,{ar:'مستندات المالك',en:'Landlord documents'}],
+  [/ترجمته|Translate/,{ar:'مستند الترجمة',en:'Document to translate'}],[/توثيقه|Notarization/,{ar:'مستند التوثيق',en:'Document to notarize'}],
+  [/هوية المالك|Owner ID|Owner or Authorized|Owner\/Authorized|Owner or Signatory/,{ar:'هوية المالك',en:'Owner ID'}],
+  [/هوية المفوض|Signatory ID|Authorized Person ID/,{ar:'هوية المفوض',en:'Signatory ID'}],[/المستأجر|Tenant/,{ar:'هوية المستأجر',en:'Tenant ID'}],
+  [/صاحب المنشأة|Establishment Owner/,{ar:'هوية صاحب المنشأة',en:'Establishment owner ID'}],[/الموافقة الأولية|Initial Approval/,{ar:'الموافقة الأولية',en:'Initial approval'}],
+  [/إشعار المخالفة|Fine Notice/,{ar:'إشعار المخالفة',en:'Fine notice'}],[/إشعار المحكمة|Court Notice/,{ar:'إشعار المحكمة',en:'Court notice'}],
+  [/إشعار القضية|Case Notice/,{ar:'إشعار القضية',en:'Case notice'}],[/الإقامة الحالية للمكفول|Sponsored Person Current Residence/,{ar:'الإقامة الحالية',en:'Current residence'}],
+];
+export const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id]??BY_NAME.find(([re])=>re.test(d.ar)||re.test(d.en))?.[1];return trim(sh?tr(sh,lang):tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
 /** Who the request is for: a company, a UAE resident (has Emirates ID), or a newcomer/visitor (passport and visa only). Owner, 6 Dec 2026. */
 type Applicant='biz'|'resident'|'visitor';
 const CORE:{id:string;ar:string;en:string;alias:string[];for:Applicant[]}[]=[
