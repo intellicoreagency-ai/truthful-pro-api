@@ -1,8 +1,19 @@
 FROM clamav/clamav:stable
+# The container runs with no internet and ENTRYPOINT is replaced below, so the
+# official image's freshclam daemon never updates the bundled database. Refresh
+# the signatures while building instead: otherwise the database is only as new
+# as the base image, clamd exits under FailIfCvdOlderThan=7, /inspect keeps
+# working, and every /scan waits out the readiness timeout and stays pending.
+# NotifyClamd is removed for this build-time update because clamd is not running
+# yet; signature verification itself stays on.
 RUN --mount=type=secret,id=apk_ca,target=/etc/ssl/certs/ca-certificates.crt \
     --mount=type=bind,source=.,target=/build,readonly \
     apk add --no-cache nodejs poppler-utils tesseract-ocr tesseract-ocr-data-ara tesseract-ocr-data-eng \
-    && mkdir -p /app \
+    && mkdir -p /app /run/lock /run/clamav \
+    && sed -e 's|^\(NotifyClamd \)|\#\1|' /etc/clamav/freshclam.conf > /tmp/freshclam_build.conf \
+    && freshclam --foreground --stdout --config-file=/tmp/freshclam_build.conf \
+    && rm /tmp/freshclam_build.conf \
+    && chown -R clamav:clamav /var/lib/clamav /run/clamav \
     && cp /build/server.mjs /build/package.json /build/clamd.cloudflare.conf /build/start-cloudflare.sh /app/
 USER clamav
 EXPOSE 8080
