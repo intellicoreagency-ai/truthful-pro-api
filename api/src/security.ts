@@ -51,12 +51,34 @@ export const requireAuth: MiddlewareHandler<{ Bindings: Env; Variables: Vars }> 
   await next()
 }
 
-export async function jsonBody(c: C, max = 32 * 1024): Promise<Record<string, unknown> | null> {
+/** Read a request body with a hard byte cap, streaming: an oversized or chunked body is
+ *  refused as soon as it passes the cap instead of being buffered whole in memory first. */
+export async function readBodyCapped(c: C, max: number): Promise<Uint8Array | null> {
   const len = Number(c.req.header('content-length') ?? '0')
   if (len > max) return null
+  const body = c.req.raw.body
+  if (!body) return new Uint8Array()
+  const reader = body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > max) { await reader.cancel().catch(() => {}); return null }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(total)
+  let off = 0
+  for (const ch of chunks) { out.set(ch, off); off += ch.byteLength }
+  return out
+}
+
+export async function jsonBody(c: C, max = 32 * 1024): Promise<Record<string, unknown> | null> {
   if (!(c.req.header('content-type') ?? '').toLowerCase().startsWith('application/json')) return null
-  const text = await c.req.text()
-  if (text.length > max) return null
+  const bytes = await readBodyCapped(c, max)
+  if (!bytes) return null
+  const text = new TextDecoder().decode(bytes)
   try {
     const v = JSON.parse(text)
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null

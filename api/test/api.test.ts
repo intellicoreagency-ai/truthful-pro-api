@@ -1831,8 +1831,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(mailbox.some((m) => m.to === 'sara.ali@example.com' && m.subject.includes('Welcome'))).toBe(true)
     expect((await P('/v1/auth/register', { name: 'Other', email: 'sara.ali@example.com', password: 'Second1234' })).status).toBe(409)
     expect((await P('/v1/auth/register', { name: 'Weak', email: 'weak@example.com', password: 'abc' })).status).toBe(400)
-    // an unconfirmed address cannot sign in or reset the password yet
-    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
+    // the registration password signs in before confirmation; reset still waits for it
+    expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(200)
     const welcome = mailbox.find((m) => m.to === 'sara.ali@example.com')!
     const link = /confirm\?token=([A-Za-z0-9_-]+)/.exec(welcome.html)![1]!
     mailbox.length = 0
@@ -2250,7 +2250,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(html).toContain('not registered for VAT'); expect(html).toContain('غير مسجلة ضريبياً')
     expect(html).toContain('AED 1,000.00'); expect(html).toContain('data:image/png;base64,')
     expect(html).not.toMatch(/<h1>[^<]*Tax Invoice/i); expect(html).not.toMatch(/VAT\s*\(?\d|5\s*%/)
-    expect(html).not.toContain('<script>alert(1)</script>'); expect(html).toContain('&lt;script&gt;')
+    expect(html).not.toContain('<script>alert(1)</script>'); expect(html).not.toContain('&lt;script&gt;') // name sanitized at input: brackets never stored
     expect((await hit('GET', `/staff/v1/documents/${doc.id}`, undefined, cust)).status).toBe(401)
     const ch = await hit('GET', `/v1/documents/${doc.id}`, undefined, cust)
     expect(ch.headers.get('content-security-policy')).toContain("default-src 'none'"); expect(ch.headers.get('x-frame-options')).toBe('DENY')
@@ -2829,5 +2829,30 @@ describe('Google sign-in', () => {
     env = { ...env, GOOGLE_CLIENT_IDS: '' } as Env
     expect((await social(await idToken())).status).toBe(503)
     env = saved
+  })
+})
+
+describe('security hardening', () => {
+  it('signs in with the registration password before email confirmation, name sanitized', async () => {
+    const reg = await call('POST', '/v1/auth/register', { body: { name: '<script>alert(1)</script> Sara', email: 'sara-sec@example.test', password: 'SaraPass2026', language: 'en' } })
+    expect(reg.status).toBe(200)
+    const { accessToken } = await reg.json() as { accessToken: string }
+    const me = await (await call('GET', '/v1/me', { token: accessToken })).json() as { user: { display_name: string; email_verified: boolean } }
+    expect(me.user.display_name).not.toContain('<')
+    expect(me.user.email_verified).toBe(false)
+    const again = await call('POST', '/v1/auth/login', { body: { email: 'sara-sec@example.test', password: 'SaraPass2026' } })
+    expect(again.status).toBe(200)
+    expect(((await again.json()) as { accessToken?: string }).accessToken).toBeTruthy()
+  })
+  it('rate-limits repeated wrong passwords per email', async () => {
+    let last = 0
+    for (let i = 0; i < 7; i++) last = (await call('POST', '/v1/auth/login', { body: { email: 'sara-sec@example.test', password: 'WrongPass2026' } })).status
+    expect(last).toBe(429)
+  })
+  it('refuses an upload over 5MB on the server', async () => {
+    const { json } = await login('+971521119001')
+    const big = new Uint8Array(5 * 1024 * 1024 + 1); big.set(pdf())
+    const r = await call('PUT', '/v1/files/check', { token: json.accessToken, raw: big, headers: { 'x-doc-slot': 'passport', 'content-type': 'application/pdf' } })
+    expect(r.status).toBe(413)
   })
 })
