@@ -8,7 +8,8 @@ import type {ClientRequest,ClientFile} from './clientModel';
 import {makeId,migrateLegacyAction,validateFile,validateFileSignature,shareSummary} from './clientModel';
 import {downloadRemote,hasSession} from './api';
 import {tr,type Lang} from './i18n';
-import {downscaleWebImage} from './imageScale';
+import {compressWebImage,webJpegCodec} from './imageScale';
+import {compressPdfBytes,COMPRESS_TARGET_BYTES,IMAGE_ATTEMPTS,MAX_UPLOAD_BYTES,type CompressProgress,type JpegCodec} from './fileCompress';
 const key='truthful-client-workspace-v1';
 const db=()=>new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('truthful-client-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money).map(migrateLegacyAction):[]}catch{return []}}
@@ -20,31 +21,92 @@ export async function pruneOrphanFiles(records:ClientRequest[]){const keep=new S
 async function getLocalBytes(f:ClientFile):Promise<Blob>{if(Platform.OS!=='web'){const bytes=await new File(Paths.document,f.id).bytes();return new Blob([new Uint8Array(bytes)],{type:f.mime})}const d=await db();try{return await new Promise<Blob>((res,rej)=>{const t=d.transaction('files','readonly');const r=t.objectStore('files').get(f.id);r.onsuccess=()=>r.result?res(r.result):rej(Error('missing'));r.onerror=()=>rej(r.error)})}finally{d.close()}}
 /** Local copy first; falls back to the encrypted server copy (e.g. a request made on another device). */
 export async function getBytes(f:ClientFile):Promise<Blob>{try{return await getLocalBytes(f)}catch(e){if(f.remoteId&&hasSession())return await downloadRemote(f.remoteId);throw e}}
-async function savePickedFile(uri:string,name:string,declaredMime:string,label:ClientFile['label'],kind:ClientFile['kind']):Promise<ClientFile>{
+/** Native JPEG re-encode (ImageManipulator): cap the long side, save at `quality` to cache. */
+async function encodeNativeJpeg(uri:string,maxSide:number,quality:number):Promise<{uri:string;width:number;height:number;size:number}|null>{
+  try{
+    const probe=await ImageManipulator.manipulate(uri).renderAsync();
+    const context=ImageManipulator.manipulate(uri);
+    if(Math.max(probe.width,probe.height)>maxSide)context.resize(probe.width>=probe.height?{width:maxSide}:{height:maxSide});
+    const image=await context.renderAsync();
+    const saved=await image.saveAsync({format:SaveFormat.JPEG,compress:quality});
+    return {uri:saved.uri,width:saved.width,height:saved.height,size:new File(saved.uri).size};
+  }catch{return null}
+}
+
+/** Native JPEG codec for PDF page images (fileCompress), via a cache temp file. */
+const nativeJpegCodec:JpegCodec=async(jpeg,maxSide,quality)=>{
+  const temp=new File(Paths.cache,makeId()+'.jpg');
+  try{
+    temp.create();temp.write(jpeg);
+    const out=await encodeNativeJpeg(temp.uri,maxSide,quality);
+    if(!out)return null;
+    try{return {bytes:new Uint8Array(await new File(out.uri).bytes()),width:out.width,height:out.height}}
+    finally{try{new File(out.uri).delete()}catch{/* cache cleanup is best effort */}}
+  }catch{return null}
+  finally{try{temp.delete()}catch{/* cache cleanup is best effort */}}
+};
+
+/** Native image over the limit: re-encode smaller (gentlest first) until it fits. */
+async function compressNativeImage(uri:string,onProgress?:CompressProgress):Promise<{uri:string;size:number}|null>{
+  let best:{uri:string;size:number}|null=null;
+  for(let i=0;i<IMAGE_ATTEMPTS.length;i++){
+    const {maxSide,quality}=IMAGE_ATTEMPTS[i];
+    const out=await encodeNativeJpeg(uri,maxSide,quality);
+    onProgress?.(Math.min(99,Math.round(((i+1)/IMAGE_ATTEMPTS.length)*100)));
+    if(out&&(!best||out.size<best.size)){
+      if(best)try{new File(best.uri).delete()}catch{/* cache cleanup is best effort */}
+      best={uri:out.uri,size:out.size};
+    }else if(out){try{new File(out.uri).delete()}catch{/* cache cleanup is best effort */}}
+    if(best&&best.size<=COMPRESS_TARGET_BYTES)break;
+  }
+  onProgress?.(100);
+  return best;
+}
+
+async function savePickedFile(uri:string,name:string,declaredMime:string,label:ClientFile['label'],kind:ClientFile['kind'],onProgress?:CompressProgress):Promise<ClientFile>{
   const id=makeId();
-  let blob=Platform.OS==='web'?await (await fetch(uri)).blob():undefined;
-  const source=blob?undefined:new File(uri);
-  // Web: cap images at 2000px on the long side BEFORE storing/checking/uploading (native camera
-  // capture already does this). Done before the size check, so a huge phone photo that shrinks
-  // under the limit is accepted at its smaller size; the signature is still verified first.
+  const web=Platform.OS==='web';
+  let blob=web?await (await fetch(uri)).blob():undefined;
+  let source=blob?undefined:new File(uri);
+  let fileName=name;
+  let mimeOverride='';
   const ext=name.split('.').pop()?.toLowerCase();
   const imageMime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':null;
-  if(blob&&imageMime){
-    validateFileSignature(imageMime,new Uint8Array(await blob.slice(0,8).arrayBuffer()));
-    blob=await downscaleWebImage(blob,imageMime);
+  // Signature first, before any re-encode, so a disguised file is refused as before.
+  const head=blob?new Uint8Array(await blob.slice(0,8).arrayBuffer()):new Uint8Array((await source!.bytes()).slice(0,8));
+  if(imageMime)validateFileSignature(imageMime,head);
+  if(ext==='pdf')validateFileSignature('application/pdf',head);
+  const originalSize=blob?.size??source!.size;
+  // Automatic compression, in place: the client never leaves to shrink the file elsewhere.
+  // Images cap at 2000 px (web, as before) and anything over 5 MB — image or PDF — is
+  // re-encoded smaller here with progress, before storing/checking/uploading.
+  if(imageMime&&blob){
+    const out=await compressWebImage(blob,imageMime,originalSize>MAX_UPLOAD_BYTES?onProgress:undefined);
+    blob=out.blob;
+    if(out.mime!==imageMime){fileName=name.replace(/\.[^.]*$/,'')+'.jpg';mimeOverride=out.mime}
+  }else if(imageMime&&source&&originalSize>MAX_UPLOAD_BYTES){
+    const out=await compressNativeImage(uri,onProgress);
+    if(out){source=new File(out.uri);fileName=name.replace(/\.[^.]*$/,'')+'.jpg';mimeOverride='image/jpeg'}
+  }else if(ext==='pdf'&&originalSize>MAX_UPLOAD_BYTES){
+    const bytes=blob?new Uint8Array(await blob.arrayBuffer()):new Uint8Array(await source!.bytes());
+    const compressed=await compressPdfBytes(bytes,web?webJpegCodec:nativeJpegCodec,onProgress);
+    if(compressed){
+      if(web)blob=new Blob([compressed as BlobPart],{type:'application/pdf'});
+      else{const temp=new File(Paths.cache,makeId()+'.pdf');temp.create();temp.write(compressed);source=temp}
+    }
   }
   const size=blob?.size??source!.size;
-  const mime=validateFile(name,declaredMime,size);
+  const mime=validateFile(fileName,mimeOverride||declaredMime,size);
   const bytes=blob?new Uint8Array(await blob.slice(0,8).arrayBuffer()):new Uint8Array((await source!.bytes()).slice(0,8));
   validateFileSignature(mime,bytes);
   if(blob)await storeBytes(id,blob);else source!.copy(new File(Paths.document,id));
-  return {id,name,mime,size,kind,label,createdAt:new Date().toISOString()};
+  return {id,name:fileName,mime,size,kind,label,createdAt:new Date().toISOString()};
 }
 
-export async function pickClientFile(label:ClientFile['label'],kind:ClientFile['kind']='source'):Promise<ClientFile|null>{
+export async function pickClientFile(label:ClientFile['label'],kind:ClientFile['kind']='source',onProgress?:CompressProgress):Promise<ClientFile|null>{
   const result=await Picker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png'],copyToCacheDirectory:true,multiple:false});
   const asset=result.canceled?undefined:result.assets[0];
-  return asset?savePickedFile(asset.uri,asset.name,asset.mimeType??'',label,kind):null;
+  return asset?savePickedFile(asset.uri,asset.name,asset.mimeType??'',label,kind,onProgress):null;
 }
 
 const documentPickerCopy:Record<Lang,readonly string[]>={
@@ -56,14 +118,14 @@ const documentPickerCopy:Record<Lang,readonly string[]>={
   ur:['دستاویز منسلک کریں','تصویر کھینچیں','PDF یا تصویر منتخب کریں','منسوخ کریں','کیمرہ دستیاب نہیں۔ فائل منتخب کریں یا ترتیبات میں رسائی دیں۔','ترتیبات کھولیں'],
 };
 
-async function takeDocumentPhoto(label:ClientFile['label'],lang:Lang):Promise<ClientFile|null>{
+async function takeDocumentPhoto(label:ClientFile['label'],lang:Lang,onProgress?:CompressProgress):Promise<ClientFile|null>{
   const [title,,choose,cancel,unavailable,settings]=documentPickerCopy[lang];
   const permission=await Camera.requestCameraPermissionsAsync();
   if(!permission.granted){
     return new Promise((resolve,reject)=>{
       Alert.alert(title,unavailable,[
         {text:cancel,style:'cancel',onPress:()=>resolve(null)},
-        {text:choose,onPress:()=>{void pickClientFile(label).then(resolve,reject)}},
+        {text:choose,onPress:()=>{void pickClientFile(label,'source',onProgress).then(resolve,reject)}},
         {text:settings,onPress:()=>{void Linking.openSettings().then(()=>resolve(null),reject)}},
       ],{cancelable:true,onDismiss:()=>resolve(null)});
     });
@@ -77,7 +139,7 @@ async function takeDocumentPhoto(label:ClientFile['label'],lang:Lang):Promise<Cl
     if(Math.max(asset.width,asset.height)>2000)context.resize(asset.width>=asset.height?{width:2000}:{height:2000});
     const image=await context.renderAsync();
     converted=(await image.saveAsync({format:SaveFormat.JPEG,compress:0.8})).uri;
-    return await savePickedFile(converted,'document.jpg','image/jpeg',label,'source');
+    return await savePickedFile(converted,'document.jpg','image/jpeg',label,'source',onProgress);
   }finally{
     for(const uri of new Set([asset.uri,converted])){
       if(uri?.startsWith(Paths.cache.uri+'/')){
@@ -87,14 +149,14 @@ async function takeDocumentPhoto(label:ClientFile['label'],lang:Lang):Promise<Cl
   }
 }
 
-export function attachClientDocument(label:ClientFile['label'],lang:Lang):Promise<ClientFile|null>{
-  if(Platform.OS==='web')return pickClientFile(label);
+export function attachClientDocument(label:ClientFile['label'],lang:Lang,onProgress?:CompressProgress):Promise<ClientFile|null>{
+  if(Platform.OS==='web')return pickClientFile(label,'source',onProgress);
   const [title,camera,choose,cancel]=documentPickerCopy[lang];
   return new Promise((resolve,reject)=>{
     Alert.alert(title,undefined,[
       {text:cancel,style:'cancel',onPress:()=>resolve(null)},
-      {text:camera,onPress:()=>{void takeDocumentPhoto(label,lang).then(resolve,reject)}},
-      {text:choose,onPress:()=>{void pickClientFile(label).then(resolve,reject)}},
+      {text:camera,onPress:()=>{void takeDocumentPhoto(label,lang,onProgress).then(resolve,reject)}},
+      {text:choose,onPress:()=>{void pickClientFile(label,'source',onProgress).then(resolve,reject)}},
     ],{cancelable:true,onDismiss:()=>resolve(null)});
   });
 }
