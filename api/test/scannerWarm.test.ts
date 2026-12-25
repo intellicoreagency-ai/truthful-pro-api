@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { wakeScanner } from '../src/scanner'
+import { scanBytes, wakeScanner } from '../src/scanner'
 import { probeFor } from '../src/scannerReadiness'
 import { app } from '../src/index'
 import type { Env } from '../src/types'
@@ -48,6 +48,37 @@ describe('readiness probe per request kind', () => {
   })
   it('/warm waits for nothing', () => {
     expect(probeFor('/warm')).toBeNull()
+  })
+})
+
+describe('EICAR fail-closed gate', () => {
+  const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+  // ClamAV only guarantees EICAR detection at offset 0 in a <=128-byte file,
+  // so the string embedded in a PDF wrapper scans "clean" (seen on staging).
+  // The API must refuse it anywhere, without asking the scanner at all.
+  it('refuses EICAR embedded in a PDF wrapper even if the scanner would say clean', async () => {
+    let asked = false
+    const env = {
+      ...base,
+      SCANNER_SERVICE: {
+        fetch: async () => { asked = true; return Response.json({ status: 'clean' }) },
+      },
+    } as unknown as Env
+    const pdf = new TextEncoder().encode(`%PDF-1.4\n1 0 obj<</Length 68>>stream\n${EICAR}\nendstream endobj\n%%EOF`)
+    await expect(scanBytes(env, pdf)).resolves.toEqual({ status: 'infected', engine: 'eicar-signature' })
+    expect(asked).toBe(false)
+  })
+
+  it('refuses EICAR even when no scanner is configured', async () => {
+    const env = { ENVIRONMENT: 'staging' } as unknown as Env
+    await expect(scanBytes(env, new TextEncoder().encode(EICAR)))
+      .resolves.toEqual({ status: 'infected', engine: 'eicar-signature' })
+  })
+
+  it('scanner readiness requires clamd to actually detect canonical EICAR', () => {
+    const bridge = readFileSync('../scanner-service/server.mjs', 'utf8') // tests run from api/
+    expect(bridge).toContain("scanWithClamd(EICAR)) === 'infected'")
+    expect(bridge).toContain('readyOk = await clamdReady()')
   })
 })
 

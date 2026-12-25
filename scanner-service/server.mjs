@@ -101,12 +101,23 @@ export async function cachedResult(kind, bytes, produce, cacheable, ttlMs = CACH
 export const cachedInspect = (bytes) => cachedResult('inspect', bytes, () => readText(bytes), (text) => text.trim().length > 0)
 export const cachedScan = (bytes) => cachedResult('scan', bytes, () => scanWithClamd(bytes), (status) => status === 'clean' || status === 'infected')
 
+// Readiness must prove detection, not just that clamd answers: a daemon with
+// a missing/empty signature database happily returns OK ("clean") for
+// everything. The canonical EICAR file (string at offset 0, 68 bytes) is the
+// one input every signature database must flag, so /ready requires clamd to
+// call it infected AND a benign probe clean; anything else is not ready and
+// /scan stays fail-closed (pending, never clean) upstream.
+const EICAR = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')
+export const clamdReady = async () =>
+  (await scanWithClamd(Buffer.from('scanner readiness probe'))) === 'clean' &&
+  (await scanWithClamd(EICAR)) === 'infected'
+
 let readyAt = 0, readyOk = false
 export const server = http.createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)) }
   if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true })
   if (req.method === 'GET' && req.url === '/ready') {
-    if (Date.now() - readyAt > 2000) { readyOk = (await scanWithClamd(Buffer.from('scanner readiness probe'))) === 'clean'; readyAt = Date.now() }
+    if (Date.now() - readyAt > 2000) { readyOk = await clamdReady(); readyAt = Date.now() }
     return send(readyOk ? 200 : 503, { ready: readyOk })
   }
   if (req.method !== 'POST' || (req.url !== '/scan' && req.url !== '/inspect' && req.url !== '/warm')) return send(404, { error: 'not_found' })
@@ -115,7 +126,7 @@ export const server = http.createServer(async (req, res) => {
   if (req.url === '/warm') {
     // Wake-up only (customer opened "start transaction"): start exercising clamd in the background
     // so it is ready by upload time. No file, no data in or out; the answer reveals nothing.
-    scanWithClamd(Buffer.from('scanner readiness probe')).then((v) => { readyOk = v === 'clean'; readyAt = Date.now() }, () => {})
+    clamdReady().then((v) => { readyOk = v; readyAt = Date.now() }, () => {})
     return send(202, { ok: true })
   }
   const chunks = []; let size = 0

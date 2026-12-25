@@ -40,10 +40,19 @@ export function scannerFetch(env: Env, path: '/scan' | '/inspect' | '/warm', byt
 }
 
 export async function scanBytes(env: Env, bytes: Uint8Array): Promise<{ status: ScanStatus; engine: string | null }> {
+  // Fail closed on the EICAR test signature wherever it appears. ClamAV only
+  // guarantees detection when the file *starts* with the 68-byte string and is
+  // at most 128 bytes (the EICAR specification), so the same string embedded
+  // in a PDF wrapper legitimately scans "clean" — verified on staging after
+  // the scanner redeploy. No real customer document contains this string, so
+  // rejecting it anywhere can only refuse a test/malicious file, never a
+  // legitimate one, and it holds even if the scanner is down or unconfigured.
+  if (new TextDecoder('latin1').decode(bytes).includes(EICAR)) {
+    return { status: 'infected', engine: 'eicar-signature' }
+  }
   const mode = scannerMode(env)
   if (mode === 'fake-test') {
-    const text = new TextDecoder('latin1').decode(bytes)
-    return { status: text.includes(EICAR) ? 'infected' : 'clean', engine: 'fake-test' }
+    return { status: 'clean', engine: 'fake-test' }
   }
   if (mode === 'clamav-http') {
     try {
