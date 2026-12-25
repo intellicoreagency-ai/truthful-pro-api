@@ -1883,7 +1883,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(me.user).toMatchObject({ email_verified: true, email_pending: true })
     // confirmation link to the NEW address, security notice to the verified OLD address
     expect(mailbox.some((m) => m.to === 'omar.new@example.com' && m.html.includes('/v1/email/confirm?token='))).toBe(true)
-    expect(mailbox.some((m) => m.to === 'omar.old@example.com' && m.subject.includes('Email change requested'))).toBe(true)
+    const alert = mailbox.find((m) => m.to === 'omar.old@example.com')!; expect(alert.template?.kind).toBe('email_change_alert'); expect(alert.template!.params).toMatchObject({ old_email: 'omar.old@example.com', new_email: 'omar.new@example.com' })
     // until confirmation: new address cannot sign in or reset; old address still can
     expect((await P('/v1/auth/login', { email: 'omar.new@example.com', password: 'First1234' })).status).toBe(401)
     expect((await P('/v1/auth/login', { email: 'omar.old@example.com', password: 'First1234' })).status).toBe(200)
@@ -1925,25 +1925,27 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
-    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'استلمنا', 'فاتورة', 'تم']) // welcome, request received (queued at submit), invoice, then "your email is confirmed" (next steps)
-    const inv = mailbox[2]!
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'request_received', 'quote_sent', 'invoice', 'confirmed']) // queued mail releases in order once confirmed
+    const inv = mailbox[3]!
+    expect(inv.template!.params.invoice_ref).toContain('T-INV-'); expect(inv.template!.params).not.toHaveProperty('is_test')
     expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('نسخة تجريبية')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
-    expect(mailbox).toHaveLength(4)
-    expect(mailbox[3]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
+    expect(mailbox).toHaveLength(5)
+    expect(mailbox[4]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
     // under review, completed, and the 3-day payment reminder (only while the invoice is unpaid)
     const { recordTransition } = await import('../src/ops'); const { flushUser } = await import('../src/mail'); const uid = (await e.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(id).first<{ user_id: string }>())!.user_id
     const sys = { kind: 'system' as const, id: null }
     await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
     await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
-    expect(mailbox.slice(4).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
-    expect(mailbox[4]!.html).toContain('header-review.jpg'); expect(mailbox[5]!.html).toContain('header-completed.jpg')
-    await flushUser(e, uid); expect(mailbox).toHaveLength(6) // reminder not due yet
+    expect(mailbox.slice(5).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
+    expect(mailbox[5]!.html).toContain('header-review.jpg'); expect(mailbox[6]!.html).toContain('header-completed.jpg')
+    expect(mailbox[6]!.template!.params.document).toBe('ت')
+    await flushUser(e, uid); expect(mailbox).toHaveLength(7) // payment + review reminders not due yet
     await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
     await flushUser(e, uid)
-    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-reminder.jpg')
+    expect(mailbox).toHaveLength(8); expect(mailbox[7]!.template?.kind).toBe('payment_reminder'); expect(mailbox[7]!.html).toContain('250.00'); expect(mailbox[7]!.html).toContain('header-reminder.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
@@ -1970,6 +1972,90 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const need = mailbox.filter((m) => m.template?.kind === 'documents_needed')
     expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
     expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
+  })
+  it('email wiring: 20 kinds map to Brevo 190-309; confirm reminder, quote/gov/payment/status/review/renewal triggers in the client language', async () => {
+    const { mailbox, brevoTemplateId, MAIL_KINDS, flushUser } = await import('../src/mail')
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test', APP_URL: 'https://app.test' } as Env
+    // defaults: kind i, language j (ar,en,ur,fr,ru,zh) -> 190+6i+j; overrides fall back ar then en
+    expect(MAIL_KINDS).toHaveLength(20)
+    MAIL_KINDS.forEach((kind, i) => ['ar', 'en', 'ur', 'fr', 'ru', 'zh'].forEach((lang, j) => expect(brevoTemplateId(e, kind, lang)).toBe(190 + i * 6 + j)))
+    const over = { ...e, EMAIL_TEMPLATES: JSON.stringify({ welcome: { en: 999 } }) } as Env
+    expect(brevoTemplateId(over, 'welcome', 'fr')).toBe(999)
+    expect(brevoTemplateId(e, 'welcome', 'xx')).toBe(190) // unknown language -> Arabic
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const J = (method: string, path: string, token: string, body?: unknown) => asEnv(e, method, path, token, body === undefined ? undefined : json(body), { 'content-type': 'application/json' })
+    // phone sign-up saves the app language; /me returns email_lang
+    const st = await (await J('POST', '/v1/auth/otp/request', '', { phone: '+971521190095' })).json() as { challengeId: string; devCode: string }
+    const t = ((await (await J('POST', '/v1/auth/otp/verify', '', { phone: '+971521190095', challengeId: st.challengeId, code: st.devCode, language: 'fr' })).json()) as { accessToken: string }).accessToken
+    const me = await (await J('GET', '/v1/me', t)).json() as { user: { id: string; email_lang: string } }
+    expect(me.user.email_lang).toBe('fr')
+    mailbox.length = 0
+    await J('PATCH', '/v1/me', t, { email: 'wire.test@example.com' })
+    const uid = me.user.id
+    // confirm reminder due in 24h; making it due sends it (still unconfirmed), in French
+    const rem = await e.DB.prepare("SELECT due_at FROM email_outbox WHERE user_id=? AND kind='confirm_reminder'").bind(uid).first<{ due_at: number }>()
+    expect(rem!.due_at).toBeGreaterThan(Date.now() + 23 * 3600000)
+    await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE user_id=? AND kind='confirm_reminder'").bind(uid).run()
+    await flushUser(e, uid)
+    expect(mailbox.filter((m) => m.template?.kind === 'confirm_reminder')).toHaveLength(1)
+    expect(mailbox.find((m) => m.template?.kind === 'confirm_reminder')!.lang).toBe('fr')
+    // confirm the address; a second reminder would now be skipped
+    const link = /confirm\?token=([^"&]+)/.exec(mailbox.find((m) => m.template?.kind === 'welcome')!.html)![1]!
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
+    mailbox.length = 0
+    const id = ((await (await J('POST', '/v1/requests', t, { serviceId: 'emirates-id', data: { name: 'W', title: { ar: 'هوية', en: 'Emirates ID' } } })).json()) as { id: string }).id
+    await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })
+    // documents needed -> received (completeMissing) -> under review
+    await hit('POST', `/staff/v1/requests/${id}/status`, { status: 'review', overrideReason: 'test: fee paid at the counter' }, owner)
+    await hit('POST', `/staff/v1/requests/${id}/missing`, { items: [{ labelAr: 'صورة الجواز', labelEn: 'Passport copy' }] }, owner)
+    await flushUser(e, uid)
+    const missing = await e.DB.prepare('SELECT id FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(id).first<{ id: string }>()
+    const fid = ((await (await hit('PUT', `/v1/requests/${id}/files`, undefined, t, { 'x-file-name': 'passport.pdf' }, pdf())).json()) as { id: string }).id
+    const { completeMissing, recordTransition, scheduleReminders, fireReminders } = await import('../src/ops')
+    await completeMissing(e, id, missing!.id, fid, { kind: 'customer', id: uid })
+    // quote sent (staff, no email mode there: queued) -> accept -> invoice; government stage once
+    const { q } = await sendQuote(id, [{ kind: 'service_fee', descriptionAr: 'أتعاب', descriptionEn: 'Fee', amountFils: 25000 }])
+    await J('POST', `/v1/requests/${id}/quotes/${q.id}/accept`, t, { version: q.version })
+    const gov = await hit('POST', `/staff/v1/requests/${id}/gov-payments`, { labelAr: 'رسوم الهوية', labelEn: 'ID fee', amountFils: 17000, payUrl: 'https://mol.gov.ae/pay' }, owner)
+    expect(gov.status).toBe(201)
+    await flushUser(e, uid)
+    // payment receipt rejected, then a good payment received
+    const p1 = ((await (await pay(id, 25000, { token: t })).json()) as { id: string }).id
+    await hit('POST', `/staff/v1/payments/${p1}/reject`, { reason: 'blurry receipt' }, owner)
+    const p2 = ((await (await pay(id, 25000, { token: t })).json()) as { id: string }).id
+    await approve(p2)
+    await flushUser(e, uid)
+    // status journey: ready -> submitted to authority -> decision -> completed (+ review in 2 days)
+    const sys = { kind: 'system' as const, id: null }
+    await recordTransition(e, { requestId: id, from: 'review', to: 'ready_for_authority', actor: sys })
+    await recordTransition(e, { requestId: id, from: 'ready_for_authority', to: 'authority', actor: sys, reference: 'AUTH-WIRE-1' })
+    await recordTransition(e, { requestId: id, from: 'authority', to: 'decision', actor: sys })
+    const expires = Date.now() + 400 * 86400000
+    await e.DB.prepare("UPDATE requests SET status='completed', expires_at=? WHERE id=?").bind(expires, id).run()
+    await recordTransition(e, { requestId: id, from: 'decision', to: 'completed', actor: sys })
+    const kinds = mailbox.filter((m) => m.to === 'wire.test@example.com').map((m) => m.template?.kind)
+    expect(kinds).toEqual(expect.arrayContaining(['request_received', 'documents_needed', 'documents_received', 'under_review', 'quote_sent', 'invoice', 'government_fees', 'receipt_rejected', 'payment_received', 'status_update', 'submitted', 'completed']))
+    const byKind = (k: string) => mailbox.find((m) => m.to === 'wire.test@example.com' && m.template?.kind === k)!
+    expect(byKind('quote_sent').template!.params.service_fee).toContain('250.00')
+    expect(byKind('government_fees').template!.params).toMatchObject({ gov_payment_url: 'https://mol.gov.ae/pay' })
+    expect(String(byKind('government_fees').template!.params.gov_amount)).toContain('170.00')
+    expect(byKind('completed').template!.params.document).toBe('Emirates ID')
+    expect(mailbox.filter((m) => m.template?.kind === 'status_update')).toHaveLength(2) // ready + decision
+    expect(String(byKind('status_update').template!.params.status)).toContain('autorité') // French params
+    expect(kinds).not.toContain('review_request') // not due for 2 days
+    await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE user_id=? AND kind='review_request'").bind(uid).run()
+    await flushUser(e, uid)
+    expect(byKind('review_request').template!.params.review_url).toBe('https://app.test') // REVIEW_URL unset -> app url
+    // renewal reminder fires from the expiry reminders
+    await scheduleReminders(e, id, uid, expires)
+    await fireReminders(e, expires - 30 * 86400000)
+    const renewal = mailbox.find((m) => m.to === 'wire.test@example.com' && m.template?.kind === 'renewal_reminder')
+    expect(renewal).toBeTruthy(); expect(String(renewal!.template!.params.expiry_date).length).toBeGreaterThan(4)
+    // rejected / cancelled status updates
+    await recordTransition(e, { requestId: id, from: 'completed', to: 'rejected', actor: sys })
+    await recordTransition(e, { requestId: id, from: 'rejected', to: 'cancelled', actor: sys })
+    const updates = mailbox.filter((m) => m.to === 'wire.test@example.com' && m.template?.kind === 'status_update')
+    expect(updates).toHaveLength(4)
   })
   it('cancellation after the government fee was paid: shows authority fee, earned fee and refundable amount; moves no money by itself', async () => {
     await hit('PUT', '/staff/v1/policies/emirates-id', { payGate: 'authority', retainPct: 30 }, owner)
@@ -2777,7 +2863,7 @@ describe('Google sign-in', () => {
     const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(`${h}.${p}`))
     return `${h}.${p}.${b64u(sig)}`
   }
-  const social = (idt: string, nonce = 'n-1') => call('POST', '/v1/auth/social', { body: { provider: 'google', idToken: idt, nonce } })
+  const social = (idt: string, nonce = 'n-1', language?: string) => call('POST', '/v1/auth/social', { body: { provider: 'google', idToken: idt, nonce, language } })
   const realFetch = globalThis.fetch
   beforeAll(async () => {
     kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair
@@ -2789,10 +2875,10 @@ describe('Google sign-in', () => {
 
   it('Google with a verified email creates the account at once (no phone), and signs in again', async () => {
     const t = await idToken({ email: 'New.Person@Example.com', email_verified: true, name: 'New Person' }, 'g-direct')
-    const first = await (await social(t)).json() as { status: string; isNewUser: boolean; accessToken: string }
+    const first = await (await social(t, 'n-1', 'ur')).json() as { status: string; isNewUser: boolean; accessToken: string }
     expect(first.status).toBe('signed_in'); expect(first.isNewUser).toBe(true)
-    const me = await (await call('GET', '/v1/me', { token: first.accessToken })).json() as { user: { display_name: string; email_set: boolean; email_verified: boolean } }
-    expect(me.user).toMatchObject({ display_name: 'New Person', email_set: true, email_verified: true })
+    const me = await (await call('GET', '/v1/me', { token: first.accessToken })).json() as { user: { display_name: string; email_set: boolean; email_verified: boolean; email_lang: string } }
+    expect(me.user).toMatchObject({ display_name: 'New Person', email_set: true, email_verified: true, email_lang: 'ur' }) // sign-up language saved
     const again = await (await social(await idToken({ email: 'new.person@example.com', email_verified: true }, 'g-direct'))).json() as { status: string; isNewUser: boolean }
     expect(again).toMatchObject({ status: 'signed_in', isNewUser: false })
   })

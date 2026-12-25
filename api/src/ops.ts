@@ -21,7 +21,15 @@ export async function recordTransition(env: Env, p: { requestId: string; from: s
     env.DB.prepare('UPDATE requests SET follow_up_at=? WHERE id=?').bind(fu, p.requestId),
   ])
   // App journey emails (best effort; they never block or fail the status change).
-  if (p.from !== p.to && (p.to === 'submitted' || p.to === 'needs_documents' || p.to === 'review' || p.to === 'completed')) await enqueueJourneyEmail(env, p.requestId, p.to === 'submitted' ? 'request_received' : p.to === 'needs_documents' ? 'documents_needed' : p.to === 'review' ? 'under_review' : 'completed').catch(() => null)
+  if (p.from !== p.to) {
+    const mail = async (kind: Parameters<typeof enqueueJourneyEmail>[2], ref?: string, dueAt = 0) => enqueueJourneyEmail(env, p.requestId, kind, ref, dueAt).catch(() => null)
+    if (p.to === 'submitted') await mail('request_received')
+    else if (p.to === 'needs_documents') await mail('documents_needed')
+    else if (p.to === 'review') await mail('under_review')
+    else if (p.to === 'authority') await mail('submitted', `${p.requestId}:authority:${p.submissionId ?? now}`)
+    else if (['ready_for_authority', 'decision', 'rejected', 'cancelled'].includes(p.to)) await mail('status_update', `${p.requestId}:${p.to}:${now}`)
+    else if (p.to === 'completed') { await mail('completed'); await mail('review_request', p.requestId, now + 2 * DAY) } // review ask 2 days after completion, once
+  }
 }
 
 /** A filing with the authority: a new row each time (history is kept); the reference and date are the evidence. */
@@ -53,6 +61,7 @@ export async function fireReminders(env: Env, now = Date.now()): Promise<number>
     if (!u.meta.changes) continue
     const renewed = await env.DB.prepare("SELECT 1 y FROM requests WHERE renewal_of=? AND deleted_at IS NULL AND status NOT IN ('cancelled','rejected')").bind(x.request_id).first()
     if (renewed) continue // already renewing: no need to nag
+    await enqueueJourneyEmail(env, x.request_id, 'renewal_reminder', `${x.request_id}:renewal:${x.id}`).catch(() => null)
     await env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'staff','status',?,?,1,?)").bind(newId(), x.request_id, `يقترب موعد انتهاء مستندك (خلال ${x.days_before} يوماً). يمكنك طلب التجديد من التطبيق.`, `Your document expires in about ${x.days_before} days. You can request a renewal in the app.`, now).run()
   }
   return due.length
@@ -153,6 +162,7 @@ export async function completeMissing(env: Env, requestId: string, missingId: st
   const left = await env.DB.prepare('SELECT COUNT(*) n FROM missing_documents WHERE request_id=? AND resolved_at IS NULL').bind(requestId).first<{ n: number }>()
   const cur = await env.DB.prepare('SELECT status FROM requests WHERE id=?').bind(requestId).first<{ status: string }>()
   if ((left?.n ?? 0) !== 0 || cur?.status !== 'needs_documents') return
+  await enqueueJourneyEmail(env, requestId, 'documents_received').catch(() => null) // all requested documents are in
   await recordTransition(env, { requestId, from: 'needs_documents', to: 'review', actor, reason: 'customer sent the requested documents' }).catch(() => null)
   await env.DB.batch([
     env.DB.prepare("UPDATE requests SET status='review', version=version+1, updated_at=? WHERE id=?").bind(Date.now(), requestId),

@@ -95,12 +95,15 @@ app.post('/v1/auth/otp/verify', async (c) => {
   const used = await c.env.DB.prepare('UPDATE otp_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), challengeId).run()
   if (!used.meta.changes) return c.json({ error: 'invalid_code' }, 401)
 
-  const out = await loginPhone(c, phone, phoneHash)
+  const out = await loginPhone(c, phone, phoneHash, body?.language)
   return c.json(out)
 })
 
-/** Finds or creates the user for a verified phone and opens a session. */
-async function loginPhone(c: C, phone: string, phoneHash: string) {
+const clientLang = (v: unknown): string | null => typeof v === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(v) ? v : null
+/** Finds or creates the user for a verified phone and opens a session. The app language at
+ *  sign-up is saved (language + email_lang) so the first emails already use it. */
+async function loginPhone(c: C, phone: string, phoneHash: string, language?: unknown) {
+  const lang = clientLang(language)
   let user = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
   let isNew = false
   if (!user) {
@@ -109,12 +112,13 @@ async function loginPhone(c: C, phone: string, phoneHash: string) {
     // INSERT would make the loser fail with a constraint error after its challenge was consumed;
     // ON CONFLICT DO NOTHING + re-read makes the loser sign in to the winner's account instead.
     const id = newId()
-    const ins = await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,created_at) VALUES (?,?,?,?) ON CONFLICT(phone_hash) DO NOTHING')
-      .bind(id, phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), Date.now()).run()
+    const ins = await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,language,email_lang,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(phone_hash) DO NOTHING')
+      .bind(id, phoneHash, await sealText(c.env.DATA_KEY, 'user-phone', phone), lang === 'en' ? 'en' : 'ar', lang, Date.now()).run()
     if (ins.meta.changes) { user = { id }; isNew = true }
     else user = await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
     if (!user) throw new Error('login_phone_conflict')
   }
+  if (lang) await c.env.DB.prepare('UPDATE users SET email_lang=COALESCE(email_lang,?) WHERE id=?').bind(lang, user.id).run() // fill once, never override a saved choice
   await audit(c, isNew ? 'user.create' : 'auth.login', user.id)
   return { ...(await issueSession(c, user.id)), isNewUser: isNew }
 }
@@ -276,7 +280,7 @@ app.post('/v1/auth/wa/poll', async (c) => {
   const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
   if (!used.meta.changes) return c.json({ status: 'expired' })
   await waRememberDevice(c.env, linked.id, ch.device_hash)
-  return c.json({ status: 'verified', ...(await loginPhone(c, phone, phoneHash)) })
+  return c.json({ status: 'verified', ...(await loginPhone(c, phone, phoneHash, body?.language)) })
 })
 
 app.post('/v1/auth/wa/verify-code', async (c) => {
@@ -300,7 +304,7 @@ app.post('/v1/auth/wa/verify-code', async (c) => {
   if (!linked && ch.intent !== 'register') return c.json({ status: 'link_required' })
   const used = await c.env.DB.prepare('UPDATE wa_challenges SET consumed_at=? WHERE id=? AND consumed_at IS NULL').bind(Date.now(), id).run()
   if (!used.meta.changes) return c.json({ error: 'invalid_code' }, 401)
-  const session = await loginPhone(c, phone, phoneHash) // register intent creates the account with the number linked; an existing number signs in, never duplicates
+  const session = await loginPhone(c, phone, phoneHash, body?.language) // register intent creates the account with the number linked; an existing number signs in, never duplicates
   const owner = linked ?? await c.env.DB.prepare('SELECT id FROM users WHERE phone_hash=? AND deleted_at IS NULL').bind(phoneHash).first<{ id: string }>()
   if (owner) await waRememberDevice(c.env, owner.id, ch.device_hash)
   return c.json({ status: 'verified', ...session })
@@ -415,12 +419,13 @@ app.post('/v1/auth/social', async (c) => {
     await c.env.DB.prepare('UPDATE users SET pending_email_enc=NULL, pending_email_hash=NULL, pending_email_token_hash=NULL, pending_email_expires=NULL WHERE pending_email_hash=? AND deleted_at IS NULL').bind(emailHash).run()
     let uid = same?.id ?? ''
     const isNew = !same
+    const lang = clientLang(b?.language) // app language at sign-up: saved so emails use it from the first one
     if (!uid) {
       uid = newId()
       // phone is optional for Google accounts: a placeholder keeps the unique phone column valid and reads as "no phone" everywhere
-      await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,email_enc,email_hash,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .bind(uid, await hmacHex(c.env.PEPPER, `nophone:${uid}`), await sealText(c.env.DATA_KEY, 'user-phone', ''), v.name || null, await sealText(c.env.DATA_KEY, `user-email:${uid}`, v.email), emailHash, now, now).run()
-    }
+      await c.env.DB.prepare('INSERT INTO users (id,phone_hash,phone_enc,display_name,language,email_lang,email_enc,email_hash,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .bind(uid, await hmacHex(c.env.PEPPER, `nophone:${uid}`), await sealText(c.env.DATA_KEY, 'user-phone', ''), v.name || null, lang === 'en' ? 'en' : 'ar', lang, await sealText(c.env.DATA_KEY, `user-email:${uid}`, v.email), emailHash, now, now).run()
+    } else if (lang) await c.env.DB.prepare('UPDATE users SET email_lang=COALESCE(email_lang,?) WHERE id=?').bind(lang, uid).run()
     await c.env.DB.prepare('INSERT INTO user_identities (id,user_id,provider,subject,created_at) VALUES (?,?,?,?,?)').bind(newId(), uid, provider, v.sub, now).run()
     await audit(c, isNew ? 'user.create_social' : 'auth.social_link_email', uid)
     return c.json({ status: 'signed_in', isNewUser: isNew, ...(await issueSession(c, uid)) })
@@ -539,7 +544,7 @@ authed.post('/me/phone/wa/verify-code', async (c) => {
 
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
-  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,email_lang,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
   const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
   return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
 })
