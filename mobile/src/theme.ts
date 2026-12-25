@@ -31,13 +31,13 @@ export const radius={control:14,card:16,pill:999} as const;
 /** HIG text styles (pt). Nothing a user must read goes below `caption`. */
 export const type={largeTitle:34,title:28,title2:22,headline:17,body:17,callout:16,subhead:15,footnote:13,caption:12,tabLabel:11} as const;
 /**
- * Gold master button (design standard): gradient 145deg #E8CF94 → #C9A45C → #A8823F,
- * radius 14, dark bold label (#1A1508, ≥ 5.1:1 on every stop). One master CTA per screen;
+ * Gold master button (owner-confirmed option 5, 25 Dec 2026): silk-wave gold pill,
+ * bright highlight sweeping to deep gold, radius pill, dark bold label (#1A1508, ≥ 5.1:1 on every stop). One master CTA per screen;
  * secondary actions are ghost/hairline. The extra stop keeps `locations` aligned for the
  * gold arrow knob, which shares them.
  */
-export const master={colors:['#E8CF94','#DDBB77','#C9A45C','#A8823F'] as const,locations:[0,0.35,0.65,1] as const,text:'#1A1508',glow:'#A8823F',edge:'#E8CF94',
-  gold:['#E8CF94','#DDBB77','#C9A45C','#A8823F'] as const,knobText:'#1A1508'};
+export const master={colors:['#FFF6D8','#F9E29C','#EFC26A','#D9A441','#B97F26'] as const,locations:[0,0.28,0.55,0.82,1] as const,text:'#241806',glow:'#E8BD63',edge:'#FFF0BD',radius:999,
+  gold:['#FFF6D8','#F9E29C','#EFC26A','#D9A441','#B97F26'] as const,knobText:'#241806'};
 export const layout={
   tabBar:49,                                   // HIG tab bar content height (excl. home-indicator inset)
   minTouch:Platform.OS==='android'?48:44,      // 48 dp on Android, 44 pt on iOS
@@ -61,7 +61,7 @@ export const lux={
   sheen:['rgba(29,26,19,0.94)','rgba(16,15,13,0.9)'] as const, // glass card surface (160deg card gradient)
   shadow:'#000000',
   /** Primary action fill (gold master gradient) with on-gold text/icons (≥ 5.1:1). */
-  orange:['#E8CF94','#C9A45C','#A8823F'] as const,
+  orange:['#F9E29C','#EFC26A','#C99235'] as const,
   /** Deeper gold fill for icon-only buttons (on-gold glyph on top). */
   orangeDeep:['#C9A45C','#A8823F','#8A6A2F'] as const,
   onAction:'#1A1508',
