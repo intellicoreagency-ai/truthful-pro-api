@@ -80,7 +80,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
         placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
       <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social||!socialProfile().email}
         placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
-        hint={social?undefined:t.emailHint} error={errors.email}/>
+        error={errors.email}/>
       {!social&&<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
       {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
       {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}

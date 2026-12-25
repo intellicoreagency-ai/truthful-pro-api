@@ -64,7 +64,7 @@ export function GlassCard({children,style}:{children:React.ReactNode;style?:obje
   return <View style={[s.cardShadow,style]}>
     <View style={s.card}>
       <BlurView style={StyleSheet.absoluteFill} tint="dark" intensity={32} blurTarget={Platform.OS==='android'?target:undefined} blurMethod="dimezisBlurViewSdk31Plus"/>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(10,10,11,0.18)'}]}/>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(5,5,6,0.42)'}]}/>
       <View style={s.cardInner}>{children}</View>
     </View>
   </View>;
@@ -141,7 +141,7 @@ export function PrimaryButton({lang,label,onPress,busy=false,disabled=false}:{la
   const T=AText;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:disabled||busy,busy}} disabled={disabled||busy} onPress={onPress}
     rippleColor="rgba(26,21,8,0.18)" style={[s.primary,(disabled||busy)&&s.primaryOff]}>
-    <Gradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+    <Gradient pointerEvents="none" colors={['#C99235','#E8BD63','#FFF3C4','#F6DC96','#C99235']} locations={[0,0.28,0.5,0.72,1]} start={{x:0,y:0.5}} end={{x:1,y:0.5}} style={StyleSheet.absoluteFill}/>
     <View pointerEvents="none">{busy?<ActivityIndicator color={lux.onAction}/>:<T lang={lang} style={s.primaryText}>{label}</T>}</View>
   </ScalePressable>;
 }
@@ -186,17 +186,17 @@ const s=StyleSheet.create({
   title:{fontSize:type.largeTitle,lineHeight:type.largeTitle*1.3},
   subtitle:{fontSize:type.body,lineHeight:type.body*1.5,color:glass.textSoft,textShadowColor:'rgba(0,0,0,0.4)',textShadowOffset:{width:0,height:1},textShadowRadius:6},
   cardShadow:{marginTop:space.sm,borderRadius:28,...Platform.select({
-    ios:{shadowColor:'#000',shadowOffset:{width:0,height:16},shadowOpacity:0.28,shadowRadius:30},
-    android:{elevation:10},
-    default:{shadowColor:'#000',shadowOffset:{width:0,height:16},shadowOpacity:0.28,shadowRadius:30},
+    ios:{shadowColor:'#C9A45C',shadowOffset:{width:0,height:16},shadowOpacity:0.32,shadowRadius:30},
+    android:{elevation:12},
+    default:{shadowColor:'#C9A45C',shadowOffset:{width:0,height:16},shadowOpacity:0.28,shadowRadius:30},
   }) as object},
   cardBorder:{borderRadius:28,padding:1},
-  card:{borderRadius:28,overflow:'hidden',borderWidth:1,borderColor:'rgba(201,164,92,0.4)'},
+  card:{borderRadius:28,overflow:'hidden',borderWidth:1,borderColor:'rgba(226,194,124,0.82)'},
   cardInner:{padding:space.xl,gap:space.lg},
   footer:{marginTop:space.sm,alignItems:'center',gap:space.xs},
   fieldWrap:{gap:space.sm-2},
   label:{fontSize:type.footnote,fontWeight:'600',color:authGlass.soft},
-  field:{minHeight:52,alignItems:'center',gap:space.md,paddingHorizontal:space.lg,borderRadius:radius.control+4,backgroundColor:authGlass.field,borderWidth:1,borderColor:authGlass.border},
+  field:{minHeight:56,alignItems:'center',gap:space.md,paddingHorizontal:space.lg,borderRadius:999,backgroundColor:'rgba(5,5,6,0.55)',borderWidth:1,borderColor:'rgba(232,207,148,0.55)'},
   fieldFocus:{borderColor:'#E8CF94',borderWidth:2,paddingHorizontal:space.lg-1,backgroundColor:authGlass.fieldFocus},
   fieldError:{borderColor:authGlass.error,borderWidth:2,paddingHorizontal:space.lg-1},
   prefixRow:{flex:1,flexDirection:'row',alignItems:'center',gap:space.sm,direction:'ltr'} as object,
@@ -208,11 +208,11 @@ const s=StyleSheet.create({
   input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.body,lineHeight:type.body*1.45,paddingVertical:space.xs,color:authGlass.text,...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,
   error:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
   hint:{fontSize:type.footnote,color:authGlass.soft},
-  primary:{minHeight:54,borderRadius:14,backgroundColor:colors.orange,alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
-    ios:{shadowColor:'#000000',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{}}) as object},
+  primary:{minHeight:58,borderRadius:999,backgroundColor:'#E8BD63',borderWidth:1,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
+    ios:{shadowColor:'#E8BD63',shadowOffset:{width:0,height:10},shadowOpacity:0.55,shadowRadius:24},android:{elevation:8},default:{shadowColor:'#E8BD63',shadowOffset:{width:0,height:10},shadowOpacity:0.45,shadowRadius:24}}) as object},
   primaryOff:{opacity:0.55},
-  primaryText:{fontSize:type.headline,fontWeight:'700',color:lux.onAction},
-  secondary:{flex:1,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(201,164,92,0.45)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
+  primaryText:{fontSize:type.headline,fontWeight:'800',color:'#241806',textAlign:'center'},
+  secondary:{flex:1,minHeight:54,borderRadius:999,backgroundColor:'rgba(8,8,9,0.82)',borderWidth:1,borderColor:'rgba(232,207,148,0.72)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
   secondaryText:{fontSize:type.subhead,fontWeight:'600',color:authGlass.text,textAlign:'center'},
   link:{minHeight:layout.minTouch,justifyContent:'center',paddingHorizontal:space.sm},
   linkText:{fontSize:type.callout,fontWeight:'700',color:glass.link},

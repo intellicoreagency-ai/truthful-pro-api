@@ -57,7 +57,7 @@ export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Te
     <View style={s.dividerRow}><View style={s.line}/><T lang={lang} style={s.or}>{orText[lang][mode]}</T><View style={s.line}/></View>
     <View style={[s.row,{flexDirection:ar?'row-reverse':'row'}]}>
       {/* owner's order, 11 Dec 2026: fingerprint, Google, Apple (first is at the reading start) */}
-      {onBio?btn('bio',bioKind==='face'?orText[lang].face:orText[lang].bio,<Icon name={bioKind==='face'?'faceId':'fingerprint'} size={26} color="#FFFFFF"/>,onBio,false,web,web):null}
+      {onBio?btn('bio',bioKind==='face'?orText[lang].face:orText[lang].bio,<Icon name={bioKind==='face'?'faceId':'fingerprint'} size={26} color="#E8CF94"/>,onBio,false,web,web):null}
       {providers.map(p=>{const ready=socialReady(p);return btn(p,p==='google'?'Google':'Apple',p==='google'?<GoogleLogo/>:<AppleLogo/>,()=>onPress(p),true,!ready,!ready);})}
     </View>
   </View>;
@@ -65,10 +65,10 @@ export function SocialButtons({lang,mode,onPress,onBio,busy=false}:{lang:Lang;Te
 const s=StyleSheet.create({
   wrap:{gap:space.md},
   dividerRow:{flexDirection:'row',alignItems:'center',gap:space.sm},
-  line:{flex:1,height:1,backgroundColor:'rgba(255,255,255,0.35)'},
+  line:{flex:1,height:1,backgroundColor:'rgba(201,164,92,0.55)'},
   or:{fontSize:type.footnote,color:authGlass.soft,textAlign:'center'},
   row:{gap:space.sm},
-  btn:{flex:1,minWidth:0,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
+  btn:{flex:1,minWidth:0,minHeight:54,borderRadius:999,backgroundColor:'rgba(8,8,9,0.82)',borderWidth:1,borderColor:'rgba(232,207,148,0.72)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
   // the label may shrink and wrap inside the button (long fingerprint words) instead of overflowing it
   inner:{alignItems:'center',justifyContent:'center',flexWrap:'wrap',flexShrink:1,minWidth:0,maxWidth:'100%',gap:space.sm,paddingVertical:space.xs},
   label:{fontSize:type.subhead,lineHeight:type.subhead*1.3,fontWeight:'600',color:authGlass.text,textAlign:'center',flexShrink:1,minWidth:0},
