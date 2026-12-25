@@ -11,13 +11,13 @@ describe('Brevo journey map', () => {
     expect(Math.max(...ids)).toBe(309)
     for (const k of BREVO_KINDS) for (const l of BREVO_LANGS) expect(BREVO_SUBJECTS[k][l].length).toBeGreaterThan(2)
   })
-  it('stays off until the owner enables it, and never resolves the dummy-code templates', () => {
+  it('stays off until the owner enables it; code templates resolve ({{params.code}} verified)', () => {
     expect(brevoJourneyEnabled({})).toBe(false)
     expect(brevoJourneyEnabled({ BREVO_JOURNEY_ENABLED: 'true' })).toBe(true)
-    for (const l of BREVO_LANGS) expect(Number.isNaN(brevoTemplateId('code', l))).toBe(true)
+    expect(brevoTemplateId('code', 'ar')).toBe(208); expect(brevoTemplateId('code', 'zh')).toBe(213)
     expect(brevoTemplateId('welcome', 'ar')).toBe(190)
     expect(brevoTemplateId('renewal_reminder', 'zh')).toBe(309)
-    expect(brevoTemplateId('welcome', 'xx')).toBe(191) // unknown language falls back to English
+    expect(brevoTemplateId('welcome', 'xx')).toBe(190) // unknown language falls back to Arabic
   })
   it('defines the four waits with exits', () => {
     expect(BREVO_WAITS.confirm_reminder.waitMs).toBe(24 * 3600000)

@@ -1,5 +1,6 @@
-// Brevo journey templates created 2026-12-25: 20 steps x 6 languages, IDs 190-309, all INACTIVE in Brevo.
-// The server must not use them until the owner activates them in Brevo and sets BREVO_JOURNEY_ENABLED=true.
+// Brevo journey templates created 2026-12-25: 20 steps x 6 languages, IDs 190-309, ACTIVE in Brevo
+// (owner-approved official activation 2026-12-25; S1-04 verified to use {{params.code}}).
+// The server uses them only when BREVO_JOURNEY_ENABLED=true is set on the Worker.
 // Until then every email falls back to the built-in HTML, so merging this map sends nothing new by itself.
 export const BREVO_LANGS = ['ar', 'en', 'ur', 'fr', 'ru', 'zh'] as const
 export type BrevoLang = (typeof BREVO_LANGS)[number]
@@ -58,9 +59,6 @@ export const BREVO_WAITS = {
 } as const
 export const brevoJourneyEnabled = (env: { BREVO_JOURNEY_ENABLED?: string }): boolean => env.BREVO_JOURNEY_ENABLED === 'true'
 export function brevoTemplateId(kind: MailKind, lang?: string): number {
-  // The S1-04 code templates still contain a hard-coded dummy code and no {{params.code}} placeholder.
-  // Never send them: the code email stays on built-in HTML until those 6 templates are fixed in Brevo.
-  if (kind === 'code') return NaN
-  const l = (BREVO_LANGS as readonly string[]).includes(lang ?? '') ? (lang as BrevoLang) : 'en'
+  const l = (BREVO_LANGS as readonly string[]).includes(lang ?? '') ? (lang as BrevoLang) : 'ar' // Arabic default, English is the override fallback in mail.ts
   return BREVO_TEMPLATES[kind][l]
 }

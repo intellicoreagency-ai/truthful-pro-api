@@ -1,10 +1,11 @@
 # Brevo email journey — server wiring
 
 Templates: 20 steps × 6 languages (ar/en/ur/fr/ru/zh), Brevo IDs **190–309**, created
-2026-12-25 and **inactive**. Map: `api/src/brevoTemplates.ts`.
+2026-12-25 and **active** (owner-approved official activation; S1-04 verified
+to use `{{params.code}}`). Map: `api/src/brevoTemplates.ts`.
 
-**Nothing sends from Brevo templates until both happen:** (1) the owner activates the
-templates in Brevo, (2) `BREVO_JOURNEY_ENABLED=true` is set on the Worker. Until then
+**Nothing sends from Brevo templates until** `BREVO_JOURNEY_ENABLED=true` is set
+on the Worker (and `EMAIL_MODE=brevo` with its secrets). Until then
 `EMAIL_MODE=brevo` keeps sending the built-in HTML, and staging email stays off.
 Merging this PR alone changes no client email.
 
@@ -21,7 +22,7 @@ queued email is marked `skipped`, never sent.
 | S1-01 welcome | email set / change requested | — | — |
 | S1-02 confirm-reminder | same | 24h | confirmed, or pending changed |
 | S1-03 confirmed | confirmation link used | — | — |
-| S1-04 code | password reset | — | **built-in HTML only** (see blocker) |
+| S1-04 code | password reset | — | — (`{{params.code}}` verified) |
 | S1-05 email-change-alert | change requested, to old address | — | — |
 | S2-01 request-received | request submitted | — | once per request |
 | S2-02 documents-needed | staff asks for documents | — | no longer needs documents |
@@ -44,17 +45,12 @@ Params sent to Brevo: `confirm_url`, `action_url`, `secure_account_url`, `code`
 `gov_payment_url`, `invoice_ref`, `amount`, `status`, `next_step`, `document`,
 `review_url`, `expiry_date`. Reply-To is `support@truthfulclearance.com`.
 
-## Blocker before activation
-
-S1-04 code templates (IDs 208–213) contain a hard-coded dummy code and no
-`{{params.code}}` placeholder. The server refuses to resolve them
-(`brevoTemplateId('code')` is NaN) so the reset code always uses built-in HTML.
-Fix those 6 templates in Brevo first, then remove the guard in a follow-up PR.
-
 ## Activation checklist (owner approval each step)
 
-1. Fix S1-04 placeholders; review `bg-gov.jpg` authority-logo rights.
-2. Activate the 120 templates in Brevo.
-3. Set `BREVO_JOURNEY_ENABLED=true` (staging first, dummy inbox test).
-4. Production publish is a separate approval; production asset mirror
-   `https://app.truthfulclearance.com/email/` must be verified first.
+1. Templates 190-309 active in Brevo (done, owner-approved 2026-12-25);
+   review `bg-gov.jpg` authority-logo rights.
+2. Set `BREVO_JOURNEY_ENABLED=true` with `EMAIL_MODE=brevo` + Brevo secrets
+   (staging email stays off; dummy inbox test before any client send).
+3. Production publish is a separate approval; production asset mirror
+   `https://app.truthfulclearance.com/email/` (incl. master-button asset)
+   must be verified first, and the deploy-production patch reviewed.

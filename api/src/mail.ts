@@ -17,12 +17,11 @@ export const emailMode = (env: Env): 'none' | 'brevo' | 'capture' =>
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 export const validEmail = (e: unknown): e is string => typeof e === 'string' && e.length <= 120 && /^[^\s@<>"',;:()\[\]\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(e)
 
-/** Brevo template id: explicit EMAIL_TEMPLATES override first, then the built-in 120-template map
- *  only when BREVO_JOURNEY_ENABLED=true (templates are inactive in Brevo until the owner activates
- *  them). The code kind never resolves: its templates contain a dummy code, not a placeholder. */
+/** Brevo template id: explicit EMAIL_TEMPLATES override first (client language, then ar, then en),
+ *  then the built-in 120-template map only when BREVO_JOURNEY_ENABLED=true. Templates 190-309 are
+ *  active in Brevo (owner-approved 2026-12-25; S1-04 uses {{params.code}}). */
 function templateId(env: Env, kind: MailKind, lang?: string): number {
-  if (kind === 'code') return NaN
-  try { const t = (JSON.parse(env.EMAIL_TEMPLATES ?? '{}') as Record<string, Record<string, number>>)[kind]; const id = Number(t?.[lang && LANGS.includes(lang) ? lang : 'en'] ?? t?.en); if (Number.isInteger(id) && id > 0) return id } catch { /* bad JSON: ignore */ }
+  try { const t = (JSON.parse(env.EMAIL_TEMPLATES ?? '{}') as Record<string, Record<string, number>>)[kind]; for (const k of [lang && LANGS.includes(lang) ? lang : 'ar', 'ar', 'en']) { const id = Number(t?.[k]); if (Number.isInteger(id) && id > 0) return id } } catch { /* bad JSON: ignore */ }
   if (brevoJourneyEnabled(env)) return brevoTemplateId(kind, lang)
   return Number(kind === 'welcome' ? env.EMAIL_TEMPLATE_WELCOME : kind === 'invoice' ? env.EMAIL_TEMPLATE_INVOICE : NaN)
 }
@@ -128,7 +127,7 @@ async function notifyEmailChange(env: Env, userId: string, cur: { email_enc: str
   const body = ar
     ? `طُلب تغيير بريد حسابك في تروثفل إلى ${newEmail}. لن يتغيّر بريدك الحالي ولن يتوقف تسجيل الدخول به إلا بعد تأكيد العنوان الجديد من الرابط المرسل إليه. إن لم تطلب هذا التغيير، غيّر كلمة المرور فوراً وتواصل معنا على support@truthfulclearance.com.`
     : `A change of your Truthful account email to ${newEmail} was requested. Your current address stays active for sign-in until the new address is confirmed from the link sent to it. If you did not request this, change your password immediately and contact support@truthfulclearance.com.`
-  await transmit(env, { to, lang: l, subject, html: layout(env, l, 'dubai', `${ui.h(subject)}${ui.p(body)}`), text: body, template: { kind: 'email_change_alert', params: { secure_account_url: APP, action_url: APP } } })
+  await transmit(env, { to, lang: l, subject, html: layout(env, l, 'dubai', `${ui.h(subject)}${ui.p(body)}`), text: body, template: { kind: 'email_change_alert', params: { old_email: to, new_email: newEmail, secure_account_url: APP, action_url: APP } } })
 }
 const pendingToken = new Map<string, string>()
 
@@ -265,7 +264,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const rtitle = String((RTL.has(lang) ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const C = COPY[lang], iv = C.invoice
   const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
-  const params = { invoice_number: d.number, invoice_ref: d.number, amount: aed, action_url: APP, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
+  const params = { invoice_number: d.number, invoice_ref: d.number, amount: aed, action_url: APP, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '' }
   if (reminder) {
     const r = C.reminder
     return {
