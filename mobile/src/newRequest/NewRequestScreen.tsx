@@ -9,6 +9,7 @@ import {Icon} from '../Icons';
 import {Txt} from '../ui/Txt';
 import {ScrollView} from '../navigation/TabBarLayout';
 import {colors,layout,lux,onGlass,radius,space,type,master} from '../theme';
+import {MasterButtonBackground} from '../ui/MasterButtonBackground';
 import {SERVICES,type Service} from '../services';
 import {CATEGORIES,branchesFor,serviceForBranch,type Category} from '../catalogue/categories';
 import {structureFor,type ServiceAction} from '../serviceDetails';
@@ -181,8 +182,7 @@ export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props)
 
       <ScalePressable accessibilityRole="button" accessibilityLabel={t.next} onPress={submit}
         rippleColor="rgba(201,164,92,0.18)" style={[s.primary,!valid&&s.primaryDim]}>
-        <LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
-        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.55)','rgba(255,246,216,0.18)','rgba(255,255,255,0)']} locations={[0,0.45,1]} start={{x:0,y:0}} end={{x:0.85,y:1}} style={StyleSheet.absoluteFill}/>
+        <MasterButtonBackground/>
         <View pointerEvents="none" style={[s.knobTrack,{flexDirection:ar?'row-reverse':'row'}]}><LinearGradient colors={master.gold} locations={master.locations} style={s.knob}><Icon name={ar?'back':'next'} size={20} color={master.knobText}/></LinearGradient></View>
         <View pointerEvents="none"><Txt lang={lang} style={s.primaryText}>{t.next}</Txt></View>
       </ScalePressable>
@@ -242,7 +242,7 @@ const s=StyleSheet.create({
   errorBox:{backgroundColor:'#2A1410',borderRadius:16,borderCurve:'continuous',padding:space.md,gap:space.xs,borderWidth:1,borderColor:'rgba(255,157,143,0.35)'},errorText:{fontSize:type.subhead,color:onGlass.error,fontWeight:'600'},
   errorLink:{minHeight:layout.minTouch-8,justifyContent:'center'},errorLinkText:{fontSize:type.subhead,color:colors.brand,fontWeight:'700',textDecorationLine:'underline'},
   guest:{fontSize:type.footnote,color:colors.muted,textAlign:'center'},
-  primary:{minHeight:56,borderRadius:999,borderCurve:'continuous',backgroundColor:master.colors[2],borderWidth:1,borderColor:master.edge,alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,marginTop:space.sm,overflow:'hidden',
+  primary:{minHeight:64,borderRadius:999,borderCurve:'continuous',backgroundColor:'#E4AD46',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,marginTop:space.sm,overflow:'hidden',
     ...Platform.select({ios:{shadowColor:'#000000',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{boxShadow:'0 8px 16px rgba(0,0,0,0.45)'} as object})},
   primaryDim:{opacity:0.6},
   knobTrack:{position:'absolute',top:0,bottom:0,left:0,right:0,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:6},
