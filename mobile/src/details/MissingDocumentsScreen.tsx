@@ -87,7 +87,7 @@ export function MissingDocumentsScreen({lang,r,onBack,onPick,onSend,busy,message
 
     <GlassCard reduce={reduce} tone="warning">
       <View style={[styles.alert,{flexDirection:row}]}>
-        <View style={styles.alertIcon}><Icon name="file" size={28} color="#E8CF94"/></View>
+        <View style={styles.alertIcon}><Icon name="file" size={28} color="#76592A"/></View>
         <View style={g.flex1}>
           <Txt lang={lang} bold style={styles.alertTitle}>{t.required}</Txt>
           <Txt lang={lang} style={g.body}>{t.requiredBody}</Txt>
@@ -148,18 +148,18 @@ export function MissingDocumentsScreen({lang,r,onBack,onPick,onSend,busy,message
 const styles=StyleSheet.create({
   refRow:{alignItems:'center',justifyContent:'space-between',gap:space.sm,flexWrap:'wrap'},
   alert:{alignItems:'center',gap:space.md},
-  alertIcon:{width:52,height:52,borderRadius:16,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'#2A2110'},
-  alertTitle:{fontSize:type.headline,lineHeight:26,color:'#E8CF94'},
+  alertIcon:{width:52,height:52,borderRadius:16,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:'#F1E3C2'},
+  alertTitle:{fontSize:type.headline,lineHeight:26,color:'#76592A'},
   docHead:{alignItems:'center',gap:space.sm+2},
   docTitle:{fontSize:type.callout,lineHeight:24},
-  staffNote:{gap:2,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:'#1D1A13'},
+  staffNote:{gap:2,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:'#F4F0E6'},
   staffNoteLabel:{fontSize:type.footnote,lineHeight:20,color:colors.brand},
   slot:{gap:space.md},
-  fileChip:{alignItems:'center',gap:space.md,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)'},
+  fileChip:{alignItems:'center',gap:space.md,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.7)'},
   fileName:{fontSize:type.subhead,lineHeight:22},
   drop:{alignItems:'center',gap:space.xs,minHeight:layout.minTouch*2,padding:space.lg,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1.5,borderStyle:'dashed',
-    borderColor:colors.orange,backgroundColor:'rgba(29,26,19,0.85)',overflow:'hidden'},
-  dropTitle:{fontSize:type.callout,lineHeight:24,color:'#C9A45C'},
+    borderColor:colors.orange,backgroundColor:'rgba(255,255,255,0.7)',overflow:'hidden'},
+  dropTitle:{fontSize:type.callout,lineHeight:24,color:'#8A6A2F'},
   kept:{alignItems:'center',gap:space.sm,paddingHorizontal:space.xs},
   sendBlock:{gap:space.sm},
 });

@@ -45,8 +45,8 @@ export function LegalScreen({lang,doc,onBack}:Props){
 const styles=StyleSheet.create({
   meta:{flexWrap:'wrap',alignItems:'center',gap:space.sm},
   section:{gap:space.sm},
-  notice:{borderRadius:14,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(168,130,63,0.45)',backgroundColor:'rgba(201,164,92,0.14)',paddingVertical:space.md,paddingHorizontal:space.lg},
+  notice:{borderRadius:14,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(184,137,63,0.45)',backgroundColor:'rgba(217,188,126,0.14)',paddingVertical:space.md,paddingHorizontal:space.lg},
   noticeText:{fontSize:type.footnote,lineHeight:20,color:colors.ink},
   h:{fontSize:type.headline,lineHeight:26,color:colors.ink},
-  p:{fontSize:type.subhead,lineHeight:26,color:'#D8D0BE'},
+  p:{fontSize:type.subhead,lineHeight:26,color:'#2B3448'},
 });

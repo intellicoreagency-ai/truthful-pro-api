@@ -1771,7 +1771,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
   })
   it('real scanner (clamav-http): configuration rules, explicit verdicts only; outage or odd answers stay pending, never clean', async () => {
     const { scanBytes, scannerMode, uploadsBlocked } = await import('../src/scanner')
-    const base = { ...wenv(), SCANNER_MODE: 'clamav-http', SCANNER_TOKEN: 't'.repeat(32) } as Env
+    const base = { ...wenv(), SCANNER_SERVICE: undefined, SCANNER_MODE: 'clamav-http', SCANNER_TOKEN: 't'.repeat(32) } as Env // URL scanner under test: drop the production service binding
     // production needs https; missing URL/token or plain http is "no scanner"
     expect(scannerMode({ ...base, ENVIRONMENT: 'production', SCANNER_URL: 'https://scan.example.com/scan' } as Env)).toBe('clamav-http')
     expect(uploadsBlocked({ ...base, ENVIRONMENT: 'production', SCANNER_URL: 'https://scan.example.com/scan' } as Env)).toBe(false)
@@ -1809,7 +1809,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     try {
       for (const [verdict, stored] of [['clean', 'clean']] as const) {
         globalThis.fetch = (async () => new Response(JSON.stringify({ status: verdict }))) as typeof fetch
-        const e = { ...wenv(), SCANNER_MODE: 'clamav-http', SCANNER_URL: 'https://scan.example.com/scan', SCANNER_TOKEN: 't'.repeat(32) } as Env
+        const e = { ...wenv(), SCANNER_SERVICE: undefined, SCANNER_MODE: 'clamav-http', SCANNER_URL: 'https://scan.example.com/scan', SCANNER_TOKEN: 't'.repeat(32) } as Env
         const r = await asEnv(e, 'POST', `/staff/v1/files/${fid}/rescan`, owner)
         expect(r.status).toBe(200); expect(((await r.json()) as { status: string }).status).toBe(verdict)
         expect((await env.DB.prepare('SELECT scan_status s FROM request_files WHERE id=?').bind(fid).first<{ s: string }>())!.s).toBe(stored)
