@@ -6,7 +6,7 @@ import Svg,{Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
 import {LinearGradient as Gradient} from 'expo-linear-gradient';
 import {GoldText,ScalePressable} from '../ui/Premium';
 import {Icon,type IconName} from '../Icons';
-import {colors,glass,layout,lux,authGlass,radius,space,type} from '../theme';
+import {colors,glass,layout,lux,master,authGlass,radius,space,type} from '../theme';
 import {LanguageButton} from '../ui/LanguageButton';
 import {textStyleFor,inputFontFor} from '../ui/fonts';
 import type {Lang} from './copy';
@@ -141,8 +141,9 @@ export function PrimaryButton({lang,label,onPress,busy=false,disabled=false}:{la
   const T=AText;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:disabled||busy,busy}} disabled={disabled||busy} onPress={onPress}
     rippleColor="rgba(26,21,8,0.18)" style={[s.primary,(disabled||busy)&&s.primaryOff]}>
-    /* Master button colours: exactly the approved email standard (stage-1 templates). */
-    <Gradient pointerEvents="none" colors={['#FFF3C4','#F6DC96','#E8BD63','#C99235']} locations={[0,0.34,0.62,1]} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={StyleSheet.absoluteFill}/>
+    /* Master button: owner-confirmed option 5 silk-wave gold pill (shared master token). */
+    <Gradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+    <Gradient pointerEvents="none" colors={['rgba(255,255,255,0.55)','rgba(255,246,216,0.18)','rgba(255,255,255,0)']} locations={[0,0.45,1]} start={{x:0,y:0}} end={{x:0.85,y:1}} style={StyleSheet.absoluteFill}/>
     <View pointerEvents="none">{busy?<ActivityIndicator color={lux.onAction}/>:<T lang={lang} style={s.primaryText}>{label}</T>}</View>
   </ScalePressable>;
 }
@@ -223,7 +224,7 @@ const s=StyleSheet.create({
   input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.body,lineHeight:type.body*1.45,paddingVertical:space.xs,color:authGlass.text,...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,
   error:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
   hint:{fontSize:type.footnote,color:authGlass.soft},
-  primary:{minHeight:54,borderRadius:14,backgroundColor:'#E8BD63',borderWidth:1,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
+  primary:{minHeight:54,borderRadius:999,backgroundColor:'#E8BD63',borderWidth:1,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
     ios:{shadowColor:'#E8BD63',shadowOffset:{width:0,height:8},shadowOpacity:0.45,shadowRadius:16},android:{elevation:4},default:{}}) as object},
   primaryOff:{opacity:0.55},
   primaryText:{fontSize:type.headline,fontWeight:'700',color:'#241806'},

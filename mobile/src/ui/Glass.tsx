@@ -97,7 +97,8 @@ export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
     disabled={off} onPress={onPress} rippleColor={primary?'rgba(26,21,8,0.18)':undefined}
     style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,goldArrow&&g.arrowEdge,off&&g.disabled]}>
-    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:14}]}/>}
+    {primary&&<LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:1,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:radius.pill}]}/>}
+    {primary&&<LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.55)','rgba(255,246,216,0.18)','rgba(255,255,255,0)']} locations={[0,0.45,1]} start={{x:0,y:0}} end={{x:0.85,y:1}} style={[StyleSheet.absoluteFill,{borderRadius:radius.pill}]}/>}
     {primary?null:<GlassFill radius={14}/>}
     {goldArrow&&<View pointerEvents="none" style={[g.arrowTrack,{flexDirection:rowFor(lang)}]}>
       <LinearGradient colors={['#241E12','#1A1508']} start={{x:0,y:0}} end={{x:0,y:1}} style={g.goldArrow}><Icon name={isRTL(lang)?'back':'next'} size={20} color="#E8CF94"/></LinearGradient>
@@ -306,7 +307,7 @@ export const g=StyleSheet.create({
   button:{minHeight:52,borderRadius:14,borderCurve:'continuous',justifyContent:'center',overflow:clipForShadow},
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
-  primary:{backgroundColor:master.colors[1],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.3,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:6},
+  primary:{borderRadius:radius.pill,backgroundColor:master.colors[2],borderWidth:1.5,borderColor:master.edge,shadowColor:master.glow,shadowOpacity:0.45,shadowRadius:16,shadowOffset:{width:0,height:8},elevation:6},
   arrowEdge:{borderColor:'rgba(201,164,92,0.4)'},
   royalButtonInner:{paddingHorizontal:48},
   arrowTrack:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:5},
