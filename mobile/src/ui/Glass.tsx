@@ -124,7 +124,7 @@ export function StartApplicationButton({lang,onPress,disabled,busy}:{lang:Lang;o
       {busy?<ActivityIndicator color={master.text}/>:<>
         <View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:10}}>
           <Txt lang={lang} bold style={g.startAppAr}>{ar?'ابدأ معاملتك':'Start Your Application'}</Txt>
-          <Icon name={ar?'back':'next'} size={22} color={master.text}/>
+          <Icon name={ar?'back':'next'} size={20} color={master.text}/>
         </View>
         <Txt lang={lang} style={g.startAppEn}>{ar?'Start Your Application':'ابدأ معاملتك'}</Txt>
       </>}
@@ -338,10 +338,10 @@ export const g=StyleSheet.create({
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   glass:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
-  startApp:{minHeight:88,borderRadius:radius.pill,backgroundColor:'#E4AD46',justifyContent:'center',overflow:'hidden',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
+  startApp:{minHeight:92,borderRadius:radius.pill,backgroundColor:'#E4AD46',justifyContent:'center',overflow:'hidden',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
   startAppInner:{alignItems:'center',justifyContent:'center',gap:2,paddingHorizontal:space.xl,paddingVertical:space.md},
-  startAppAr:{fontSize:26,lineHeight:34,color:master.text,textAlign:'center'},
-  startAppEn:{fontSize:17,lineHeight:22,color:master.text,textAlign:'center'},
+  startAppAr:{fontSize:28,lineHeight:36,color:master.text,textAlign:'center'},
+  startAppEn:{fontSize:17,lineHeight:22,fontFamily:Platform.select({ios:'Georgia',android:'serif',default:'Georgia,serif'}),color:master.text,textAlign:'center'},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
