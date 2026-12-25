@@ -119,8 +119,8 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
       {/* Hero */}
       <View style={styles.hero} accessible accessibilityRole="image" accessibilityLabel={t.heroA11y}>
         <Animated.View style={[StyleSheet.absoluteFill,styles.heroImage,heroImage]}><LiveHero/></Animated.View>
-        <LinearGradient pointerEvents="none" colors={['rgba(10,10,11,0.62)','rgba(10,10,11,0)']} style={styles.topScrim}/>
-        <LinearGradient pointerEvents="none" colors={['rgba(10,10,11,0)','rgba(10,10,11,0.85)',lux.ivory]} locations={[0,0.7,1]} style={styles.bottomFade}/>
+        <LinearGradient pointerEvents="none" colors={['rgba(10,20,48,0.62)','rgba(10,20,48,0)']} style={styles.topScrim}/>
+        <LinearGradient pointerEvents="none" colors={['rgba(243,245,248,0)','rgba(243,245,248,0.85)',lux.ivory]} locations={[0,0.7,1]} style={styles.bottomFade}/>
       </View>
 
       {/* Brand bar over the photo */}
@@ -143,12 +143,12 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
           <LuxCard reduce={reduce} radius={22} contentStyle={[styles.search,{flexDirection:row}]}>
             <Icon name="search" size={20} color={colors.brand}/>
             <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" value={query} onChangeText={setQuery}
-              accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(184,176,160,0.65)" returnKeyType="search" onSubmitEditing={search}
+              accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor="rgba(14,21,38,0.5)" returnKeyType="search" onSubmitEditing={search}
               style={[styles.searchInput,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)}]}/>
             {query.trim().length>0&&<ScalePressable accessibilityRole="button" accessibilityLabel={t.searchGo} onPress={search}
               style={styles.searchGo} rippleColor="rgba(255,255,255,0.3)">
               <LinearGradient colors={lux.orangeDeep} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
-              <View pointerEvents="none"><Icon name={ar?'back':'next'} size={20} color="#1A1508"/></View>
+              <View pointerEvents="none"><Icon name={ar?'back':'next'} size={20} color="#FFFFFF"/></View>
             </ScalePressable>}
           </LuxCard>
         </Entrance>
@@ -198,14 +198,10 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
                 </View>
                 <View style={[styles.contactRow,{flexDirection:row}]}>
                   {([true,false] as const).map(wa=><View key={String(wa)} style={styles.flex1}>
-                    {/* WhatsApp always sits in its circular gold container: icon + word only, never the number (owner rule) */}
                     <ScalePressable accessibilityRole="link" accessibilityLabel={wa?t.whatsapp:t.call} onPress={()=>void contact(wa?SUPPORT_WHATSAPP:SUPPORT_PHONE)}
-                      rippleColor={wa?'rgba(26,21,8,0.18)':'rgba(255,255,255,0.2)'} style={[styles.contact,wa&&styles.contactWa,{flexDirection:row}]}>
-                      {wa&&<LinearGradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>}
-                      <View pointerEvents="none" style={{flexDirection:row,alignItems:'center',gap:space.sm}}>
-                        <ContactGlyph whatsapp={wa} onGold={wa} size={24}/>
-                        <Txt lang={lang} bold style={[styles.contactText,wa&&styles.contactWaText]}>{wa?t.whatsapp:t.call}</Txt>
-                      </View>
+                      rippleColor="rgba(255,255,255,0.2)" style={[styles.contact,{flexDirection:row}]}>
+                      <ContactGlyph whatsapp={wa} size={24}/>
+                      <Txt lang={lang} bold style={styles.contactText}>{wa?t.whatsapp:t.call}</Txt>
                     </ScalePressable>
                   </View>)}
                 </View>
@@ -220,7 +216,7 @@ export function HomeScreen({lang,onLanguage,onServices,onSearch,onNotifications,
 }
 
 const styles=StyleSheet.create({
-  screen:{flex:1,backgroundColor:'#0A0A0B'},
+  screen:{flex:1,backgroundColor:'#F3F5FA'},
   flex1:{flex:1},
   dim:{opacity:0.45},
 
@@ -236,9 +232,9 @@ const styles=StyleSheet.create({
   brand:{fontSize:type.title2-2,lineHeight:28,color:lux.onDark},
   tagline:{fontSize:type.footnote,lineHeight:18,color:lux.onDarkSoft},
   photoButton:{width:layout.minTouch+2,height:layout.minTouch+2,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',overflow:'hidden',
-    borderWidth:1,borderColor:'rgba(232,207,148,0.45)'},
-  photoButtonTint:{backgroundColor:'rgba(10,10,11,0.28)'},
-  photoButtonOpaque:{backgroundColor:'rgba(10,10,11,0.85)'},
+    borderWidth:1,borderColor:'rgba(232,211,162,0.45)'},
+  photoButtonTint:{backgroundColor:'rgba(10,20,48,0.28)'},
+  photoButtonOpaque:{backgroundColor:'rgba(10,20,48,0.85)'},
   photoButtonText:{fontSize:type.callout,color:lux.onDark},
   alertDot:{position:'absolute',top:-3,right:-3,width:10,height:10,borderRadius:5,borderCurve:'continuous',backgroundColor:colors.gold,borderWidth:1.5,borderColor:lux.onDark},
 
@@ -271,10 +267,8 @@ const styles=StyleSheet.create({
   conciergeTitle:{fontSize:type.headline,lineHeight:26,color:lux.onDark},
   conciergeBody:{fontSize:type.footnote+1,lineHeight:20,color:lux.onDarkSoft},
   contactRow:{gap:space.md},
-  contact:{minHeight:52,alignItems:'center',justifyContent:'center',gap:space.sm,borderRadius:999,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(201,164,92,0.6)',
-    backgroundColor:'rgba(20,19,17,0.55)',overflow:'hidden'},
-  contactWa:{borderColor:'#E8CF94',backgroundColor:'#C9A45C'},
+  contact:{minHeight:52,alignItems:'center',justifyContent:'center',gap:space.sm,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(217,188,126,0.6)',
+    backgroundColor:'rgba(242,245,251,0.08)',overflow:'hidden'},
   contactText:{fontSize:type.subhead,color:lux.onDark},
-  contactWaText:{color:'#1A1508'},
   contactError:{fontSize:type.footnote+1,lineHeight:20,color:'#FFC9BD',textAlign:'center'},
 });

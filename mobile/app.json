@@ -5,7 +5,7 @@
     "scheme": "truthfulpro",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
@@ -22,7 +22,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/app/adaptive-icon.png",
         "monochromeImage": "./assets/app/adaptive-icon-mono.png",
-        "backgroundColor": "#0A0A0B"
+        "backgroundColor": "#0A1430"
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
@@ -49,7 +49,7 @@
           "image": "./assets/app/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A0B"
+          "backgroundColor": "#0A1430"
         }
       ],
       [
@@ -68,7 +68,7 @@
       }
     },
     "icon": "./assets/app/icon.png",
-    "backgroundColor": "#0A0A0B",
+    "backgroundColor": "#F3F5F8",
     "web": {
       "favicon": "./assets/app/favicon.png",
       "bundler": "metro"

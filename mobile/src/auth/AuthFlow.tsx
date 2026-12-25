@@ -32,7 +32,7 @@ export function AuthFlow(p:Props){
     void me().then(r=>r.user.email_set===false?setScreen('contact'):p.onSignedIn(info.phone)).catch(()=>p.onSignedIn(info.phone));};
   return <View style={s.fill}>
     {screen==='welcome'
-      ?<WelcomeScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} onRegister={()=>setScreen('register')} onLogin={()=>setScreen('login')} onWhatsApp={()=>setScreen('whatsapp')} onSignedIn={isNew=>enter({isNewUser:isNew})} onLegal={p.onLegal}/>
+      ?<WelcomeScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} onRegister={()=>setScreen('register')} onLogin={()=>setScreen('login')} onSignedIn={isNew=>enter({isNewUser:isNew})} onLegal={p.onLegal}/>
       :screen==='whatsapp'
       ?<AuthScaffold lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} Text={AText} title={pick(authCopy,p.lang).waitTitle} subtitle={pick(authCopy,p.lang).waitSub}>
           <WhatsAppStep lang={p.lang} onVerified={info=>enter(info)} onBack={()=>setScreen('welcome')}/></AuthScaffold>
@@ -44,7 +44,7 @@ export function AuthFlow(p:Props){
       :screen==='contact'
       ?<ContactScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} Text={AText} inputFont={inputFontFor(p.lang)} onDone={()=>p.onSignedIn(phoneRef.current)} onSignOut={()=>{void logout().finally(()=>setScreen('login'))}}/>
       :<RegisterScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} Text={AText} inputFont={inputFontFor(p.lang)}
-          mode={screen==='complete'?'complete':'register'} onSignedIn={ph=>p.onSignedIn(ph??phoneRef.current)} onLogin={()=>setScreen('login')} onWhatsApp={()=>setScreen('whatsapp')} onLegal={p.onLegal} onSocialSignedIn={isNew=>enter({isNewUser:isNew})}/>}
+          mode={screen==='complete'?'complete':'register'} onSignedIn={ph=>p.onSignedIn(ph??phoneRef.current)} onLogin={()=>setScreen('login')} onLegal={p.onLegal} onSocialSignedIn={isNew=>enter({isNewUser:isNew})}/>}
   </View>;
 }
 const s=StyleSheet.create({fill:{flex:1,backgroundColor:colors.background}});
