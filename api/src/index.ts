@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
 import type { Env, Vars } from './types'
 import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword, waCode, newId, open, openText, otpCode, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
-import { cleanAttribution, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, decodeHeader, safeFileName, sniffFile } from './validate'
-import { allow, audit, clientIp, jsonBody, requireAuth, securityHeaders, type C } from './security'
+import { cleanAttribution, cleanText, sanitizeData, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, decodeHeader, safeFileName, sniffFile } from './validate'
+import { allow, audit, clientIp, jsonBody, readBodyCapped, requireAuth, securityHeaders, type C } from './security'
 import { staff } from './staff'
 import { mountClientPasskeys } from './clientPasskeys'
 import { scanBytes, scannerMode, uploadsBlocked, wakeScanner } from './scanner'
@@ -312,12 +312,14 @@ app.post('/v1/auth/login', async (c) => {
   const b = await jsonBody(c)
   const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
   const password = typeof b?.password === 'string' ? b.password : ''
-  if (!(await allow(c.env, `login:i:${clientIp(c)}`, 30, 600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (!(await allow(c.env, `login:i:${clientIp(c)}`, 15, 600))) return c.json({ error: 'too_many_requests' }, 429)
   if (!validEmail(email) || !password || password.length > 128) return c.json({ error: 'invalid_credentials' }, 401)
   const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
-  if (!(await allow(c.env, `login:e:${emailHash}`, 10, 900))) return c.json({ error: 'too_many_requests' }, 429)
-  // Only a confirmed address can sign in: an unconfirmed (or merely pending) address proves nothing about who owns it.
-  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
+  if (!(await allow(c.env, `login:e:${emailHash}`, 5, 900))) return c.json({ error: 'too_many_requests' }, 429)
+  // The password set at registration proves the account, so sign-in works before the address
+  // is confirmed (registration already issued a session; confirmation still gates request/
+  // invoice mail and password reset). Without this a new customer could never sign back in.
+  const u = await c.env.DB.prepare('SELECT id,password_hash FROM users WHERE email_hash=? AND deleted_at IS NULL').bind(emailHash).first<{ id: string; password_hash: string | null }>()
   const ok = await verifyPassword(password, u?.password_hash)
   if (!u || !ok) { await audit(c, 'auth.password_fail', u?.id ?? null); return c.json({ error: 'invalid_credentials' }, 401) }
   await audit(c, 'auth.password_login', u.id)
@@ -331,9 +333,9 @@ const noPhone = async (c: C, id: string) => ({ hash: await hmacHex(c.env.PEPPER,
 app.post('/v1/auth/register', async (c) => {
   const b = await jsonBody(c)
   const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
-  const name = typeof b?.name === 'string' ? b.name.trim().slice(0, 80) : ''
+  const name = cleanText(b?.name, 80)
   const lang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : 'ar'
-  if (!(await allow(c.env, `reg:i:${clientIp(c)}`, 10, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (!(await allow(c.env, `reg:i:${clientIp(c)}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)
   if (name.length < 2 || !validEmail(email)) return c.json({ error: 'invalid_request' }, 400)
   if (!strongPassword(b?.password)) return c.json({ error: 'weak_password' }, 400)
   const emailHash = await hmacHex(c.env.PEPPER, `email:${email}`)
@@ -545,7 +547,7 @@ authed.get('/me', async (c) => {
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
-  const name = typeof b?.displayName === 'string' ? b.displayName.trim().slice(0, 80) : null
+  const name = typeof b?.displayName === 'string' ? cleanText(b.displayName, 80) || null : null
   const lang = b?.language === 'en' || b?.language === 'ar' ? b.language : null
   const emailLang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : null // app language: picks the email template
   await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language), email_lang=COALESCE(?,email_lang) WHERE id=?').bind(name, lang, emailLang, c.get('userId')).run()
@@ -693,7 +695,7 @@ authed.get('/requests', async (c) => {
 authed.post('/requests', async (c) => {
   const b = await jsonBody(c)
   if (!isServiceId(b?.serviceId)) return c.json({ error: 'invalid_request' }, 400)
-  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(cleanAttribution(b.data)) : '{}'
+  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(cleanAttribution(sanitizeData(b.data))) : '{}'
   if (data.length > 16 * 1024) return c.json({ error: 'too_large' }, 413)
   if (!applicantValid(b?.data)) return c.json({ error: 'invalid_applicant_status' }, 400)
   const renewalOf = typeof b?.renewalOf === 'string' && isUuid(b.renewalOf) ? b.renewalOf : null
@@ -748,7 +750,7 @@ authed.patch('/requests/:id', async (c) => {
   const cur = isUuid(id) ? await ownRequest(c, id) : null
   if (!cur) return c.json({ error: 'not_found' }, 404)
   const b = await jsonBody(c)
-  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(cleanAttribution(b.data)) : null
+  const data = b?.data && typeof b.data === 'object' ? JSON.stringify(cleanAttribution(sanitizeData(b.data))) : null
   if (data && data.length > 16 * 1024) return c.json({ error: 'too_large' }, 413)
   if (data && !applicantValid(b?.data)) return c.json({ error: 'invalid_applicant_status' }, 400)
   // Clients may only submit or cancel; every other status belongs to staff.
@@ -1005,9 +1007,8 @@ authed.put('/files/check', async (c) => {
   const uid = c.get('userId'), slot = c.req.header('x-doc-slot') ?? ''
   if (!/^[a-z0-9-]{1,40}$/.test(slot)) return c.json({ error: 'invalid_slot' }, 400)
   if (!(await allow(c.env, `fcheck:${uid}`, 60, 3600))) return c.json({ error: 'too_many_requests' }, 429)
-  if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
-  const bytes = new Uint8Array(await c.req.arrayBuffer())
-  if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = await readBodyCapped(c, MAX_FILE_BYTES)
+  if (!bytes || bytes.length === 0) return c.json({ error: 'too_large' }, 413)
   const kind = sniffFile(bytes)
   if (!kind) return c.json({ error: 'unsupported_type' }, 415)
   if (slot === 'payment-proof' || !SLOT_TYPES[slot]) return c.json({ check: 'not_checked' })
@@ -1052,8 +1053,8 @@ authed.put('/requests/:id/files', async (c) => {
       slot = raw
     }
   }
-  const bytes = new Uint8Array(await c.req.arrayBuffer())
-  if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = await readBodyCapped(c, MAX_FILE_BYTES)
+  if (!bytes || bytes.length === 0) return c.json({ error: 'too_large' }, 413)
   if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503) // production without a real scanner: nothing unscanned is ever stored
   const kind = sniffFile(bytes) // trust the bytes, never the client-declared type
   if (!kind) return c.json({ error: 'unsupported_type' }, 415)
