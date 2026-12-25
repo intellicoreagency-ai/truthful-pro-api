@@ -343,10 +343,10 @@ export function TransactionDetailsScreen({lang,request,onBack,actions,busy=false
         {/* Support: WhatsApp always sits in its circular gold container — icon + word only, never the number (owner rule) */}
         <View style={styles.supportBlock}>
           <Pressable accessibilityRole="link" accessibilityLabel={t.contactSupportA11y} accessibilityState={{busy:supportBusy,disabled:supportBusy}}
-            disabled={supportBusy} onPress={()=>void contactSupport()} rippleColor="rgba(26,21,8,0.18)" style={styles.waSupport}>
+            disabled={supportBusy} onPress={()=>void contactSupport()} rippleColor="rgba(255,255,255,0.2)" style={styles.waSupport}>
             <LinearGradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
             <View pointerEvents="none" style={{flexDirection:row,alignItems:'center',gap:space.sm}}>
-              {supportBusy?<ActivityIndicator color="#1A1508"/>:<ContactGlyph whatsapp onGold size={22}/>}
+              {supportBusy?<ActivityIndicator color={lux.onAction}/>:<ContactGlyph whatsapp size={22}/>}
               <Txt lang={lang} bold style={styles.waSupportText}>{t.whatsapp}</Txt>
             </View>
           </Pressable>
@@ -359,7 +359,7 @@ const styles=StyleSheet.create({
 
 
   syncRow:{alignItems:'center',gap:space.sm,padding:space.md,borderRadius:radius.control,borderCurve:'continuous',backgroundColor:colors.white},
-  syncError:{backgroundColor:'#2A1410'},
+  syncError:{backgroundColor:'#FBE6E3'},
   syncText:{fontSize:type.subhead,lineHeight:22,color:colors.muted},
 
   summaryTop:{alignItems:'center',gap:space.md},
@@ -392,7 +392,7 @@ const styles=StyleSheet.create({
 
   actionsRow:{gap:space.md,alignItems:'stretch'},
   supportBlock:{gap:space.sm+2,alignItems:'center'},
-  waSupport:{alignSelf:'center',minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.sm,backgroundColor:'#C9A45C',borderColor:'#E8CF94',borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm,overflow:'hidden'},
-  waSupportText:{fontSize:type.callout,fontWeight:'700',color:'#1A1508'},
+  waSupport:{alignSelf:'center',minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.sm,backgroundColor:colors.brand,borderColor:lux.goldBright[1],borderWidth:1,borderRadius:999,paddingHorizontal:space.lg,paddingVertical:space.sm,overflow:'hidden'},
+  waSupportText:{fontSize:type.callout,fontWeight:'700',color:lux.onAction},
   errorText:{fontSize:type.footnote+1,lineHeight:22,color:colors.danger,textAlign:'center'},
 });

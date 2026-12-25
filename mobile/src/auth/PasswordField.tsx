@@ -17,7 +17,7 @@ export function PasswordField({lang,Text,label,value,onChangeText,error,hint,isN
     secureTextEntry={!shown} autoCapitalize="none" autoCorrect={false} maxLength={128}
     textContentType={isNew?'newPassword':'password'} autoComplete={isNew?'new-password':'current-password'} passwordRules={isNew?'minlength: 8; required: lower; required: digit;':undefined}
     placeholder={isNew?t.passwordPh:undefined} returnKeyType="go" onSubmitEditing={onSubmitEditing} error={error??undefined} hint={hint}
-    trailing={<ScalePressable accessibilityRole="button" accessibilityLabel={shown?t.hidePw:t.showPw} onPress={()=>setShown(v=>!v)} style={s.eye} rippleColor="rgba(201,164,92,0.12)">
+    trailing={<ScalePressable accessibilityRole="button" accessibilityLabel={shown?t.hidePw:t.showPw} onPress={()=>setShown(v=>!v)} style={s.eye} rippleColor="rgba(14,21,38,0.12)">
       <Icon name={shown?'eyeOff':'eye'} size={20} color={authGlass.soft}/>
     </ScalePressable>}/>;
 }

@@ -1,43 +1,32 @@
 import {Platform, StyleSheet} from 'react-native';
 
-/**
- * Single source of design tokens — luxury black/gold (owner design standard, 24 Dec 2026).
- * Ground #0A0A0B, glass card #141311, warm hairline #3A3325, gold #C9A45C / light #E8CF94 /
- * deep #A8823F, ivory text #F5F1E8, muted #B8B0A0, on-gold #1A1508.
- * Contrast (WCAG): ivory on ground 17.6:1, muted on ground 9.2:1, light gold on ground 13.0:1,
- * gold on card 7.9:1, on-gold on the deepest master stop (#A8823F) 5.1:1.
- * Key names predate the palette (white/orange/ivory/espresso…) and are kept so every screen
- * picks up the new values without a rename sweep; the comments give the current meaning.
- */
+/** Single source of design tokens (see .claude/skills/apple-design/SKILL.md). The values are the approved Truthful palette. */
 export const colors={
-  background:'#0A0A0B',   // ground black (never pure #000 for large areas)
-  white:'#141311',        // surface / glass card (solid fallback for the 160deg card gradient)
-  ink:'#F5F1E8',          // primary text (ivory)
-  muted:'#B8B0A0',        // secondary text (warm muted, 9.2:1 on ground)
-  line:'#3A3325',         // warm hairline separators (never grey-blue)
-  orange:'#C9A45C',       // primary action / progress (gold). Name kept so existing styles keep working.
-  gold:'#C9A45C',         // gold accents
-  brown:'#0A0A0B',        // ground black (dark grounds, shadows)
-  brand:'#E8CF94',        // selected / brand text: light gold (13.0:1 on ground)
-  brandTint:'#2A2110',    // selected fill (status-badge fill from the standard)
-  danger:'#FF9D8F',       // danger text/icon on dark grounds (9.3:1 on card); fills use #2A1410
-  chrome:'rgba(10,10,11,0.82)', // translucent bar tint over the blur
+  background:'#F3F5F8',   // pearl screen background
+  white:'#FFFFFF',        // surface / card
+  ink:'#0E1526',          // primary text (ink navy)
+  muted:'#5B6475',        // secondary text (slate, ≥ 5.5:1 on pearl)
+  line:'#E3E7EE',         // separators
+  orange:'#1D3A9E',       // primary action / progress (sapphire). Name kept so existing styles keep working.
+  gold:'#D9BC7E',         // champagne gold accents (graphics only, not body text)
+  brown:'#0A1430',        // deep navy (dark grounds, shadows)
+  brand:'#1D3A9E',        // selected / brand text: sapphire (≈ 9:1 on white)
+  brandTint:'#E8EDFB',    // selected fill
+  danger:'#A3261A',
+  chrome:'rgba(255,255,255,0.78)', // translucent bar tint over the blur
 };
 
 /** 4 pt rhythm. */
 export const space={xs:4,sm:8,md:12,lg:16,xl:20,xxl:24} as const;
-/** Master button / control radius 14 and glass-card radius 16, per the design standard. */
-export const radius={control:14,card:16,pill:999} as const;
+export const radius={control:12,card:20,pill:999} as const;
 /** HIG text styles (pt). Nothing a user must read goes below `caption`. */
 export const type={largeTitle:34,title:28,title2:22,headline:17,body:17,callout:16,subhead:15,footnote:13,caption:12,tabLabel:11} as const;
-/**
- * Gold master button (owner-confirmed option 5, 25 Dec 2026): silk-wave gold pill,
- * bright highlight sweeping to deep gold, radius pill, dark bold label (#1A1508, ≥ 5.1:1 on every stop). One master CTA per screen;
- * secondary actions are ghost/hairline. The extra stop keeps `locations` aligned for the
- * gold arrow knob, which shares them.
- */
-export const master={colors:['#FFF6D8','#F9E29C','#EFC26A','#D9A441','#B97F26'] as const,locations:[0,0.28,0.55,0.82,1] as const,text:'#241806',glow:'#E8BD63',edge:'#FFF0BD',radius:999,
-  gold:['#FFF6D8','#F9E29C','#EFC26A','#D9A441','#B97F26'] as const,knobText:'#241806'};
+/** Master action button: one two-tone gradient (sapphire → turquoise) for every primary action; text is white. */
+/** Master button: metallic gold with a royal blue label (owner chose option 2 in Figma, 6 Dec 2026). Top-to-bottom gradient. */
+// Master buttons (owner's choice, 11 Dec 2026, "master-premium" sheet): royal blue body.
+//  - default (option 3): gold edge and gold text;  - with `goldArrow` (option 1): white text and a gold knob holding the arrow.
+export const master={colors:['#3D5CC8','#2442A8','#1B3590','#142B78'] as const,locations:[0,0.35,0.7,1] as const,text:'#F3D68F',glow:'#142B78',edge:'#D4AF61',
+  gold:['#F6E7BE','#E2C47F','#C99B4A','#A8782F'] as const,knobText:'#14307F'};
 export const layout={
   tabBar:49,                                   // HIG tab bar content height (excl. home-indicator inset)
   minTouch:Platform.OS==='android'?48:44,      // 48 dp on Android, 44 pt on iOS
@@ -46,63 +35,64 @@ export const layout={
 } as const;
 
 /**
- * Premium layer — black glass and gold: black grounds, #141311 glass cards, gold actions and details.
+ * Premium layer — "Sapphire & gold": deep navy grounds, pearl pages, sapphire actions, champagne-gold details.
+ * Gold is used as TEXT only with the dark stops (≥ 4.5:1 on white); bright gold is for icons, rings and hairlines.
  * Key names predate the palette (ivory/espresso/orange) and are kept so every screen picks up the new values.
  */
 export const lux={
-  ivory:'#0A0A0B',                                        // ground black page
-  sand:'#1D1A13',                                         // raised warm surface (card gradient top)
-  espresso:'#1A1508',                                     // on-gold glyphs and the deepest dark ground
-  espressoSoft:'#241E12',                                 // concierge / raised dark panel
-  goldText:['#E8CF94','#C9A45C','#E8CF94'] as const,      // display text on dark grounds (≥ 7.9:1)
-  goldBright:['#E8CF94','#C9A45C','#A8823F'] as const,    // borders, icons on dark grounds
-  goldBadge:['#E8CF94','#C9A45C','#A8823F'] as const,     // icon badge fill (on-gold icon on top)
-  goldBorder:['rgba(232,207,148,0.55)','rgba(201,164,92,0.35)','rgba(58,51,37,0.9)'] as const,
-  sheen:['rgba(29,26,19,0.94)','rgba(16,15,13,0.9)'] as const, // glass card surface (160deg card gradient)
-  shadow:'#000000',
-  /** Primary action fill (gold master gradient) with on-gold text/icons (≥ 5.1:1). */
-  orange:['#F9E29C','#EFC26A','#C99235'] as const,
-  /** Deeper gold fill for icon-only buttons (on-gold glyph on top). */
-  orangeDeep:['#C9A45C','#A8823F','#8A6A2F'] as const,
-  onAction:'#1A1508',
-  onDark:'#F5F1E8',
-  onDarkSoft:'rgba(245,241,232,0.78)',
+  ivory:'#F3F5F8',                                        // pearl page
+  sand:'#E9ECF2',
+  espresso:'#0A1430',                                     // deep navy: dark grounds and glyphs on gold
+  espressoSoft:'#14214A',
+  goldText:['#76592A','#8A6A2F','#6A4F24'] as const,      // display text on light grounds
+  goldBright:['#F1DDAA','#D9BC7E','#B8893F'] as const,    // borders, icons on dark grounds
+  goldBadge:['#F6EBD0','#E9D3A0','#D9BC7E'] as const,     // icon badge fill (navy icon on top)
+  goldBorder:['rgba(255,255,255,0.95)','rgba(217,188,126,0.85)','rgba(255,255,255,0.6)'] as const,
+  sheen:['rgba(255,255,255,0.82)','rgba(248,250,253,0.52)'] as const, // card surface over the blur
+  shadow:'#0A1430',
+  /** Primary action fill (sapphire) with WHITE text/icons (≥ 7:1). */
+  orange:['#2A4BB8','#1D3A9E','#17318A'] as const,
+  /** Deeper fill for white icons on icon-only buttons. */
+  orangeDeep:['#2443AA','#1A3590','#132A75'] as const,
+  onAction:'#FFFFFF',
+  onDark:'#F2F5FB',
+  onDarkSoft:'rgba(242,245,251,0.78)',
 } as const;
 
-/** Glass over the Dubai night photo / dark grounds: dark fill, ivory text, gold hairline. */
 export const glass={
-  fill:'rgba(20,19,17,0.55)',     // card tint over the blur
-  field:'rgba(10,10,11,0.45)',    // inputs inside the card (dark so ivory text stays readable)
-  border:'rgba(201,164,92,0.4)',
-  text:'#F5F1E8',
-  textSoft:'rgba(245,241,232,0.88)',
-  placeholder:'rgba(184,176,160,0.75)',
+  fill:'rgba(255,255,255,0.20)',     // card tint over the blur
+  field:'rgba(255,255,255,0.16)',    // inputs inside the card
+  border:'rgba(255,255,255,0.38)',
+  text:'#FFFFFF',
+  textSoft:'rgba(255,255,255,0.92)',
+  placeholder:'rgba(255,255,255,0.72)',
   error:'#FFB4A8',
-  link:'#E8CF94',
-  scrim:'#0A0A0B',
+  link:'#F1DDAA',
+  scrim:'#080E1C',
 } as const;
 
-/** Sign-in / registration card: dark frosted glass over the Dubai night photo, ivory text, gold edges. */
+/** Colours INSIDE the light frosted card: dark text on light glass (Apple "light material"). */
+/** Sign-in / registration card: real frosted glass over the Dubai night photo (light text on blurred photo).
+ *  Approved look (owner reference, 22 Nov 2026): light frosted glass, not an opaque panel; white text and white edges. */
 export const authGlass={
-  text:'#F5F1E8',
-  soft:'rgba(245,241,232,0.88)',
-  placeholder:'rgba(184,176,160,0.75)',
-  field:'rgba(10,10,11,0.42)',
-  fieldFocus:'rgba(10,10,11,0.58)',
-  border:'rgba(201,164,92,0.45)',
-  link:'#E8CF94',
+  text:'#FFFFFF',
+  soft:'rgba(255,255,255,0.88)',
+  placeholder:'rgba(255,255,255,0.72)',
+  field:'rgba(255,255,255,0.10)',
+  fieldFocus:'rgba(255,255,255,0.18)',
+  border:'rgba(255,255,255,0.55)',
+  link:'#F1DDAA',
   error:'#FFB4A8',
-  box:'rgba(232,207,148,0.85)',
+  box:'rgba(255,255,255,0.9)',
 } as const;
 
-/** Colours INSIDE the dark glass card: ivory text on #141311 glass. */
 export const onGlass={
-  text:'#F5F1E8',
-  soft:'#D8D0BE',
-  placeholder:'rgba(184,176,160,0.65)',
-  field:'rgba(29,26,19,0.85)',
-  border:'rgba(58,51,37,0.95)',
-  link:'#E8CF94',
-  error:'#FF9D8F',
-  box:'#B8B0A0',
+  text:'#0E1526',
+  soft:'#3E4860',
+  placeholder:'rgba(14,21,38,0.50)',
+  field:'rgba(255,255,255,0.42)',
+  border:'rgba(255,255,255,0.75)',
+  link:'#1D3A9E',
+  error:'#A3261A',
+  box:'#3E4860',
 } as const;

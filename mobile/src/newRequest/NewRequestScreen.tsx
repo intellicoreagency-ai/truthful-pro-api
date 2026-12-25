@@ -9,7 +9,6 @@ import {Icon} from '../Icons';
 import {Txt} from '../ui/Txt';
 import {ScrollView} from '../navigation/TabBarLayout';
 import {colors,layout,lux,onGlass,radius,space,type,master} from '../theme';
-import {MasterButtonBackground} from '../ui/MasterButtonBackground';
 import {SERVICES,type Service} from '../services';
 import {CATEGORIES,branchesFor,serviceForBranch,type Category} from '../catalogue/categories';
 import {structureFor,type ServiceAction} from '../serviceDetails';
@@ -181,8 +180,8 @@ export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props)
       </Group>:null}
 
       <ScalePressable accessibilityRole="button" accessibilityLabel={t.next} onPress={submit}
-        rippleColor="rgba(201,164,92,0.18)" style={[s.primary,!valid&&s.primaryDim]}>
-        <MasterButtonBackground/>
+        rippleColor="rgba(14,21,38,0.18)" style={[s.primary,!valid&&s.primaryDim]}>
+        <LinearGradient pointerEvents="none" colors={master.colors} locations={master.locations} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>
         <View pointerEvents="none" style={[s.knobTrack,{flexDirection:ar?'row-reverse':'row'}]}><LinearGradient colors={master.gold} locations={master.locations} style={s.knob}><Icon name={ar?'back':'next'} size={20} color={master.knobText}/></LinearGradient></View>
         <View pointerEvents="none"><Txt lang={lang} style={s.primaryText}>{t.next}</Txt></View>
       </ScalePressable>
@@ -229,27 +228,27 @@ const s=StyleSheet.create({
   largeTitle:{fontSize:type.largeTitle,lineHeight:type.largeTitle*1.25},
   sub:{fontSize:type.body,lineHeight:type.body*1.5,color:colors.muted},
   groupWrap:{gap:space.sm},groupTitle:{fontSize:type.subhead,color:colors.brand,paddingHorizontal:space.xs},
-  rowLine:{borderBottomWidth:1,borderColor:'rgba(201,164,92,0.3)'},
+  rowLine:{borderBottomWidth:1,borderColor:'rgba(217,188,126,0.3)'},
   pickRow:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+14,paddingHorizontal:space.lg,paddingVertical:space.md},
   pickText:{flex:1,gap:2},pickValue:{fontSize:type.body,fontWeight:'600'},
   label:{fontSize:type.footnote,color:colors.muted,fontWeight:'600'},
   field:{paddingHorizontal:space.lg,paddingTop:space.md,paddingBottom:space.md,gap:2},
-  input:{minHeight:layout.minTouch,fontSize:type.body,color:colors.ink,paddingVertical:space.xs,paddingHorizontal:space.md,marginTop:space.xs,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(201,164,92,0.45)',backgroundColor:'rgba(20,19,17,0.9)',...Platform.select({web:{outlineStyle:'none'} as object,default:{}})},
+  input:{minHeight:layout.minTouch,fontSize:type.body,color:colors.ink,paddingVertical:space.xs,paddingHorizontal:space.md,marginTop:space.xs,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(217,188,126,0.45)',backgroundColor:'rgba(255,255,255,0.6)',...Platform.select({web:{outlineStyle:'none'} as object,default:{}})},
   inputTall:{minHeight:88,textAlignVertical:'top'},
   fieldError:{fontSize:type.footnote,color:onGlass.error,fontWeight:'600',paddingBottom:space.sm,paddingHorizontal:space.xs},
   docs:{padding:space.lg,gap:space.sm},docRow:{alignItems:'center',gap:space.md},docLine:{flex:1,fontSize:type.callout,lineHeight:type.callout*1.45},
   docNote:{fontSize:type.footnote,color:colors.muted,marginTop:space.xs},
-  errorBox:{backgroundColor:'#2A1410',borderRadius:16,borderCurve:'continuous',padding:space.md,gap:space.xs,borderWidth:1,borderColor:'rgba(255,157,143,0.35)'},errorText:{fontSize:type.subhead,color:onGlass.error,fontWeight:'600'},
+  errorBox:{backgroundColor:'#FBE6E3',borderRadius:16,borderCurve:'continuous',padding:space.md,gap:space.xs,borderWidth:1,borderColor:'rgba(163,38,26,0.25)'},errorText:{fontSize:type.subhead,color:onGlass.error,fontWeight:'600'},
   errorLink:{minHeight:layout.minTouch-8,justifyContent:'center'},errorLinkText:{fontSize:type.subhead,color:colors.brand,fontWeight:'700',textDecorationLine:'underline'},
   guest:{fontSize:type.footnote,color:colors.muted,textAlign:'center'},
-  primary:{minHeight:64,borderRadius:999,borderCurve:'continuous',backgroundColor:'#E4AD46',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,marginTop:space.sm,overflow:'hidden',
-    ...Platform.select({ios:{shadowColor:'#000000',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{boxShadow:'0 8px 16px rgba(0,0,0,0.45)'} as object})},
+  primary:{minHeight:56,borderRadius:18,borderCurve:'continuous',backgroundColor:master.colors[2],borderWidth:1,borderColor:'rgba(255,255,255,0.45)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,marginTop:space.sm,overflow:'hidden',
+    ...Platform.select({ios:{shadowColor:'#1D3A9E',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{boxShadow:'0 8px 16px rgba(29,58,158,0.28)'} as object})},
   primaryDim:{opacity:0.6},
   knobTrack:{position:'absolute',top:0,bottom:0,left:0,right:0,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:6},
   knob:{width:40,height:40,borderRadius:20,borderWidth:1,borderColor:master.edge,alignItems:'center',justifyContent:'center'},
   primaryText:{fontSize:type.headline,fontWeight:'700',color:lux.onAction,textAlign:'center'},
   busyRow:{flexDirection:'row',alignItems:'center',gap:space.md},
-  secondary:{minHeight:54,borderRadius:18,borderCurve:'continuous',backgroundColor:'rgba(20,19,17,0.92)',borderWidth:1,borderColor:'rgba(201,164,92,0.6)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl},
+  secondary:{minHeight:54,borderRadius:18,borderCurve:'continuous',backgroundColor:'rgba(255,255,255,0.9)',borderWidth:1,borderColor:'rgba(217,188,126,0.6)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl},
   secondaryText:{fontSize:type.headline,fontWeight:'600',color:colors.brand,textAlign:'center'},
   doneWrap:{flexGrow:1,justifyContent:'center',alignItems:'stretch',padding:space.xl,gap:space.lg,width:'100%',maxWidth:600,alignSelf:'center'},
   doneHead:{alignItems:'center',gap:space.md},

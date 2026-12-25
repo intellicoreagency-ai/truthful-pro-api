@@ -22,7 +22,7 @@ export default function ManagerApp(){
     return ()=>sub.remove();
   },[canBack]);
   return <SafeAreaProvider><SafeAreaView style={s.root} edges={['top','bottom']}>
-    <StatusBar barStyle="light-content"/>
+    <StatusBar barStyle="dark-content"/>
     <Web ref={web} source={{uri:URL}} style={s.root} originWhitelist={[`https://${HOST}`]}
       domStorageEnabled javaScriptEnabled sharedCookiesEnabled allowsBackForwardNavigationGestures setSupportMultipleWindows={false}
       onNavigationStateChange={(n:WebViewNavigation)=>setCanBack(n.canGoBack)} onLoadEnd={()=>setLoading(false)}
@@ -30,7 +30,7 @@ export default function ManagerApp(){
         try{const u=new globalThis.URL(r.url);if(u.host===HOST||r.url.startsWith('blob:')||r.url.startsWith('data:'))return true;
           if(['https:','tel:','mailto:'].includes(u.protocol))void Linking.openURL(r.url);}catch{} // other schemes are dropped, never handed to the OS
         return false;}}/>
-    {loading&&<View style={s.loader} pointerEvents="none"><ActivityIndicator size="large" color="#C9A45C"/></View>}
+    {loading&&<View style={s.loader} pointerEvents="none"><ActivityIndicator size="large" color="#14307F"/></View>}
   </SafeAreaView></SafeAreaProvider>;
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:'#0A0A0B'},loader:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center'}});
+const s=StyleSheet.create({root:{flex:1,backgroundColor:'#F3F5FA'},loader:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center'}});

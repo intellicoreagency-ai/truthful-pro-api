@@ -168,7 +168,7 @@ export function ServiceDetailsScreen(p:Props){
               {group&&<Txt lang={lang} bold style={styles.group}>{wording(group,lang)}</Txt>}
               <ScalePressable accessibilityRole="button" accessibilityLabel={wording(item,lang)+(selected?`, ${t.selected}`:'')} accessibilityState={{selected}}
                 onPress={()=>p.onSelectAction(item)} style={[styles.action,{flexDirection:row},selected&&styles.actionOn]}>
-                <View style={[styles.actionIcon,selected&&styles.actionIconOn]}><Icon name={transactionIcon(item.icon)} size={18} color={selected?'#1A1508':colors.brand}/></View>
+                <View style={[styles.actionIcon,selected&&styles.actionIconOn]}><Icon name={transactionIcon(item.icon)} size={18} color={selected?'#FFFFFF':colors.brand}/></View>
                 <View style={g.flex1}>
                   <Txt lang={lang} bold={selected} style={styles.actionText}>{wording(item,lang)}</Txt>
                 </View>
@@ -224,25 +224,25 @@ const styles=StyleSheet.create({
   price:{fontSize:type.callout,color:colors.ink},
   steps:{gap:space.sm},
   stepNum:{width:22,height:22,borderRadius:11,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:colors.brand,marginTop:2},
-  stepNumText:{fontSize:12,lineHeight:15,color:'#1A1508'},
+  stepNumText:{fontSize:12,lineHeight:15,color:'#FFFFFF'},
   round:{width:layout.minTouch+2,height:layout.minTouch+2,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
-    backgroundColor:'rgba(29,26,19,0.85)',borderWidth:1,borderColor:'rgba(58,51,37,0.95)',overflow:'hidden'},
+    backgroundColor:'rgba(255,255,255,0.42)',borderWidth:1,borderColor:'rgba(255,255,255,0.75)',overflow:'hidden'},
   languageText:{fontSize:type.callout,color:colors.brand},
-  banner:{borderRadius:radius.card,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:'rgba(58,51,37,0.95)'},
+  banner:{borderRadius:radius.card,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:'rgba(255,255,255,0.8)'},
   favorite:{flexGrow:0,flexShrink:0,alignItems:'center',gap:space.sm,minHeight:layout.minTouch,paddingHorizontal:space.md,borderRadius:radius.pill,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,
-    backgroundColor:'rgba(20,19,17,0.92)',overflow:'hidden'},
-  favoriteOn:{backgroundColor:colors.brandTint,borderColor:'#C9A45C'},
+    backgroundColor:'rgba(255,255,255,0.9)',overflow:'hidden'},
+  favoriteOn:{backgroundColor:colors.brandTint,borderColor:'#D9BC7E'},
   favoriteText:{fontSize:type.footnote+1,color:colors.brand},
-  tabs:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',backgroundColor:'rgba(184,176,160,0.12)'},
+  tabs:{padding:4,gap:4,borderRadius:radius.control+4,borderCurve:'continuous',backgroundColor:'rgba(91,100,117,0.12)'},
   tab:{flex:1,minHeight:layout.minTouch+12,borderRadius:radius.control,borderCurve:'continuous',alignItems:'center',justifyContent:'center',gap:2,paddingHorizontal:space.xs,overflow:'hidden'},
-  tabOn:{backgroundColor:colors.brandTint},
+  tabOn:{backgroundColor:colors.white},
   tabText:{fontSize:type.caption,lineHeight:16,color:colors.muted,textAlign:'center'},
-  hint:{fontSize:type.subhead,lineHeight:22,color:'#E8CF94'},
+  hint:{fontSize:type.subhead,lineHeight:22,color:'#76592A'},
   actions:{gap:space.sm},
   group:{fontSize:type.footnote+1,lineHeight:20,color:colors.brand,marginTop:space.sm},
   action:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+12,paddingHorizontal:space.md,paddingVertical:space.sm,borderRadius:radius.control+2,borderCurve:'continuous',
-    borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(29,26,19,0.85)',overflow:'hidden'},
-  actionOn:{borderColor:colors.orange,backgroundColor:'#2A2110'},
+    borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.7)',overflow:'hidden'},
+  actionOn:{borderColor:colors.orange,backgroundColor:'#E8EDFB'},
   actionIcon:{width:34,height:34,borderRadius:10,borderCurve:'continuous',alignItems:'center',justifyContent:'center',backgroundColor:colors.brandTint},
   actionIconOn:{backgroundColor:colors.orange},
   actionText:{fontSize:type.subhead,lineHeight:22},
