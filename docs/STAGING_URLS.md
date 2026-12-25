@@ -2,5 +2,5 @@
 
 - Staff dashboard and API: https://truthful-pro-api-v2-staging.mrkmallah.workers.dev
 - Customer app web preview: https://truthful-pro-app-staging.pages.dev
-- Deployed from commit: c4490d52b769a7626d06f25e58b3dd61fcb37111
-- Run: https://github.com/intellicoreagency-ai/truthful-pro-api/actions/runs/51848796452
+- Deployed from commit: b19104bffa610cd3152f4a13a958da167228a1ff
+- Run: https://github.com/intellicoreagency-ai/truthful-pro-api/actions/runs/51850649060
