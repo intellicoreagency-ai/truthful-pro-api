@@ -1,0 +1,1562 @@
+[
+ {
+  "name": "NEW · S1-01 welcome · AR",
+  "subject": "مرحباً بك في تروثفل",
+  "cta": "أكّد بريدك",
+  "lang": "ar",
+  "file": "S1-01-welcome-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-01 welcome · EN",
+  "subject": "Welcome to Truthful",
+  "cta": "Confirm email",
+  "lang": "en",
+  "file": "S1-01-welcome-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-01 welcome · UR",
+  "subject": "ٹروتھفل میں خوش آمدید",
+  "cta": "ای میل کی تصدیق",
+  "lang": "ur",
+  "file": "S1-01-welcome-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-01 welcome · FR",
+  "subject": "Bienvenue chez Truthful",
+  "cta": "Confirmer",
+  "lang": "fr",
+  "file": "S1-01-welcome-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-01 welcome · RU",
+  "subject": "Добро пожаловать в Truthful",
+  "cta": "Подтвердить",
+  "lang": "ru",
+  "file": "S1-01-welcome-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-01 welcome · ZH",
+  "subject": "欢迎加入 Truthful",
+  "cta": "确认邮箱",
+  "lang": "zh",
+  "file": "S1-01-welcome-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-02 confirm-reminder · AR",
+  "subject": "أكّد بريدك الإلكتروني",
+  "cta": "أكّد بريدك",
+  "lang": "ar",
+  "file": "S1-02-confirm-reminder-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-02 confirm-reminder · EN",
+  "subject": "Confirm your email",
+  "cta": "Confirm email",
+  "lang": "en",
+  "file": "S1-02-confirm-reminder-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-02 confirm-reminder · UR",
+  "subject": "اپنی ای میل کی تصدیق کریں",
+  "cta": "تصدیق کریں",
+  "lang": "ur",
+  "file": "S1-02-confirm-reminder-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-02 confirm-reminder · FR",
+  "subject": "Confirmez votre e-mail",
+  "cta": "Confirmer",
+  "lang": "fr",
+  "file": "S1-02-confirm-reminder-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-02 confirm-reminder · RU",
+  "subject": "Подтвердите вашу почту",
+  "cta": "Подтвердить",
+  "lang": "ru",
+  "file": "S1-02-confirm-reminder-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-02 confirm-reminder · ZH",
+  "subject": "确认您的邮箱",
+  "cta": "确认邮箱",
+  "lang": "zh",
+  "file": "S1-02-confirm-reminder-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-03 confirmed · AR",
+  "subject": "تم تأكيد حسابك",
+  "cta": "ابدأ الآن",
+  "lang": "ar",
+  "file": "S1-03-confirmed-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-03 confirmed · EN",
+  "subject": "Your account is confirmed",
+  "cta": "Start now",
+  "lang": "en",
+  "file": "S1-03-confirmed-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-03 confirmed · UR",
+  "subject": "آپ کا اکاؤنٹ تصدیق شدہ ہے",
+  "cta": "ابھی شروع کریں",
+  "lang": "ur",
+  "file": "S1-03-confirmed-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-03 confirmed · FR",
+  "subject": "Votre compte est confirmé",
+  "cta": "Commencer",
+  "lang": "fr",
+  "file": "S1-03-confirmed-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-03 confirmed · RU",
+  "subject": "Ваш аккаунт подтверждён",
+  "cta": "Начать",
+  "lang": "ru",
+  "file": "S1-03-confirmed-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-03 confirmed · ZH",
+  "subject": "您的账户已确认",
+  "cta": "立即开始",
+  "lang": "zh",
+  "file": "S1-03-confirmed-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-04 code · AR",
+  "subject": "رمز التحقق",
+  "cta": "افتح التطبيق",
+  "lang": "ar",
+  "file": "S1-04-code-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-04 code · EN",
+  "subject": "Verification code",
+  "cta": "Open the app",
+  "lang": "en",
+  "file": "S1-04-code-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-04 code · UR",
+  "subject": "تصدیقی کوڈ",
+  "cta": "ایپ کھولیں",
+  "lang": "ur",
+  "file": "S1-04-code-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-04 code · FR",
+  "subject": "Code de vérification",
+  "cta": "Ouvrir l'app",
+  "lang": "fr",
+  "file": "S1-04-code-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-04 code · RU",
+  "subject": "Код подтверждения",
+  "cta": "Открыть приложение",
+  "lang": "ru",
+  "file": "S1-04-code-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-04 code · ZH",
+  "subject": "验证码",
+  "cta": "打开应用",
+  "lang": "zh",
+  "file": "S1-04-code-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-05 email-change-alert · AR",
+  "subject": "تنبيه تغيير البريد",
+  "cta": "لم أطلب هذا",
+  "lang": "ar",
+  "file": "S1-05-email-change-alert-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-05 email-change-alert · EN",
+  "subject": "Email change alert",
+  "cta": "Not me",
+  "lang": "en",
+  "file": "S1-05-email-change-alert-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-05 email-change-alert · UR",
+  "subject": "ای میل تبدیلی کی اطلاع",
+  "cta": "میں نے نہیں مانگا",
+  "lang": "ur",
+  "file": "S1-05-email-change-alert-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-05 email-change-alert · FR",
+  "subject": "Alerte de changement d'e-mail",
+  "cta": "Ce nest pas moi",
+  "lang": "fr",
+  "file": "S1-05-email-change-alert-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-05 email-change-alert · RU",
+  "subject": "Изменение почты",
+  "cta": "Это не я",
+  "lang": "ru",
+  "file": "S1-05-email-change-alert-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S1-05 email-change-alert · ZH",
+  "subject": "邮箱变更提醒",
+  "cta": "不是我",
+  "lang": "zh",
+  "file": "S1-05-email-change-alert-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-01 request-received · AR",
+  "subject": "تم استلام طلبك",
+  "cta": "تابع طلبك",
+  "lang": "ar",
+  "file": "S2-01-request-received-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-01 request-received · EN",
+  "subject": "We received your request",
+  "cta": "Track request",
+  "lang": "en",
+  "file": "S2-01-request-received-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-01 request-received · UR",
+  "subject": "آپ کی درخواست موصول ہو گئی",
+  "cta": "درخواست دیکھیں",
+  "lang": "ur",
+  "file": "S2-01-request-received-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-01 request-received · FR",
+  "subject": "Votre demande est reçue",
+  "cta": "Suivre",
+  "lang": "fr",
+  "file": "S2-01-request-received-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-01 request-received · RU",
+  "subject": "Ваша заявка получена",
+  "cta": "Отследить",
+  "lang": "ru",
+  "file": "S2-01-request-received-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-01 request-received · ZH",
+  "subject": "已收到您的申请",
+  "cta": "查看申请",
+  "lang": "zh",
+  "file": "S2-01-request-received-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-02 documents-needed · AR",
+  "subject": "مستندات مطلوبة",
+  "cta": "ارفع المستندات",
+  "lang": "ar",
+  "file": "S2-02-documents-needed-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-02 documents-needed · EN",
+  "subject": "Documents needed",
+  "cta": "Upload documents",
+  "lang": "en",
+  "file": "S2-02-documents-needed-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-02 documents-needed · UR",
+  "subject": "دستاویزات درکار ہیں",
+  "cta": "اپ لوڈ کریں",
+  "lang": "ur",
+  "file": "S2-02-documents-needed-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-02 documents-needed · FR",
+  "subject": "Documents requis",
+  "cta": "Téléverser",
+  "lang": "fr",
+  "file": "S2-02-documents-needed-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-02 documents-needed · RU",
+  "subject": "Нужны документы",
+  "cta": "Загрузить",
+  "lang": "ru",
+  "file": "S2-02-documents-needed-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-02 documents-needed · ZH",
+  "subject": "需要补充文件",
+  "cta": "上传文件",
+  "lang": "zh",
+  "file": "S2-02-documents-needed-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-03 documents-received · AR",
+  "subject": "تم استلام مستنداتك",
+  "cta": "تابع طلبك",
+  "lang": "ar",
+  "file": "S2-03-documents-received-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-03 documents-received · EN",
+  "subject": "Documents received",
+  "cta": "Track request",
+  "lang": "en",
+  "file": "S2-03-documents-received-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-03 documents-received · UR",
+  "subject": "دستاویزات موصول ہو گئیں",
+  "cta": "درخواست دیکھیں",
+  "lang": "ur",
+  "file": "S2-03-documents-received-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-03 documents-received · FR",
+  "subject": "Documents reçus",
+  "cta": "Suivre",
+  "lang": "fr",
+  "file": "S2-03-documents-received-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-03 documents-received · RU",
+  "subject": "Документы получены",
+  "cta": "Отследить",
+  "lang": "ru",
+  "file": "S2-03-documents-received-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-03 documents-received · ZH",
+  "subject": "已收到您的文件",
+  "cta": "查看申请",
+  "lang": "zh",
+  "file": "S2-03-documents-received-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-04 quote-sent · AR",
+  "subject": "عرض السعر الخاص بك",
+  "cta": "عرض السعر",
+  "lang": "ar",
+  "file": "S2-04-quote-sent-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-04 quote-sent · EN",
+  "subject": "Your quotation",
+  "cta": "View quote",
+  "lang": "en",
+  "file": "S2-04-quote-sent-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-04 quote-sent · UR",
+  "subject": "آپ کی قیمت",
+  "cta": "قیمت دیکھیں",
+  "lang": "ur",
+  "file": "S2-04-quote-sent-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-04 quote-sent · FR",
+  "subject": "Votre devis",
+  "cta": "Voir le devis",
+  "lang": "fr",
+  "file": "S2-04-quote-sent-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-04 quote-sent · RU",
+  "subject": "Ваше предложение",
+  "cta": "Смотреть",
+  "lang": "ru",
+  "file": "S2-04-quote-sent-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-04 quote-sent · ZH",
+  "subject": "您的报价",
+  "cta": "查看报价",
+  "lang": "zh",
+  "file": "S2-04-quote-sent-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-05 government-fees · AR",
+  "subject": "رابط دفع الرسوم الحكومية",
+  "cta": "الدفع الحكومي",
+  "lang": "ar",
+  "file": "S2-05-government-fees-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-05 government-fees · EN",
+  "subject": "Government fees payment",
+  "cta": "Pay government fees",
+  "lang": "en",
+  "file": "S2-05-government-fees-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-05 government-fees · UR",
+  "subject": "حکومتی فیس کی ادائیگی",
+  "cta": "ادائیگی کریں",
+  "lang": "ur",
+  "file": "S2-05-government-fees-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-05 government-fees · FR",
+  "subject": "Paiement des frais officiels",
+  "cta": "Payer",
+  "lang": "fr",
+  "file": "S2-05-government-fees-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-05 government-fees · RU",
+  "subject": "Оплата госпошлин",
+  "cta": "Оплатить",
+  "lang": "ru",
+  "file": "S2-05-government-fees-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-05 government-fees · ZH",
+  "subject": "政府费用付款",
+  "cta": "去付款",
+  "lang": "zh",
+  "file": "S2-05-government-fees-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-06 invoice · AR",
+  "subject": "فاتورتك جاهزة",
+  "cta": "ادفع الآن",
+  "lang": "ar",
+  "file": "S2-06-invoice-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-06 invoice · EN",
+  "subject": "Your invoice is ready",
+  "cta": "Pay now",
+  "lang": "en",
+  "file": "S2-06-invoice-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-06 invoice · UR",
+  "subject": "آپ کا انوائس تیار ہے",
+  "cta": "ابھی ادا کریں",
+  "lang": "ur",
+  "file": "S2-06-invoice-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-06 invoice · FR",
+  "subject": "Votre facture est prête",
+  "cta": "Payer",
+  "lang": "fr",
+  "file": "S2-06-invoice-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-06 invoice · RU",
+  "subject": "Ваш счёт готов",
+  "cta": "Оплатить",
+  "lang": "ru",
+  "file": "S2-06-invoice-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-06 invoice · ZH",
+  "subject": "您的发票已就绪",
+  "cta": "立即付款",
+  "lang": "zh",
+  "file": "S2-06-invoice-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-07 payment-reminder · AR",
+  "subject": "تذكير بالدفع",
+  "cta": "ادفع الآن",
+  "lang": "ar",
+  "file": "S2-07-payment-reminder-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-07 payment-reminder · EN",
+  "subject": "Payment reminder",
+  "cta": "Pay now",
+  "lang": "en",
+  "file": "S2-07-payment-reminder-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-07 payment-reminder · UR",
+  "subject": "ادائیگی کی یاد دہانی",
+  "cta": "ابھی ادا کریں",
+  "lang": "ur",
+  "file": "S2-07-payment-reminder-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-07 payment-reminder · FR",
+  "subject": "Rappel de paiement",
+  "cta": "Payer",
+  "lang": "fr",
+  "file": "S2-07-payment-reminder-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-07 payment-reminder · RU",
+  "subject": "Напоминание об оплате",
+  "cta": "Оплатить",
+  "lang": "ru",
+  "file": "S2-07-payment-reminder-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-07 payment-reminder · ZH",
+  "subject": "付款提醒",
+  "cta": "立即付款",
+  "lang": "zh",
+  "file": "S2-07-payment-reminder-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-08 receipt-rejected · AR",
+  "subject": "إيصال الدفع غير مقبول",
+  "cta": "ارفع الإيصال",
+  "lang": "ar",
+  "file": "S2-08-receipt-rejected-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-08 receipt-rejected · EN",
+  "subject": "Receipt not accepted",
+  "cta": "Upload receipt",
+  "lang": "en",
+  "file": "S2-08-receipt-rejected-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-08 receipt-rejected · UR",
+  "subject": "رسید قبول نہیں ہوئی",
+  "cta": "رسید اپ لوڈ کریں",
+  "lang": "ur",
+  "file": "S2-08-receipt-rejected-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-08 receipt-rejected · FR",
+  "subject": "Reçu non accepté",
+  "cta": "Téléverser",
+  "lang": "fr",
+  "file": "S2-08-receipt-rejected-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-08 receipt-rejected · RU",
+  "subject": "Квитанция не принята",
+  "cta": "Загрузить",
+  "lang": "ru",
+  "file": "S2-08-receipt-rejected-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-08 receipt-rejected · ZH",
+  "subject": "付款凭证未通过",
+  "cta": "重新上传",
+  "lang": "zh",
+  "file": "S2-08-receipt-rejected-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-09 payment-received · AR",
+  "subject": "استلمنا دفعتك",
+  "cta": "تابع طلبك",
+  "lang": "ar",
+  "file": "S2-09-payment-received-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-09 payment-received · EN",
+  "subject": "Payment received",
+  "cta": "Track request",
+  "lang": "en",
+  "file": "S2-09-payment-received-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-09 payment-received · UR",
+  "subject": "ادائیگی موصول ہو گئی",
+  "cta": "درخواست دیکھیں",
+  "lang": "ur",
+  "file": "S2-09-payment-received-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-09 payment-received · FR",
+  "subject": "Paiement reçu",
+  "cta": "Suivre",
+  "lang": "fr",
+  "file": "S2-09-payment-received-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-09 payment-received · RU",
+  "subject": "Оплата получена",
+  "cta": "Отследить",
+  "lang": "ru",
+  "file": "S2-09-payment-received-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-09 payment-received · ZH",
+  "subject": "已收到您的付款",
+  "cta": "查看申请",
+  "lang": "zh",
+  "file": "S2-09-payment-received-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-10 under-review · AR",
+  "subject": "طلبك قيد المراجعة",
+  "cta": "تابع طلبك",
+  "lang": "ar",
+  "file": "S2-10-under-review-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-10 under-review · EN",
+  "subject": "Your request is under review",
+  "cta": "Track request",
+  "lang": "en",
+  "file": "S2-10-under-review-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-10 under-review · UR",
+  "subject": "آپ کی درخواست زیر جائزہ ہے",
+  "cta": "درخواست دیکھیں",
+  "lang": "ur",
+  "file": "S2-10-under-review-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-10 under-review · FR",
+  "subject": "Votre demande est en examen",
+  "cta": "Suivre",
+  "lang": "fr",
+  "file": "S2-10-under-review-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-10 under-review · RU",
+  "subject": "Ваша заявка на рассмотрении",
+  "cta": "Отследить",
+  "lang": "ru",
+  "file": "S2-10-under-review-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-10 under-review · ZH",
+  "subject": "您的申请审核中",
+  "cta": "查看申请",
+  "lang": "zh",
+  "file": "S2-10-under-review-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-11 submitted · AR",
+  "subject": "قدّمنا معاملتك",
+  "cta": "تابع طلبك",
+  "lang": "ar",
+  "file": "S2-11-submitted-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-11 submitted · EN",
+  "subject": "We submitted your application",
+  "cta": "Track request",
+  "lang": "en",
+  "file": "S2-11-submitted-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-11 submitted · UR",
+  "subject": "ہم نے آپ کی درخواست جمع کر دی",
+  "cta": "درخواست دیکھیں",
+  "lang": "ur",
+  "file": "S2-11-submitted-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-11 submitted · FR",
+  "subject": "Votre dossier est déposé",
+  "cta": "Suivre",
+  "lang": "fr",
+  "file": "S2-11-submitted-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-11 submitted · RU",
+  "subject": "Мы подали вашу заявку",
+  "cta": "Отследить",
+  "lang": "ru",
+  "file": "S2-11-submitted-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-11 submitted · ZH",
+  "subject": "已提交您的申请",
+  "cta": "查看申请",
+  "lang": "zh",
+  "file": "S2-11-submitted-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-12 status-update · AR",
+  "subject": "تحديث حالة طلبك",
+  "cta": "تابع طلبك",
+  "lang": "ar",
+  "file": "S2-12-status-update-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-12 status-update · EN",
+  "subject": "Request status update",
+  "cta": "Track request",
+  "lang": "en",
+  "file": "S2-12-status-update-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-12 status-update · UR",
+  "subject": "درخواست کی صورتحال",
+  "cta": "درخواست دیکھیں",
+  "lang": "ur",
+  "file": "S2-12-status-update-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-12 status-update · FR",
+  "subject": "Mise à jour de votre demande",
+  "cta": "Suivre",
+  "lang": "fr",
+  "file": "S2-12-status-update-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-12 status-update · RU",
+  "subject": "Обновление статуса заявки",
+  "cta": "Отследить",
+  "lang": "ru",
+  "file": "S2-12-status-update-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-12 status-update · ZH",
+  "subject": "申请状态更新",
+  "cta": "查看申请",
+  "lang": "zh",
+  "file": "S2-12-status-update-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-13 completed · AR",
+  "subject": "اكتملت معاملتك",
+  "cta": "حمّل مستندك",
+  "lang": "ar",
+  "file": "S2-13-completed-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-13 completed · EN",
+  "subject": "Your transaction is complete",
+  "cta": "Download document",
+  "lang": "en",
+  "file": "S2-13-completed-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-13 completed · UR",
+  "subject": "آپ کا معاملہ مکمل ہو گیا",
+  "cta": "دستاویز ڈاؤن لوڈ کریں",
+  "lang": "ur",
+  "file": "S2-13-completed-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-13 completed · FR",
+  "subject": "Votre démarche est terminée",
+  "cta": "Télécharger",
+  "lang": "fr",
+  "file": "S2-13-completed-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-13 completed · RU",
+  "subject": "Ваша операция завершена",
+  "cta": "Скачать документ",
+  "lang": "ru",
+  "file": "S2-13-completed-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-13 completed · ZH",
+  "subject": "您的业务已完成",
+  "cta": "下载文件",
+  "lang": "zh",
+  "file": "S2-13-completed-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-14 review-request · AR",
+  "subject": "رأيك يهمّنا",
+  "cta": "قيّمنا",
+  "lang": "ar",
+  "file": "S2-14-review-request-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-14 review-request · EN",
+  "subject": "Your opinion matters",
+  "cta": "Rate us",
+  "lang": "en",
+  "file": "S2-14-review-request-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-14 review-request · UR",
+  "subject": "آپ کی رائے اہم ہے",
+  "cta": "درجہ بندی کریں",
+  "lang": "ur",
+  "file": "S2-14-review-request-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-14 review-request · FR",
+  "subject": "Votre avis compte",
+  "cta": "Nous noter",
+  "lang": "fr",
+  "file": "S2-14-review-request-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-14 review-request · RU",
+  "subject": "Ваше мнение важно",
+  "cta": "Оценить",
+  "lang": "ru",
+  "file": "S2-14-review-request-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-14 review-request · ZH",
+  "subject": "您的意见很重要",
+  "cta": "去评价",
+  "lang": "zh",
+  "file": "S2-14-review-request-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-15 renewal-reminder · AR",
+  "subject": "تذكير بتجديد مستندك",
+  "cta": "جدّد الآن",
+  "lang": "ar",
+  "file": "S2-15-renewal-reminder-ar.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-15 renewal-reminder · EN",
+  "subject": "Document renewal reminder",
+  "cta": "Renew now",
+  "lang": "en",
+  "file": "S2-15-renewal-reminder-en.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-15 renewal-reminder · UR",
+  "subject": "دستاویز کی تجدید کی یاد دہانی",
+  "cta": "ابھی تجدید کریں",
+  "lang": "ur",
+  "file": "S2-15-renewal-reminder-ur.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-15 renewal-reminder · FR",
+  "subject": "Rappel de renouvellement",
+  "cta": "Renouveler",
+  "lang": "fr",
+  "file": "S2-15-renewal-reminder-fr.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-15 renewal-reminder · RU",
+  "subject": "Напоминание о продлении",
+  "cta": "Продлить",
+  "lang": "ru",
+  "file": "S2-15-renewal-reminder-ru.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ },
+ {
+  "name": "NEW · S2-15 renewal-reminder · ZH",
+  "subject": "文件续期提醒",
+  "cta": "立即续期",
+  "lang": "zh",
+  "file": "S2-15-renewal-reminder-zh.html",
+  "isActive": false,
+  "sender": {
+   "name": "Truthful Clearance Services",
+   "email": "support@truthfulclearance.com"
+  },
+  "replyTo": "support@truthfulclearance.com"
+ }
+]
