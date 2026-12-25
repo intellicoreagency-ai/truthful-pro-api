@@ -30,7 +30,7 @@ const SHORT:Record<string,{ar:string;en:string}>={
   'fine-letter':{ar:'خطاب المخالفة',en:'Fine letter'},'sponsor-id':{ar:'هوية الكفيل',en:'Sponsor ID'},'sponsor-passport':{ar:'جواز الكفيل',en:'Sponsor passport'},
   'sponsor-residency':{ar:'إقامة الكفيل',en:'Sponsor residence'},'sponsored-id':{ar:'هوية المكفول',en:'Sponsored person ID'},'amend-passport':{ar:'جواز المكفول',en:'Sponsored passport'},
   'employee-id':{ar:'هوية الموظف',en:'Employee ID'},permit:{ar:'تصريح العمل',en:'Work permit'},identity:{ar:'إثبات الهوية',en:'ID proof'},
-  language:{ar:'اللغة المطلوبة',en:'Target language'},target:{ar:'اللغة المطلوبة',en:'Target language'},
+  language:{ar:'اللغة المطلوبة',en:'Target Language'},target:{ar:'اللغة المطلوبة',en:'Target Language'},
 };
 /** Tile order: ID, passport, photo, licence, founding contract, tenancy, power of attorney, then the rest; "other documents" always last. */
 const RANK:[RegExp,number][]=[[/residency|visa|visit|entry-permit/,2.5],[/bank/,7],[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
