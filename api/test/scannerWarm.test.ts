@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { wakeScanner } from '../src/scanner'
 import { probeFor } from '../src/scannerReadiness'
@@ -47,5 +48,17 @@ describe('readiness probe per request kind', () => {
   })
   it('/warm waits for nothing', () => {
     expect(probeFor('/warm')).toBeNull()
+  })
+})
+
+describe('scanner image signatures', () => {
+  it('refreshes signatures at image build and keeps the 7-day fail-closed limit', () => {
+    // The container has no internet at runtime and replaces the official
+    // entrypoint, so freshclam must run while the image is built. Without it
+    // clamd exits on the stale bundled database and scans stay pending.
+    const dockerfile = readFileSync('../scanner-service/Dockerfile.cloudflare', 'utf8') // tests run from api/
+    const clamdConf = readFileSync('../scanner-service/clamd.cloudflare.conf', 'utf8')
+    expect(dockerfile).toContain('freshclam --foreground --stdout')
+    expect(clamdConf).toContain('FailIfCvdOlderThan 7')
   })
 })
