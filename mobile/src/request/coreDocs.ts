@@ -39,7 +39,7 @@ export const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
 /** Conditions ("if needed", "if available", "according to ...") stay in the full name; the tile shows the document itself. */
 const COND=/\s+(?:عند\s+(?:الحاجة|انطباقه|التعديل|الاقتضاء|اللزوم)|إن\s+(?:وجدت?|توفرت|طُلب|صدر|لم\s+.*)|إذا\s+.*|حسب\s+.*|لمن\s+.*|الخاصة\s+به|وفق\s+.*|بخلفية\s+بيضاء|مصدقة?\s+من\s+.*|المعتمد\s+من\s+الوزارة.*|الرسمي\s+من\s+الوزارة.*)$|,?\s+(?:if|when|as|according|for applicants)\b.*$/i;
 const trim=(s:string)=>s.replace(COND,'').replace(COND,'').replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+(?:حديثة|ملونة)/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').replace(/,?\s+(?:Signed by Both Parties|for Private Sponsor|depending on legal form|where applicable).*$/i,'').trim();
-export const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
+export const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(sh?tr(sh,lang):tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
 /** Who the request is for: a company, a UAE resident (has Emirates ID), or a newcomer/visitor (passport and visa only). Owner, 6 Dec 2026. */
 type Applicant='biz'|'resident'|'visitor';
 const CORE:{id:string;ar:string;en:string;alias:string[];for:Applicant[]}[]=[

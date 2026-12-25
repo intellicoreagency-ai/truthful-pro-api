@@ -162,7 +162,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)+optional+(st?' — '+SLOT_STATE_LABEL[st][lang]:'')} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn,st==='accepted'&&styles.chipTileOk,st==='rejected'&&styles.chipTileBad,st==='review'&&styles.chipTileReview]}>
           <GlassFill radius={22}/>
           <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
-          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={3}>{label}</Txt>
+          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={lang==='ur'?2:3}>{label}</Txt>
           {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
           {slotBadge(d.id)}
           <View pointerEvents="none" style={[styles.chipArrow,f&&styles.chipDone]}><Icon name={f?'check':'upload'} size={f?14:16} color={f?colors.white:colors.brand}/></View>
@@ -276,12 +276,12 @@ const styles=StyleSheet.create({
   segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',rowGap:space.sm,justifyContent:'space-between'},
   full:{width:'100%',marginBottom:space.sm},
-  chipTile:{width:'48.5%',minHeight:72,paddingVertical:space.sm,paddingLeft:30,paddingRight:30,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipTile:{width:'48.5%',minHeight:84,paddingVertical:space.sm,paddingLeft:30,paddingRight:30,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
   chipArrow:{position:'absolute',right:8,top:'50%',marginTop:-11,width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'},
   chipDone:{backgroundColor:colors.brand},
   chipKind:{position:'absolute',left:9,top:0,bottom:0,justifyContent:'center'},
   chipFile:{fontSize:type.caption,color:colors.muted,textAlign:'center',marginTop:2,maxWidth:'100%'},
-  chipWide:{width:'100%',minHeight:72,borderRadius:30},
+  chipWide:{width:'100%',minHeight:84,borderRadius:30},
   chipTileOn:{borderWidth:1.5,borderColor:colors.brand,borderBottomColor:colors.brand},
   chipTileOk:{borderWidth:1.5,borderColor:'#2E9E4F',borderBottomColor:'#2E9E4F'},
   chipTileBad:{borderWidth:1.5,borderColor:colors.danger,borderBottomColor:colors.danger},
@@ -291,7 +291,7 @@ const styles=StyleSheet.create({
   slotOk:{backgroundColor:'#E3F2E6'},slotBad:{backgroundColor:'#FBE7E3'},slotReview:{backgroundColor:'#FFF1D6'},
   slotBadgeText:{fontSize:11,lineHeight:16,textAlign:'center'},
   chipInner:{alignItems:'center',justifyContent:'center',gap:6},
-  chipTitle:{fontSize:14,lineHeight:18,textAlign:'center'},
+  chipTitle:{fontSize:14,lineHeight:18,fontWeight:'600',color:colors.ink,textAlign:'center'},
   tileTools:{gap:2},
   docHead:{alignItems:'center',gap:space.sm},
   docTitle:{fontSize:type.callout,lineHeight:24},
