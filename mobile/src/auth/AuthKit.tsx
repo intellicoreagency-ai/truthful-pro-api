@@ -141,7 +141,8 @@ export function PrimaryButton({lang,label,onPress,busy=false,disabled=false}:{la
   const T=AText;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:disabled||busy,busy}} disabled={disabled||busy} onPress={onPress}
     rippleColor="rgba(26,21,8,0.18)" style={[s.primary,(disabled||busy)&&s.primaryOff]}>
-    <Gradient pointerEvents="none" colors={lux.orange} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+    /* Master button colours: exactly the approved email standard (stage-1 templates). */
+    <Gradient pointerEvents="none" colors={['#FFF3C4','#F6DC96','#E8BD63','#C99235']} locations={[0,0.34,0.62,1]} start={{x:0.5,y:0}} end={{x:0.5,y:1}} style={StyleSheet.absoluteFill}/>
     <View pointerEvents="none">{busy?<ActivityIndicator color={lux.onAction}/>:<T lang={lang} style={s.primaryText}>{label}</T>}</View>
   </ScalePressable>;
 }
@@ -151,6 +152,20 @@ export function SecondaryButton({lang,label,onPress,icon}:{lang:Lang;Text?:AuthT
     <View pointerEvents="none" style={{flexDirection:isRTL(lang)?'row-reverse':'row',alignItems:'center',gap:space.sm}}>
       {icon?<Icon name={icon} size={22} color={authGlass.text}/>:null}
       <T lang={lang} style={s.secondaryText}>{label}</T>
+    </View>
+  </ScalePressable>;
+}
+/** WhatsApp container: exactly the approved email WhatsApp button — dark pill, gold
+ * hairline, gold circle with the icon, ivory label, no displayed number (owner, 25 Dec 2026). */
+export function WhatsAppButton({lang,label,onPress}:{lang:Lang;Text?:AuthText;label:string;onPress:()=>void}){
+  const T=AText;
+  return <ScalePressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.whatsapp} rippleColor="rgba(201,164,92,0.18)">
+    <View pointerEvents="none" style={{flexDirection:isRTL(lang)?'row-reverse':'row',alignItems:'center',gap:10}}>
+      <View style={s.waCircle}>
+        <Gradient pointerEvents="none" colors={['#F7E3AA','#C9A45C','#96702E']} locations={[0,0.58,1]} start={{x:0.38,y:0.32}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
+        <Icon name="whatsapp" size={20} color="#241806"/>
+      </View>
+      <T lang={lang} style={s.whatsappText}>{label}</T>
     </View>
   </ScalePressable>;
 }
@@ -208,12 +223,16 @@ const s=StyleSheet.create({
   input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.body,lineHeight:type.body*1.45,paddingVertical:space.xs,color:authGlass.text,...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,
   error:{fontSize:type.footnote,lineHeight:type.footnote*1.5,color:authGlass.error,fontWeight:'600'},
   hint:{fontSize:type.footnote,color:authGlass.soft},
-  primary:{minHeight:54,borderRadius:14,backgroundColor:colors.orange,alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
-    ios:{shadowColor:'#000000',shadowOffset:{width:0,height:8},shadowOpacity:0.3,shadowRadius:14},android:{elevation:4},default:{}}) as object},
+  primary:{minHeight:54,borderRadius:14,backgroundColor:'#E8BD63',borderWidth:1,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,overflow:'hidden',...Platform.select({
+    ios:{shadowColor:'#E8BD63',shadowOffset:{width:0,height:8},shadowOpacity:0.45,shadowRadius:16},android:{elevation:4},default:{}}) as object},
   primaryOff:{opacity:0.55},
-  primaryText:{fontSize:type.headline,fontWeight:'700',color:lux.onAction},
+  primaryText:{fontSize:type.headline,fontWeight:'700',color:'#241806'},
   secondary:{flex:1,minHeight:50,borderRadius:16,backgroundColor:'rgba(255,255,255,0.10)',borderWidth:1,borderColor:'rgba(201,164,92,0.45)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.sm},
   secondaryText:{fontSize:type.subhead,fontWeight:'600',color:authGlass.text,textAlign:'center'},
+  whatsapp:{minHeight:52,borderRadius:radius.pill,backgroundColor:'rgba(8,8,9,0.82)',borderWidth:1,borderColor:'rgba(232,207,148,0.72)',alignItems:'center',justifyContent:'center',paddingHorizontal:space.lg,paddingVertical:6,...Platform.select({
+    ios:{shadowColor:'#000000',shadowOffset:{width:0,height:8},shadowOpacity:0.35,shadowRadius:14},android:{elevation:4},default:{}}) as object},
+  waCircle:{width:34,height:34,borderRadius:17,overflow:'hidden',alignItems:'center',justifyContent:'center'},
+  whatsappText:{fontSize:type.callout,fontWeight:'700',color:'#FFFFFF',textAlign:'center'},
   link:{minHeight:layout.minTouch,justifyContent:'center',paddingHorizontal:space.sm},
   linkText:{fontSize:type.callout,fontWeight:'700',color:glass.link},
   consent:{alignItems:'flex-start',gap:space.md,minHeight:layout.minTouch,paddingVertical:space.xs},
