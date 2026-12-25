@@ -39,4 +39,7 @@ assert.equal(withCoreDocs(replacement,'emirates-id','resident').docs.filter(d=>d
 assert.equal(tileName({id:'x',ar:'صورة شخصية حديثة',en:'Recent Personal Photo'},'ar'),'صورة شخصية');
 assert.equal(tileName({id:'x',ar:'نسخة الهوية الإماراتية إن وجدت',en:'Emirates ID Copy, if available'},'ar'),'الهوية');
 assert.equal(tileName({id:'x',ar:'نسخة الهوية الإماراتية إن وجدت',en:'Emirates ID Copy, if available'},'en'),'Emirates ID');
+assert.equal(tileName({id:'photo',ar:'صورة شخصية حديثة وفق معايير الهيئة؛ مختلفة عن صورة البطاقة الحالية عند التجديد',en:'Recent ICAO-compliant photo; different from the current card photo when renewing'},'ar'),'صورة شخصية');
+assert.equal(tileName({id:'photo',ar:'صورة شخصية ملونة بخلفية بيضاء',en:'Colour Photo, White Background'},'en'),'Personal photo');
+assert.equal(tileName({id:'core-other',ar:'مستندات أخرى',en:'Other documents'},'ar'),'مستندات أخرى');
 console.log('core documents OK');
