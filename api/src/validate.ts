@@ -64,3 +64,20 @@ export function cleanAttribution<T extends object>(data: T): T {
   const source = tag(a?.source) ?? 'direct', campaign = tag(a?.campaign)
   return { ...data, attribution: { source, ...(campaign ? { campaign } : {}) } }
 }
+
+/** Plain-text fields (names, form values): strip markup brackets, control and bidi-override
+ *  characters so stored text can never become HTML/script wherever it is later rendered. */
+export function cleanText(raw: unknown, max = 200): string {
+  return typeof raw === 'string' ? raw.replace(/[<>\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : ''
+}
+/** Recursively clean every string in request form data before it is stored. */
+export function sanitizeData<T>(v: T): T {
+  if (typeof v === 'string') return cleanText(v, 20000) as T
+  if (Array.isArray(v)) return v.slice(0, 100).map(sanitizeData) as T
+  if (v && typeof v === 'object') {
+    const o: Record<string, unknown> = {}
+    for (const [k, val] of Object.entries(v as Record<string, unknown>).slice(0, 200)) o[cleanText(k, 80)] = sanitizeData(val)
+    return o as T
+  }
+  return v
+}

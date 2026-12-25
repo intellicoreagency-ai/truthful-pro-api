@@ -4,7 +4,7 @@ import type { MiddlewareHandler } from 'hono'
 import type { Env, Vars } from './types'
 import { hmacHex, newId, open, openText, randomToken, seal, sealText, sha256Hex, timingSafeEqual } from './crypto'
 import { MAX_FILE_BYTES, applicantOf, isUuid, normalizePhone, decodeHeader, safeFileName, sniffFile } from './validate'
-import { allow, audit, clientIp, jsonBody, type C } from './security'
+import { allow, audit, clientIp, jsonBody, readBodyCapped, type C } from './security'
 import { RULES, passportValidity } from './rules'
 import { scanBytes, uploadsBlocked } from './scanner'
 import { activeSubmission, completeMissing, liteWork, openSubmission, recordTransition, scheduleReminders, workFor } from './ops'
@@ -545,9 +545,8 @@ guarded.put('/requests/:id/files', roles(...OPS), async (c) => {
   const r = await loadRequest(c, c.req.param('id'))
   if (!r) return c.json({ error: 'not_found' }, 404)
   const kind = c.req.query('kind') === 'invoice' ? 'invoice' : 'final'
-  if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
-  const bytes = new Uint8Array(await c.req.arrayBuffer())
-  if (!bytes.length || bytes.length > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = await readBodyCapped(c, MAX_FILE_BYTES)
+  if (!bytes || !bytes.length) return c.json({ error: 'too_large' }, 413)
   if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503)
   const t = sniffFile(bytes)
   if (!t) return c.json({ error: 'unsupported_type' }, 415)
