@@ -11,14 +11,34 @@ const SHORT:Record<string,{ar:string;en:string}>={
   'core-ejari':{ar:'إيجاري',en:'Ejari'},'core-moa':{ar:'عقد التأسيس',en:'MOA'},'core-moa-addenda':{ar:'ملحق عقد التأسيس',en:'MOA addendum'},
   'core-poa':{ar:'الوكالات',en:'Powers of attorney'},'core-residency':{ar:'الإقامة',en:'Residence visa'},'core-visa':{ar:'التأشيرة',en:'Visa'},
   'core-photo':{ar:'صورة شخصية',en:'Personal photo'},'core-bank':{ar:'كشف حساب',en:'Bank statement'},'core-poa-notarial':{ar:'الوكالات العدلية',en:'Notarized POA'},'core-other':{ar:'مستندات أخرى',en:'Other documents'},
+  // Transaction slots whose full name carries detail the tile has no room for; the full name still shows in lists and review.
+  photo:{ar:'صورة شخصية',en:'Personal photo'},passport:{ar:'جواز السفر',en:'Passport'},residency:{ar:'الإقامة',en:'Residence'},visa:{ar:'التأشيرة',en:'Visa'},
+  moa:{ar:'عقد التأسيس',en:'MOA'},tenancy:{ar:'عقد الإيجار',en:'Tenancy contract'},lease:{ar:'عقد الإيجار',en:'Tenancy contract'},
+  'employment-contract':{ar:'عقد العمل',en:'Employment contract'},offer:{ar:'عرض العمل',en:'Job offer'},medical:{ar:'فحص اللياقة الطبية',en:'Medical fitness'},
+  'icp-card':{ar:'بطاقة المنشأة',en:'Establishment card'},'establishment-card':{ar:'بطاقة المنشأة',en:'Establishment card'},establishment:{ar:'بطاقة المنشأة',en:'Establishment card'},
+  degree:{ar:'الشهادة الدراسية',en:'Degree'},'pro-licence':{ar:'الترخيص المهني',en:'Professional licence'},'cancel-proof':{ar:'مستند الإلغاء',en:'Cancellation document'},
+  'cancel-form':{ar:'نموذج الإلغاء',en:'Cancellation form'},'home-id':{ar:'الهوية الوطنية',en:'National ID'},'mb-number':{ar:'رقم تصريح العمل',en:'Work permit number'},
+  birth:{ar:'شهادة الميلاد',en:'Birth certificate'},'newborn-birth':{ar:'شهادة ميلاد المولود',en:'Newborn birth certificate'},marriage:{ar:'عقد الزواج',en:'Marriage certificate'},
+  resolution:{ar:'قرار الشركاء',en:'Shareholders’ resolution'},signatory:{ar:'هوية المفوض',en:'Signatory ID'},extra:{ar:'مستندات إضافية',en:'Additional documents'},
+  'bank-statement':{ar:'كشف حساب',en:'Bank statement'},'police-clearance':{ar:'شهادة حسن السيرة',en:'Police clearance'},'company-noc':{ar:'رسالة عدم ممانعة',en:'Company NOC'},
+  support:{ar:'المستندات الداعمة',en:'Supporting documents'},evidence:{ar:'المستندات الداعمة',en:'Supporting documents'},translation:{ar:'ترجمة قانونية',en:'Legal translation'},
+  poa:{ar:'وكالة قانونية',en:'Power of attorney'},vehicle:{ar:'ملكية المركبة',en:'Vehicle registration'},audit:{ar:'تقرير المدقق',en:'Auditor’s report'},
+  payroll:{ar:'مستندات الأجور',en:'Payroll documents'},sale:{ar:'عقد التنازل',en:'Transfer agreement'},property:{ar:'إثبات الملكية',en:'Property evidence'},
+  activity:{ar:'مستندات النشاط',en:'Activity documents'},contracts:{ar:'عقود القضية',en:'Case contracts'},original:{ar:'المستند الأصلي',en:'Original document'},
+  voucher:{ar:'إذن دفع التجديد',en:'Renewal voucher'},declaration:{ar:'البيان الجمركي',en:'Customs declaration'},invoice:{ar:'الفاتورة التجارية',en:'Commercial invoice'},
+  shipment:{ar:'مستندات الشحنة',en:'Shipment documents'},'entry-permit':{ar:'إذن الدخول',en:'Entry permit'},ticket:{ar:'تذكرة السفر',en:'Flight ticket'},
+  'fine-letter':{ar:'خطاب المخالفة',en:'Fine letter'},'sponsor-id':{ar:'هوية الكفيل',en:'Sponsor ID'},'sponsor-passport':{ar:'جواز الكفيل',en:'Sponsor passport'},
+  'sponsor-residency':{ar:'إقامة الكفيل',en:'Sponsor residence'},'sponsored-id':{ar:'هوية المكفول',en:'Sponsored person ID'},'amend-passport':{ar:'جواز المكفول',en:'Sponsored passport'},
+  'employee-id':{ar:'هوية الموظف',en:'Employee ID'},permit:{ar:'تصريح العمل',en:'Work permit'},identity:{ar:'إثبات الهوية',en:'ID proof'},
+  language:{ar:'اللغة المطلوبة',en:'Target language'},target:{ar:'اللغة المطلوبة',en:'Target language'},
 };
 /** Tile order: ID, passport, photo, licence, founding contract, tenancy, power of attorney, then the rest; "other documents" always last. */
 const RANK:[RegExp,number][]=[[/residency|visa|visit|entry-permit/,2.5],[/bank/,7],[/photo/,2],[/passport/,1],[/(^|-)id($|-)|emirates-id|signatory|owner-id/,0],[/licen[cs]e|trade/,3],[/moa/,4],[/ejari|tenancy|contract/,5],[/poa|authority|approval/,6],[/other|extra/,99]];
 export const rank=(id:string)=>RANK.find(([re])=>re.test(id))?.[1]??50;
 /** Drops words the tile already implies: "copy", "recent", "Emirati" (owner, 6 Dec 2026). */
 /** Conditions ("if needed", "if available", "according to ...") stay in the full name; the tile shows the document itself. */
-const COND=/\s+(?:عند\s+(?:الحاجة|انطباقه|التعديل|الاقتضاء)|إن\s+(?:وجدت?|توفرت|طُلب)|إذا\s+.*|حسب\s+.*|لمن\s+.*|الخاصة\s+به)$|,?\s+(?:if|when|as|according|for applicants)\b.*$/i;
-const trim=(s:string)=>s.replace(COND,'').replace(COND,'').replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+حديثة/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').trim();
+const COND=/\s+(?:عند\s+(?:الحاجة|انطباقه|التعديل|الاقتضاء|اللزوم)|إن\s+(?:وجدت?|توفرت|طُلب|صدر|لم\s+.*)|إذا\s+.*|حسب\s+.*|لمن\s+.*|الخاصة\s+به|وفق\s+.*|بخلفية\s+بيضاء|مصدقة?\s+من\s+.*|المعتمد\s+من\s+الوزارة.*|الرسمي\s+من\s+الوزارة.*)$|,?\s+(?:if|when|as|according|for applicants)\b.*$/i;
+const trim=(s:string)=>s.replace(COND,'').replace(COND,'').replace(/^(نسخة|صورة)\s+(?!شخصية)/,'').replace(/\s+(?:حديثة|ملونة)/g,'').replace(/الهوية الإماراتية/g,'الهوية').replace(/^Recent\s+/i,'').replace(/\s+copy\b/gi,'').replace(/,?\s+(?:Signed by Both Parties|for Private Sponsor|depending on legal form|where applicable).*$/i,'').trim();
 export const tileName=(d:{id:string;ar:string;en:string},lang:Lang)=>{const sh=SHORT[d.id];return trim(lang==='ar'&&sh?sh.ar:lang==='en'&&sh?sh.en:tr(d,lang).replace(/\s*[\(（].*?[\)）]/g,'').trim())};
 /** Who the request is for: a company, a UAE resident (has Emirates ID), or a newcomer/visitor (passport and visa only). Owner, 6 Dec 2026. */
 type Applicant='biz'|'resident'|'visitor';
