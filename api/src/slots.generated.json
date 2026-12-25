@@ -3935,8 +3935,8 @@
    "required": true
   },
   "owner-id": {
-   "ar": "هوية المالك أو جواز سفره",
-   "en": "Owner ID or Passport",
+   "ar": "هوية المالك",
+   "en": "Owner ID",
    "required": true
   },
   "core-id": {
@@ -3950,8 +3950,8 @@
    "required": false
   },
   "signatory": {
-   "ar": "الهوية للمخوّل بالتوقيع",
-   "en": "Emirates ID of the Authorized Signatory",
+   "ar": "هوية المفوض",
+   "en": "Signatory ID",
    "required": true
   },
   "trade": {
@@ -3960,8 +3960,8 @@
    "required": true
   },
   "employment": {
-   "ar": "عقد العمل أو عرض العمل",
-   "en": "Employment Contract or Job Offer",
+   "ar": "عقد العمل",
+   "en": "Employment contract",
    "required": true
   },
   "passport": {
@@ -3970,58 +3970,58 @@
    "required": true
   },
   "photo": {
-   "ar": "صورة شخصية بخلفية بيضاء",
-   "en": "Personal Photo",
+   "ar": "صورة شخصية",
+   "en": "Personal photo",
    "required": true
   },
   "mb-number": {
-   "ar": "رقم تصريح العمل من وزارة الموارد البشرية",
-   "en": "MOHRE Work Permit Number",
+   "ar": "رقم تصريح العمل",
+   "en": "Work permit number",
    "required": true
   },
   "residency": {
-   "ar": "الإقامة الحالية",
-   "en": "Current Residency",
+   "ar": "الإقامة",
+   "en": "Residence",
    "required": true
   },
   "employee-id": {
-   "ar": "الهوية الأصلية للموظف",
-   "en": "Employee Original Emirates ID",
+   "ar": "هوية الموظف",
+   "en": "Employee ID",
    "required": true
   },
   "bank-statement": {
-   "ar": "كشف حساب بنكي شخصي",
-   "en": "Personal Bank Statement",
+   "ar": "كشف حساب",
+   "en": "Bank statement",
    "required": true
   },
   "police-clearance": {
-   "ar": "شهادة حسن السيرة والسلوك",
-   "en": "Police Clearance Certificate",
+   "ar": "شهادة حسن السيرة",
+   "en": "Police clearance",
    "required": true
   },
   "company-noc": {
-   "ar": "رسالة عدم ممانعة من الشركة",
-   "en": "Company NOC Letter",
+   "ar": "رسالة عدم ممانعة",
+   "en": "Company NOC",
    "required": true
   },
   "establishment-card": {
    "ar": "بطاقة المنشأة",
-   "en": "Establishment Card",
+   "en": "Establishment card",
    "required": true
   },
   "owners": {
-   "ar": "هويات / جوازات الشركاء",
-   "en": "Partners’ IDs or Passports",
+   "ar": "هويات الشركاء",
+   "en": "Partners’ IDs",
    "required": true
   },
   "authority": {
-   "ar": "وكالة أو تفويض",
-   "en": "Authorization or POA",
+   "ar": "وكالة / تفويض",
+   "en": "Authorization / POA",
    "required": false
   },
   "moa": {
-   "ar": "عقد التأسيس الحالي",
-   "en": "Current MOA for amendments",
+   "ar": "عقد التأسيس",
+   "en": "MOA",
    "required": true
   },
   "bank": {
@@ -4030,23 +4030,23 @@
    "required": false
   },
   "id": {
-   "ar": "هوية المالك أو المفوض",
-   "en": "Owner/Authorized Person ID",
+   "ar": "هوية المالك",
+   "en": "Owner ID",
    "required": true
   },
   "contract": {
-   "ar": "عقد الإيجار التجاري",
-   "en": "Commercial Tenancy Contract",
+   "ar": "عقد الإيجار",
+   "en": "Tenancy contract",
    "required": true
   },
   "property": {
-   "ar": "بيانات العقار أو إثبات الملكية",
-   "en": "Property Evidence",
+   "ar": "إثبات الملكية",
+   "en": "Property evidence",
    "required": false
   },
   "vehicle": {
-   "ar": "ملكية المركبة أو ملفها",
-   "en": "Vehicle Registration / File",
+   "ar": "ملكية المركبة",
+   "en": "Vehicle registration",
    "required": true
   },
   "approval": {
@@ -4055,48 +4055,48 @@
    "required": false
   },
   "contracts": {
-   "ar": "العقود والمستندات المتعلقة بالقضية",
-   "en": "Case-Related Contracts / Records",
+   "ar": "عقود القضية",
+   "en": "Case contracts",
    "required": true
   },
   "poa": {
-   "ar": "وكالة قانونية عند اللزوم",
-   "en": "Power of Attorney",
+   "ar": "وكالة قانونية",
+   "en": "Power of attorney",
    "required": false
   },
   "notice": {
    "ar": "إشعار المحكمة",
-   "en": "Court Notice",
+   "en": "Court notice",
    "required": false
   },
   "icp-card": {
-   "ar": "بطاقة المنشأة من الهيئة الاتحادية للهوية والجنسية",
-   "en": "Establishment Card from ICP",
+   "ar": "بطاقة المنشأة",
+   "en": "Establishment card",
    "required": true
   },
   "partners": {
-   "ar": "ملحق الشركاء إن لم تُذكر أسماؤهم في الرخصة",
-   "en": "Partners Addendum",
+   "ar": "ملحق الشركاء",
+   "en": "Partners addendum",
    "required": true
   },
   "lease": {
-   "ar": "عقد الإيجار المعتمد",
-   "en": "Approved Tenancy Contract",
+   "ar": "عقد الإيجار",
+   "en": "Tenancy contract",
    "required": false
   },
   "extra": {
    "ar": "مستندات إضافية",
-   "en": "Additional Case Documents",
+   "en": "Additional documents",
    "required": false
   },
   "owner": {
-   "ar": "مستندات مالك العقار",
-   "en": "Landlord Documents",
+   "ar": "مستندات المالك",
+   "en": "Landlord documents",
    "required": false
   },
   "offer": {
-   "ar": "عرض العمل الرسمي من الوزارة موقّعاً من الطرفين",
-   "en": "MOHRE Job Offer, Signed by Both Parties",
+   "ar": "عرض العمل",
+   "en": "Job offer",
    "required": true
   },
   "certificate": {
@@ -4105,98 +4105,98 @@
    "required": false
   },
   "pro-licence": {
-   "ar": "الترخيص المهني للمهن المنظمة",
-   "en": "Professional Licence for Regulated Professions",
+   "ar": "الترخيص المهني",
+   "en": "Professional licence",
    "required": false
   },
   "home-id": {
-   "ar": "الهوية الوطنية لبلد العامل",
-   "en": "Home-Country National ID",
+   "ar": "الهوية الوطنية",
+   "en": "National ID",
    "required": false
   },
   "permit": {
-   "ar": "تصريح العمل الحالي",
-   "en": "Current Work Permit",
+   "ar": "تصريح العمل",
+   "en": "Work permit",
    "required": true
   },
   "employment-contract": {
-   "ar": "عقد العمل المعتمد من الوزارة موقّعاً من الطرفين",
-   "en": "MOHRE Employment Contract, Signed by Both Parties",
+   "ar": "عقد العمل",
+   "en": "Employment contract",
    "required": true
   },
   "cancel-form": {
-   "ar": "نموذج طلب الإلغاء من الوزارة موقّعاً",
-   "en": "MOHRE Cancellation Form, Signed",
+   "ar": "نموذج الإلغاء",
+   "en": "Cancellation form",
    "required": true
   },
   "cancel-proof": {
-   "ar": "مستند",
-   "en": "Document for the Cancellation Type",
+   "ar": "مستند الإلغاء",
+   "en": "Cancellation document",
    "required": false
   },
   "tenancy": {
-   "ar": "عقد إيجار أو إيجاري",
-   "en": "Tenancy or Ejari Record",
+   "ar": "عقد الإيجار",
+   "en": "Tenancy contract",
    "required": true
   },
   "activity": {
-   "ar": "مستندات النشاط أو الموافقات",
-   "en": "Activity documents or approvals",
+   "ar": "مستندات النشاط",
+   "en": "Activity documents",
    "required": false
   },
   "voucher": {
-   "ar": "إذن دفع التجديد إن صدر",
-   "en": "Renewal payment voucher",
+   "ar": "إذن دفع التجديد",
+   "en": "Renewal voucher",
    "required": false
   },
   "resolution": {
-   "ar": "قرار الشركاء أو الجهة المخوّلة",
-   "en": "Shareholders’ or authorized body resolution",
+   "ar": "قرار الشركاء",
+   "en": "Shareholders’ resolution",
    "required": false
   },
   "sale": {
-   "ar": "عقد التنازل أو البيع",
-   "en": "Transfer or sale agreement",
+   "ar": "عقد التنازل",
+   "en": "Transfer agreement",
    "required": false
   },
   "audit": {
-   "ar": "تقرير مدقق الحسابات",
+   "ar": "تقرير المدقق",
    "en": "Auditor’s report",
    "required": false
   },
   "cancellation": {
-   "ar": "مستندات الإلغاء أو التصفية",
-   "en": "Cancellation or liquidation documents, depending on legal form",
+   "ar": "مستندات الإلغاء",
+   "en": "Cancellation documents",
    "required": false
   },
   "invoice": {
    "ar": "الفاتورة التجارية",
-   "en": "Commercial Invoice",
+   "en": "Commercial invoice",
    "required": false
   },
   "shipment": {
    "ar": "مستندات الشحنة",
-   "en": "Shipment Documents",
+   "en": "Shipment documents",
    "required": false
   },
   "declaration": {
    "ar": "البيان الجمركي",
-   "en": "Customs Declaration",
+   "en": "Customs declaration",
    "required": false
   },
   "instrument": {
-   "ar": "المستند المراد توثيقه",
-   "en": "Document for Notarization",
+   "ar": "مستند التوثيق",
+   "en": "Document to notarize",
    "required": true
   },
   "source": {
-   "ar": "المستند المطلوب ترجمته",
-   "en": "Document to Translate",
+   "ar": "مستند الترجمة",
+   "en": "Document to translate",
    "required": true
   },
   "identity": {
-   "ar": "مستند إثبات الهوية",
-   "en": "ID",
+   "ar": "إثبات الهوية",
+   "en": "ID proof",
    "required": false
   },
   "core-poa": {
@@ -4225,13 +4225,13 @@
    "required": false
   },
   "amend-passport": {
-   "ar": "جواز سفر المكفول",
-   "en": "Sponsored Person Passport",
+   "ar": "جواز المكفول",
+   "en": "Sponsored passport",
    "required": true
   },
   "establishment": {
-   "ar": "بطاقة المنشأة للمستثمر أو الشريك",
-   "en": "Establishment Card for Investor or Partner",
+   "ar": "بطاقة المنشأة",
+   "en": "Establishment card",
    "required": false
   },
   "profession": {
@@ -4241,37 +4241,37 @@
   },
   "sponsor-id": {
    "ar": "هوية الكفيل",
-   "en": "Sponsor Emirates ID",
+   "en": "Sponsor ID",
    "required": true
   },
   "sponsor-contract": {
    "ar": "عقد عمل الكفيل",
-   "en": "Sponsor Labour Contract",
+   "en": "Sponsor labour contract",
    "required": true
   },
   "birth": {
    "ar": "شهادة الميلاد",
-   "en": "Birth Certificate",
+   "en": "Birth certificate",
    "required": false
   },
   "marriage": {
    "ar": "عقد الزواج",
-   "en": "Marriage Certificate",
+   "en": "Marriage certificate",
    "required": false
   },
   "ejari": {
    "ar": "عقد الإيجار",
-   "en": "Tenancy Contract",
+   "en": "Tenancy contract",
    "required": true
   },
   "degree": {
-   "ar": "الشهادة الدراسية أو إثبات الأهلية للإقامة الذهبية",
-   "en": "Degree or Golden Visa Eligibility Proof",
+   "ar": "الشهادة الدراسية",
+   "en": "Degree",
    "required": false
   },
   "visa": {
-   "ar": "التأشيرة أو إذن الدخول",
-   "en": "Visa or Entry Permit",
+   "ar": "التأشيرة",
+   "en": "Visa",
    "required": true
   },
   "entry-permit": {
@@ -4280,58 +4280,58 @@
    "required": false
   },
   "document": {
-   "ar": "المستند المطلوب توثيقه",
-   "en": "Document for Notarization",
+   "ar": "مستند التوثيق",
+   "en": "Document to notarize",
    "required": true
   },
   "translation": {
    "ar": "ترجمة قانونية",
-   "en": "Legal Translation",
+   "en": "Legal translation",
    "required": false
   },
   "evidence": {
    "ar": "المستندات الداعمة",
-   "en": "Supporting Documents",
+   "en": "Supporting documents",
    "required": true
   },
   "original": {
-   "ar": "المستند الأصلي أو صورة واضحة",
-   "en": "Original or Clear Document",
+   "ar": "المستند الأصلي",
+   "en": "Original document",
    "required": true
   },
   "support": {
    "ar": "المستندات الداعمة",
-   "en": "Supporting Documents",
+   "en": "Supporting documents",
    "required": false
   },
   "payroll": {
-   "ar": "المستندات المتعلقة بالأجور",
-   "en": "Relevant Payroll Documents",
+   "ar": "مستندات الأجور",
+   "en": "Payroll documents",
    "required": false
   },
   "sponsor-passport": {
    "ar": "جواز الكفيل",
-   "en": "Sponsor Passport",
+   "en": "Sponsor passport",
    "required": true
   },
   "sponsor-residency": {
    "ar": "إقامة الكفيل",
-   "en": "Sponsor Residence",
+   "en": "Sponsor residence",
    "required": true
   },
   "medical": {
-   "ar": "فحص اللياقة الطبية المعتمد",
-   "en": "Approved Medical Fitness Certificate",
+   "ar": "فحص اللياقة الطبية",
+   "en": "Medical fitness",
    "required": true
   },
   "renewal": {
-   "ar": "الإقامة الحالية للمكفول",
-   "en": "Sponsored Person Current Residence",
+   "ar": "الإقامة الحالية",
+   "en": "Current residence",
    "required": true
   },
   "sponsored-id": {
-   "ar": "الهوية الحالية للمكفول",
-   "en": "Sponsored Person Current Emirates ID",
+   "ar": "هوية المكفول",
+   "en": "Sponsored person ID",
    "required": true
   },
   "cancel-sponsor-passport": {
@@ -4346,17 +4346,17 @@
   },
   "newborn-birth": {
    "ar": "شهادة ميلاد المولود",
-   "en": "Newborn Birth Certificate",
+   "en": "Newborn birth certificate",
    "required": true
   },
   "fine-letter": {
-   "ar": "خطاب سبب المخالفة",
-   "en": "Reason of Fine Letter",
+   "ar": "خطاب المخالفة",
+   "en": "Fine letter",
    "required": true
   },
   "ticket": {
    "ar": "تذكرة السفر",
-   "en": "Flight Ticket",
+   "en": "Flight ticket",
    "required": true
   }
  }
