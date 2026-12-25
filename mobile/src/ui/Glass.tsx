@@ -90,20 +90,18 @@ export function GlassFill({radius}:{radius:number}){
 }
 
 /** Filled (primary) or tinted (secondary) button; 52 pt tall, ripple on Android, dims on iOS. */
-export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,busy,accessibilityLabel,compact,fill}:{
-  lang:Lang;label:string;onPress:()=>void;icon?:IconName;primary?:boolean;goldArrow?:boolean;disabled?:boolean;busy?:boolean;accessibilityLabel?:string;compact?:boolean;
+export function GlassButton({lang,label,onPress,icon,primary,disabled,busy,accessibilityLabel,compact,fill}:{
+  lang:Lang;label:string;onPress:()=>void;icon?:IconName;primary?:boolean;/** Deprecated: master button has no arrow. */goldArrow?:boolean;disabled?:boolean;busy?:boolean;accessibilityLabel?:string;compact?:boolean;
   /** Share a row equally with its siblings (same width and height). */fill?:boolean;
 }){
   const off=!!disabled||!!busy,fg=primary?master.text:colors.brand;
   return <ScalePressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??label} accessibilityState={{disabled:off,busy:!!busy}}
     disabled={off} onPress={onPress} rippleColor={primary?'rgba(26,21,8,0.18)':undefined}
-    style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,goldArrow&&g.arrowEdge,off&&g.disabled]}>
+    style={[g.button,compact&&g.buttonCompact,fill&&g.fill,primary?g.primary:g.secondary,off&&g.disabled]}>
     {primary&&<MasterButtonBackground/>}
     {primary?null:<GlassFill radius={14}/>}
-    {goldArrow&&<View pointerEvents="none" style={[g.arrowTrack,{flexDirection:rowFor(lang)}]}>
-      <LinearGradient colors={['#241E12','#1A1508']} start={{x:0,y:0}} end={{x:0,y:1}} style={g.goldArrow}><Icon name={isRTL(lang)?'back':'next'} size={20} color="#E8CF94"/></LinearGradient>
     </View>}
-    <View pointerEvents="none" style={[g.buttonInner,goldArrow&&g.royalButtonInner,{flexDirection:rowFor(lang)}]}>
+    <View pointerEvents="none" style={[g.buttonInner,{flexDirection:rowFor(lang)}]}>
       {busy?<ActivityIndicator color={fg}/>:icon?<Icon name={icon} size={19} color={fg}/>:null}
       {!!label&&<Txt lang={lang} bold style={{...g.buttonText,color:fg}}>{label}</Txt>}
     </View>
@@ -111,23 +109,17 @@ export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,
 }
 
 
-/** Start-your-application master CTA: option 5 exactly — tall silk-gold pill,
- * Arabic line with reading-direction arrow over the English line, as on the
- * owner-confirmed reference board (25 Dec 2026). */
+/** Start master CTA: option 5 silk-gold pill, one concise label in the
+ * client language only, no arrow (owner rule, 25 Dec 2026). */
+const START_LABEL={ar:'ابدأ الآن',en:'Start Now',ru:'Начать',zh:'立即开始',fr:'Commencer',ur:'ابھی شروع کریں'} as const;
 export function StartApplicationButton({lang,onPress,disabled,busy}:{lang:Lang;onPress:()=>void;disabled?:boolean;busy?:boolean}){
-  const ar=isRTL(lang),off=!!disabled||!!busy;
-  return <ScalePressable accessibilityRole="button" accessibilityLabel={ar?'ابدأ معاملتك':'Start Your Application'}
+  const off=!!disabled||!!busy,label=START_LABEL[lang]??START_LABEL.en;
+  return <ScalePressable accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{disabled:off,busy:!!busy}} disabled={off} onPress={onPress}
     rippleColor="rgba(26,21,8,0.18)" style={[g.startApp,off&&g.disabled]}>
     <MasterButtonBackground/>
     <View pointerEvents="none" style={g.startAppInner}>
-      {busy?<ActivityIndicator color={master.text}/>:<>
-        <View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:10}}>
-          <Txt lang={lang} bold style={g.startAppAr}>{ar?'ابدأ معاملتك':'Start Your Application'}</Txt>
-          <Icon name={ar?'back':'next'} size={20} color={master.text}/>
-        </View>
-        <Txt lang={lang} style={g.startAppEn}>{ar?'Start Your Application':'ابدأ معاملتك'}</Txt>
-      </>}
+      {busy?<ActivityIndicator color={master.text}/>:<Txt lang={lang} bold style={g.startAppText}>{label}</Txt>}
     </View>
   </ScalePressable>;
 }
@@ -330,18 +322,13 @@ export const g=StyleSheet.create({
   buttonInner:{alignItems:'center',justifyContent:'center',gap:space.sm+2,paddingHorizontal:space.lg,paddingVertical:space.md,flexWrap:'nowrap'},
   buttonCompact:{minHeight:layout.minTouch},
   primary:{minHeight:64,borderRadius:radius.pill,backgroundColor:'#E4AD46',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
-  arrowEdge:{borderColor:'rgba(201,164,92,0.4)'},
-  royalButtonInner:{paddingHorizontal:48},
-  arrowTrack:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:5},
-  goldArrow:{width:38,height:38,borderRadius:19,borderCurve:'continuous',borderWidth:1,borderColor:master.edge,alignItems:'center',justifyContent:'center'},
   secondary:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   glass:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
-  startApp:{minHeight:92,borderRadius:radius.pill,backgroundColor:'#E4AD46',justifyContent:'center',overflow:'hidden',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
-  startAppInner:{alignItems:'center',justifyContent:'center',gap:2,paddingHorizontal:space.xl,paddingVertical:space.md},
-  startAppAr:{fontSize:28,lineHeight:36,color:master.text,textAlign:'center'},
-  startAppEn:{fontSize:17,lineHeight:22,fontFamily:Platform.select({ios:'Georgia',android:'serif',default:'Georgia,serif'}),color:master.text,textAlign:'center'},
+  startApp:{minHeight:64,borderRadius:radius.pill,backgroundColor:'#E4AD46',justifyContent:'center',overflow:'hidden',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
+  startAppInner:{alignItems:'center',justifyContent:'center',paddingHorizontal:space.xl,paddingVertical:space.md},
+  startAppText:{fontSize:20,lineHeight:26,color:master.text,textAlign:'center'},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
