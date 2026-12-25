@@ -31,6 +31,17 @@ for font in $(grep -rhoE '/assets/[^"]+\.ttf' "$DIST"/_expo/static/js/web/*.js |
 done
 [ "$missing" = 0 ] || exit 1
 echo "== fonts in export: $(find "$DIST/assets" -name '*.ttf' | wc -l) .ttf files, all bundle references resolve"
+# Email assets are stored as base64 text parts (binary upload unavailable via API);
+# decode them into the export so /email/<asset> serves the real image.
+if ls "$ROOT/mobile/public/email/"*.b64.00 >/dev/null 2>&1; then
+  mkdir -p "$DIST/email"
+  for first in "$ROOT/mobile/public/email/"*.b64.00; do
+    asset="$(basename "$first" .b64.00)"
+    cat "$ROOT/mobile/public/email/$asset".b64.* | base64 -d > "$DIST/email/$asset"
+    echo "== email asset decoded: $asset ($(wc -c < "$DIST/email/$asset") bytes)"
+  done
+  rm -f "$DIST/email/"*.b64.*
+fi
 cat <<NEXT
 
 Built. Nothing was deployed. When you decide to publish staging:
