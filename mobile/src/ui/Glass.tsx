@@ -110,6 +110,28 @@ export function GlassButton({lang,label,onPress,icon,primary,goldArrow,disabled,
   </ScalePressable>;
 }
 
+
+/** Start-your-application master CTA: option 5 exactly — tall silk-gold pill,
+ * Arabic line with reading-direction arrow over the English line, as on the
+ * owner-confirmed reference board (25 Dec 2026). */
+export function StartApplicationButton({lang,onPress,disabled,busy}:{lang:Lang;onPress:()=>void;disabled?:boolean;busy?:boolean}){
+  const ar=isRTL(lang),off=!!disabled||!!busy;
+  return <ScalePressable accessibilityRole="button" accessibilityLabel={ar?'ابدأ معاملتك':'Start Your Application'}
+    accessibilityState={{disabled:off,busy:!!busy}} disabled={off} onPress={onPress}
+    rippleColor="rgba(26,21,8,0.18)" style={[g.startApp,off&&g.disabled]}>
+    <MasterButtonBackground/>
+    <View pointerEvents="none" style={g.startAppInner}>
+      {busy?<ActivityIndicator color={master.text}/>:<>
+        <View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:10}}>
+          <Txt lang={lang} bold style={g.startAppAr}>{ar?'ابدأ معاملتك':'Start Your Application'}</Txt>
+          <Icon name={ar?'back':'next'} size={22} color={master.text}/>
+        </View>
+        <Txt lang={lang} style={g.startAppEn}>{ar?'Start Your Application':'ابدأ معاملتك'}</Txt>
+      </>}
+    </View>
+  </ScalePressable>;
+}
+
 /** Round icon-only button (≥ 44/48 touch target) with a required spoken label. */
 export function IconButton({icon,label,onPress,disabled}:{icon:IconName;label:string;onPress:()=>void;disabled?:boolean}){
   return <ScalePressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:!!disabled}} disabled={disabled}
@@ -316,6 +338,10 @@ export const g=StyleSheet.create({
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
   glass:{borderWidth:1.2,borderColor:'rgba(58,51,37,0.95)',borderBottomColor:'rgba(58,51,37,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
     shadowColor:'#000000',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
+  startApp:{minHeight:88,borderRadius:radius.pill,backgroundColor:'#E4AD46',justifyContent:'center',overflow:'hidden',shadowColor:'#D9A441',shadowOpacity:0.55,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:8},
+  startAppInner:{alignItems:'center',justifyContent:'center',gap:2,paddingHorizontal:space.xl,paddingVertical:space.md},
+  startAppAr:{fontSize:26,lineHeight:34,color:master.text,textAlign:'center'},
+  startAppEn:{fontSize:17,lineHeight:22,color:master.text,textAlign:'center'},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',
