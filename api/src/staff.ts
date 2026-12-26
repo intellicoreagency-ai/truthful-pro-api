@@ -13,6 +13,7 @@ import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { b64, unb64 } from './crypto'
 import { websiteInquiryRetentionReport } from './retention'
+import { enqueueJourneyEmail } from './mail'
 
 type Role = Vars['staffRole']
 const ACCESS_TTL = 15 * 60 * 1000
@@ -1036,6 +1037,7 @@ guarded.post('/quotes/:qid/issue', roles(...FIN), async (c) => {
     ])
   } catch { return c.json({ error: 'conflict' }, 409) }
   await visibleEvent(c, r.id, `عرض سعر بانتظار موافقتك (الإصدار ${q.version})`, `A quotation is waiting for your approval (version ${q.version})`)
+  await enqueueJourneyEmail(c.env, r.id, 'quote_sent', { eventKey: `${r.id}:${q.id}` }).catch(() => null)
   await audit(c, 'finance.quote_sent', null, { requestId: r.id, version: q.version, by: c.get('staffId') })
   return c.json({ ok: true, status: 'issued', quoteDocumentId: docId, number: await numberOf(c, docId), version: q.version }, 201)
 })
@@ -1069,6 +1071,7 @@ guarded.post('/requests/:id/government-fee', roles(...FIN), async (c) => {
   const u = await c.env.DB.prepare("UPDATE quotes SET gov_fils=?, gov_pay_url=?, gov_beneficiary=? WHERE id=? AND gov_fils=0").bind(b.amountFils, url, ben || null, q.id).run()
   if (!u.meta.changes) return c.json({ error: 'government_fee_set' }, 409)
   await visibleEvent(c, r.id, 'أُضيفت الرسوم الحكومية الرسمية ورابط الدفع للجهة', 'The official government fee and its payment link were added')
+  if (url) await enqueueJourneyEmail(c.env, r.id, 'government_fees', { eventKey: `${r.id}:q:${q.id}` }).catch(() => null)
   await audit(c, 'finance.government_fee', null, { requestId: r.id, amountFils: b.amountFils, by: c.get('staffId') })
   return c.json({ ok: true })
 })
@@ -1201,6 +1204,7 @@ guarded.post('/payments/:pid/approve', roles(...FIN), async (c) => {
   }
   const rc = await ensureReceipt(c, p.id, r.id, reqMeta(r), p)
   await visibleEvent(c, r.id, `تم اعتماد دفعتك — إيصال ${rc?.number ?? ''} (نسخة تجريبية)`, `Your payment was verified — receipt ${rc?.number ?? ''} (test copy)`)
+  await enqueueJourneyEmail(c.env, r.id, 'payment_received', { eventKey: `${r.id}:p:${p.id}` }).catch(() => null)
   await audit(c, 'finance.payment_approved', null, { requestId: r.id, paymentId: p.id, by: c.get('staffId') })
   return c.json({ ok: true, duplicate: false, receipt: rc?.number ?? null })
 })
@@ -1216,6 +1220,7 @@ guarded.post('/payments/:pid/reject', roles(...FIN), async (c) => {
   const u = await c.env.DB.prepare("UPDATE payments SET status='rejected', decided_by=?, decided_at=?, decision_note=? WHERE id=? AND status='pending_verification'").bind(c.get('staffId'), Date.now(), reason, p.id).run()
   if (!u.meta.changes) return c.json({ error: 'not_pending' }, 409)
   await visibleEvent(c, r.id, `لم يُعتمد إثبات الدفع: ${reason}`, `Payment proof was not accepted: ${reason}`)
+  await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', { eventKey: `${r.id}:p:${p.id}` }).catch(() => null)
   await audit(c, 'finance.payment_rejected', null, { requestId: r.id, paymentId: p.id, by: c.get('staffId') })
   return c.json({ ok: true })
 })
@@ -1522,6 +1527,7 @@ guarded.post('/requests/:id/gov-payments', roles('owner', 'manager'), async (c) 
   await c.env.DB.prepare('INSERT INTO gov_payments (id,request_id,label_ar,label_en,amount_fils,pay_url,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)').bind(id, r.id, ar, en, b.amountFils, url, c.get('staffId'), Date.now()).run()
   await visibleEvent(c, r.id, `رسوم حكومية مطلوبة: ${ar}. ادفعها عبر رابط الجهة في صفحة الطلب ثم ارفع الإيصال.`, `Government fee due: ${en}. Pay it through the authority link on your request page, then upload the receipt.`)
   await audit(c, 'finance.gov_stage_added', null, { requestId: r.id, stageId: id, amountFils: b.amountFils, by: c.get('staffId') })
+  if (url) await enqueueJourneyEmail(c.env, r.id, 'government_fees', { eventKey: `${r.id}:g:${id}` }).catch(() => null)
   return c.json({ id, status: 'due' }, 201)
 })
 guarded.patch('/gov-payments/:pid', roles(...FIN), async (c) => {
@@ -1559,8 +1565,8 @@ guarded.post('/gov-payments/:pid/:decision', roles(...FIN), async (c) => {
   const u = await c.env.DB.prepare(`UPDATE gov_payments SET status=?, decided_by=?, decided_at=?, note=? WHERE id=? AND status='reported'`)
     .bind(decision === 'verify' ? 'verified' : 'rejected', c.get('staffId'), Date.now(), note || null, p.id).run()
   if (!u.meta.changes) return c.json({ error: 'not_reported', status: p.status }, 409)
-  if (decision === 'verify') await visibleEvent(c, r.id, `تم التحقق من دفع: ${p.label_ar}`, `Payment verified: ${p.label_en}`)
-  else await visibleEvent(c, r.id, `لم يُعتمد إيصال ${p.label_ar}: ${note}. ارفع إيصالاً صحيحاً.`, `The receipt for ${p.label_en} was not accepted: ${note}. Please upload a correct receipt.`)
+  if (decision === 'verify') { await visibleEvent(c, r.id, `تم التحقق من دفع: ${p.label_ar}`, `Payment verified: ${p.label_en}`); await enqueueJourneyEmail(c.env, r.id, 'payment_received', { eventKey: `${r.id}:g:${p.id}` }).catch(() => null) }
+  else { await visibleEvent(c, r.id, `لم يُعتمد إيصال ${p.label_ar}: ${note}. ارفع إيصالاً صحيحاً.`, `The receipt for ${p.label_en} was not accepted: ${note}. Please upload a correct receipt.`); await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', { eventKey: `${r.id}:g:${p.id}` }).catch(() => null) }
   await audit(c, decision === 'verify' ? 'finance.gov_stage_verified' : 'finance.gov_stage_rejected', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
   return c.json({ ok: true })
 })

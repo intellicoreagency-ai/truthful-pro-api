@@ -1925,25 +1925,31 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
-    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'استلمنا', 'فاتورة', 'تم']) // welcome, request received (queued at submit), invoice, then "your email is confirmed" (next steps)
-    const inv = mailbox[2]!
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'request_received', 'quote_sent', 'invoice', 'confirmed']) // queued mail releases in order once the address is confirmed
+    const inv = mailbox[3]!
     expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('نسخة تجريبية')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
-    expect(mailbox).toHaveLength(4)
-    expect(mailbox[3]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
+    expect(mailbox).toHaveLength(5)
+    expect(mailbox[4]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
     // under review, completed, and the 3-day payment reminder (only while the invoice is unpaid)
     const { recordTransition } = await import('../src/ops'); const { flushUser } = await import('../src/mail'); const uid = (await e.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(id).first<{ user_id: string }>())!.user_id
     const sys = { kind: 'system' as const, id: null }
     await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
+    await e.DB.prepare("UPDATE requests SET status='completed' WHERE id=?").bind(id).run()
     await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
-    expect(mailbox.slice(4).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
-    expect(mailbox[4]!.html).toContain('header-review.jpg'); expect(mailbox[5]!.html).toContain('header-completed.jpg')
-    await flushUser(e, uid); expect(mailbox).toHaveLength(6) // reminder not due yet
+    expect(mailbox.slice(5).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
+    expect(mailbox[5]!.html).toContain('header-review.jpg'); expect(mailbox[6]!.html).toContain('header-completed.jpg')
+    await flushUser(e, uid); expect(mailbox).toHaveLength(7) // reminders not due yet
     await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
     await flushUser(e, uid)
-    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-reminder.jpg')
+    expect(mailbox).toHaveLength(8); expect(mailbox[7]!.template?.kind).toBe('payment_reminder'); expect(mailbox[7]!.html).toContain('250.00'); expect(mailbox[7]!.html).toContain('header-reminder.jpg')
+    // review request waits 2 days, then sends once; confirm reminder exits because the address is confirmed
+    await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind IN ('review_request','confirm_reminder')").run()
+    await flushUser(e, uid)
+    expect(mailbox.filter((m) => m.template?.kind === 'review_request')).toHaveLength(1)
+    expect(mailbox.filter((m) => m.template?.kind === 'confirm_reminder')).toHaveLength(0)
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
