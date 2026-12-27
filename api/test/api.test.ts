@@ -1508,6 +1508,9 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await hit('POST', `/staff/v1/authority-payments/${aid}/verify`, {}, await staffToken('agent'))).status).toBe(403)
     expect((await hit('POST', `/staff/v1/authority-payments/${aid}/verify`, {}, owner)).status).toBe(200)
     expect((await hit('POST', `/staff/v1/authority-payments/${aid}/verify`, {}, owner)).status).toBe(200) // replay is harmless
+    const govMail = (await env.DB.prepare("SELECT kind,params_json FROM email_outbox WHERE instr(ref_id,?)=1 ORDER BY created_at").bind(`${id}:gov-receipt:authority:${aid}:`).all<{ kind: string; params_json: string }>()).results
+    expect(govMail.map((m) => m.kind)).toEqual(['gov_receipt_verifying', 'gov_receipt_verified']) // 35 on customer report, 36 only on staff verify
+    expect(JSON.parse(govMail[0]!.params_json)).toMatchObject({ amount: '200.00', stage_name_ar: 'رسوم حكومية' })
     const b = await (await rep(15000, 'GOV-BBB-2', 'gk-five-0001')).json() as { id: string }
     expect((await hit('POST', `/staff/v1/authority-payments/${b.id}/reject`, { reason: 'x' }, owner)).status).toBe(400)
     expect((await hit('POST', `/staff/v1/authority-payments/${b.id}/reject`, { reason: 'reference not found' }, owner)).status).toBe(200)
@@ -1557,6 +1560,9 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await receipt(s1.id, { proofFileId: proof, reference: 'DED-1' })).status).toBe(200) // retry is harmless
     expect((await call('POST', `/staff/v1/gov-payments/${s1.id}/reject`, { token: owner, body: {} })).status).toBe(400) // a reason is required
     expect((await call('POST', `/staff/v1/gov-payments/${s1.id}/verify`, { token: owner, body: {} })).status).toBe(200)
+    const stageMail = (await env.DB.prepare("SELECT kind,params_json FROM email_outbox WHERE instr(ref_id,?)=1 ORDER BY created_at").bind(`${reqId}:gov-receipt:stage:${s1.id}:`).all<{ kind: string; params_json: string }>()).results
+    expect(stageMail.map((m) => m.kind)).toEqual(['gov_receipt_verifying', 'gov_receipt_verified']) // retry did not duplicate 35; 36 after staff verify
+    expect(JSON.parse(stageMail[1]!.params_json)).toMatchObject({ amount: '620.00', stage_name_ar: 'حجز الاسم التجاري', stage_name_en: 'Trade name' })
     // stage 2 still due: the work cannot pass the authority step without an owner's reason
     expect((await call('POST', `/staff/v1/gov-payments/${s2.id}/verify`, { token: owner, body: {} })).status).toBe(409) // nothing reported yet
     const staffFin = await (await call('GET', `/staff/v1/requests/${reqId}/finance`, { token: owner })).json() as { govStages: { status: string }[] }

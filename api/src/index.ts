@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
+import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
@@ -938,6 +938,7 @@ authed.post('/requests/:id/authority-payments', async (c) => {
   const res = await insertAuthorityPayment(c.env, { id: pid, requestId: id, quoteId: g.quoteId, amount: b.amountFils, reference, proofFileId: proof, clientKey: key, byKind: 'customer', by: uid, now: Date.now() })
   if (!res.ok) return c.json({ error: res.error }, 409)
   await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أبلغ العميل عن دفع الرسوم الحكومية للجهة، بانتظار التحقق', 'Customer reported paying the government fees to the authority, awaiting verification', Date.now()).run()
+  await enqueueGovReceiptEmail(c.env, { requestId: id, kind: 'gov_receipt_verifying', source: 'authority', paymentId: pid, amountFils: b.amountFils }).catch(() => null) // 35: customer reported/uploaded; staff still verify
   await audit(c, 'finance.authority_reported', uid, { requestId: id, paymentId: pid })
   return c.json({ id: pid, status: 'reported' }, 201)
 })
@@ -953,13 +954,16 @@ authed.post('/requests/:id/gov-payments/:pid/receipt', async (c) => {
   const f = await c.env.DB.prepare("SELECT 1 x FROM request_files WHERE id=? AND user_id=? AND request_id=? AND kind='source' AND deleted_at IS NULL AND scan_status IN ('pending','clean')").bind(proof, uid, id).first()
   if (!f) return c.json({ error: 'invalid_proof' }, 400)
   // A stage that is due, or whose receipt was refused, takes a (new) receipt; a reported or verified one does not change.
-  const u = await c.env.DB.prepare("UPDATE gov_payments SET status='reported', proof_file_id=?, reference=?, reported_at=?, note=NULL WHERE id=? AND request_id=? AND status IN ('due','rejected')").bind(proof, reference, Date.now(), pid, id).run()
+  const reportedAt = Date.now()
+  const u = await c.env.DB.prepare("UPDATE gov_payments SET status='reported', proof_file_id=?, reference=?, reported_at=?, note=NULL WHERE id=? AND request_id=? AND status IN ('due','rejected')").bind(proof, reference, reportedAt, pid, id).run()
   if (!u.meta.changes) {
     const cur = await c.env.DB.prepare('SELECT status,proof_file_id FROM gov_payments WHERE id=? AND request_id=?').bind(pid, id).first<{ status: string; proof_file_id: string | null }>()
     if (!cur) return c.json({ error: 'not_found' }, 404)
     return cur.status === 'reported' && cur.proof_file_id === proof ? c.json({ status: 'reported', replay: true }) : c.json({ error: 'not_due', status: cur.status }, 409)
   }
   await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أرفق العميل إيصال دفع رسوم حكومية بانتظار التحقق', 'The customer attached a government fee receipt for verification', Date.now()).run()
+  const stage = await c.env.DB.prepare('SELECT amount_fils,label_ar,label_en FROM gov_payments WHERE id=? AND request_id=?').bind(pid, id).first<{ amount_fils: number; label_ar: string; label_en: string }>()
+  if (stage) await enqueueGovReceiptEmail(c.env, { requestId: id, kind: 'gov_receipt_verifying', source: 'stage', paymentId: pid, amountFils: stage.amount_fils, stageNameAr: stage.label_ar, stageNameEn: stage.label_en, eventKey: String(reportedAt) }).catch(() => null) // 35 on each fresh upload
   await audit(c, 'finance.gov_stage_reported', uid, { requestId: id, stageId: pid })
   return c.json({ status: 'reported' }, 201)
 })
