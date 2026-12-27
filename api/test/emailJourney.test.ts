@@ -56,6 +56,19 @@ describe('email journey 36x6 mapping', () => {
     expect(buildJourneyParams({}, 'renewal_reminder', { request_id: 'r' }).missing).toEqual(['expiry_date', 'reference', 'transaction_name'])
     expect(buildJourneyParams({}, 'appointment_booked', {}).missing).toEqual(['appointment_day', 'appointment_month', 'reference', 'time'])
   })
+  it('never lets a caller-supplied link replace a derived button URL', () => {
+    const { params } = buildJourneyParams({}, 'appointment_booked', {
+      reference: 'APT-1', appointment_day: 'Monday', appointment_month: 'January', time: '10:00',
+      appointment_id: 'apt-9', appointment_url: 'https://evil.example/x', calendar_url: 'https://evil.example/y',
+    })
+    expect(String(params.appointment_url)).toContain('appointment=apt-9')
+    expect(String(params.calendar_url)).toContain('appointment=apt-9')
+    expect(JSON.stringify(params)).not.toContain('evil.example')
+    // Event-only official links still pass through from the real event.
+    const gov = buildJourneyParams({}, 'government_fees', { amount: '1.00', reference: 'R', transaction_name: 'T', gov_payment_url: 'https://pay.gov.ae/x', request_url: 'https://evil.example/z' })
+    expect(gov.params.gov_payment_url).toBe('https://pay.gov.ae/x')
+    expect(JSON.stringify(gov.params)).not.toContain('evil.example')
+  })
   it('validates kinds', () => {
     expect(isJourneyKind('appointment_booked')).toBe(true)
     expect(isJourneyKind('nope')).toBe(false)

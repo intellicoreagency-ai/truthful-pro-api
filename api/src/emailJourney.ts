@@ -114,6 +114,10 @@ export function buildJourneyParams(env: JourneyEnv, kind: JourneyKind34, data: J
   defaults.invoice_pdf_url = defaults.invoice_url!
   const params: Record<string, string | boolean> = { ...defaults }
   for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== '') params[k] = v
+  // Button destinations are always derived here, never supplied by a caller (e.g. a manual
+  // manager send): a hand-typed *_url must not replace the customer's own journey link.
+  // Event-only links with no derived default (confirm_url, gov_payment_url) keep their value.
+  for (const [k, v] of Object.entries(defaults)) params[k] = v
   const step = EMAIL_JOURNEY.find((x) => x.kind === kind)!
   const missing: string[] = []
   for (const p of step.params) {
