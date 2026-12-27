@@ -292,7 +292,7 @@ async function welcomeMail(env: Env, userId: string, to: string, lang: Lang, kin
 }
 
 async function invoiceMail(env: Env, userId: string, docId: string, to: string, lang: Lang, reminder = false): Promise<Mail | null> {
-  const d = await env.DB.prepare("SELECT number,total_fils,snapshot,status,request_id FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(docId).first<{ number: string; total_fils: number; snapshot: string; status: string; request_id: string }>()
+  const d = await env.DB.prepare("SELECT number,total_fils,snapshot,status,request_id,is_test FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(docId).first<{ number: string; total_fils: number; snapshot: string; status: string; request_id: string; is_test: number }>()
   if (!d || d.status !== 'issued') return null // voided or missing: nothing to send
   if (reminder) { // only while the invoice is still unpaid
     const paid = (await env.DB.prepare('SELECT COALESCE(SUM(amount_fils),0) n FROM allocations WHERE invoice_id=?').bind(docId).first<{ n: number }>())?.n ?? 0
