@@ -2823,10 +2823,10 @@ describe('document slot content check (synthetic samples only)', () => {
     expect(await files()).toBe(before + 1)
   })
   it('accepts a personal photo image for staff review, never wrong_document', async () => {
-    const chk = await call('PUT', '/v1/files/check', { token, raw: jpeg(), headers: { 'x-doc-slot': 'core-photo' } })
+    const chk = await call('PUT', '/v1/files/check', { token, raw: jpeg(), headers: { 'x-doc-slot': 'photo' } })
     expect(chk.status).toBe(200)
     expect(await chk.json()).toMatchObject({ check: 'review', reason: 'photo_not_machine_checked' })
-    const r = await put(jpeg(), { 'x-doc-slot': 'core-photo', 'x-file-name': 'photo.png' })
+    const r = await put(jpeg(), { 'x-doc-slot': 'photo', 'x-file-name': 'photo.jpg' })
     expect(r.status).toBe(201)
   })
   it('takes a payment receipt on any request without a type check', async () => {
