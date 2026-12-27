@@ -47,7 +47,6 @@ export function journeyParams(kind: string, values: Record<string, string>, requ
   const linkKey = kind.startsWith('appointment') ? 'appointment_id' : kind.startsWith('inquiry') ? 'inquiry_id' : kind.startsWith('consultation') ? 'consultation_id' : null
   if (linkKey && params.reference) params[linkKey] = params.reference
   const missing = (step?.fields ?? []).filter((f) => !params[f])
-  if (kind === 'verification_code' && params.code && !/^[A-Za-z0-9-]{4,12}$/.test(params.code)) missing.push('code')
   return { params, missing }
 }
 
