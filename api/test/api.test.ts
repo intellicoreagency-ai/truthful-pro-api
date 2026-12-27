@@ -314,7 +314,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
 
   it('replies to a document sent in chat with in-app upload guidance and saves nothing', async () => {
     const before = waReplies.length
-    const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: '971521120020', type: 'document', document: { id: 'x', filename: 'dummy.pdf' } }] } }] }] })
+    const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: '971521120099', type: 'document', document: { id: 'x', filename: 'dummy.pdf' } }] } }] }] })
     const orig = globalThis.fetch
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input)
@@ -423,7 +423,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
     expect(p.status).toBe('code_required'); expect(p.accessToken).toBeUndefined()
     expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before) // nothing created yet
     const reply = waReplies[waReplies.length - 1]!
-    expect(reply).toContain('truthfulpro://wa-return'); expect(reply).toContain('https://app.truthfulclearance.com')
+    expect(reply).toContain('/v1/whatsapp/return'); expect(reply).not.toContain('truthfulpro://')
     expect(reply).not.toMatch(/TP-|token/i)
     const code = replyCodes.get('971521120020')!
     const wrong = code === '000000' ? '111111' : '000000'

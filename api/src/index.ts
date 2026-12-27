@@ -246,8 +246,8 @@ app.post('/webhooks/whatsapp', async (c) => {
         const returnUrl = whatsappReturnUrl(c.env)
         const body = replyCode
           ? chRow.user_id
-            ? `رمز ربط هذا الرقم بحساب تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق فقط إذا كنت أنت من طلب الربط الآن. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${returnUrl} / Your Truthful Pro number-linking code: ${replyCode} (valid 5 minutes). Type it in the app only if you just asked to link this number. Never share it. Return to the app: ${WA_RETURN_LINKS}`
-            : `رمز الدخول إلى تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${returnUrl} / Your Truthful Pro sign-in code: ${replyCode} (valid 5 minutes). Type it in the app. Never share it. Return to the app: ${WA_RETURN_LINKS}`
+            ? `رمز ربط هذا الرقم بحساب تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق فقط إذا كنت أنت من طلب الربط الآن. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${returnUrl} / Your Truthful Pro number-linking code: ${replyCode} (valid 5 minutes). Type it in the app only if you just asked to link this number. Never share it. Return to the app: ${returnUrl}`
+            : `رمز الدخول إلى تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${returnUrl} / Your Truthful Pro sign-in code: ${replyCode} (valid 5 minutes). Type it in the app. Never share it. Return to the app: ${returnUrl}`
           : `تم التحقق ✅ ارجع إلى التطبيق: ${returnUrl} / Verified ✅ Return to the app: ${returnUrl}`
         queueWhatsAppReply(c, m.from, body)
       }
