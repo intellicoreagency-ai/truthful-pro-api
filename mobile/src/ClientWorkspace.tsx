@@ -19,9 +19,9 @@ import {reportDeliveryProblem} from './api';
 import {tr,isRTL} from './i18n';
 type Lang=import('./i18n').Lang;
 type Layer='detail'|'missing'|'files';
-type Props={lang:Lang;onLanguage:()=>void;onFocusChange:(focused:boolean)=>void;records:ClientRequest[];save:(records:ClientRequest[])=>boolean;onStart:()=>void;onResume:(serviceId:string,actionId:string,draftId?:string,renewalOf?:string)=>void;drafts:{key:string;title:string;resume:()=>void}[];onRefresh?:()=>Promise<void>|void;syncStatus?:SyncStatus;loadedOnce?:boolean;initialRequestId?:string;};
+type Props={lang:Lang;onLanguage:()=>void;onFocusChange:(focused:boolean)=>void;records:ClientRequest[];save:(records:ClientRequest[])=>boolean;onStart:()=>void;onResume:(serviceId:string,actionId:string,draftId?:string,renewalOf?:string)=>void;drafts:{key:string;title:string;resume:()=>void}[];onRefresh?:()=>Promise<void>|void;syncStatus?:SyncStatus;loadedOnce?:boolean;initialRequestId?:string;initialSection?:string;};
 
-export function ClientWorkspace({lang,onLanguage,onFocusChange,records,save,onStart,onResume,drafts,onRefresh,syncStatus='idle',loadedOnce=true,initialRequestId}:Props){
+export function ClientWorkspace({lang,onLanguage,onFocusChange,records,save,onStart,onResume,drafts,onRefresh,syncStatus='idle',loadedOnce=true,initialRequestId,initialSection}:Props){
  const ar=isRTL(lang);const tx=(a:string,e:string)=>tr({ar:a,en:e},lang);
  const [demo,setDemo]=useState(false),[demoData,setDemoData]=useState<ClientRequest[]>([]);
  const [selected,setSelected]=useState<string|null>(initialRequestId??null),[tab,setTabState]=useState<Layer>('detail'),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
@@ -33,6 +33,12 @@ export function ClientWorkspace({lang,onLanguage,onFocusChange,records,save,onSt
  const setTab=(next:Layer)=>{setMessage('');setTabState(next)};
  const focused=!!current||!!sharing&&shareDetailed;
  useEffect(()=>{onFocusChange(focused);return ()=>onFocusChange(false)},[focused]); // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{ // email deep link (App.tsx): open that request at the linked section
+   if(!initialRequestId)return;
+   const r=records.find(x=>x.id===initialRequestId); if(!r)return;
+   setSelected(r.id);
+   setTabState(initialSection==='documents'?(r.status==='needs_documents'?'missing':'files'):'detail');
+ },[initialRequestId,initialSection]); // eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(!selected&&!shareId)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(shareId)setShareId(null);else if(tab!=='detail')setTab('detail');else setSelected(null);return true});return ()=>sub.remove()},[selected,shareId,tab]); // eslint-disable-line react-hooks/exhaustive-deps
  const act=async(fn:()=>Promise<void>|void)=>{if(busy)return;setBusy(true);setMessage('');try{await fn()}catch(e){const code=e instanceof Error?e.message:'';setMessage(code==='use-system'?tx('لمشاركة الملفات، استخدم «المزيد» على جهاز يدعم مشاركة الملفات، أو نزّلها وأرفقها بنفسك. لم يُرسل أي ملف.','To share attachments, use More on a device that supports file sharing, or download and attach them. No files were sent.'):code==='files-native'?tx('مشاركة المرفقات دفعة واحدة غير متاحة على هذا الجهاز. شارك كل ملف من «ملفات المعاملة». لم يُرسل أي ملف.','Sharing several attachments at once is not available on this device. Share each file from Request files. No files were sent.'):code==='share-unavailable'?tx('المشاركة غير متاحة على هذا الجهاز. لم يُرسل أي ملف.','Sharing is not available on this device. No files were sent.'):code==='missing'?tx('الملف غير موجود على هذا الجهاز.','The file is not stored on this device.'):code==='size'?tx('الحد الأقصى ٥ ميغابايت للملف.','Maximum file size: 5 MB.'):code==='empty'?tx('الملف فارغ. اختر ملفاً سليماً.','The file is empty. Choose a valid file.'):code==='format'?tx('اختر ملف PDF أو صورة JPG أو PNG سليمة.','Choose a valid PDF, JPG or PNG.'):tx('تعذر إكمال الإجراء. أعد المحاولة؛ لم تتغير حالة الطلب.','The action could not be completed. Retry; request status was not changed.'))}finally{setBusy(false)}};
  const update=(r:ClientRequest)=>{if(demo)setDemoData(a=>a.map(v=>v.id===r.id?r:v));else if(!save(records.map(v=>v.id===r.id?r:v)))throw Error('storage')};

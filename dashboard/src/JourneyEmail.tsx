@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import { api, type CustomerDetail } from './api'
+import { useI18n } from './i18n'
+import { Card, Field, shortId } from './ui'
+
+/**
+ * Manager sender for journey steps with no automatic in-app event: step 06
+ * (verification_code — the manager enters a code already issued to the customer,
+ * e.g. read out by phone; no email-code login flow exists) and steps 24-34
+ * (appointments, inquiries, consultations, prepare/next-steps, draft, booking,
+ * follow-up, thank-you). Posts to POST /staff/v1/customers/:uid/journey-email
+ * (owner/manager only on the server); required event fields are validated here
+ * and again server-side (missing_params). Steps 31/33/34 also auto-send from
+ * real events (draft saved, receipt acknowledged) — this panel is the manual path.
+ */
+export const JOURNEY_STEPS = [
+  { n: 6, kind: 'verification_code', ar: 'رمز التحقق', en: 'Verification code', fields: ['code'] },
+  { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
+  { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'time'] },
+  { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference'] },
+  { n: 27, kind: 'inquiry_reply', ar: 'ردّنا على استفسارك', en: 'Inquiry reply', fields: ['reference'] },
+  { n: 28, kind: 'consultation_confirmed', ar: 'تم تأكيد استشارتك', en: 'Consultation confirmed', fields: ['reference'] },
+  { n: 29, kind: 'prepare_documents', ar: 'حضّر مستنداتك', en: 'Prepare your documents', fields: [] },
+  { n: 30, kind: 'next_steps', ar: 'كيف نكمل معاملتك', en: 'Next steps', fields: ['reference', 'transaction_name'] },
+  { n: 31, kind: 'draft_saved', ar: 'طلبك محفوظ', en: 'Draft saved', fields: ['saved_date', 'transaction_name'] },
+  { n: 32, kind: 'book_appointment', ar: 'احجز موعدًا', en: 'Book an appointment', fields: [] },
+  { n: 33, kind: 'followup_completed', ar: 'هل اكتملت معاملتك؟', en: 'Completion follow-up', fields: [] },
+  { n: 34, kind: 'thank_you', ar: 'سعدنا بخدمتك', en: 'Thank you', fields: [] },
+] as const
+
+const FIELD_LABEL: Record<string, [string, string]> = {
+  code: ['رمز التحقق (أُصدر للعميل مسبقًا)', 'Verification code (already issued to the customer)'],
+  reference: ['المرجع', 'Reference'],
+  appointment_day: ['يوم الموعد (مثال: الاثنين ٥)', 'Appointment day (e.g. Monday 5)'],
+  appointment_month: ['شهر الموعد (مثال: يناير ٢٠٢٧)', 'Appointment month (e.g. January 2027)'],
+  time: ['الوقت (مثال: 10:00 صباحًا)', 'Time (e.g. 10:00 AM)'],
+  transaction_name: ['اسم المعاملة', 'Transaction name'],
+  saved_date: ['تاريخ الحفظ', 'Saved date'],
+}
+
+/** Params for the endpoint, or the list of missing required fields. Pure, for tests. */
+export function journeyParams(kind: string, values: Record<string, string>, requestId?: string): { params: Record<string, string>; missing: string[] } {
+  const step = JOURNEY_STEPS.find((s) => s.kind === kind)
+  const params: Record<string, string> = {}
+  for (const f of step?.fields ?? []) if (values[f]?.trim()) params[f] = values[f]!.trim()
+  if (requestId) { params.request_id = requestId; if (kind === 'draft_saved') params.draft_id = requestId }
+  // Carry the reference in the button link so the app routes it (appointment/inquiry/consultation).
+  const linkKey = kind.startsWith('appointment') ? 'appointment_id' : kind.startsWith('inquiry') ? 'inquiry_id' : kind.startsWith('consultation') ? 'consultation_id' : null
+  if (linkKey && params.reference) params[linkKey] = params.reference
+  const missing = (step?.fields ?? []).filter((f) => !params[f])
+  if (kind === 'verification_code' && params.code && !/^[A-Za-z0-9-]{4,12}$/.test(params.code)) missing.push('code')
+  return { params, missing }
+}
+
+export function JourneyEmailPanel({ customerId, requests }: { customerId: string; requests: CustomerDetail['requests'] }) {
+  const { lang } = useI18n()
+  const ar = lang === 'ar'
+  const [kind, setKind] = useState<string>('appointment_booked')
+  const [requestId, setRequestId] = useState('')
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const step = JOURNEY_STEPS.find((s) => s.kind === kind)!
+  const pickRequest = (id: string) => {
+    setRequestId(id)
+    const r = requests.find((x) => x.id === id)
+    if (r) setValues((v) => ({ ...v, reference: v.reference || shortId(r.id).toUpperCase(), transaction_name: v.transaction_name || (r.title?.[lang] ?? '') }))
+  }
+  const send = async () => {
+    const { params, missing } = journeyParams(kind, values, requestId || undefined)
+    if (missing.length) { setMsg((ar ? 'حقول مطلوبة ناقصة: ' : 'Missing required fields: ') + missing.map((f) => FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f).join('، ')); return }
+    setBusy(true); setMsg('')
+    try {
+      await api.journeyEmail(customerId, kind, params)
+      setMsg(ar ? `أُرسل البريد ${step.n} إلى العميل.` : `Email ${step.n} queued for the customer.`)
+    } catch (e) {
+      setMsg((ar ? 'تعذّر الإرسال: ' : 'Could not send: ') + (e instanceof Error ? e.message : 'error'))
+    } finally { setBusy(false) }
+  }
+  return (
+    <Card title={ar ? 'إرسال بريد من رحلة العميل (٦، ٢٤–٣٤)' : 'Send a journey email (6, 24–34)'}>
+      <p className="muted small">{ar
+        ? 'للمواعيد والاستفسارات والاستشارات وغيرها مما لا حدث تلقائي له في التطبيق. يصل البريد فقط إلى بريد مؤكّد.'
+        : 'For appointments, inquiries, consultations and other steps with no automatic in-app event. Delivered only to a confirmed email address.'}</p>
+      <Field label={ar ? 'البريد' : 'Email step'}>
+        <select value={kind} onChange={(e) => { setKind(e.target.value); setMsg('') }}>
+          {JOURNEY_STEPS.map((s) => <option key={s.kind} value={s.kind}>{s.n} — {ar ? s.ar : s.en}</option>)}
+        </select>
+      </Field>
+      {requests.length > 0 && (
+        <Field label={ar ? 'معاملة مرتبطة (اختياري)' : 'Linked request (optional)'}>
+          <select value={requestId} onChange={(e) => pickRequest(e.target.value)}>
+            <option value="">{ar ? 'بدون معاملة' : 'No request'}</option>
+            {requests.map((r) => <option key={r.id} value={r.id}>{r.title?.[lang] ?? '—'} · #{shortId(r.id)}</option>)}
+          </select>
+        </Field>
+      )}
+      {step.fields.map((f) => (
+        <Field key={f} label={FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f}>
+          <input value={values[f] ?? ''} dir={f === 'code' || f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
+            type={f === 'saved_date' ? 'date' : 'text'}
+            onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />
+        </Field>
+      ))}
+      <button className="btn primary" disabled={busy} onClick={() => void send()}>
+        {busy ? (ar ? 'جارٍ الإرسال…' : 'Sending…') : (ar ? 'إرسال البريد' : 'Send email')}
+      </button>
+      {msg && <p className="muted" role="status">{msg}</p>}
+    </Card>
+  )
+}

@@ -135,6 +135,9 @@ export const api = {
   acceptFile: (requestId: string, fileId: string) => call('POST', `/staff/v1/requests/${requestId}/files/${fileId}/accept`),
   customers: async (q: string) => (await j<{ customers: CustomerRow[] }>(await call('GET', '/staff/v1/customers?q=' + encodeURIComponent(q)))).customers,
   customer: async (id: string) => j<CustomerDetail>(await call('GET', `/staff/v1/customers/${id}`)),
+  /** Queue a journey email (steps 6, 24-34) for a customer; owner/manager only server-side. */
+  journeyEmail: (uid: string, kind: string, params: Record<string, string>) =>
+    call('POST', `/staff/v1/customers/${uid}/journey-email`, { body: { kind, params } }),
   override: (id: string, body: { reason: string; status?: Status; expectedAt?: string; customerName?: string; expectedVersion?: number }) => call('POST', `/staff/v1/requests/${id}/override`, { body }),
   request: async (id: string) => j<Detail>(await call('GET', `/staff/v1/requests/${id}`)),
   assign: (id: string, staffId: string | null, expectedVersion?: number) => call('POST', `/staff/v1/requests/${id}/assign`, { body: { staffId, expectedVersion } }),

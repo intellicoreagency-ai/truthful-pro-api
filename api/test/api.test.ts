@@ -1913,8 +1913,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const t = await login('+971521190077')
     expect((await J('PATCH', '/v1/me', t, { email: 'not-an-email' })).status).toBe(400)
     expect((await J('PATCH', '/v1/me', t, { email: 'Hind.Test@Example.com' })).status).toBe(200)
-    expect(mailbox).toHaveLength(2) // 01 welcome + 02 confirm email
-    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'confirm_email'])
+    expect(mailbox).toHaveLength(1) // one combined 01 welcome+confirm email, not two back-to-back
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome'])
     expect(mailbox[0]!.to).toBe('hind.test@example.com'); expect(mailbox[0]!.subject).toContain('مرحباً')
     expect(((await (await hit('GET', '/v1/me', undefined, t)).json()) as { user: { email_set: boolean; email_verified: boolean } }).user).toMatchObject({ email_set: true, email_verified: false })
     // the customer starts the transaction: nothing is invoiced at submission
@@ -1926,31 +1926,31 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const acc = await asEnv(e, 'POST', `/v1/requests/${id}/quotes/${q.id}/accept`, t, json({ version: q.version }), { 'content-type': 'application/json' })
     expect(acc.status).toBe(201)
     expect((await fin(id)).documents.map((d) => d.doc_type)).toEqual(['quote', 'invoice'])
-    expect(mailbox).toHaveLength(2)
+    expect(mailbox).toHaveLength(1)
     // confirming the address (link in the welcome email) releases the invoice email, after the welcome email
     const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
-    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'confirm_email', 'request_received', 'quote_sent', 'invoice', 'confirmed', 'how_to_use']) // queued steps release in order on confirmation, then 04 + 05
-    const inv = mailbox[4]!
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'request_received', 'quote_sent', 'invoice', 'confirmed', 'how_to_use']) // queued steps release in order on confirmation, then 04 + 05
+    const inv = mailbox[3]!
     expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('نسخة تجريبية')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
-    expect(mailbox).toHaveLength(7)
-    expect(mailbox[5]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[4]!.html).toContain('header-invoice.jpg')
+    expect(mailbox).toHaveLength(6)
+    expect(mailbox[4]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[3]!.html).toContain('header-invoice.jpg')
     // under review, completed, and the 3-day payment reminder (only while the invoice is unpaid)
     const { recordTransition } = await import('../src/ops'); const { flushUser } = await import('../src/mail'); const uid = (await e.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(id).first<{ user_id: string }>())!.user_id
     const sys = { kind: 'system' as const, id: null }
     await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
     await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
-    expect(mailbox.slice(7).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
-    expect(mailbox[7]!.html).toContain('header-review.jpg'); expect(mailbox[8]!.html).toContain('header-completed.jpg')
-    await flushUser(e, uid); expect(mailbox).toHaveLength(9) // payment + review reminders not due yet
+    expect(mailbox.slice(6).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
+    expect(mailbox[6]!.html).toContain('header-review.jpg'); expect(mailbox[7]!.html).toContain('header-completed.jpg')
+    await flushUser(e, uid); expect(mailbox).toHaveLength(8) // payment + review reminders not due yet
     await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
     await flushUser(e, uid)
-    expect(mailbox).toHaveLength(10); expect(mailbox[9]!.template?.kind).toBe('payment_reminder'); expect(mailbox[9]!.html).toContain('250.00'); expect(mailbox[9]!.html).toContain('header-reminder.jpg')
+    expect(mailbox).toHaveLength(9); expect(mailbox[8]!.template?.kind).toBe('payment_reminder'); expect(mailbox[8]!.html).toContain('250.00'); expect(mailbox[8]!.html).toContain('header-reminder.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')
@@ -1977,6 +1977,43 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const need = mailbox.filter((m) => m.template?.kind === 'documents_needed')
     expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
     expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
+  })
+  it('one welcome email; reminder links never invalidate the original; steps 06/24 queue with required params', async () => {
+    const { mailbox, enqueueJourney34, flushUser } = await import('../src/mail')
+    const { sha256Hex } = await import('../src/crypto')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const P = (path: string, body: unknown) => asEnv(e, 'POST', path, '', json(body), { 'content-type': 'application/json' })
+    const reg = await P('/v1/auth/register', { name: 'Lina Link', email: 'lina.link@example.com', password: 'First1234', language: 'en' })
+    expect(reg.status).toBe(200)
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome']) // step 01 only, carries confirm_url
+    expect(String(mailbox[0]!.template!.params.confirm_url)).toContain('/v1/email/confirm?token=')
+    const link1 = /confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox[0]!.html)![1]!
+    const uid = (await env.DB.prepare("SELECT id FROM users WHERE display_name='Lina Link'").first<{ id: string }>())!.id
+    // simulate the step-03 reminder minting a second link in a fresh isolate
+    await env.DB.prepare('INSERT INTO email_confirm_tokens (hash,user_id,purpose,expires_at,created_at) VALUES (?,?,?,?,?)')
+      .bind(await sha256Hex('reminder-token-lina'), uid, 'current', Date.now() + 86400000, Date.now()).run()
+    // the ORIGINAL welcome link still confirms (reminder did not invalidate it)
+    expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link1}`, '')).status).toBe(200)
+    // one use kills the other link too
+    expect((await asEnv(e, 'GET', '/v1/email/confirm?token=reminder-token-lina', '')).status).toBe(400)
+    // steps 06/24-34 manager path: missing event params are refused, complete ones send
+    await expect(enqueueJourney34(e, { userId: uid, kind: 'appointment_booked', params: { reference: 'APT-1' } })).rejects.toThrow('missing_params')
+    mailbox.length = 0
+    await enqueueJourney34(e, { userId: uid, kind: 'verification_code', params: { code: '123456' } })
+    await enqueueJourney34(e, { userId: uid, kind: 'appointment_booked', params: { reference: 'APT-1', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' } })
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['verification_code', 'appointment_booked'])
+    expect(String(mailbox[1]!.template!.params.appointment_url)).toContain('appointment=')
+    // step 31 auto-schedules a day after a draft is saved, and is skipped once submitted
+    const t = ((await reg.clone().json()) as { accessToken: string }).accessToken
+    const id = ((await (await asEnv(e, 'POST', '/v1/requests', t, json({ serviceId: 'emirates-id', data: { name: 'L', title: { ar: 'هوية', en: 'Emirates ID' } } }), { 'content-type': 'application/json' })).json()) as { id: string }).id
+    const draftRow = await env.DB.prepare("SELECT due_at FROM email_outbox WHERE kind='draft_saved' AND ref_id=?").bind(id).first<{ due_at: number }>()
+    expect(draftRow!.due_at).toBeGreaterThan(Date.now() + 23 * 3600000)
+    await env.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='draft_saved' AND ref_id=?").bind(id).run()
+    mailbox.length = 0; await flushUser(e, uid)
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['draft_saved'])
+    expect(String(mailbox[0]!.template!.params.draft_url)).toContain(`draft=${id}`)
   })
   it('cancellation after the government fee was paid: shows authority fee, earned fee and refundable amount; moves no money by itself', async () => {
     await hit('PUT', '/staff/v1/policies/emirates-id', { payGate: 'authority', retainPct: 30 }, owner)
@@ -2098,6 +2135,10 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     // opening/downloading does not acknowledge; only the explicit confirmation does
     expect((await sdet(id)).work.delivery.state).toBe('awaiting_receipt')
     const ack = await hit('POST', `/v1/requests/${id}/acknowledgments`, { deliveryVersion: 1 }, cust); expect(ack.status).toBeLessThan(300)
+    // steps 33/34 auto-schedule on receipt acknowledgement (follow-up +3d, thank-you +6d)
+    const post = (await env.DB.prepare("SELECT kind,due_at FROM email_outbox WHERE ref_id=? AND kind IN ('followup_completed','thank_you') ORDER BY due_at").bind(id).all<{ kind: string; due_at: number }>()).results
+    expect(post.map((x) => x.kind)).toEqual(['followup_completed', 'thank_you'])
+    expect(post[0]!.due_at).toBeGreaterThan(Date.now() + 2 * 86400000); expect(post[1]!.due_at).toBeGreaterThan(post[0]!.due_at)
     d = await sdet(id); expect(d.work.delivery.state).toBe('received'); expect(d.work.next.code).toBe('archived') // 14: expiry is already recorded
     // every move was logged: who, from, to, reason/reference
     const kinds = d.log.map((x) => `${x.from_status ?? '-'}>${x.to_status}:${x.actor_kind}`)
