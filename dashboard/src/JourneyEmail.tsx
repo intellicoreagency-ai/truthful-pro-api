@@ -79,7 +79,7 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
     } finally { setBusy(false) }
   }
   return (
-    <Card title={ar ? 'إرسال بريد من رحلة العميل (٦، ٢٤–٣٤)' : 'Send a journey email (6, 24–34)'}>
+    <Card title={ar ? 'إرسال بريد من رحلة العميل (٢٤–٣٤)' : 'Send a journey email (24–34)'}>
       <p className="muted small">{ar
         ? 'للمواعيد والاستفسارات والاستشارات وغيرها مما لا حدث تلقائي له في التطبيق. يصل البريد فقط إلى بريد مؤكّد.'
         : 'For appointments, inquiries, consultations and other steps with no automatic in-app event. Delivered only to a confirmed email address.'}</p>
@@ -98,7 +98,7 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
       )}
       {step.fields.map((f) => (
         <Field key={f} label={FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f}>
-          <input value={values[f] ?? ''} dir={f === 'code' || f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
+          <input value={values[f] ?? ''} dir={f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
             type={f === 'saved_date' ? 'date' : 'text'}
             onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />
         </Field>
