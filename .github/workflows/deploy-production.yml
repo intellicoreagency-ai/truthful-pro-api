@@ -1,3 +1,10 @@
+# Deploy production (manual dispatch only; "production" environment approval required).
+# Existing Worker secrets/vars are kept: deploy uses --keep-vars and no secrets file,
+# so PEPPER, DATA_KEY, OWNER_PHONE, OWNER_SETUP_KEY, SCANNER_URL, SCANNER_TOKEN,
+# BREVO_API_KEY and EMAIL_FROM already set on the Worker are preserved.
+# Modes set here: SCANNER_MODE=clamav-http, INSPECT_MODE=ocr-http, EMAIL_MODE=brevo.
+# D1 migrations are forward-only: rolling back the Worker does not undo a migration.
+
 name: Deploy production
 
 on:
@@ -10,7 +17,7 @@ concurrency: truthful-pro-production
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/feat/backoffice-phase2'
+    if: github.ref == 'refs/heads/main'
     environment: production
     runs-on: ubuntu-latest
     env:
@@ -24,52 +31,32 @@ jobs:
         with:
           node-version: 22
       - name: Validate production configuration
-        env:
-          PEPPER: ${{ secrets.PEPPER }}
-          DATA_KEY: ${{ secrets.DATA_KEY }}
-          OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
-          OWNER_SETUP_KEY: ${{ secrets.OWNER_SETUP_KEY }}
-          SCANNER_URL: ${{ secrets.SCANNER_URL }}
-          SCANNER_TOKEN: ${{ secrets.SCANNER_TOKEN }}
         run: |
-          node <<'NODE'
-          for (const name of ['CLOUDFLARE_API_TOKEN', 'PEPPER', 'DATA_KEY', 'OWNER_PHONE', 'OWNER_SETUP_KEY', 'SCANNER_URL', 'SCANNER_TOKEN']) {
-            if (!process.env[name]?.trim()) {
-              console.error(`Missing production setting: ${name}`);
-              process.exitCode = 1;
-            }
-          }
-          if (process.env.SCANNER_URL && !process.env.SCANNER_URL.startsWith('https://')) {
-            console.error('The production scanner needs an HTTPS endpoint');
-            process.exitCode = 1;
-          }
-          NODE
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Missing production setting: CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
       - name: Build production artifacts
         run: |
           npm install --global npm@11.19.1
           (cd api && npm ci)
           (cd dashboard && npm ci && npm run build)
-          (cd mobile && npm ci && EXPO_PUBLIC_API_URL="$API_URL" EXPO_PUBLIC_ENVIRONMENT=production npx expo export -p web --output-dir dist-web)
-      - name: Deploy production API and dashboard
-        env:
-          PEPPER: ${{ secrets.PEPPER }}
-          DATA_KEY: ${{ secrets.DATA_KEY }}
-          OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
-          OWNER_SETUP_KEY: ${{ secrets.OWNER_SETUP_KEY }}
-          SCANNER_URL: ${{ secrets.SCANNER_URL }}
-          SCANNER_TOKEN: ${{ secrets.SCANNER_TOKEN }}
+          (cd mobile && npm ci && EXPO_PUBLIC_API_URL="$API_URL" EXPO_PUBLIC_ENVIRONMENT=production npx expo export --platform web --output-dir dist-web)
+      - name: Record restore point
         run: |
-          umask 077
-          secrets_file=$(mktemp "$RUNNER_TEMP/truthful-worker.XXXXXX")
-          trap 'unlink "$secrets_file"' EXIT
-          node -e 'const keys=["PEPPER","DATA_KEY","OWNER_PHONE","OWNER_SETUP_KEY","SCANNER_URL","SCANNER_TOKEN"];require("fs").writeFileSync(process.argv[1],JSON.stringify(Object.fromEntries(keys.map(key=>[key,process.env[key]]))))' "$secrets_file"
+          cd api
+          echo "Current API Worker deployments (restore point):"
+          npx wrangler deployments list --name truthful-pro-api-v2 || true
+      - name: Deploy production API and dashboard
+        run: |
           cd api
           npx wrangler d1 migrations apply truthful-pro-v2-db --remote
-          npx wrangler deploy --secrets-file "$secrets_file" --var "SCANNER_MODE:clamav-http" --var "INSPECT_MODE:none" --var "APP_URL:$APP_URL"
+          npx wrangler deploy --keep-vars --var "SCANNER_MODE:clamav-http" --var "INSPECT_MODE:ocr-http" --var "EMAIL_MODE:brevo" --var "APP_URL:$APP_URL"
       - name: Check API readiness and deploy customer web app
         run: |
-          curl -fsS --retry 5 --retry-all-errors "$API_URL/health" | jq -e '.ok and .ready and .scanner == "clamav-http" and (.email == false)'
+          curl -fsS --retry 5 --retry-all-errors "$API_URL/health" | jq -e '.ok and .ready and .scanner == "clamav-http" and .inspect == "ocr-http" and .email == true'
           curl -fsS -o /dev/null "$API_URL/"
           cd api
           npx wrangler pages deploy ../mobile/dist-web --project-name truthful-pro-app --branch main
           curl -fsS --retry 5 --retry-all-errors -o /dev/null https://truthful-pro-app.pages.dev/
+          curl -fsS --retry 5 --retry-all-errors -o /dev/null "$APP_URL/"
