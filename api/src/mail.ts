@@ -291,6 +291,19 @@ export async function enqueueJourneyEmail(env: Env, requestId: string, kind: Jou
   await flushUser(env, r.user_id).catch(() => null)
 }
 
+/** Government-fee receipt steps 35/36. Call 35 only after the customer's receipt/report is stored,
+ *  and 36 only after staff verify it; neither step pays anything automatically. Amount is plain
+ *  (the Brevo templates append the currency), and stage_name is localised when the mail is built. */
+export async function enqueueGovReceiptEmail(env: Env, p: {
+  requestId: string; kind: 'gov_receipt_verifying' | 'gov_receipt_verified'; source: 'authority' | 'stage';
+  paymentId: string; amountFils: number; stageNameAr?: string; stageNameEn?: string; eventKey?: string
+}): Promise<void> {
+  const amount = (p.amountFils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  await enqueueJourneyEmail(env, p.requestId, p.kind,
+    `${p.requestId}:gov-receipt:${p.source}:${p.paymentId}:${p.kind}:${p.eventKey ?? 'once'}`, 0,
+    { amount, stage_name_ar: p.stageNameAr ?? 'رسوم حكومية', stage_name_en: p.stageNameEn ?? 'Government fees' })
+}
+
 /** Queues any journey step for a customer directly (appointments, inquiries, consultations,
  *  drafts, book/follow-up/thank-you — steps whose event lives outside a request, or a manager
  *  sending from the dashboard). Event-only params (code, gov_payment_url, ...) must be supplied. */
@@ -313,6 +326,13 @@ async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): P
       const q = await env.DB.prepare('SELECT gov_fils,gov_pay_url FROM quotes WHERE request_id=? AND gov_pay_url IS NOT NULL ORDER BY rowid DESC LIMIT 1').bind(requestId).first<{ gov_fils: number; gov_pay_url: string }>().catch(() => null)
       if (q?.gov_pay_url) return { amount: aed(q.gov_fils), gov_payment_url: q.gov_pay_url }
       return {}
+    }
+    if (kind === 'gov_receipt_verifying' || kind === 'gov_receipt_verified') {
+      const plain = (fils: unknown) => typeof fils === 'number' && fils > 0 ? (fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : undefined
+      const g = await env.DB.prepare("SELECT amount_fils FROM gov_payments WHERE request_id=? AND status IN ('reported','verified') ORDER BY COALESCE(reported_at,created_at) DESC LIMIT 1").bind(requestId).first<{ amount_fils: number }>().catch(() => null)
+      if (g) return { amount: plain(g.amount_fils) }
+      const a = await env.DB.prepare("SELECT amount_fils FROM authority_payments WHERE request_id=? AND status IN ('reported','verified') ORDER BY created_at DESC LIMIT 1").bind(requestId).first<{ amount_fils: number }>().catch(() => null)
+      return { amount: plain(a?.amount_fils) }
     }
     if (kind === 'quote_sent' || kind === 'request_received' || kind === 'renewal_reminder') {
       const q = await env.DB.prepare('SELECT total_fils FROM quotes WHERE request_id=? ORDER BY rowid DESC LIMIT 1').bind(requestId).first<{ total_fils: number }>().catch(() => null)
@@ -343,7 +363,8 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const money = await journeyMoney(env, kind, requestId)
   const { params, missing } = buildJourneyParams(env, kind, {
     request_id: requestId, reference: ref8, request_ref: ref8, documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'),
-    request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), ...money, ...given,
+    request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), transaction_name: rtitle,
+    stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money, ...given,
   })
   if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
   const dedicated: Partial<Record<JourneyKind34, { s: string; t: string; b: string; btn?: string }>> = {

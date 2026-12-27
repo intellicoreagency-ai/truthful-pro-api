@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { EMAIL_JOURNEY, EMAIL_LANGS, buildJourneyParams, isJourneyKind, journeyTemplateId } from '../src/emailJourney'
 
-describe('email journey 34x6 mapping', () => {
-  it('has 34 steps in receipt order with unique Brevo ids 679-882', () => {
-    expect(EMAIL_JOURNEY).toHaveLength(34)
-    expect(EMAIL_JOURNEY.map((x) => x.n)).toEqual(Array.from({ length: 34 }, (_, i) => i + 1))
+describe('email journey 36x6 mapping', () => {
+  it('has 36 steps in receipt order with unique Brevo ids 679-894', () => {
+    expect(EMAIL_JOURNEY).toHaveLength(36)
+    expect(EMAIL_JOURNEY.map((x) => x.n)).toEqual(Array.from({ length: 36 }, (_, i) => i + 1))
     const ids = EMAIL_JOURNEY.flatMap((s) => EMAIL_LANGS.map((l) => journeyTemplateId(undefined, s.kind, l)))
-    expect(new Set(ids).size).toBe(204)
+    expect(new Set(ids).size).toBe(216)
     expect(Math.min(...ids)).toBe(679)
-    expect(Math.max(...ids)).toBe(882)
+    expect(Math.max(...ids)).toBe(894)
   })
   it('maps language order ar,en,fr,ru,zh,ur and falls back to Arabic', () => {
     expect(journeyTemplateId(undefined, 'welcome', 'ar')).toBe(679)
     expect(journeyTemplateId(undefined, 'welcome', 'en')).toBe(680)
     expect(journeyTemplateId(undefined, 'thank_you', 'ur')).toBe(882)
+    expect(journeyTemplateId(undefined, 'gov_receipt_verifying', 'ar')).toBe(883)
+    expect(journeyTemplateId(undefined, 'gov_receipt_verified', 'ur')).toBe(894)
     expect(journeyTemplateId(undefined, 'completed', 'xx')).toBe(799)
   })
   it('honours EMAIL_TEMPLATES overrides and the off switch', () => {

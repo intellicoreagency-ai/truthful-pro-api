@@ -13,7 +13,7 @@ import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { b64, unb64 } from './crypto'
 import { websiteInquiryRetentionReport } from './retention'
-import { enqueueJourneyEmail, enqueueJourney34 } from './mail'
+import { enqueueGovReceiptEmail, enqueueJourneyEmail, enqueueJourney34 } from './mail'
 import { isJourneyKind } from './emailJourney'
 
 type Role = Vars['staffRole']
@@ -1463,7 +1463,7 @@ guarded.post('/requests/:id/authority-payments', roles(...FIN), async (c) => {
 
 guarded.post('/authority-payments/:pid/verify', roles(...FIN), async (c) => {
   const pid = c.req.param('pid')
-  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT id,request_id,status,proof_file_id,reported_by_kind,reported_by FROM authority_payments WHERE id=?').bind(pid).first<{ id: string; request_id: string; status: string; proof_file_id: string | null; reported_by_kind: string; reported_by: string }>() : null
+  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT id,request_id,status,proof_file_id,reported_by_kind,reported_by,amount_fils FROM authority_payments WHERE id=?').bind(pid).first<{ id: string; request_id: string; status: string; proof_file_id: string | null; reported_by_kind: string; reported_by: string; amount_fils: number }>() : null
   const r = p ? await finRequest(c, p.request_id) : null
   if (!p || !r) return c.json({ error: 'not_found' }, 404)
   if (p.reported_by_kind === 'staff' && p.reported_by === c.get('staffId') && c.get('staffRole') !== 'owner') return c.json({ error: 'second_approver_required' }, 403)
@@ -1474,7 +1474,7 @@ guarded.post('/authority-payments/:pid/verify', roles(...FIN), async (c) => {
   const b = await jsonBody(c)
   const u = await c.env.DB.prepare("UPDATE authority_payments SET status='verified', verified_by=?, verified_at=?, note=? WHERE id=? AND status='reported'").bind(c.get('staffId'), Date.now(), typeof b?.note === 'string' ? b.note.slice(0, 300) : null, p.id).run()
   if (!u.meta.changes) return c.json(p.status === 'verified' ? { ok: true, duplicate: true } : { error: 'not_reported' }, p.status === 'verified' ? 200 : 409)
-  await enqueueJourneyEmail(c.env, r.id, 'payment_received', `${r.id}:authority:${p.id}`).catch(() => null) // 17
+  await enqueueGovReceiptEmail(c.env, { requestId: r.id, kind: 'gov_receipt_verified', source: 'authority', paymentId: p.id, amountFils: p.amount_fils }).catch(() => null) // 36 only on staff verification
   await visibleEvent(c, r.id, 'تم التحقق من دفعك الرسوم الحكومية للجهة', 'Your payment of the government fees to the authority was verified')
   await audit(c, 'finance.authority_verified', null, { requestId: r.id, paymentId: p.id, by: c.get('staffId') })
   return c.json({ ok: true, duplicate: false })
@@ -1555,7 +1555,7 @@ guarded.patch('/gov-payments/:pid', roles(...FIN), async (c) => {
 guarded.post('/gov-payments/:pid/:decision', roles(...FIN), async (c) => {
   const pid = c.req.param('pid'), decision = c.req.param('decision')
   if (decision !== 'verify' && decision !== 'reject') return c.json({ error: 'not_found' }, 404)
-  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT id,request_id,status,proof_file_id,label_ar,label_en FROM gov_payments WHERE id=?').bind(pid).first<{ id: string; request_id: string; status: string; proof_file_id: string | null; label_ar: string; label_en: string }>() : null
+  const p = isUuid(pid) ? await c.env.DB.prepare('SELECT id,request_id,status,proof_file_id,label_ar,label_en,amount_fils FROM gov_payments WHERE id=?').bind(pid).first<{ id: string; request_id: string; status: string; proof_file_id: string | null; label_ar: string; label_en: string; amount_fils: number }>() : null
   const r = p ? await finRequest(c, p.request_id) : null
   if (!p || !r) return c.json({ error: 'not_found' }, 404)
   const b = await jsonBody(c)
@@ -1568,7 +1568,8 @@ guarded.post('/gov-payments/:pid/:decision', roles(...FIN), async (c) => {
   const u = await c.env.DB.prepare(`UPDATE gov_payments SET status=?, decided_by=?, decided_at=?, note=? WHERE id=? AND status='reported'`)
     .bind(decision === 'verify' ? 'verified' : 'rejected', c.get('staffId'), Date.now(), note || null, p.id).run()
   if (!u.meta.changes) return c.json({ error: 'not_reported', status: p.status }, 409)
-  await enqueueJourneyEmail(c.env, r.id, decision === 'verify' ? 'payment_received' : 'receipt_rejected', `${r.id}:gov:${p.id}:${Date.now()}`).catch(() => null) // 17 / 16
+  if (decision === 'verify') await enqueueGovReceiptEmail(c.env, { requestId: r.id, kind: 'gov_receipt_verified', source: 'stage', paymentId: p.id, amountFils: p.amount_fils, stageNameAr: p.label_ar, stageNameEn: p.label_en }).catch(() => null) // 36 only on staff verification
+  else await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:gov:${p.id}:${Date.now()}`).catch(() => null) // 16
   if (decision === 'verify') await visibleEvent(c, r.id, `تم التحقق من دفع: ${p.label_ar}`, `Payment verified: ${p.label_en}`)
   else await visibleEvent(c, r.id, `لم يُعتمد إيصال ${p.label_ar}: ${note}. ارفع إيصالاً صحيحاً.`, `The receipt for ${p.label_en} was not accepted: ${note}. Please upload a correct receipt.`)
   await audit(c, decision === 'verify' ? 'finance.gov_stage_verified' : 'finance.gov_stage_rejected', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
