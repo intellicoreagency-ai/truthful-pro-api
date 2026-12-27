@@ -408,8 +408,7 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const ref8 = requestId.slice(0, 8).toUpperCase()
   const rtitle = String((ar ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const money = await journeyMoney(env, kind, requestId)
-  const { params, missing } = buildJourneyParams(env, kind, {
-    request_id: requestId, ...(r ? { reference: ref8, request_ref: ref8, transaction_name: rtitle } : {}), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join(ar ? '، ' : ', '),
+  const { params, missing } = buildJourneyParams(env, kind, { ...(r ? { reference: ref8, request_ref: ref8, transaction_name: rtitle } : {}), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join(ar ? '، ' : ', '),
     request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''),
     stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money, ...given, request_id: requestId,
   })
