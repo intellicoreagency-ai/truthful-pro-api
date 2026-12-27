@@ -28,10 +28,10 @@ export const EMAIL_JOURNEY = [
   { n: 22, kind: 'review_request', params: ['reference', 'review_url', 'transaction_name'] },
   { n: 23, kind: 'renewal_reminder', params: ['expiry_date', 'reference', 'renewal_url', 'transaction_name'] },
   { n: 24, kind: 'appointment_booked', params: ['appointment_day', 'appointment_month', 'appointment_url', 'calendar_url', 'reference', 'time'] },
-  { n: 25, kind: 'appointment_reminder', params: ['appointment_confirm_url', 'appointment_url', 'reference', 'time'] },
-  { n: 26, kind: 'inquiry_received', params: ['inquiry_add_url', 'inquiry_url', 'reference'] },
-  { n: 27, kind: 'inquiry_reply', params: ['inquiry_reply_url', 'inquiry_url', 'reference'] },
-  { n: 28, kind: 'consultation_confirmed', params: ['calendar_url', 'consultation_join_url', 'consultation_url', 'reference'] },
+  { n: 25, kind: 'appointment_reminder', params: ['appointment_confirm_url', 'appointment_day', 'appointment_month', 'appointment_url', 'reference', 'time'] },
+  { n: 26, kind: 'inquiry_received', params: ['inquiry_add_url', 'inquiry_url', 'question', 'reference'] },
+  { n: 27, kind: 'inquiry_reply', params: ['inquiry_reply_url', 'inquiry_url', 'question', 'reference', 'reply'] },
+  { n: 28, kind: 'consultation_confirmed', params: ['appointment_day', 'appointment_month', 'calendar_url', 'consultation_join_url', 'consultation_url', 'reference', 'time'] },
   { n: 29, kind: 'prepare_documents', params: ['checklist_url', 'documents_url'] },
   { n: 30, kind: 'next_steps', params: ['reference', 'request_url', 'transaction_name'] },
   { n: 31, kind: 'draft_saved', params: ['draft_url', 'saved_date', 'transaction_name'] },
@@ -70,7 +70,7 @@ export type JourneyEnv = { APP_URL?: string; APP_DOWNLOAD_URL?: string; REVIEW_U
 export type JourneyData = Record<string, string | boolean | undefined>
 
 // Params that must come from the real event; inventing them would send a broken or wrong email.
-const EVENT_ONLY = new Set(['confirm_url', 'code', 'new_email', 'gov_payment_url', 'amount', 'expiry_date', 'appointment_day', 'appointment_month', 'time', 'reference', 'transaction_name', 'documents', 'saved_date', 'stage_name'])
+const EVENT_ONLY = new Set(['confirm_url', 'code', 'new_email', 'gov_payment_url', 'amount', 'expiry_date', 'appointment_day', 'appointment_month', 'time', 'reference', 'transaction_name', 'documents', 'saved_date', 'stage_name', 'question', 'reply'])
 
 /** Fills every template param for a step: event data wins, app/website URLs are derived from the
  *  request/appointment/inquiry id so each button lands on that customer's own journey stage.

@@ -15,15 +15,15 @@ import { Card, Field, shortId } from './ui'
  */
 export const JOURNEY_STEPS = [
   { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
-  { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'time'] },
-  { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference'] },
-  { n: 27, kind: 'inquiry_reply', ar: 'ردّنا على استفسارك', en: 'Inquiry reply', fields: ['reference'] },
-  { n: 28, kind: 'consultation_confirmed', ar: 'تم تأكيد استشارتك', en: 'Consultation confirmed', fields: ['reference'] },
+  { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
+  { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference', 'question'] },
+  { n: 27, kind: 'inquiry_reply', ar: 'ردّنا على استفسارك', en: 'Inquiry reply', fields: ['reference', 'question', 'reply'] },
+  { n: 28, kind: 'consultation_confirmed', ar: 'تم تأكيد استشارتك', en: 'Consultation confirmed', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
   { n: 29, kind: 'prepare_documents', ar: 'حضّر مستنداتك', en: 'Prepare your documents', fields: [] },
   { n: 30, kind: 'next_steps', ar: 'كيف نكمل معاملتك', en: 'Next steps', fields: ['reference', 'transaction_name'] },
   { n: 31, kind: 'draft_saved', ar: 'طلبك محفوظ', en: 'Draft saved', fields: ['saved_date', 'transaction_name'] },
   { n: 32, kind: 'book_appointment', ar: 'احجز موعدًا', en: 'Book an appointment', fields: [] },
-  { n: 33, kind: 'followup_completed', ar: 'هل اكتملت معاملتك؟', en: 'Completion follow-up', fields: [] },
+  { n: 33, kind: 'followup_completed', ar: 'متابعة بعد الاكتمال', en: 'Completion follow-up', fields: [] },
   { n: 34, kind: 'thank_you', ar: 'سعدنا بخدمتك', en: 'Thank you', fields: [] },
 ] as const
 
@@ -35,6 +35,8 @@ const FIELD_LABEL: Record<string, [string, string]> = {
   time: ['الوقت (مثال: 10:00 صباحًا)', 'Time (e.g. 10:00 AM)'],
   transaction_name: ['اسم المعاملة', 'Transaction name'],
   saved_date: ['تاريخ الحفظ', 'Saved date'],
+  question: ['سؤال العميل', 'Customer question'],
+  reply: ['نص الرد', 'Reply text'],
 }
 
 /** Params for the endpoint, or the list of missing required fields. Pure, for tests. */
@@ -98,9 +100,10 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
       )}
       {step.fields.map((f) => (
         <Field key={f} label={FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f}>
+          {f === 'reply' ? <textarea rows={5} value={values[f] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} /> :
           <input value={values[f] ?? ''} dir={f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
             type={f === 'saved_date' ? 'date' : 'text'}
-            onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />
+            onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />}
         </Field>
       ))}
       <button className="btn primary" disabled={busy} onClick={() => void send()}>

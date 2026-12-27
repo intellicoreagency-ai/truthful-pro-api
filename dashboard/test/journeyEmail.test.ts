@@ -8,6 +8,8 @@ describe('journey email manager panel (steps 24-34; step 6 disabled)', () => {
   it('requires the event fields each template needs', () => {
     expect(journeyParams('appointment_booked', { reference: 'APT-1' }).missing)
       .toEqual(['appointment_day', 'appointment_month', 'time'])
+    expect(journeyParams('appointment_reminder', { reference: 'APT-1', time: '10:00' }).missing).toEqual(['appointment_day', 'appointment_month'])
+    expect(journeyParams('inquiry_reply', { reference: 'INQ-1' }).missing).toEqual(['question', 'reply'])
     expect(journeyParams('thank_you', {}).missing).toEqual([])
     expect(journeyParams('book_appointment', {}).missing).toEqual([])
   })
