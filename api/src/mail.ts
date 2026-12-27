@@ -1,11 +1,12 @@
 import type { Env } from './types'
 import { COPY, RTL, fill, langOf, type Lang } from './mailtext'
+import { buildJourneyParams, isJourneyKind, journeyTemplateId, JOURNEY_LABELS, type JourneyKind34 } from './emailJourney'
 import { hmacHex, newId, openText, randomToken, sha256Hex, sealText } from './crypto'
 
 // Customer email: a welcome email (with the confirmation link) first, then the invoice when the customer starts the transaction.
 // Nothing is sent unless EMAIL_MODE is configured ('brevo'); tests use 'capture'. Invoices go only to a CONFIRMED address.
 export type Mail = { to: string; subject: string; html: string; text: string; lang?: string; template?: { kind: MailKind; params: Record<string, string | boolean> } }
-export type MailKind = 'welcome' | 'confirmed' | 'invoice' | 'request_received' | 'documents_needed' | 'under_review' | 'completed' | 'payment_reminder'
+export type MailKind = JourneyKind34 // the 34 journey steps (emailJourney.ts); Brevo ids 679-882 x 6 languages
 type JourneyKind = 'request_received' | 'documents_needed' | 'under_review' | 'completed'
 const LANGS = ['ar', 'en', 'ru', 'zh', 'fr', 'ur']
 export const mailbox: Mail[] = [] // 'capture' mode only (never used in production)
@@ -16,10 +17,10 @@ export const emailMode = (env: Env): 'none' | 'brevo' | 'capture' =>
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 export const validEmail = (e: unknown): e is string => typeof e === 'string' && e.length <= 120 && /^[^\s@<>"',;:()\[\]\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(e)
 
-/** Brevo template id for this kind in this language: EMAIL_TEMPLATES (JSON) first, then the older single-id variables for welcome/invoice. */
+/** Brevo template id for this journey step/language: EMAIL_TEMPLATES override, else the built-in
+ *  679-882 map. EMAIL_JOURNEY_TEMPLATES=off forces built-in HTML (one-switch rollback). */
 function templateId(env: Env, kind: MailKind, lang?: string): number {
-  try { const t = (JSON.parse(env.EMAIL_TEMPLATES ?? '{}') as Record<string, Record<string, number>>)[kind]; const id = Number(t?.[lang && LANGS.includes(lang) ? lang : 'en'] ?? t?.en); if (Number.isInteger(id) && id > 0) return id } catch { /* bad JSON: ignore */ }
-  return Number(kind === 'welcome' ? env.EMAIL_TEMPLATE_WELCOME : kind === 'invoice' ? env.EMAIL_TEMPLATE_INVOICE : NaN)
+  return journeyTemplateId(env.EMAIL_TEMPLATES, kind, lang, env.EMAIL_JOURNEY_TEMPLATES !== 'off')
 }
 
 async function transmit(env: Env, m: Mail): Promise<boolean> {
@@ -86,8 +87,11 @@ export async function setCustomerEmail(env: Env, userId: string, email: string):
   const cur = await env.DB.prepare('SELECT email_enc,email_hash,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId)
     .first<{ email_enc: string | null; email_hash: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
   const queueWelcome = [
-    env.DB.prepare("DELETE FROM email_outbox WHERE user_id=? AND kind='welcome'").bind(userId), // a fresh confirmation email must queue even if an earlier welcome was sent
+    env.DB.prepare("DELETE FROM email_outbox WHERE user_id=? AND kind IN ('welcome','confirm_email','confirm_reminder')").bind(userId), // a fresh confirmation email must queue even if an earlier welcome was sent
     env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,'welcome','',?)").bind(newId(), userId, now),
+    env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,'confirm_email','',?)").bind(newId(), userId, now),
+    // one reminder 24h later; skipped at send time if the address was confirmed by then
+    env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at,due_at) VALUES (?,?,'confirm_reminder','',?,?)").bind(newId(), userId, now, now + 86400000),
   ]
   if (!cur?.email_enc || cur.email_hash === emailHash) {
     if (cur?.email_enc && cur.email_verified_at) { // same, already confirmed: nothing to do but drop any pending change
@@ -122,17 +126,18 @@ async function notifyEmailChange(env: Env, userId: string, cur: { email_enc: str
   const body = ar
     ? `طُلب تغيير بريد حسابك في تروثفل إلى ${newEmail}. لن يتغيّر بريدك الحالي ولن يتوقف تسجيل الدخول به إلا بعد تأكيد العنوان الجديد من الرابط المرسل إليه. إن لم تطلب هذا التغيير، غيّر كلمة المرور فوراً وتواصل معنا على support@truthfulclearance.com.`
     : `A change of your Truthful account email to ${newEmail} was requested. Your current address stays active for sign-in until the new address is confirmed from the link sent to it. If you did not request this, change your password immediately and contact support@truthfulclearance.com.`
-  await transmit(env, { to, lang: l, subject, html: layout(env, l, 'dubai', `${ui.h(subject)}${ui.p(body)}`), text: body })
+  await transmit(env, { to, lang: l, subject, html: layout(env, l, 'dubai', `${ui.h(subject)}${ui.p(body)}`), text: body, template: { kind: 'email_change_alert', params: buildJourneyParams(env, 'email_change_alert', { new_email: newEmail }).params } })
 }
 const pendingToken = new Map<string, string>()
 
 /** One-time code email (password reset), in the customer's language. Returns false when email is not configured or the send failed. */
-export async function sendCodeEmail(env: Env, to: string, lang: string, code: string): Promise<boolean> {
+export async function sendCodeEmail(env: Env, to: string, lang: string, code: string, kind: 'password_reset' | 'verification_code' = 'password_reset'): Promise<boolean> {
   const l = langOf(lang), c = COPY[l].code
   return transmit(env, {
     to, lang: l, subject: fill(c.s, { code }),
     html: layout(env, l, 'dubai', `${ui.h(c.t)}${ui.p(c.b)}${ui.code(code)}`),
     text: `${c.t}: ${code}`,
+    template: { kind, params: buildJourneyParams(env, kind, { code }).params },
   })
 }
 
@@ -182,11 +187,12 @@ async function sendConfirmedMail(env: Env, userId: string): Promise<void> {
     to, lang: l, subject: c.s,
     html: layout(env, l, 'confirmed', `${ui.h(c.t)}${ui.p(c.lead, 'font-weight:600')}${ui.steps(c.steps)}${ui.btn(c.btn, APP)}`),
     text: `${c.t}. ${APP}`,
-    template: { kind: 'confirmed', params: { app_url: APP } },
+    template: { kind: 'confirmed', params: buildJourneyParams(env, 'confirmed').params },
   })
+  await enqueueJourney34(env, { userId, kind: 'how_to_use', refId: 'account' }).catch(() => null) // step 05, once
 }
 
-type Row = { id: string; kind: string; ref_id: string; attempts: number }
+type Row = { id: string; kind: string; ref_id: string; attempts: number; params_json: string | null }
 /** Sends this customer's queued emails in order: welcome first, then invoices (only to a confirmed address). Failures stay queued for the retry job. */
 export async function flushUser(env: Env, userId: string): Promise<void> {
   if (emailMode(env) === 'none') return
@@ -195,11 +201,17 @@ export async function flushUser(env: Env, userId: string): Promise<void> {
   const to = u.email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc) : ''
   // The welcome/confirmation email goes to the pending address when a change is awaiting confirmation; everything else to the current address.
   const welcomeTo = u.pending_email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.pending_email_enc) : to
-  const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
+  const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts,params_json FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
   for (const row of rows) {
-    if (row.kind !== 'welcome' && !u.email_verified_at) continue // wait until the address is confirmed
+    const preConfirm = row.kind === 'welcome' || row.kind === 'confirm_email' || row.kind === 'confirm_reminder'
+    if (!preConfirm && !u.email_verified_at) continue // wait until the address is confirmed
     const lang = langOf(u.email_lang ?? u.language)
-    const mail = row.kind === 'welcome' ? await welcomeMail(env, userId, welcomeTo, lang) : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang) : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true) : await journeyMail(env, row.kind as JourneyKind, row.ref_id, to, lang)
+    const mail = preConfirm
+      ? (row.kind === 'confirm_reminder' && u.email_verified_at ? null : await welcomeMail(env, userId, welcomeTo, lang, row.kind as MailKind))
+      : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang)
+      : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true)
+      : isJourneyKind(row.kind) ? await journeyMail(env, row.kind, row.ref_id, to, lang, row.params_json)
+      : null
     if (mail) mail.lang = lang
     if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
     const ok = await transmit(env, mail)
@@ -215,7 +227,7 @@ export async function flushAll(env: Env): Promise<void> {
 }
 
 
-async function welcomeMail(env: Env, userId: string, to: string, lang: Lang): Promise<Mail | null> {
+async function welcomeMail(env: Env, userId: string, to: string, lang: Lang, kind: MailKind = 'welcome'): Promise<Mail | null> {
   let token = pendingToken.get(userId)
   if (!token) { // retry after a restart: issue a fresh confirmation link
     token = randomToken(32)
@@ -225,13 +237,13 @@ async function welcomeMail(env: Env, userId: string, to: string, lang: Lang): Pr
   }
   const base = (env.PUBLIC_BASE_URL ?? '').replace(/\/$/, '')
   const link = `${base}/v1/email/confirm?token=${encodeURIComponent(token)}`
-  pendingToken.delete(userId)
+  // keep the raw token for steps 01-03 in this process; setCustomerEmail overwrites it on a new address
   const c = COPY[lang].welcome
   return {
     to, lang, subject: c.s,
     html: layout(env, lang, 'welcome', `${ui.h(c.t)}${ui.p(c.b)}${ui.btn(c.btn, link)}`),
     text: `${c.t} ${c.b} ${link}`,
-    template: { kind: 'welcome', params: { confirm_url: link } },
+    template: { kind, params: buildJourneyParams(env, kind, { confirm_url: link }).params },
   }
 }
 
@@ -248,7 +260,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const rtitle = String((RTL.has(lang) ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const C = COPY[lang], iv = C.invoice
   const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
-  const params = { invoice_number: d.number, amount: aed, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
+  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: aed, invoice_id: docId }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
   if (reminder) {
     const r = C.reminder
     return {
@@ -266,37 +278,95 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   }
 }
 
-/** App journey: queued by status changes (see recordTransition). Sent to a confirmed address only, once per event. */
-export async function enqueueJourneyEmail(env: Env, requestId: string, kind: JourneyKind): Promise<void> {
+const STABLE_REF: JourneyKind34[] = ['request_received', 'documents_received', 'completed', 'review_request', 'thank_you', 'how_to_use']
+/** Queues one journey step for a request (best effort; never blocks the status/money action).
+ *  Dedupe is the outbox unique index on (user, kind, ref): stable kinds once per request,
+ *  repeatable kinds once per event ref. Sent to a confirmed address only (steps 01-03 excepted). */
+export async function enqueueJourneyEmail(env: Env, requestId: string, kind: JourneyKind34, ref?: string, dueAt = 0, params?: Record<string, string | boolean>): Promise<void> {
   const r = await env.DB.prepare('SELECT user_id FROM requests WHERE id=? AND deleted_at IS NULL').bind(requestId).first<{ user_id: string }>()
   if (!r) return
-  const ref = kind === 'request_received' ? requestId : `${requestId}:${Date.now()}`
-  await env.DB.prepare('INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,?,?,?)').bind(newId(), r.user_id, kind, ref, Date.now()).run()
+  const refId = ref ?? (STABLE_REF.includes(kind) ? requestId : `${requestId}:${Date.now()}`)
+  await env.DB.prepare('INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at,due_at,params_json) VALUES (?,?,?,?,?,?,?)')
+    .bind(newId(), r.user_id, kind, refId, Date.now(), dueAt, params ? JSON.stringify({ request_id: requestId, ...params }) : JSON.stringify({ request_id: requestId })).run()
   await flushUser(env, r.user_id).catch(() => null)
 }
 
-/** Built-in HTML in the customer's language; the Brevo templates (EMAIL_TEMPLATES) are fed with the same params. */
-async function journeyMail(env: Env, kind: JourneyKind, ref: string, to: string, lang: Lang): Promise<Mail | null> {
+/** Queues any journey step for a customer directly (appointments, inquiries, consultations,
+ *  drafts, book/follow-up/thank-you — steps whose event lives outside a request, or a manager
+ *  sending from the dashboard). Event-only params (code, gov_payment_url, ...) must be supplied. */
+export async function enqueueJourney34(env: Env, p: { userId: string; kind: JourneyKind34; refId?: string; params?: Record<string, string | boolean>; dueAt?: number }): Promise<void> {
+  const { missing } = buildJourneyParams(env, p.kind, p.params ?? {})
+  if (missing.length) throw new Error(`missing_params:${missing.join(',')}`)
+  await env.DB.prepare('INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at,due_at,params_json) VALUES (?,?,?,?,?,?,?)')
+    .bind(newId(), p.userId, p.kind, p.refId ?? `${p.kind}:${Date.now()}`, Date.now(), p.dueAt ?? 0, JSON.stringify(p.params ?? {})).run()
+  await flushUser(env, p.userId).catch(() => null)
+}
+
+/** Amount + official government payment link for a request, when the step needs them.
+ *  Defensive reads: a missing table/column must never break the email queue. */
+async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): Promise<{ amount?: string; gov_payment_url?: string }> {
+  const aed = (fils: unknown) => typeof fils === 'number' && fils > 0 ? `AED ${(fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : undefined
+  try {
+    if (kind === 'government_fees') {
+      const g = await env.DB.prepare('SELECT amount_fils,pay_url FROM gov_payments WHERE request_id=? ORDER BY created_at DESC LIMIT 1').bind(requestId).first<{ amount_fils: number; pay_url: string }>().catch(() => null)
+      if (g?.pay_url) return { amount: aed(g.amount_fils), gov_payment_url: g.pay_url }
+      const q = await env.DB.prepare('SELECT gov_fils,gov_pay_url FROM quotes WHERE request_id=? AND gov_pay_url IS NOT NULL ORDER BY rowid DESC LIMIT 1').bind(requestId).first<{ gov_fils: number; gov_pay_url: string }>().catch(() => null)
+      if (q?.gov_pay_url) return { amount: aed(q.gov_fils), gov_payment_url: q.gov_pay_url }
+      return {}
+    }
+    if (kind === 'quote_sent' || kind === 'request_received' || kind === 'renewal_reminder') {
+      const q = await env.DB.prepare('SELECT total_fils FROM quotes WHERE request_id=? ORDER BY rowid DESC LIMIT 1').bind(requestId).first<{ total_fils: number }>().catch(() => null)
+      return { amount: aed(q?.total_fils) }
+    }
+  } catch { /* fall through with no money params */ }
+  return {}
+}
+
+/** Built-in HTML in the customer's language; the Brevo templates are fed with the same params.
+ *  Steps with dedicated copy keep it; every other step composes from its label + params, so a
+ *  queued step can never arrive empty. A step whose event-only param is missing is skipped. */
+async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: string, lang: Lang, paramsJson?: string | null): Promise<Mail | null> {
   const requestId = ref.split(':')[0] as string
-  const r = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND deleted_at IS NULL").bind(requestId).first<{ data: string; status: string }>()
-  if (!r) return null
-  if (kind === 'documents_needed' && r.status !== 'needs_documents') return null // already answered: nothing to ask
-  let d: any = {}; try { d = JSON.parse(r.data) } catch { /* */ }
+  let given: Record<string, string | boolean> = {}
+  try { given = JSON.parse(paramsJson ?? '{}') as Record<string, string | boolean> } catch { /* ignore */ }
+  const r = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND deleted_at IS NULL").bind(requestId).first<{ data: string; status: string }>().catch(() => null)
+  if (kind === 'documents_needed' && r && r.status !== 'needs_documents') return null // already answered: nothing to ask
+  if (kind === 'review_request' && r && r.status !== 'completed') return null // reopened since completion
+  let d: any = {}; try { d = JSON.parse(r?.data ?? '{}') } catch { /* */ }
   const title = d.title ?? {}
   const docs = kind === 'documents_needed'
     ? (await env.DB.prepare('SELECT label_ar,label_en,note_ar,note_en FROM missing_documents WHERE request_id=? AND resolved_at IS NULL ORDER BY created_at').bind(requestId).all<{ label_ar: string; label_en: string; note_ar: string; note_en: string }>()).results
     : []
   const C = COPY[lang], ar = RTL.has(lang)
-  const c = kind === 'request_received' ? C.received : kind === 'documents_needed' ? C.docs : kind === 'under_review' ? C.review : C.done
-  const btn = kind === 'under_review' ? C.review.btn : kind === 'completed' ? C.done.btn : ''
   const ref8 = requestId.slice(0, 8).toUpperCase()
   const rtitle = String((ar ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
-  const label = (x: { label_ar: string; label_en: string; note_ar: string; note_en: string }) => { const n = ar ? x.note_ar : x.note_en; return `${ar ? x.label_ar : x.label_en}${n ? ` — ${n}` : ''}` }
+  const money = await journeyMoney(env, kind, requestId)
+  const { params, missing } = buildJourneyParams(env, kind, {
+    request_id: requestId, reference: ref8, request_ref: ref8, documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'),
+    request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), ...money, ...given,
+  })
+  if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
+  const dedicated: Partial<Record<JourneyKind34, { s: string; t: string; b: string; btn?: string }>> = {
+    request_received: C.received, documents_needed: C.docs, under_review: C.review, completed: C.done,
+  }
+  const c = dedicated[kind]
+  if (c) {
+    const label = (x: { label_ar: string; label_en: string; note_ar: string; note_en: string }) => { const n = ar ? x.note_ar : x.note_en; return `${ar ? x.label_ar : x.label_en}${n ? ` — ${n}` : ''}` }
+    return {
+      to, lang, subject: c.s,
+      html: layout(env, lang, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'completed' : kind === 'under_review' ? 'review' : 'request',
+        `${ui.h(c.t)}${ui.rows([[C.invoice.req, rtitle], ['#', ref8]])}${ui.p(c.b)}${ui.list(docs.map(label))}${c.btn ? ui.btn(c.btn, String(params.request_url ?? APP)) : ''}`),
+      text: `${c.t}. ${c.b}`,
+      template: { kind, params },
+    }
+  }
+  const [labelAr, labelEn] = JOURNEY_LABELS[kind]
+  const heading = ar ? labelAr : labelEn
+  const url = Object.entries(params).find(([k, v]) => k.endsWith('_url') && typeof v === 'string')?.[1] as string | undefined
   return {
-    to, lang, subject: c.s,
-    html: layout(env, lang, kind === 'documents_needed' ? 'docs' : kind === 'completed' ? 'completed' : kind === 'under_review' ? 'review' : 'request',
-      `${ui.h(c.t)}${ui.rows([[C.invoice.req, rtitle], ['#', ref8]])}${ui.p(c.b)}${ui.list(docs.map(label))}${btn ? ui.btn(btn, APP) : ''}`),
-    text: `${c.t}. ${c.b}`,
-    template: { kind, params: { request_ref: ref8, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'), app_url: env.APP_URL ?? 'https://truthfulclearance.com' } },
+    to, lang, subject: heading,
+    html: layout(env, lang, 'dubai', `${ui.h(heading)}${rtitle ? ui.rows([[C.invoice.req, rtitle], ['#', ref8]]) : ''}${url ? ui.btn(ar ? 'افتح التطبيق' : 'Open the app', url) : ''}`),
+    text: heading,
+    template: { kind, params },
   }
 }
