@@ -22,16 +22,16 @@ The browser run executes these scripts:
 - `e2e-customer-cycle.cjs`: the full customer ↔ team cycle in the app, including approving the quotation.
 - `e2e-finance.cjs`: quotation, approval, payment proof, verification, receipt, government fee and refund (app + dashboard).
 - `e2e-workflow.cjs`: edit conflicts, document rules and override, delivery versions, per-version receipt, access between customers.
-- `e2e-dashboard.cjs`: WhatsApp sign-in, assign, review, missing document, internal note, viewer.
+- `e2e-dashboard.cjs`: authenticator (TOTP) sign-in, assign, review, missing document, internal note, viewer.
 - `e2e-dashboard-rich.cjs`: overview, dragging a card on the board, drawer, owner override, customers, search.
 - `e2e-biometric.cjs`: fingerprint sign-in with a virtual authenticator.
 
-`e2e-wa-code.cjs` additionally needs the mock Meta server (`mock-meta.cjs`), so it is not in the default run.
+`e2e-wa-code.cjs` is obsolete: staff WhatsApp-code sign-in is disabled server-side, so it is not in the default run. The mock Meta server (`mock-meta.cjs`, port 8799) now runs as part of `e2e-run.sh`: customer WhatsApp reply codes are read from its `meta.log`, and nothing contacts Meta.
 
 Browser-run requirements:
 
-- Ports 8788 and 8767 must be free.
-- Playwright: `npm i -g playwright`, or `playwright-core` plus a system Chrome via `CHROME_PATH` or `/usr/bin/google-chrome`.
+- Ports 8788, 8767 and 8799 must be free.
+- Playwright comes from `dashboard/` (`npm ci` there, then `npx playwright install chromium` once), or set `CHROME_PATH` to a system Chrome.
 
 Not covered by any of the above, and still needed before launch:
 

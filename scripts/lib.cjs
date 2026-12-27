@@ -5,7 +5,7 @@ const crypto=require('crypto');const fs=require('fs');const path=require('path')
 const B='http://localhost:8788',APP='http://localhost:8767';
 
 // Browser: Playwright's own Chromium when installed, otherwise the system Chrome (CHROME_PATH or /usr/bin/google-chrome).
-function pw(){try{return require('playwright')}catch{return require('playwright-core')}}
+function pw(){for(const m of['playwright','playwright-core',path.join(__dirname,'..','dashboard','node_modules','playwright'),path.join(__dirname,'..','dashboard','node_modules','playwright-core')]){try{return require(m)}catch{}}throw new Error('Playwright not found: run npm ci in dashboard/ (or npm i -g playwright)')}
 
 // Daily staff sign-in is biometric only; the code/WhatsApp/first-sign-in tabs sit behind the recovery link.
 globalThis.recover=async(p)=>{const l=p.getByRole('button',{name:/لا أستطيع استعمال البصمة/});if(await l.count())await l.click()};
@@ -29,26 +29,47 @@ exports.owner=async()=>{
 exports.webhook=async(intl,code)=>{const raw=JSON.stringify({entry:[{changes:[{value:{messages:[{from:intl,type:'text',text:{body:'x '+code}}]}}]}]});
   await fetch(B+'/webhooks/whatsapp',{method:'POST',headers:{'x-hub-signature-256':'sha256='+crypto.createHmac('sha256','e2e-secret').update(raw).digest('hex'),'content-type':'application/json'},body:raw})};
 
+
+/** Creates/signs in a customer over the API the way the app does now: wa/start (register intent) -> signed fake
+ *  webhook -> poll answers "code_required" (the message alone never creates an account) -> the 6-digit reply code
+ *  the worker "sent" through the local mock Meta server (meta.log in the cwd, see e2e-run.sh) -> verify-code.
+ *  Returns the access token. */
+exports.customerWa=async(phone)=>{
+  const intl=phone.replace('+','');
+  const st=(await exports.J('POST','/v1/auth/wa/start',{phone,intent:'register'})).j;
+  await exports.webhook(intl,st.code);
+  const poll=(await exports.J('POST','/v1/auth/wa/poll',{phone,challengeId:st.challengeId,pollToken:st.pollToken})).j;
+  if(poll.accessToken)return poll.accessToken;
+  if(poll.status!=='code_required')throw new Error('wa poll: '+JSON.stringify(poll));
+  const log=process.env.E2E_META_LOG||path.join(process.cwd(),'meta.log');
+  for(let i=0;i<50;i++){
+    try{const lines=fs.readFileSync(log,'utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l));
+      const mine=lines.filter(x=>x.body?.to===intl);const body=mine[mine.length-1]?.body?.text?.body??'';
+      const code=/: (\d{6}) /.exec(body)?.[1];
+      if(code){const v=(await exports.J('POST','/v1/auth/wa/verify-code',{phone,challengeId:st.challengeId,pollToken:st.pollToken,code})).j;
+        if(v.accessToken)return v.accessToken;throw new Error('wa verify-code: '+JSON.stringify(v))}}catch(e){if(!/ENOENT/.test(e.message))throw e}
+    await new Promise(r=>setTimeout(r,200))}
+  throw new Error('reply code not found in '+log)};
+
 // ---- customer app (web preview) ----
-const watchStart=p=>{const box={v:null};p.on('response',async r=>{if(r.url().endsWith('/v1/auth/wa/start')&&r.ok()){try{box.v=await r.json()}catch{}}});return box};
 exports.PASSWORD='Truthful2026';
-/** Registers a NEW customer in the app UI: name, email, password, mobile; ticks the WhatsApp box (the signed fake webhook delivers the
- *  customer's message), then the three consents and "Create account". The email is u<intl>@example.test. */
-exports.login=async(p,phone='0501234567',intl='971501234567',name='مستخدم تجريبي')=>{const start=watchStart(p);
+/** Registers a NEW customer in the app UI. Current flow (24 Dec 2026): Welcome -> "إنشاء حساب جديد" ->
+ *  name, email, password only (no phone/WhatsApp step on this screen; consents are recorded on create).
+ *  The phone argument is kept for call-site compatibility and only seeds the email u<intl>@example.test. */
+exports.login=async(p,phone='0501234567',intl='971501234567',name='مستخدم تجريبي')=>{
   await p.goto(APP+'/');await p.waitForTimeout(2500);
-  await p.getByText('إنشاء حساب',{exact:true}).first().click();await p.waitForTimeout(600);
+  await p.getByRole('button',{name:'إنشاء حساب جديد',exact:true}).first().click();await p.waitForTimeout(600);
   await p.getByPlaceholder('اسمك كما في الهوية').fill(name);
   await p.getByPlaceholder('name@example.com').fill('u'+intl+'@example.test');
-  await p.getByPlaceholder('٨ أحرف على الأقل، فيها حرف ورقم').fill(exports.PASSWORD);
-  await p.getByPlaceholder('5X XXX XXXX').fill(phone);
-  await p.getByText('تأكيد الرقم عبر واتساب',{exact:true}).first().click();await p.waitForTimeout(2000);
-  await exports.webhook(intl,start.v.code);await p.waitForTimeout(4000); // shows "number confirmed"; consents are recorded on create (regNotice)
-  await p.getByText('إنشاء الحساب',{exact:true}).last().click();await p.waitForTimeout(4000)};
-/** Signs an EXISTING customer in with email + password (registered by login() above). */
+  await p.getByPlaceholder('٨+ أحرف، حرف ورقم').fill(exports.PASSWORD);
+  await p.getByRole('button',{name:'إنشاء الحساب',exact:true}).last().click();await p.waitForTimeout(4000)};
+/** Signs an EXISTING customer in with email + password (registered by login() above).
+ *  Current flow: Welcome -> "لديّ حساب · تسجيل الدخول" -> email + password. */
 exports.signIn=async(p,phone,intl)=>{
   await p.goto(APP+'/');await p.waitForTimeout(2500);
-  await p.getByPlaceholder('name@example.com').fill('u'+intl+'@example.test');await p.getByLabel('كلمة المرور').first().fill(exports.PASSWORD);
-  await p.getByRole('button',{name:'تسجيل الدخول'}).first().click();await p.waitForTimeout(4000)};
+  await p.getByRole('button',{name:'لديّ حساب · تسجيل الدخول',exact:true}).first().click();await p.waitForTimeout(600);
+  await p.getByPlaceholder('name@example.com').fill('u'+intl+'@example.test');await p.getByLabel('كلمة المرور',{exact:true}).first().fill(exports.PASSWORD);
+  await p.getByRole('button',{name:'تسجيل الدخول',exact:true}).first().click();await p.waitForTimeout(4000)};
 /** New Request (chooser): main service, transaction type, applicant; Continue opens the shared request flow at its first step. */
 exports.newRequestUI=async(p,{main='الهوية الإماراتية',action='تجديد الهوية',name='منى العلي',phone='0529990011',notes=''}={})=>{
   await p.getByRole('button',{name:'بدء معاملة'}).first().click();await p.waitForTimeout(1200);

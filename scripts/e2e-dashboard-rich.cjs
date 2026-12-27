@@ -1,9 +1,8 @@
 // Dashboard acceptance (redesigned board): overview, board columns, drag a card to "In progress", card drawer, owner override with a
 // reason, customers and their consents, quick search. LOCAL TEST DATA ONLY (scripts/e2e-run.sh: fresh DB, wrangler dev :8788).
-const fs=require('fs');const {launch,ok,J,owner,webhook,dashLogin,B}=require('./lib.cjs');
+const fs=require('fs');const {launch,ok,J,owner,customerWa,dashLogin,B}=require('./lib.cjs');
 async function customer(phone,name,titles){const intl=phone.slice(1);
- const st=(await J('POST','/v1/auth/wa/start',{phone})).j;await webhook(intl,st.code);
- const tok=(await J('POST','/v1/auth/wa/poll',{phone,challengeId:st.challengeId,pollToken:st.pollToken})).j.accessToken;
+ const tok=await customerWa(phone);
  await J('PATCH','/v1/me',{email:`c${intl.slice(-4)}@example.test`,displayName:name},tok);await J('POST','/v1/consents',{type:'terms',version:'2026-11',accepted:true},tok);
  const ids=[];for(const t of titles){const id=(await J('POST','/v1/requests',{serviceId:'emirates-id',data:{name,title:t}},tok)).j.id;
   await fetch(`${B}/v1/requests/${id}/files`,{method:'PUT',headers:{authorization:'Bearer '+tok,'x-file-name':'p.pdf'},body:fs.readFileSync('doc.pdf')});

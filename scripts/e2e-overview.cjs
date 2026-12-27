@@ -1,11 +1,10 @@
 // Phase 3 acceptance: the owner's home shows operations, documents to review (accept in one click), finance in AED and sales;
 // the request list filters newcomers (visitor); request details never show raw field keys. LOCAL TEST DATA ONLY (scripts/e2e-run.sh).
-const fs=require('fs');const {launch,ok,J,webhook,B,owner,dashLogin}=require('./lib.cjs');
+const fs=require('fs');const {launch,ok,J,customerWa,B,owner,dashLogin}=require('./lib.cjs');
 const shots=process.env.SHOTS||'';
 async function customer(n,status){
  const phone='+9715299900'+n,intl='9715299900'+n;
- const st=(await J('POST','/v1/auth/wa/start',{phone})).j;await webhook(intl,st.code);
- const tok=(await J('POST','/v1/auth/wa/poll',{phone,challengeId:st.challengeId,pollToken:st.pollToken})).j.accessToken;
+ const tok=await customerWa(phone);
  await J('PATCH','/v1/me',{email:`c${n}@example.test`},tok);
  const fields=status?{'applicant-status':status,notes:'اتصلوا بعد الظهر'}:{};
  const rq=(await J('POST','/v1/requests',{serviceId:'residency-individuals',data:{name:'عميل '+n,phone:'05299900'+n,title:{ar:'إصدار إقامة',en:'Issue residency'},fields}},tok)).j.id;
