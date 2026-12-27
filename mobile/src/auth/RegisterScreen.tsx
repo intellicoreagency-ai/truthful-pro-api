@@ -32,6 +32,9 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
   const [errors,setErrors]=useState<{name?:string;email?:string;password?:string}>({});
   const [bioOn,setBioOn]=useState(false);const [bioCan,setBioCan]=useState(false);
   useEffect(()=>{let live=true;void biometricSupported().then(v=>{if(live)setBioCan(v)});return()=>{live=false};},[]);
+  // Google pressed from the register screen reuses this component with mode='complete':
+  // fill any still-empty fields from the verified profile instead of leaving them blank.
+  useEffect(()=>{if(!social)return;const p=socialProfile();if(p.name)setName(v=>v.trim()?v:p.name);if(p.email)setEmail(v=>v.trim()?v:p.email);},[social]);
   const [saveError,setSaveError]=useState('');const [saving,setSaving]=useState(false);
   const clear=(k:keyof typeof errors)=>setErrors(x=>({...x,[k]:undefined}));
 
@@ -77,7 +80,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     <View style={s.form}>
       <RoundedField lang={lang} Text={T} inputFont={inputFont} label={t.name} icon="user" value={name} onChangeText={v=>{setName(v);clear('name');}}
         placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
-      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social||!socialProfile().email}
+      <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social||!email.trim()||email.trim().toLowerCase()!==socialProfile().email.toLowerCase()}
         placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
         error={errors.email}/>
       {<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
