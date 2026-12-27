@@ -2005,6 +2005,21 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await enqueueJourney34(e, { userId: uid, kind: 'appointment_booked', params: { reference: 'APT-1', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' } })
     expect(mailbox.map((m) => m.template?.kind)).toEqual(['verification_code', 'appointment_booked'])
     expect(String(mailbox[1]!.template!.params.appointment_url)).toContain('appointment=')
+    // manual manager send: never "sent" to an unconfirmed address, never a hand-typed link
+    const mgr = await staffToken('manager')
+    const manual = (body: unknown) => asEnv(e, 'POST', `/staff/v1/customers/${uid}/journey-email`, mgr, json(body), { 'content-type': 'application/json' })
+    const apt = { kind: 'appointment_booked', params: { reference: 'APT-2', appointment_day: 'Tuesday 6', appointment_month: 'January 2027', time: '11:00 AM', appointment_url: 'https://evil.example/x' } }
+    await env.DB.prepare('UPDATE users SET email_verified_at=NULL WHERE id=?').bind(uid).run()
+    const refused = await manual(apt)
+    expect(refused.status).toBe(409); expect(await refused.json()).toEqual({ error: 'email_not_confirmed' })
+    await env.DB.prepare('UPDATE users SET email_verified_at=? WHERE id=?').bind(Date.now(), uid).run()
+    mailbox.length = 0
+    const queued = await manual(apt)
+    expect(queued.status).toBe(202)
+    expect(await queued.json()).toMatchObject({ ok: true, status: 'queued', email_confirmed: true })
+    expect(mailbox).toHaveLength(1)
+    expect(JSON.stringify(mailbox[0]!.template!.params)).not.toContain('evil.example')
+    expect(String(mailbox[0]!.template!.params.appointment_url)).toContain('appointment=')
     // step 31 auto-schedules a day after a draft is saved, and is skipped once submitted
     const t = ((await reg.clone().json()) as { accessToken: string }).accessToken
     const id = ((await (await asEnv(e, 'POST', '/v1/requests', t, json({ serviceId: 'emirates-id', data: { name: 'L', title: { ar: 'هوية', en: 'Emirates ID' } } }), { 'content-type': 'application/json' })).json()) as { id: string }).id

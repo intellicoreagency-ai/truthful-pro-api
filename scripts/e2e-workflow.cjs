@@ -1,11 +1,11 @@
 // Browser + API acceptance flow for batch 2 (conflict UI, document rules/override, delivery draft/publish/versions, per-version acknowledgement, cross-customer access). Needs wrangler dev :8788 on a fresh DB with OWNER_PHONE=+971501234567, OWNER_SETUP_KEY=local-owner-setup-key-12345, WA_BUSINESS_NUMBER, WA_APP_SECRET=e2e-secret; doc.pdf and photo.jpg in the cwd.
-const {launch}=require('./lib.cjs');const crypto=require('crypto');const fs=require('fs');
+const {launch,customerWa}=require('./lib.cjs');const crypto=require('crypto');const fs=require('fs');
 const B='http://localhost:8788';
 function unb32(s){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,v=0;const o=[];for(const c of s){v=(v<<5)|A.indexOf(c);bits+=5;if(bits>=8){o.push((v>>>(bits-8))&255);bits-=8}}return Buffer.from(o)}
 function code(secret,off=0){const c=Math.floor(Date.now()/30000)+off;const b=Buffer.alloc(8);b.writeBigUInt64BE(BigInt(c));const h=crypto.createHmac('sha1',unb32(secret)).update(b).digest();const o=h[19]&15;const n=((h[o]&0x7f)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3];return String(n%1000000).padStart(6,'0')}
 const J=(m,p,b,t,extra={})=>fetch(B+p,{method:m,headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{}),...extra},body:b===undefined?undefined:JSON.stringify(b)}).then(async r=>({s:r.status,j:await r.json().catch(()=>({}))}));
 const deliver=async(from,c)=>{const raw=JSON.stringify({entry:[{changes:[{value:{messages:[{from,type:'text',text:{body:c}}]}}]}]});const sig='sha256='+crypto.createHmac('sha256','e2e-secret').update(raw).digest('hex');await fetch(B+'/webhooks/whatsapp',{method:'POST',headers:{'x-hub-signature-256':sig,'content-type':'application/json'},body:raw})};
-async function customer(phone){const st=(await J('POST','/v1/auth/wa/start',{phone})).j;await deliver(phone.replace('+',''),st.code);const t=(await J('POST','/v1/auth/wa/poll',{phone,challengeId:st.challengeId,pollToken:st.pollToken})).j.accessToken;await J('PATCH','/v1/me',{email:`c${phone.slice(-4)}@example.test`},t);return t} // the email is required before submitting
+async function customer(phone){const t=await customerWa(phone);await J('PATCH','/v1/me',{email:`c${phone.slice(-4)}@example.test`},t);return t} // the email is required before submitting
 const ok=(label,cond)=>{console.log((cond?'PASS ':'FAIL ')+label);if(!cond)process.exitCode=1};
 (async()=>{
  // owner enrols (API) and signs in through the UI with the authenticator
@@ -48,8 +48,9 @@ const ok=(label,cond)=>{console.log((cond?'PASS ':'FAIL ')+label);if(!cond)proce
  await p.reload();await p.waitForTimeout(1500);
  // 4. delivery draft is hidden until published
  await p.goto(B+'/#/requests/'+rid);await p.waitForTimeout(1500);
- const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.locator('input[type=file]').first().click()]);await fc.setFiles('doc.pdf');
- await p.getByLabel('وصف الملف').fill('الهوية الإماراتية الجديدة');await p.getByRole('button',{name:'حفظ',exact:true}).nth(0).click();await p.waitForTimeout(1500);
+ const upCard=p.locator('section.card',{has:p.getByRole('heading',{name:'رفع ملف للعميل'})});
+ const [fc]=await Promise.all([p.waitForEvent('filechooser'),upCard.locator('input[type=file]').first().click()]);await fc.setFiles('doc.pdf');
+ await upCard.getByLabel('وصف الملف').fill('الهوية الإماراتية الجديدة');await upCard.getByRole('button',{name:'حفظ',exact:true}).click();await p.waitForTimeout(1500);
  const txt=await p.locator('body').innerText();ok('draft package shown to staff',txt.includes('مسودة (لا يراها العميل)'));
  const c2=(await J('GET',`/v1/requests/${rid}`,undefined,A)).j;ok('draft file NOT visible to the customer',c2.files.every(f=>f.kind==='source'));
  const draftFile=(await J('GET',`/staff/v1/requests/${rid}`,undefined,owner)).j.files.find(f=>f.kind==='final');
@@ -62,8 +63,8 @@ const ok=(label,cond)=>{console.log((cond?'PASS ':'FAIL ')+label);if(!cond)proce
  // 5. each version needs its own acknowledgement
  await J('POST',`/v1/requests/${rid}/acknowledgments`,{deliveryVersion:1},A);
  await p.reload();await p.waitForTimeout(1500);ok('acknowledgement of v1 shown to staff',(await p.locator('body').innerText()).includes('تأكيد الاستلام'));
- const [fc2]=await Promise.all([p.waitForEvent('filechooser'),p.locator('input[type=file]').first().click()]);await fc2.setFiles('photo.jpg');
- await p.getByLabel('وصف الملف').fill('نسخة معدلة');await p.getByRole('button',{name:'حفظ',exact:true}).nth(0).click();await p.waitForTimeout(1200);
+ const [fc2]=await Promise.all([p.waitForEvent('filechooser'),upCard.locator('input[type=file]').first().click()]);await fc2.setFiles('photo.jpg');
+ await upCard.getByLabel('وصف الملف').fill('نسخة معدلة');await upCard.getByRole('button',{name:'حفظ',exact:true}).click();await p.waitForTimeout(1200);
  await p.getByRole('button',{name:'نشر للعميل'}).click();await p.waitForTimeout(1500);
  const c4=(await J('GET',`/v1/requests/${rid}`,undefined,A)).j;
  ok('version 2 published; v1 acknowledgement does not carry over',c4.request.delivery_version===2&&c4.request.acknowledged_version===1);

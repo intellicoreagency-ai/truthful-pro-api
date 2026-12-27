@@ -72,9 +72,12 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
     setBusy(true); setMsg('')
     try {
       await api.journeyEmail(customerId, kind, params)
-      setMsg(ar ? `أُرسل البريد ${step.n} إلى العميل.` : `Email ${step.n} queued for the customer.`)
+      setMsg(ar ? `وُضع البريد ${step.n} في قائمة الإرسال إلى بريد العميل المؤكّد.` : `Email ${step.n} queued for the customer's confirmed email address.`)
     } catch (e) {
-      setMsg((ar ? 'تعذّر الإرسال: ' : 'Could not send: ') + (e instanceof Error ? e.message : 'error'))
+      const m = e instanceof Error ? e.message : 'error'
+      setMsg(m.includes('email_not_confirmed')
+        ? (ar ? 'لم يُرسل: بريد العميل غير مؤكّد بعد، فلن يصله البريد. اطلب منه تأكيد بريده أولًا.' : 'Not sent: the customer has not confirmed their email address yet, so this email would not reach them. Ask them to confirm it first.')
+        : (ar ? 'تعذّر الإرسال: ' : 'Could not send: ') + m)
     } finally { setBusy(false) }
   }
   return (
