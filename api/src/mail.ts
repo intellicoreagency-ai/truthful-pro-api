@@ -260,7 +260,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const rtitle = String((RTL.has(lang) ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const C = COPY[lang], iv = C.invoice
   const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
-  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: aed, invoice_id: docId }).params, invoice_number: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
+  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: aed, invoice_id: docId }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
   if (reminder) {
     const r = C.reminder
     return {
@@ -342,7 +342,7 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const rtitle = String((ar ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const money = await journeyMoney(env, kind, requestId)
   const { params, missing } = buildJourneyParams(env, kind, {
-    request_id: requestId, reference: ref8, documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'),
+    request_id: requestId, reference: ref8, request_ref: ref8, documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'),
     request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), ...money, ...given,
   })
   if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
