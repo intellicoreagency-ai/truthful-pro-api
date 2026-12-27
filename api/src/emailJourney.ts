@@ -1,4 +1,4 @@
-// Truthful email journey: 34 steps x 6 languages = 204 active Brevo templates (IDs 679-882).
+// Truthful email journey: 36 steps x 6 languages = 216 active Brevo templates (IDs 679-894).
 // Template order inside each step is ar, en, fr, ru, zh, ur (the upload manifest order).
 export const EMAIL_LANGS = ['ar', 'en', 'fr', 'ru', 'zh', 'ur'] as const
 export type EmailLang = (typeof EMAIL_LANGS)[number]
@@ -38,6 +38,9 @@ export const EMAIL_JOURNEY = [
   { n: 32, kind: 'book_appointment', params: ['booking_url'] },
   { n: 33, kind: 'followup_completed', params: ['followup_help_url', 'followup_yes_url', 'request_url'] },
   { n: 34, kind: 'thank_you', params: ['booking_url', 'new_request_url'] },
+  // Government-fee receipt: 35 only after the customer uploads/reports it; 36 only after staff verify it.
+  { n: 35, kind: 'gov_receipt_verifying', params: ['amount', 'reference', 'request_url', 'stage_name', 'transaction_name'] },
+  { n: 36, kind: 'gov_receipt_verified', params: ['amount', 'reference', 'request_url', 'stage_name', 'transaction_name'] },
 ] as const
 
 export type JourneyKind34 = (typeof EMAIL_JOURNEY)[number]['kind']
@@ -46,7 +49,7 @@ export const isJourneyKind = (v: unknown): v is JourneyKind34 =>
   typeof v === 'string' && (JOURNEY_KINDS as string[]).includes(v)
 
 /** Brevo template id: EMAIL_TEMPLATES JSON override first (client language, then ar, then en),
- *  otherwise the built-in 679-882 map. enabled=false (EMAIL_JOURNEY_TEMPLATES=off) forces the
+ *  otherwise the built-in 679-894 map. enabled=false (EMAIL_JOURNEY_TEMPLATES=off) forces the
  *  built-in HTML fallback in mail.ts — the one-switch rollback. */
 export function journeyTemplateId(overrideJson: string | undefined, kind: JourneyKind34, lang?: string, enabled = true): number {
   if (!enabled) return NaN
@@ -153,4 +156,6 @@ export const JOURNEY_LABELS: Record<JourneyKind34, [string, string]> = {
   book_appointment: ['احجز موعدًا', 'Book an appointment'],
   followup_completed: ['هل اكتملت معاملتك؟', 'Has your transaction completed?'],
   thank_you: ['سعدنا بخدمتك', 'Glad to serve you'],
+  gov_receipt_verifying: ['وصل الرسوم قيد التأكد', 'Government-fee receipt being verified'],
+  gov_receipt_verified: ['تم التأكد من وصل الرسوم', 'Government-fee receipt verified'],
 }
