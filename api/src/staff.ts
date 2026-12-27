@@ -1625,15 +1625,23 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
   const uid = c.req.param('uid')
   const b = await jsonBody(c)
   if (!isUuid(uid) || !isJourneyKind(b?.kind)) return c.json({ error: 'invalid_request' }, 400)
-  const u = await c.env.DB.prepare('SELECT id FROM users WHERE id=? AND deleted_at IS NULL').bind(uid).first()
+  const u = await c.env.DB.prepare('SELECT id,email_enc,email_verified_at FROM users WHERE id=? AND deleted_at IS NULL').bind(uid)
+    .first<{ id: string; email_enc: string | null; email_verified_at: number | null }>()
   if (!u) return c.json({ error: 'not_found' }, 404)
+  // Never report "sent" for an address that cannot receive it: journey mail (steps 01-03
+  // excepted, and those are not manual sends) is delivered to a confirmed address only.
+  const preConfirm = b.kind === 'welcome' || b.kind === 'confirm_email' || b.kind === 'confirm_reminder'
+  if (!preConfirm && (!u.email_enc || !u.email_verified_at)) return c.json({ error: 'email_not_confirmed' }, 409)
   const params: Record<string, string | boolean> = {}
-  if (b?.params && typeof b.params === 'object') for (const [k, v] of Object.entries(b.params as Record<string, unknown>)) if (typeof v === 'string' || typeof v === 'boolean') params[k] = v
+  // Hand-typed links are refused: button URLs are derived server-side from the customer's
+  // own request/appointment/inquiry id (buildJourneyParams), never taken from the manager.
+  if (b?.params && typeof b.params === 'object') for (const [k, v] of Object.entries(b.params as Record<string, unknown>))
+    if ((typeof v === 'string' || typeof v === 'boolean') && !k.endsWith('_url')) params[k] = v
   try {
     await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
   } catch (e) { return c.json({ error: e instanceof Error ? e.message : 'invalid_request' }, 400) }
   await audit(c, 'email.journey_queue', null, { userId: uid, kind: b.kind, by: c.get('staffId') })
-  return c.json({ ok: true, kind: b.kind }, 202)
+  return c.json({ ok: true, kind: b.kind, status: 'queued', email_confirmed: !!u.email_verified_at }, 202)
 })
 
 staff.route('/', guarded)
