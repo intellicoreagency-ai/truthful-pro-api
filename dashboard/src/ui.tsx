@@ -7,18 +7,36 @@ export function Badge({ status }: { status: Status }) {
   return <span className={`badge b-${status}`}>{STATUS_LABEL[status][lang]}</span>
 }
 
-/** Runs `load` on mount and whenever `deps` change; exposes reload. Ignores stale responses. */
-export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
+/**
+ * Runs `load` on mount and whenever `deps` change; exposes reload. Ignores stale responses.
+ * With `refreshMs`, live operational screens also refresh in the background at that interval and
+ * whenever the tab regains focus/visibility. A background refresh never blanks the screen: it
+ * keeps the last good data (and any form state around it) and a transient failure keeps showing it.
+ */
+export function useAsync<T>(load: () => Promise<T>, deps: unknown[], opts?: { refreshMs?: number }) {
   const [state, set] = useState<{ data?: T; error?: unknown; loading: boolean }>({ loading: true })
   const seq = useRef(0)
-  const run = useCallback(() => {
+  const run = useCallback((background = false) => {
     const n = ++seq.current
-    set((s) => ({ ...s, loading: true }))
-    load().then((data) => { if (n === seq.current) set({ data, loading: false }) }, (error) => { if (n === seq.current) set({ error, loading: false }) })
+    if (!background) set((s) => ({ ...s, loading: true }))
+    load().then(
+      (data) => { if (n === seq.current) set({ data, loading: false }) },
+      (error) => { if (n === seq.current) set((s) => (background && s.data !== undefined ? { ...s, loading: false } : { error, loading: false })) },
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   useEffect(() => { run() }, [run])
-  return { ...state, reload: run }
+  const refreshMs = opts?.refreshMs
+  useEffect(() => {
+    if (!refreshMs) return
+    const tick = () => { if (document.visibilityState === 'visible') run(true) }
+    const timer = window.setInterval(tick, refreshMs)
+    window.addEventListener('focus', tick)
+    document.addEventListener('visibilitychange', tick)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick) }
+  }, [run, refreshMs])
+  const reload = useCallback(() => run(false), [run])
+  return { ...state, reload }
 }
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {

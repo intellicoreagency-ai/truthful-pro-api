@@ -15,7 +15,7 @@ export function Requests({ params, go, role }: { params: URLSearchParams; go: (h
   useEffect(() => { setStatus(params.get('status') ?? ''); setAssignee(params.get('assignee') ?? ''); setApplicant(params.get('applicant') ?? ''); setQ(params.get('q') ?? ''); setDq(params.get('q') ?? '') }, [params])
   useEffect(() => { const h = setTimeout(() => setDq(q), 300); return () => clearTimeout(h) }, [q])
   const pick = (v: 'list' | 'board') => { setView(v); try { localStorage.setItem('tp.view', v) } catch { /* */ } }
-  const { data, loading, error } = useAsync(() => (view === 'board' ? Promise.resolve([] as ListItem[]) : api.requests({ status, assignee, applicant, q: dq })), [status, assignee, applicant, dq, view])
+  const { data, loading, error } = useAsync(() => (view === 'board' ? Promise.resolve([] as ListItem[]) : api.requests({ status, assignee, applicant, q: dq })), [status, assignee, applicant, dq, view], { refreshMs: 30000 })
   const statuses = STATUSES.filter((s) => s !== 'draft')
   if (view === 'board') return <Board role={role} initialQ={q} initialAssignee={assignee} onList={() => pick('list')} />
   return (

@@ -232,14 +232,14 @@ export default function App() {
      try{const u=await me();applyServerName(u.user.display_name);setSignedIn(true);if(u.user.email_set===false)setNeedsEmail(true);setPage(p=>p==='welcome'?'home':p);void syncNow()}catch{/* offline: stay on welcome; session kept */}
    })();
  },[]);
- // Keep what the team does (status, requested documents, delivery files) fresh: on opening My Requests, when the app returns to the foreground, and about every minute while My Requests is open.
+ // Keep what the team does (status, requested documents, delivery files) fresh: on opening My Requests, when the app returns to the foreground, and about every 30 seconds while My Requests is open.
  React.useEffect(()=>{
    if(!signedIn)return;
    const sub=AppState.addEventListener('change',st=>{if(st==='active')void syncNow()});
    let timer:ReturnType<typeof setInterval>|undefined;
    if(page==='requests'||page==='profile'||page==='home'){
      if(page!=='home')void syncNow();
-     timer=setInterval(()=>{if(AppState.currentState==='active')void syncNow()},60000);
+     timer=setInterval(()=>{if(AppState.currentState==='active')void syncNow()},30000);
    }
    return()=>{sub.remove();if(timer)clearInterval(timer)};
  // eslint-disable-next-line react-hooks/exhaustive-deps
