@@ -14,7 +14,6 @@ import { Card, Field, shortId } from './ui'
  * real events (draft saved, receipt acknowledged) — this panel is the manual path.
  */
 export const JOURNEY_STEPS = [
-  { n: 6, kind: 'verification_code', ar: 'رمز التحقق', en: 'Verification code', fields: ['code'] },
   { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
   { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'time'] },
   { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference'] },
@@ -48,7 +47,6 @@ export function journeyParams(kind: string, values: Record<string, string>, requ
   const linkKey = kind.startsWith('appointment') ? 'appointment_id' : kind.startsWith('inquiry') ? 'inquiry_id' : kind.startsWith('consultation') ? 'consultation_id' : null
   if (linkKey && params.reference) params[linkKey] = params.reference
   const missing = (step?.fields ?? []).filter((f) => !params[f])
-  if (kind === 'verification_code' && params.code && !/^[A-Za-z0-9-]{4,12}$/.test(params.code)) missing.push('code')
   return { params, missing }
 }
 
@@ -81,7 +79,7 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
     } finally { setBusy(false) }
   }
   return (
-    <Card title={ar ? 'إرسال بريد من رحلة العميل (٦، ٢٤–٣٤)' : 'Send a journey email (6, 24–34)'}>
+    <Card title={ar ? 'إرسال بريد من رحلة العميل (٢٤–٣٤)' : 'Send a journey email (24–34)'}>
       <p className="muted small">{ar
         ? 'للمواعيد والاستفسارات والاستشارات وغيرها مما لا حدث تلقائي له في التطبيق. يصل البريد فقط إلى بريد مؤكّد.'
         : 'For appointments, inquiries, consultations and other steps with no automatic in-app event. Delivered only to a confirmed email address.'}</p>
@@ -100,7 +98,7 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
       )}
       {step.fields.map((f) => (
         <Field key={f} label={FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f}>
-          <input value={values[f] ?? ''} dir={f === 'code' || f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
+          <input value={values[f] ?? ''} dir={f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
             type={f === 'saved_date' ? 'date' : 'text'}
             onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />
         </Field>

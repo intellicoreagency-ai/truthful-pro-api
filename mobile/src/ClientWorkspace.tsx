@@ -58,7 +58,7 @@ export function ClientWorkspace({lang,onLanguage,onFocusChange,records,save,onSt
  else if(current&&tab==='files')
    layer=<RequestFilesScreen lang={lang} r={current} busy={busy} message={message} onBack={()=>setTab('detail')} onView={viewFile(current)} onSave={saveFile(current)}/>;
  else if(current)
-   layer=<TransactionDetailsScreen lang={lang} request={current} busy={busy} message={message}
+   layer=<TransactionDetailsScreen lang={lang} focusSection={initialSection} request={current} busy={busy} message={message}
      onBack={()=>setSelected(null)}
      onRefresh={demo?undefined:onRefresh}
      onUpdated={fresh=>{try{update(fresh)}catch{/* storage full: keep showing the saved copy */}}}
