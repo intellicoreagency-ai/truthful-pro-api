@@ -305,7 +305,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const C = COPY[lang], iv = C.invoice
   const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
   const plain = (d.total_fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: plain, transaction_name: rtitle, invoice_id: docId, request_id: d.request_id }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '' }
+  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: plain, transaction_name: rtitle, invoice_id: docId, request_id: d.request_id }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: !!d.is_test }
   if (reminder) {
     const r = C.reminder
     return {
