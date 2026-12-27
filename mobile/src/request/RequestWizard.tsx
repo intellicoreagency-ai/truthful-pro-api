@@ -26,6 +26,7 @@ import {isBusiness,rank,tileName,visibleUploadDocs,withCoreDocs} from './coreDoc
 import {feeForCase,priceFor,quoteOnlyFor} from '../servicePrices';
 import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
+import {BirthDatePicker} from './BirthDatePicker';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
 
@@ -64,7 +65,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const phoneOk=!!toE164(phone);
   const valid=step===1?!!name.trim()&&phoneOk&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id]&&!files[d.id].rejected)&&namesDistinct:step===3?accepted:true;
   /** Plain-language reason the step cannot continue yet (new). */
-  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('أدخل تاريخ ميلاد صحيحاً بصيغة YYYY-MM-DD.','Enter a valid date of birth as YYYY-MM-DD.'):'')
+  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('اختر تاريخ ميلاد صحيحًا.','Choose a valid date of birth.'):'')
     :step===2?(!namesDistinct?tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.'):(()=>{const n=required.filter(d=>d.field?!fields[d.id]?.trim():(!files[d.id]||!!files[d.id].rejected)).length;return n?(ar?`بقي ${digit(n,lang)} من المطلوب.`:LEFT[lang]?.(n)??`${n} required item${n===1?'':'s'} left.`):''})())
     :step===3&&!accepted?tx('أكّد صحة البيانات ووافق على الشروط للمتابعة.','Confirm your details and accept the terms to continue.'):'';
 
@@ -126,8 +127,8 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
       {hasAgeRule&&<>
-        <GlassField lang={lang} label={tx('تاريخ ميلاد المكفول (YYYY-MM-DD)','Sponsored person date of birth (YYYY-MM-DD)')} accessibilityLabel={tx('تاريخ ميلاد المكفول','Sponsored person date of birth')}
-          placeholder="YYYY-MM-DD" value={fields['applicant-dob']??''} onChangeText={value=>setFields(a=>({...a,'applicant-dob':value}))}/>
+        <BirthDatePicker lang={lang} label={tx('تاريخ ميلاد المكفول','Sponsored person date of birth')}
+          value={fields['applicant-dob']??''} onChange={value=>setFields(a=>({...a,'applicant-dob':value}))}/>
         <Txt lang={lang} style={g.meta}>{tx('يُطلب الفحص الطبي لمن أتم ١٨ سنة فقط.','Medical fitness is required for applicants aged 18 or above.')}</Txt>
       </>}
     </GlassCard>}
