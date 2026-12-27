@@ -14,7 +14,6 @@ import { Card, Field, shortId } from './ui'
  * real events (draft saved, receipt acknowledged) — this panel is the manual path.
  */
 export const JOURNEY_STEPS = [
-  { n: 6, kind: 'verification_code', ar: 'رمز التحقق', en: 'Verification code', fields: ['code'] },
   { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
   { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'time'] },
   { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference'] },

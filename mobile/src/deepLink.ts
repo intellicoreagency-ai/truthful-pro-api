@@ -29,7 +29,7 @@ export function parseDeepLink(url: string | null | undefined): DeepLinkTarget | 
   }
   const p = new URLSearchParams(q)
   const requestId = id(p.get('request'))
-  const section: DeepLinkSection = flag(p, 'documents') || flag(p, 'checklist') && !requestId ? 'documents'
+  const section: DeepLinkSection = flag(p, 'documents') || (flag(p, 'checklist') && !requestId) ? 'documents'
     : flag(p, 'quote') ? 'finance'
     : flag(p, 'review') ? 'review'
     : flag(p, 'renewal') ? 'renewal'
