@@ -79,7 +79,7 @@ const fonts={
 const font=(lang:Language,bold:boolean)=>fontFor(lang,bold?'700':'500');
 const emptyDraft:RequestDraft={name:'',phone:'',files:{},fields:{}};
 const keyFor=(serviceId:string,actionId:string)=>serviceId+'/'+actionId;
-const officialLogo=require('./assets/brand/truthful_official_logo.jpg');
+const officialLogo=require('./assets/brand/truthful_official_logo.png');
 // REJECTED_ASSET_QUARANTINE: no legacy service banner image is approved.
 // Use a text-first warm espresso surface until each new unique banner is approved.
 // The owner-approved asset registry is installed separately from 49 verified WebP cut-outs.
