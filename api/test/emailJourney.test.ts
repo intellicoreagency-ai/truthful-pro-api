@@ -27,19 +27,25 @@ describe('email journey 36x6 mapping', () => {
     for (const s of EMAIL_JOURNEY) {
       const { params, missing } = buildJourneyParams({}, s.kind, {
         request_id: 'req-1', confirm_url: 'https://x/confirm', code: '123456',
-        new_email: 'a@b.co', gov_payment_url: 'https://pay.gov.ae/x',
+        new_email: 'a@b.co', gov_payment_url: 'https://pay.gov.ae/x', amount: '500.00',
+        reference: 'REQ-1', transaction_name: 'Dummy transaction', documents: 'Passport',
+        expiry_date: '2027-01-01', appointment_day: 'Monday', appointment_month: 'January',
+        time: '10:00', saved_date: '2026-12-27', stage_name: 'Government fees',
       })
       expect(missing, s.kind).toEqual([])
       for (const p of s.params) expect(params[p], `${s.kind}.${p}`).toBeTruthy()
     }
-    const { params } = buildJourneyParams({}, 'documents_needed', { request_id: 'req-1' })
+    const { params } = buildJourneyParams({}, 'documents_needed', { request_id: 'req-1', documents: 'Passport' })
     expect(String(params.documents_url)).toContain('request=req-1')
     expect(String(params.documents_url)).toContain('documents=1')
   })
   it('reports event-only params instead of inventing them', () => {
-    expect(buildJourneyParams({}, 'government_fees', { request_id: 'r' }).missing).toEqual(['gov_payment_url'])
+    expect(buildJourneyParams({}, 'government_fees', { request_id: 'r' }).missing).toEqual(['amount', 'gov_payment_url', 'reference', 'transaction_name'])
     expect(buildJourneyParams({}, 'password_reset').missing).toEqual(['code'])
     expect(buildJourneyParams({}, 'confirm_email').missing).toEqual(['confirm_url'])
+    expect(buildJourneyParams({}, 'payment_received', { request_id: 'r' }).missing).toEqual(['amount', 'reference', 'transaction_name'])
+    expect(buildJourneyParams({}, 'renewal_reminder', { request_id: 'r' }).missing).toEqual(['expiry_date', 'reference', 'transaction_name'])
+    expect(buildJourneyParams({}, 'appointment_booked', {}).missing).toEqual(['appointment_day', 'appointment_month', 'reference', 'time'])
   })
   it('validates kinds', () => {
     expect(isJourneyKind('appointment_booked')).toBe(true)
