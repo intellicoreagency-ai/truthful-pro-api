@@ -14,11 +14,17 @@ const key='truthful-client-workspace-v1';
 const db=()=>new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('truthful-client-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 export function readRequests():ClientRequest[]{try{const raw=Platform.OS==='web'?localStorage.getItem(key):new File(Paths.document,key+'.json').textSync();if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.files)&&Array.isArray(r.events)&&r.money).map(migrateLegacyAction):[]}catch{return []}}
 export function writeRequests(r:ClientRequest[]){if(Platform.OS==='web')localStorage.setItem(key,JSON.stringify(r));else new File(Paths.document,key+'.json').writeSync(JSON.stringify(r));}
-async function storeBytes(id:string,blob:Blob){const d=await db();try{await new Promise<void>((res,rej)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
+/** In-memory copy of recently picked files. IndexedDB can be unavailable or fail on some
+ *  Android Chrome setups (quota, blocked storage); without this the picked photo is lost and
+ *  the slot only says "upload failed". The memory copy covers check + upload in this session;
+ *  IndexedDB remains the durable copy when it works. */
+const memoryBytes=new Map<string,Blob>();
+function rememberBytes(id:string,blob:Blob){memoryBytes.set(id,blob);while(memoryBytes.size>20)memoryBytes.delete(memoryBytes.keys().next().value as string)}
+async function storeBytes(id:string,blob:Blob){rememberBytes(id,blob);try{const d=await db();try{await new Promise<void>((res,rej)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}catch{/* memory copy above still serves this session */}}
 /** Deletes stored attachment bytes no saved request references (removed attachments, abandoned drafts, demo files).
  *  Call only at startup, before any unsaved in-memory draft holds new files. */
 export async function pruneOrphanFiles(records:ClientRequest[]){const keep=new Set(records.flatMap(r=>r.files.map(f=>f.id)));if(Platform.OS!=='web'){for(const item of new Directory(Paths.document).list()){if(item instanceof File&&/^([a-z0-9]+-[a-z0-9]{1,7}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(item.name)&&!keep.has(item.name)){try{item.delete()}catch{}}}return}const d=await db();try{await new Promise<void>((res,rej)=>{const t=d.transaction('files','readwrite');const store=t.objectStore('files');const r=store.getAllKeys();r.onsuccess=()=>{for(const k of r.result)if(!keep.has(String(k)))store.delete(k)};t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
-async function getLocalBytes(f:ClientFile):Promise<Blob>{if(Platform.OS!=='web'){const bytes=await new File(Paths.document,f.id).bytes();return new Blob([new Uint8Array(bytes)],{type:f.mime})}const d=await db();try{return await new Promise<Blob>((res,rej)=>{const t=d.transaction('files','readonly');const r=t.objectStore('files').get(f.id);r.onsuccess=()=>r.result?res(r.result):rej(Error('missing'));r.onerror=()=>rej(r.error)})}finally{d.close()}}
+async function getLocalBytes(f:ClientFile):Promise<Blob>{const kept=memoryBytes.get(f.id);if(kept)return kept;if(Platform.OS!=='web'){const bytes=await new File(Paths.document,f.id).bytes();return new Blob([new Uint8Array(bytes)],{type:f.mime})}const d=await db();try{return await new Promise<Blob>((res,rej)=>{const t=d.transaction('files','readonly');const r=t.objectStore('files').get(f.id);r.onsuccess=()=>r.result?res(r.result):rej(Error('missing'));r.onerror=()=>rej(r.error)})}finally{d.close()}}
 /** Local copy first; falls back to the encrypted server copy (e.g. a request made on another device). */
 export async function getBytes(f:ClientFile):Promise<Blob>{try{return await getLocalBytes(f)}catch(e){if(f.remoteId&&hasSession())return await downloadRemote(f.remoteId);throw e}}
 /** Native JPEG re-encode (ImageManipulator): cap the long side, save at `quality` to cache. */
@@ -71,7 +77,12 @@ async function savePickedFile(uri:string,name:string,declaredMime:string,label:C
   let fileName=name;
   let mimeOverride='';
   const ext=name.split('.').pop()?.toLowerCase();
-  const imageMime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':null;
+  // Gallery picks on Android often arrive with no extension (or a non-standard image/jpg):
+  // trust the declared image type then, and give the file the matching extension. The byte
+  // signature is still verified below, so a disguised file is refused exactly as before.
+  const declared=declaredMime==='image/jpg'?'image/jpeg':declaredMime;
+  const imageMime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':declared==='image/jpeg'||declared==='image/png'?declared:null;
+  if(imageMime&&ext!=='jpg'&&ext!=='jpeg'&&ext!=='png')fileName=name.replace(/\.[^.]*$/,'')+(imageMime==='image/png'?'.png':'.jpg');
   // Signature first, before any re-encode, so a disguised file is refused as before.
   const head=blob?new Uint8Array(await blob.slice(0,8).arrayBuffer()):new Uint8Array((await source!.bytes()).slice(0,8));
   if(imageMime)validateFileSignature(imageMime,head);
@@ -96,7 +107,7 @@ async function savePickedFile(uri:string,name:string,declaredMime:string,label:C
     }
   }
   const size=blob?.size??source!.size;
-  const mime=validateFile(fileName,mimeOverride||declaredMime,size);
+  const mime=validateFile(fileName,mimeOverride||declared,size);
   const bytes=blob?new Uint8Array(await blob.slice(0,8).arrayBuffer()):new Uint8Array((await source!.bytes()).slice(0,8));
   validateFileSignature(mime,bytes);
   if(blob)await storeBytes(id,blob);else source!.copy(new File(Paths.document,id));

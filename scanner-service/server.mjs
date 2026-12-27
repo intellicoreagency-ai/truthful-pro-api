@@ -39,12 +39,23 @@ export function scanWithClamd(bytes, host = CLAMD_HOST, port = CLAMD_PORT) {
 
 const run = promisify(execFile)
 const tool = (cmd, args) => run(cmd, args, { timeout: 25000, maxBuffer: 4 * 1024 * 1024 }).then((r) => r.stdout, () => '')
+/** OCR one image. A phone photo of a passport (glare, borders, the MRZ strip) often defeats
+ *  tesseract's default page segmentation, so read as a uniform block first (--psm 6), and when
+ *  that yields little, also as sparse text (--psm 11, finds the MRZ and headings anywhere) and
+ *  combine both readings for the type check. */
+async function ocr(file) {
+  const block = await tool('tesseract', [file, '-', '-l', 'ara+eng', '--psm', '6'])
+  if (block.replace(/\s/g, '').length >= 120) return block
+  const sparse = await tool('tesseract', [file, '-', '-l', 'ara+eng', '--psm', '11'])
+  return sparse.trim() ? block + '\n' + sparse : block
+}
 /** Text inside a document: the PDF's own text layer first; scanned PDFs (little text) and images go through OCR. */
 export async function readText(bytes) {
   const dir = await mkdtemp(join(tmpdir(), 'inspect-'))
   try {
     const isPdf = bytes.subarray(0, 5).toString('latin1') === '%PDF-'
-    const file = join(dir, isPdf ? 'in.pdf' : 'in.img')
+    const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+    const file = join(dir, isPdf ? 'in.pdf' : isPng ? 'in.png' : 'in.jpg')
     await writeFile(file, bytes, { mode: 0o600 })
     let text = ''
     if (isPdf) {
@@ -52,9 +63,9 @@ export async function readText(bytes) {
       if (text.replace(/\s/g, '').length < 40) { // scanned: render the first page and read it
         await tool('pdftoppm', ['-r', '200', '-f', '1', '-l', '1', '-png', file, join(dir, 'page')])
         const page = (await readdir(dir)).find((f) => f.startsWith('page') && f.endsWith('.png'))
-        if (page) text = await tool('tesseract', [join(dir, page), '-', '-l', 'ara+eng'])
+        if (page) text = await ocr(join(dir, page))
       }
-    } else text = await tool('tesseract', [file, '-', '-l', 'ara+eng'])
+    } else text = await ocr(file)
     return text.slice(0, 20000)
   } finally { await rm(dir, { recursive: true, force: true }) }
 }
