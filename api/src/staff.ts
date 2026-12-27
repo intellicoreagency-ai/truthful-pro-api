@@ -1204,7 +1204,7 @@ guarded.post('/payments/:pid/approve', roles(...FIN), async (c) => {
     return c.json({ error: now?.status === 'rejected' ? 'rejected' : 'not_pending' }, 409)
   }
   const rc = await ensureReceipt(c, p.id, r.id, reqMeta(r), p)
-  await enqueueJourneyEmail(c.env, r.id, 'payment_received', `${r.id}:payment:${p.id}`).catch(() => null) // 17
+  await enqueueJourneyEmail(c.env, r.id, 'payment_received', `${r.id}:payment:${p.id}`, 0, { amount: (p.amount_fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }).catch(() => null) // 17
   await visibleEvent(c, r.id, `تم اعتماد دفعتك — إيصال ${rc?.number ?? ''} (نسخة تجريبية)`, `Your payment was verified — receipt ${rc?.number ?? ''} (test copy)`)
   await audit(c, 'finance.payment_approved', null, { requestId: r.id, paymentId: p.id, by: c.get('staffId') })
   return c.json({ ok: true, duplicate: false, receipt: rc?.number ?? null })
