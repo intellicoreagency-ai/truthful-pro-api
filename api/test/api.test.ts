@@ -312,6 +312,36 @@ describe('whatsapp verification (free, user-initiated)', () => {
     return await r.json() as { status?: string; accessToken?: string; error?: string }
   }
 
+  it('replies to a document sent in chat with in-app upload guidance and saves nothing', async () => {
+    const before = waReplies.length
+    const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: '971521120099', type: 'document', document: { id: 'x', filename: 'dummy.pdf' } }] } }] }] })
+    const orig = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.startsWith('https://graph.facebook.com/')) { waReplies.push(JSON.parse(String(init?.body)).text.body as string); return new Response('{}', { status: 200 }) }
+      return orig(input as RequestInfo, init)
+    }) as typeof fetch
+    try {
+      const r = await fetchWa('/webhooks/whatsapp', { method: 'POST', headers: { 'x-hub-signature-256': await sign(raw), 'content-type': 'application/json' }, body: raw })
+      expect(r.status).toBe(200)
+    } finally { globalThis.fetch = orig }
+    await new Promise((res) => setTimeout(res, 50))
+    expect(waReplies.length).toBe(before + 1)
+    expect(waReplies[waReplies.length - 1]).toContain('لا نستقبل المستندات في محادثة واتساب')
+    expect(waReplies[waReplies.length - 1]).toContain('https://app.truthfulclearance.com/')
+  })
+  it('serves the public WhatsApp return page and reports whatsappReplies in health', async () => {
+    const page = await fetchWa('/v1/whatsapp/return', { method: 'GET' })
+    expect(page.status).toBe(200)
+    const html = await page.text()
+    expect(html).toContain('truthfulpro://wa-return')
+    expect(html).toContain('https://app.truthfulclearance.com/')
+    const health = await (await fetchWa('/health', { method: 'GET' })).json() as { whatsappReplies: boolean }
+    expect(health.whatsappReplies).toBe(true)
+    const bare = { ...waEnv(), WA_TOKEN: undefined } as Env
+    const health2 = await (await fetchWa('/health', { method: 'GET' }, bare)).json() as { whatsappReplies: boolean }
+    expect(health2.whatsappReplies).toBe(false)
+  })
   it('is unavailable until the business number is configured', async () => {
     const bare = { ...env, WA_BUSINESS_NUMBER: undefined } as Env // ignore anything in a local .dev.vars
     const r = await app.fetch(new Request('https://api.test/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.2.0.1' }, body: JSON.stringify({ phone: '+971521120001' }) }), bare)
@@ -393,7 +423,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
     expect(p.status).toBe('code_required'); expect(p.accessToken).toBeUndefined()
     expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before) // nothing created yet
     const reply = waReplies[waReplies.length - 1]!
-    expect(reply).toContain('truthfulpro://wa-return'); expect(reply).toContain('https://app.truthfulclearance.com')
+    expect(reply).toContain('/v1/whatsapp/return'); expect(reply).not.toContain('truthfulpro://')
     expect(reply).not.toMatch(/TP-|token/i)
     const code = replyCodes.get('971521120020')!
     const wrong = code === '000000' ? '111111' : '000000'
