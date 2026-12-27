@@ -2843,6 +2843,9 @@ describe('Google sign-in', () => {
     expect(me.user).toMatchObject({ display_name: 'New Person', email_set: true, email_verified: true })
     const again = await (await social(await idToken({ email: 'new.person@example.com', email_verified: true }, 'g-direct'))).json() as { status: string; isNewUser: boolean }
     expect(again).toMatchObject({ status: 'signed_in', isNewUser: false })
+    // password set in the complete step after Google must work for email sign-in afterwards
+    expect((await call('POST', '/v1/me/password', { token: first.accessToken, body: { password: 'GooglePass2026' } })).status).toBe(200)
+    expect((await call('POST', '/v1/auth/login', { body: { email: 'new.person@example.com', password: 'GooglePass2026' } })).status).toBe(200)
   })
   it('an unverified email claim never creates or takes an account', async () => {
     const r = await (await social(await idToken({ email: 'x@example.com', email_verified: false }, 'g-unv'))).json() as { status: string }
