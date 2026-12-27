@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Decode the new Truthful logo (approved 2026-12-27, transparent background — no white plate
- * except the iOS app icon, which must be opaque) over the old binary assets.
+ * Decode the Truthful logo (old circular gold logo restored 2026-12-27: circle only,
+ * transparent around it, black only inside the circle; iOS app icon opaque on black
+ * because App Store forbids alpha) over the previous binary assets.
  *
  * Why: binary files cannot be pushed through the GitHub connector (UTF-8 only),
  * so — like mobile/public/email/*.b64.* — each new logo binary is stored as

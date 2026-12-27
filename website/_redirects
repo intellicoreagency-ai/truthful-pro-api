@@ -3,7 +3,7 @@
 /ar/articles/uae-residency-emirates-id-guide /ar/articles/uae-tax-vat-registration-basics 301
 /ar/articles/uae-residency-emirates-id-guide/ /ar/articles/uae-tax-vat-registration-basics 301
 
-# New Truthful logo (2026-12-27): the Framer-export HTML references the old logo by hashed
+# Truthful logo (old circular gold logo restored 2026-12-27): the Framer-export HTML references the old logo by hashed
 # filename in 60+ pages, and binary files cannot be replaced through the GitHub connector,
 # so rewrite those URLs to the new logo. /logo.svg is a text file (embedded PNG).
 # og:image needs a raster for social scrapers, so it redirects to the decoded PNG hosted
