@@ -28,7 +28,7 @@ const PRICING = PRICING_JSON as Record<string, Pricing>
 
 export function FinanceCard({ requestId, role, setPreview, priceKey }: { requestId: string; role: Role; setPreview: (p: { url: string; mime: string; name: string }) => void; priceKey?: string }) {
   const { t, lang, fmt } = useI18n()
-  const { data: f, reload } = useAsync(() => api.finance(requestId), [requestId])
+  const { data: f, reload } = useAsync(() => api.finance(requestId), [requestId], { refreshMs: 30000 })
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [lines, setLines] = useState<{ kind: QuoteLine['kind']; ar: string; en: string; amount: string }[]>([{ kind: 'service_fee', ar: '', en: '', amount: '' }])
   const [payAmt, setPayAmt] = useState(''); const [payMethod, setPayMethod] = useState('cash'); const [payRef, setPayRef] = useState('')
@@ -199,7 +199,7 @@ export function FinanceCard({ requestId, role, setPreview, priceKey }: { request
 
 export function PaymentsQueue({ go }: { go: (h: string) => void }) {
   const { t, lang, fmt } = useI18n()
-  const { data, loading, reload } = useAsync(() => api.paymentQueue(), [])
+  const { data, loading, reload } = useAsync(() => api.paymentQueue(), [], { refreshMs: 30000 })
   const [msg, setMsg] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ url: string; mime: string; name: string } | null>(null)
   const act = async (fn: () => Promise<unknown>) => { setMsg(null); try { await fn(); reload() } catch (e) { setMsg(t(errKey(e))); reload() } }

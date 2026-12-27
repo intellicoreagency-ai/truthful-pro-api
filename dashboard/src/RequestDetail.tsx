@@ -20,7 +20,7 @@ async function moveStatus(role: Role, t: (k: Key) => string, id: string, to: Sta
 }
 export function RequestDetail({ id, me, back }: { id: string; me: { id: string; role: Role }; back: () => void }) {
   const { t, lang, fmt, day } = useI18n()
-  const { data: d, loading, error, reload } = useAsync(() => api.request(id), [id])
+  const { data: d, loading, error, reload } = useAsync(() => api.request(id), [id], { refreshMs: 30000 })
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
 

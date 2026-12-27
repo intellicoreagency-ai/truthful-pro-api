@@ -6,7 +6,7 @@ import { Badge, Card, shortId, useAsync } from './ui'
 export function Customers({ go }: { go: (h: string) => void }) {
   const { t, fmt, lang } = useI18n()
   const [q, setQ] = useState('')
-  const { data, loading } = useAsync(() => api.customers(q), [q])
+  const { data, loading } = useAsync(() => api.customers(q), [q], { refreshMs: 30000 })
   return (
     <>
       <h1>{t('customers')}</h1>
@@ -29,7 +29,7 @@ export function Customers({ go }: { go: (h: string) => void }) {
 
 export function CustomerDetail({ id, go }: { id: string; go: (h: string) => void }) {
   const { t, fmt, lang } = useI18n()
-  const { data, loading, error } = useAsync(() => api.customer(id), [id])
+  const { data, loading, error } = useAsync(() => api.customer(id), [id], { refreshMs: 30000 })
   if (loading && !data) return <p className="muted">{t('loading')}</p>
   if (error || !data) return <><button className="btn" onClick={() => go('#/customers')}>{t('back')}</button><div className="msg">{t('failed')}</div></>
   const c = data.customer

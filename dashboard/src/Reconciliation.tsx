@@ -8,7 +8,7 @@ import { fmtFils } from './Finance'
 export function Reconciliation() {
   const { t, fmt } = useI18n()
   const [date, setDate] = useState('')
-  const { data, loading } = useAsync(() => api.reconciliation(date || undefined), [date])
+  const { data, loading } = useAsync(() => api.reconciliation(date || undefined), [date], { refreshMs: 30000 })
   return (
     <>
       <h1>{t('recTitle')}</h1>
