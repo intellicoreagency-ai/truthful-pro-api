@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
+import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
@@ -724,6 +724,10 @@ authed.post('/requests', async (c) => {
     if (prev) return c.json({ id: prev.id, replay: true }, 200)
     throw e
   }
+  // Step 31 (draft_saved) a day later, once per request; journeyMail skips it if the draft
+  // was submitted in the meantime. Best effort: never blocks saving the draft.
+  await enqueueJourneyEmail(c.env, id, 'draft_saved', id, now + 86400000,
+    { draft_id: id, saved_date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now) }).catch(() => null)
   return c.json({ id }, 201)
 })
 
@@ -990,6 +994,10 @@ authed.post('/requests/:id/acknowledgments', async (c) => {
   if (ins.meta.changes) {
     await c.env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'customer','status',?,?,1,?)").bind(newId(), id, 'أكد العميل استلام الملفات', 'Customer confirmed receipt of the files', now).run()
     await audit(c, 'delivery.ack', uid, { requestId: id, version: r.delivery_version })
+    // Steps 33/34: follow-up 3 days after the customer confirms receipt, thank-you at 6 days
+    // (once per request; skipped if the request is reopened). Best effort.
+    await enqueueJourneyEmail(c.env, id, 'followup_completed', id, now + 3 * 86400000).catch(() => null)
+    await enqueueJourneyEmail(c.env, id, 'thank_you', id, now + 6 * 86400000).catch(() => null)
   }
   return c.json({ ok: true, deliveryVersion: r.delivery_version, acknowledgedAt: row?.acknowledged_at ?? now, duplicate: !ins.meta.changes })
 })

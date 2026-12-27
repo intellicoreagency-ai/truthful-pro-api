@@ -18,10 +18,19 @@ describe('email journey 36x6 mapping', () => {
     expect(journeyTemplateId(undefined, 'gov_receipt_verified', 'ur')).toBe(894)
     expect(journeyTemplateId(undefined, 'completed', 'xx')).toBe(799)
   })
-  it('honours EMAIL_TEMPLATES overrides and the off switch', () => {
-    expect(journeyTemplateId('{"welcome":{"ar":999}}', 'welcome', 'ar')).toBe(999)
+  it('ignores stale/mismatched EMAIL_TEMPLATES overrides, keeps exact ones and the off switch', () => {
+    // A stale production override (old ids) must never shadow the current 679-894 journey.
+    expect(journeyTemplateId('{"welcome":{"ar":999}}', 'welcome', 'ar')).toBe(679)
+    expect(journeyTemplateId('{"welcome":{"ar":442}}', 'welcome', 'ar')).toBe(679)
+    // An id from another language/step block is mismatched for this step+language.
+    expect(journeyTemplateId('{"welcome":{"ar":680}}', 'welcome', 'ar')).toBe(679) // en id under ar
+    expect(journeyTemplateId('{"welcome":{"en":679}}', 'welcome', 'en')).toBe(680)
+    expect(journeyTemplateId('{"thank_you":{"ur":679}}', 'thank_you', 'ur')).toBe(882)
+    expect(journeyTemplateId('{"gov_receipt_verified":{"ur":882}}', 'gov_receipt_verified', 'ur')).toBe(894)
+    // Exact current mapping is honoured (same id), bad JSON falls back, off switch wins.
+    expect(journeyTemplateId('{"welcome":{"ar":679,"en":680}}', 'welcome', 'en')).toBe(680)
     expect(journeyTemplateId('not json', 'welcome', 'ar')).toBe(679)
-    expect(Number.isNaN(journeyTemplateId(undefined, 'welcome', 'ar', false))).toBe(true)
+    expect(Number.isNaN(journeyTemplateId('{"welcome":{"ar":679}}', 'welcome', 'ar', false))).toBe(true)
   })
   it('fills every template param and derives per-request URLs', () => {
     for (const s of EMAIL_JOURNEY) {
