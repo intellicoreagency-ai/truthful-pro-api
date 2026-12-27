@@ -29,7 +29,11 @@ export interface Env {
   GOOGLE_CLIENT_IDS?: string    // comma separated OAuth client ids (Web, Android, iOS); public identifiers, not secrets
   APPLE_CLIENT_IDS?: string     // comma separated Apple Services ID / bundle id
   APP_URL?: string              // link used in journey emails (the web app), default the website
-  EMAIL_TEMPLATES?: string      // optional JSON {"welcome":{"ar":1,"en":2,...},"invoice":{...},"request_received":{...},"documents_needed":{...}}: Brevo template id per kind and language (falls back to the two ids above, then to built-in HTML)
+  EMAIL_TEMPLATES?: string      // optional JSON overrides {"welcome":{"ar":679,...},...}: Brevo template id per journey step/language; defaults are built in (34 steps x 6 languages = ids 679-882, see emailJourney.ts)
+  EMAIL_JOURNEY_TEMPLATES?: string // 'off' forces built-in HTML instead of the Brevo journey templates (rollback switch)
+  APP_DOWNLOAD_URL?: string     // download link for the welcome email; defaults to APP_URL
+  REVIEW_URL?: string           // review link for step 22; defaults to the app request page
+  BOOKING_URL?: string          // booking link for steps 32/34; defaults to truthfulclearance.com/book
   PUBLIC_BASE_URL?: string      // e.g. https://api.example.com (used in the email confirmation link)
   COMPANY_PAYMENT_NOTE?: string // optional bank details / instructions shown in the invoice email
   COMPANY_IBAN?: string; COMPANY_BANK_NAME?: string; COMPANY_ACCOUNT_NAME?: string // shown to customers for the fee transfer (Worker vars)

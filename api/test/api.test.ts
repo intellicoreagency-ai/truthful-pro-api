@@ -1907,7 +1907,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const t = await login('+971521190077')
     expect((await J('PATCH', '/v1/me', t, { email: 'not-an-email' })).status).toBe(400)
     expect((await J('PATCH', '/v1/me', t, { email: 'Hind.Test@Example.com' })).status).toBe(200)
-    expect(mailbox).toHaveLength(1)
+    expect(mailbox).toHaveLength(2) // 01 welcome + 02 confirm email
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'confirm_email'])
     expect(mailbox[0]!.to).toBe('hind.test@example.com'); expect(mailbox[0]!.subject).toContain('مرحباً')
     expect(((await (await hit('GET', '/v1/me', undefined, t)).json()) as { user: { email_set: boolean; email_verified: boolean } }).user).toMatchObject({ email_set: true, email_verified: false })
     // the customer starts the transaction: nothing is invoiced at submission
@@ -1919,31 +1920,31 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     const acc = await asEnv(e, 'POST', `/v1/requests/${id}/quotes/${q.id}/accept`, t, json({ version: q.version }), { 'content-type': 'application/json' })
     expect(acc.status).toBe(201)
     expect((await fin(id)).documents.map((d) => d.doc_type)).toEqual(['quote', 'invoice'])
-    expect(mailbox).toHaveLength(1)
+    expect(mailbox).toHaveLength(2)
     // confirming the address (link in the welcome email) releases the invoice email, after the welcome email
     const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
     expect((await asEnv(e, 'GET', '/v1/email/confirm?token=bogus', '')).status).toBe(400)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(200)
     expect((await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')).status).toBe(400) // one use
-    expect(mailbox.map((m) => m.subject.split(' ')[0])).toEqual([mailbox[0]!.subject.split(' ')[0], 'استلمنا', 'فاتورة', 'تم']) // welcome, request received (queued at submit), invoice, then "your email is confirmed" (next steps)
-    const inv = mailbox[2]!
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['welcome', 'confirm_email', 'request_received', 'quote_sent', 'invoice', 'confirmed', 'how_to_use']) // queued steps release in order on confirmation, then 04 + 05
+    const inv = mailbox[4]!
     expect(inv.to).toBe('hind.test@example.com'); expect(inv.html).toContain('T-INV-'); expect(inv.html).toContain('250.00'); expect(inv.html).toContain('نسخة تجريبية')
     expect(inv.html).not.toContain('350.00') // government fees are never part of our invoice
     // it is sent once only
     await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
-    expect(mailbox).toHaveLength(4)
-    expect(mailbox[3]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[2]!.html).toContain('header-invoice.jpg')
+    expect(mailbox).toHaveLength(7)
+    expect(mailbox[5]!.html).toContain('header-confirmed.jpg'); expect(mailbox[0]!.html).toContain('header-welcome.jpg'); expect(mailbox[4]!.html).toContain('header-invoice.jpg')
     // under review, completed, and the 3-day payment reminder (only while the invoice is unpaid)
     const { recordTransition } = await import('../src/ops'); const { flushUser } = await import('../src/mail'); const uid = (await e.DB.prepare('SELECT user_id FROM requests WHERE id=?').bind(id).first<{ user_id: string }>())!.user_id
     const sys = { kind: 'system' as const, id: null }
     await recordTransition(e, { requestId: id, from: 'submitted', to: 'review', actor: sys })
     await recordTransition(e, { requestId: id, from: 'review', to: 'completed', actor: sys })
-    expect(mailbox.slice(4).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
-    expect(mailbox[4]!.html).toContain('header-review.jpg'); expect(mailbox[5]!.html).toContain('header-completed.jpg')
-    await flushUser(e, uid); expect(mailbox).toHaveLength(6) // reminder not due yet
+    expect(mailbox.slice(7).map((x) => x.template?.kind)).toEqual(['under_review', 'completed'])
+    expect(mailbox[7]!.html).toContain('header-review.jpg'); expect(mailbox[8]!.html).toContain('header-completed.jpg')
+    await flushUser(e, uid); expect(mailbox).toHaveLength(9) // payment + review reminders not due yet
     await e.DB.prepare("UPDATE email_outbox SET due_at=0 WHERE kind='payment_reminder'").run()
     await flushUser(e, uid)
-    expect(mailbox).toHaveLength(7); expect(mailbox[6]!.template?.kind).toBe('payment_reminder'); expect(mailbox[6]!.html).toContain('250.00'); expect(mailbox[6]!.html).toContain('header-reminder.jpg')
+    expect(mailbox).toHaveLength(10); expect(mailbox[9]!.template?.kind).toBe('payment_reminder'); expect(mailbox[9]!.html).toContain('250.00'); expect(mailbox[9]!.html).toContain('header-reminder.jpg')
     // without EMAIL_MODE nothing is ever sent
     mailbox.length = 0
     const t2 = await login('+971521190078')

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { EMAIL_JOURNEY, EMAIL_LANGS, buildJourneyParams, isJourneyKind, journeyTemplateId } from '../src/emailJourney'
+
+describe('email journey 34x6 mapping', () => {
+  it('has 34 steps in receipt order with unique Brevo ids 679-882', () => {
+    expect(EMAIL_JOURNEY).toHaveLength(34)
+    expect(EMAIL_JOURNEY.map((x) => x.n)).toEqual(Array.from({ length: 34 }, (_, i) => i + 1))
+    const ids = EMAIL_JOURNEY.flatMap((s) => EMAIL_LANGS.map((l) => journeyTemplateId(undefined, s.kind, l)))
+    expect(new Set(ids).size).toBe(204)
+    expect(Math.min(...ids)).toBe(679)
+    expect(Math.max(...ids)).toBe(882)
+  })
+  it('maps language order ar,en,fr,ru,zh,ur and falls back to Arabic', () => {
+    expect(journeyTemplateId(undefined, 'welcome', 'ar')).toBe(679)
+    expect(journeyTemplateId(undefined, 'welcome', 'en')).toBe(680)
+    expect(journeyTemplateId(undefined, 'thank_you', 'ur')).toBe(882)
+    expect(journeyTemplateId(undefined, 'completed', 'xx')).toBe(799)
+  })
+  it('honours EMAIL_TEMPLATES overrides and the off switch', () => {
+    expect(journeyTemplateId('{"welcome":{"ar":999}}', 'welcome', 'ar')).toBe(999)
+    expect(journeyTemplateId('not json', 'welcome', 'ar')).toBe(679)
+    expect(Number.isNaN(journeyTemplateId(undefined, 'welcome', 'ar', false))).toBe(true)
+  })
+  it('fills every template param and derives per-request URLs', () => {
+    for (const s of EMAIL_JOURNEY) {
+      const { params, missing } = buildJourneyParams({}, s.kind, {
+        request_id: 'req-1', confirm_url: 'https://x/confirm', code: '123456',
+        new_email: 'a@b.co', gov_payment_url: 'https://pay.gov.ae/x',
+      })
+      expect(missing, s.kind).toEqual([])
+      for (const p of s.params) expect(params[p], `${s.kind}.${p}`).toBeTruthy()
+    }
+    const { params } = buildJourneyParams({}, 'documents_needed', { request_id: 'req-1' })
+    expect(String(params.documents_url)).toContain('request=req-1')
+    expect(String(params.documents_url)).toContain('documents=1')
+  })
+  it('reports event-only params instead of inventing them', () => {
+    expect(buildJourneyParams({}, 'government_fees', { request_id: 'r' }).missing).toEqual(['gov_payment_url'])
+    expect(buildJourneyParams({}, 'password_reset').missing).toEqual(['code'])
+    expect(buildJourneyParams({}, 'confirm_email').missing).toEqual(['confirm_url'])
+  })
+  it('validates kinds', () => {
+    expect(isJourneyKind('appointment_booked')).toBe(true)
+    expect(isJourneyKind('nope')).toBe(false)
+  })
+})
