@@ -48,18 +48,22 @@ export const JOURNEY_KINDS = EMAIL_JOURNEY.map((x) => x.kind) as JourneyKind34[]
 export const isJourneyKind = (v: unknown): v is JourneyKind34 =>
   typeof v === 'string' && (JOURNEY_KINDS as string[]).includes(v)
 
-/** Brevo template id: EMAIL_TEMPLATES JSON override first (client language, then ar, then en),
- *  otherwise the built-in 679-894 map. enabled=false (EMAIL_JOURNEY_TEMPLATES=off) forces the
+/** Brevo template id from the built-in 679-894 map (36 steps x 6 languages, ar,en,fr,ru,zh,ur).
+ *  An EMAIL_TEMPLATES override is honoured ONLY when it names exactly that step+language's
+ *  current id: a stale override left in production config (old template ids, or an id from a
+ *  different step/language block) must never shadow the current journey, so anything else
+ *  falls back to the built-in id. enabled=false (EMAIL_JOURNEY_TEMPLATES=off) forces the
  *  built-in HTML fallback in mail.ts — the one-switch rollback. */
 export function journeyTemplateId(overrideJson: string | undefined, kind: JourneyKind34, lang?: string, enabled = true): number {
   if (!enabled) return NaN
   const l: EmailLang = (EMAIL_LANGS as readonly string[]).includes(lang ?? '') ? (lang as EmailLang) : 'ar'
+  const step = EMAIL_JOURNEY.find((x) => x.kind === kind)!
+  const expected = 679 + (step.n - 1) * 6 + EMAIL_LANGS.indexOf(l)
   try {
     const t = (JSON.parse(overrideJson ?? '{}') as Record<string, Record<string, number>>)[kind]
-    for (const k of [l, 'ar', 'en']) { const id = Number(t?.[k]); if (Number.isInteger(id) && id > 0) return id }
+    if (Number(t?.[l]) === expected) return expected
   } catch { /* bad JSON: use the built-in map */ }
-  const step = EMAIL_JOURNEY.find((x) => x.kind === kind)!
-  return 679 + (step.n - 1) * 6 + EMAIL_LANGS.indexOf(l)
+  return expected
 }
 
 export type JourneyEnv = { APP_URL?: string; APP_DOWNLOAD_URL?: string; REVIEW_URL?: string; BOOKING_URL?: string }

@@ -8,6 +8,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="${1:-}"
 [[ "$API" =~ ^https://[a-z0-9.-]+$ ]] || { echo "usage: $0 https://<staging-worker-host>  (https, no trailing slash)"; exit 2; }
 case "$API" in *truthful-pro-api-v2-staging*) ;; *) echo "refusing: $API is not the staging Worker (expected truthful-pro-api-v2-staging…)"; exit 2;; esac
+echo "== brand logo assets (decode .b64 chunks over the old binaries)"
+node "$ROOT/mobile/scripts/decode-brand-assets.cjs"
 echo "== dashboard (same origin as the API)"; ( cd "$ROOT/dashboard" && npm run build )
 echo "== customer app web preview -> $API"; rm -rf "$ROOT/mobile/dist-web"
 ( cd "$ROOT/mobile" && EXPO_PUBLIC_API_URL="$API" EXPO_PUBLIC_ENVIRONMENT=staging npx expo export -p web --output-dir dist-web )

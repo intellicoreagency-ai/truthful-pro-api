@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from './api'
 import { useI18n } from './i18n'
 import { Badge, Card, shortId, useAsync } from './ui'
+import { JourneyEmailPanel } from './JourneyEmail'
 
 export function Customers({ go }: { go: (h: string) => void }) {
   const { t, fmt, lang } = useI18n()
@@ -50,6 +51,7 @@ export function CustomerDetail({ id, go }: { id: string; go: (h: string) => void
           </button>
         ))}
       </Card>
+      <JourneyEmailPanel customerId={c.id} requests={data.requests} />
       <Card title={t('consents')}>
         {data.consents.map((x, i) => <div className="file" key={i}><span>{x.type} · <span dir="ltr">{x.version}</span></span><span className="muted small">{x.accepted ? '✓' : '✗'} {fmt(x.created_at)}</span></div>)}
       </Card>
