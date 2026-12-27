@@ -55,13 +55,13 @@ export async function scheduleReminders(env: Env, requestId: string, userId: str
 
 /** Cron: reminders that have come due become a message in the customer's timeline (email goes through the outbox once configured). */
 export async function fireReminders(env: Env, now = Date.now()): Promise<number> {
-  const due = (await env.DB.prepare("SELECT rm.id,rm.request_id,rm.days_before FROM reminders rm JOIN requests r ON r.id=rm.request_id WHERE rm.state='pending' AND rm.due_at<=? AND r.deleted_at IS NULL LIMIT 100").bind(now).all<{ id: string; request_id: string; days_before: number }>()).results
+  const due = (await env.DB.prepare("SELECT rm.id,rm.request_id,rm.days_before,r.expires_at FROM reminders rm JOIN requests r ON r.id=rm.request_id WHERE rm.state='pending' AND rm.due_at<=? AND r.deleted_at IS NULL LIMIT 100").bind(now).all<{ id: string; request_id: string; days_before: number; expires_at: number | null }>()).results
   for (const x of due) {
     const u = await env.DB.prepare("UPDATE reminders SET state='fired', fired_at=? WHERE id=? AND state='pending'").bind(now, x.id).run()
     if (!u.meta.changes) continue
     const renewed = await env.DB.prepare("SELECT 1 y FROM requests WHERE renewal_of=? AND deleted_at IS NULL AND status NOT IN ('cancelled','rejected')").bind(x.request_id).first()
     if (renewed) continue // already renewing: no need to nag
-    await enqueueJourneyEmail(env, x.request_id, 'renewal_reminder', `${x.request_id}:renewal:${x.id}`).catch(() => null) // 23
+    await enqueueJourneyEmail(env, x.request_id, 'renewal_reminder', `${x.request_id}:renewal:${x.id}`, 0, { expiry_date: x.expires_at ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(x.expires_at) : '' }).catch(() => null) // 23
     await env.DB.prepare("INSERT INTO request_events (id,request_id,actor,kind,text_ar,text_en,visible,created_at) VALUES (?,?,'staff','status',?,?,1,?)").bind(newId(), x.request_id, `يقترب موعد انتهاء مستندك (خلال ${x.days_before} يوماً). يمكنك طلب التجديد من التطبيق.`, `Your document expires in about ${x.days_before} days. You can request a renewal in the app.`, now).run()
   }
   return due.length

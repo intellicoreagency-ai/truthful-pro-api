@@ -260,7 +260,8 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const rtitle = String((RTL.has(lang) ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const C = COPY[lang], iv = C.invoice
   const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
-  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: aed, invoice_id: docId }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
+  const plain = (d.total_fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: plain, transaction_name: rtitle, invoice_id: docId }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
   if (reminder) {
     const r = C.reminder
     return {
@@ -318,7 +319,7 @@ export async function enqueueJourney34(env: Env, p: { userId: string; kind: Jour
 /** Amount + official government payment link for a request, when the step needs them.
  *  Defensive reads: a missing table/column must never break the email queue. */
 async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): Promise<{ amount?: string; gov_payment_url?: string }> {
-  const aed = (fils: unknown) => typeof fils === 'number' && fils > 0 ? `AED ${(fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : undefined
+  const aed = (fils: unknown) => typeof fils === 'number' && fils >= 0 ? (fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : undefined
   try {
     if (kind === 'government_fees') {
       const g = await env.DB.prepare('SELECT amount_fils,pay_url FROM gov_payments WHERE request_id=? ORDER BY created_at DESC LIMIT 1').bind(requestId).first<{ amount_fils: number; pay_url: string }>().catch(() => null)
@@ -328,7 +329,7 @@ async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): P
       return {}
     }
     if (kind === 'gov_receipt_verifying' || kind === 'gov_receipt_verified') {
-      const plain = (fils: unknown) => typeof fils === 'number' && fils > 0 ? (fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : undefined
+      const plain = (fils: unknown) => typeof fils === 'number' && fils >= 0 ? (fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : undefined
       const g = await env.DB.prepare("SELECT amount_fils FROM gov_payments WHERE request_id=? AND status IN ('reported','verified') ORDER BY COALESCE(reported_at,created_at) DESC LIMIT 1").bind(requestId).first<{ amount_fils: number }>().catch(() => null)
       if (g) return { amount: plain(g.amount_fils) }
       const a = await env.DB.prepare("SELECT amount_fils FROM authority_payments WHERE request_id=? AND status IN ('reported','verified') ORDER BY created_at DESC LIMIT 1").bind(requestId).first<{ amount_fils: number }>().catch(() => null)
@@ -362,8 +363,8 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const rtitle = String((ar ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const money = await journeyMoney(env, kind, requestId)
   const { params, missing } = buildJourneyParams(env, kind, {
-    request_id: requestId, reference: ref8, request_ref: ref8, documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join('\n'),
-    request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), transaction_name: rtitle,
+    request_id: requestId, ...(r ? { reference: ref8, request_ref: ref8, transaction_name: rtitle } : {}), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join(ar ? '، ' : ', '),
+    request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''),
     stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money, ...given,
   })
   if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
