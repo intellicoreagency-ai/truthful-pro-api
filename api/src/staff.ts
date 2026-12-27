@@ -1625,6 +1625,7 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
   const uid = c.req.param('uid')
   const b = await jsonBody(c)
   if (!isUuid(uid) || !isJourneyKind(b?.kind)) return c.json({ error: 'invalid_request' }, 400)
+  if (b.kind === 'verification_code') return c.json({ error: 'step_disabled' }, 400) // no verifiable email-code flow exists; never send an unverifiable code
   const u = await c.env.DB.prepare('SELECT id,email_enc,email_verified_at FROM users WHERE id=? AND deleted_at IS NULL').bind(uid)
     .first<{ id: string; email_enc: string | null; email_verified_at: number | null }>()
   if (!u) return c.json({ error: 'not_found' }, 404)

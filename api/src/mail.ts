@@ -292,7 +292,7 @@ async function welcomeMail(env: Env, userId: string, to: string, lang: Lang, kin
 }
 
 async function invoiceMail(env: Env, userId: string, docId: string, to: string, lang: Lang, reminder = false): Promise<Mail | null> {
-  const d = await env.DB.prepare("SELECT number,total_fils,snapshot,status FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(docId).first<{ number: string; total_fils: number; snapshot: string; status: string }>()
+  const d = await env.DB.prepare("SELECT number,total_fils,snapshot,status,request_id,is_test FROM fin_documents WHERE id=? AND doc_type='invoice'").bind(docId).first<{ number: string; total_fils: number; snapshot: string; status: string; request_id: string; is_test: number }>()
   if (!d || d.status !== 'issued') return null // voided or missing: nothing to send
   if (reminder) { // only while the invoice is still unpaid
     const paid = (await env.DB.prepare('SELECT COALESCE(SUM(amount_fils),0) n FROM allocations WHERE invoice_id=?').bind(docId).first<{ n: number }>())?.n ?? 0
@@ -305,7 +305,7 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
   const C = COPY[lang], iv = C.invoice
   const bank = env.COMPANY_PAYMENT_NOTE ? ui.p(env.COMPANY_PAYMENT_NOTE, 'font-size:13px;color:#555') : ''
   const plain = (d.total_fils / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: plain, transaction_name: rtitle, invoice_id: docId }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: true }
+  const params = { ...buildJourneyParams(env, reminder ? 'payment_reminder' : 'invoice', { reference: d.number, amount: plain, transaction_name: rtitle, invoice_id: docId, request_id: d.request_id }).params, invoice_number: d.number, invoice_ref: d.number, request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''), payment_note: env.COMPANY_PAYMENT_NOTE ?? '', is_test: !!d.is_test }
   if (reminder) {
     const r = C.reminder
     return {
@@ -408,10 +408,9 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const ref8 = requestId.slice(0, 8).toUpperCase()
   const rtitle = String((ar ? title.ar : title.en) ?? title.en ?? title.ar ?? '')
   const money = await journeyMoney(env, kind, requestId)
-  const { params, missing } = buildJourneyParams(env, kind, {
-    request_id: requestId, ...(r ? { reference: ref8, request_ref: ref8, transaction_name: rtitle } : {}), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join(ar ? '، ' : ', '),
+  const { params, missing } = buildJourneyParams(env, kind, { ...(r ? { reference: ref8, request_ref: ref8, transaction_name: rtitle } : {}), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join(ar ? '، ' : ', '),
     request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''),
-    stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money, ...given,
+    stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money, ...given, request_id: requestId,
   })
   if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
   const dedicated: Partial<Record<JourneyKind34, { s: string; t: string; b: string; btn?: string }>> = {

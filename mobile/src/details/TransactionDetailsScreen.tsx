@@ -149,6 +149,7 @@ type Props={
   message?:string;
   /** Invoice & payment panel (rendered by the caller with its own state). */
   financePanel?:React.ReactNode;
+  focusSection?:string;
   /** Full app sync (push local changes, then pull); used by pull-to-refresh. */
   onRefresh?:()=>Promise<void>|void;
   /** Receives the fresh server copy so the caller can store it. */
@@ -157,7 +158,7 @@ type Props={
 
 type Sync={kind:'idle'}|{kind:'loading'}|{kind:'error';notFound:boolean};
 
-export function TransactionDetailsScreen({lang,request,onBack,actions,busy=false,message,financePanel,onRefresh,onUpdated}:Props){
+export function TransactionDetailsScreen({lang,request,onBack,actions,busy=false,message,financePanel,focusSection,onRefresh,onUpdated}:Props){
   const t=pick(COPY,lang),row=rowFor(lang);
   const reduce=useReduceTransparency();
   const [sync,setSync]=useState<Sync>({kind:'idle'});
@@ -238,6 +239,8 @@ export function TransactionDetailsScreen({lang,request,onBack,actions,busy=false
           {!sync.notFound&&<GlassButton lang={lang} compact label={t.retry} onPress={()=>void load()}/>}
         </View>}
 
+        {focusSection==='finance'&&financePanel}
+        {(focusSection==='review'||focusSection==='renewal')&&<Note lang={lang}>{focusSection==='review'?(lang==='ar'?'شكرًا لثقتك بتروثفل. رأيك يهمنا — تواصل معنا من زر الدعم بالأسفل أو عبر واتساب.':'Thank you for trusting Truthful. Your feedback matters — contact us via support below or WhatsApp.'):(lang==='ar'?'هذه معاملتك المطلوب تجديدها. راجع التفاصيل بالأسفل ثم تواصل معنا لبدء التجديد.':'This is the transaction to renew. Review the details below, then contact us to start the renewal.')}</Note>}
         {/* Summary */}
         <GlassCard reduce={reduce}>
           <View style={[styles.summaryTop,{flexDirection:row}]}>
@@ -284,7 +287,7 @@ export function TransactionDetailsScreen({lang,request,onBack,actions,busy=false
         </GlassCard>
 
         {/* Invoice & payment */}
-        {financePanel}
+        {focusSection!=='finance'&&financePanel}
 
         {/* Final documents */}
         <GlassCard reduce={reduce}>
