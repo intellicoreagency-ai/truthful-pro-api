@@ -237,7 +237,7 @@ async function welcomeMail(env: Env, userId: string, to: string, lang: Lang, kin
   }
   const base = (env.PUBLIC_BASE_URL ?? '').replace(/\/$/, '')
   const link = `${base}/v1/email/confirm?token=${encodeURIComponent(token)}`
-  pendingToken.delete(userId)
+  // keep the raw token for steps 01-03 in this process; setCustomerEmail overwrites it on a new address
   const c = COPY[lang].welcome
   return {
     to, lang, subject: c.s,
