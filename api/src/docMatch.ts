@@ -225,8 +225,12 @@ export function decide(slot: string | null, text: string | null, isImage: boolea
   const [bestType, bestScore] = (Object.entries(score) as [DocType, number][]).sort((a, b) => b[1] - a[1])[0] ?? ['photo', 0]
   const own = Math.max(...want.map((w) => score[w]))
   if (want.includes('photo')) {
-    // A photo has (almost) no text. A clear other document in the photo slot is a mismatch; otherwise a person looks at it.
-    if (bestScore >= CLEAR) return { status: 'mismatch', detected: bestType }
+    // A photo has (almost) no text. An image in the photo slot is refused only on overwhelming
+    // OCR evidence of another document: a real personal photo can carry a studio stamp or
+    // background text that scores a few keywords, and refusing it blocks the customer for a
+    // file a person can judge at a glance. A PDF that clearly reads as another document is
+    // still a mismatch at the normal threshold.
+    if (bestScore >= (isImage ? CLEAR + 2 : CLEAR)) return { status: 'mismatch', detected: bestType }
     if (!isImage) return { status: 'review', reason: 'fields_not_found' }
     return { status: 'review', reason: 'photo_not_machine_checked' }
   }
@@ -234,10 +238,13 @@ export function decide(slot: string | null, text: string | null, isImage: boolea
   if (own >= CLEAR && own >= bestScore - 1) return { status: 'match', type: ownType }
   // Clearly another document, with no real sign of the requested one: refuse.
   if (bestScore >= CLEAR && !want.includes(bestType) && own < SOME) return { status: 'mismatch', detected: bestType }
-  // Owner, 11 Dec 2026: a passport or Emirates ID slot takes only a passport or an ID. A file read with no sign of one
-  // (a random photo, a blank page, a different paper) is refused and the customer is asked for a clear copy.
-  // Owner, 22 Dec 2026: the same for every typed document (trade licence, Ejari, contracts, certificates…): no sign of it means refused.
-  if (own < SOME) return { status: 'unrecognised' }
+  // A PDF whose text was read and shows no sign of the requested document is refused: the reading
+  // is reliable, so the file really is something else. An image is different — OCR on a phone
+  // photo of a real passport fails on glare, angle and rotation, and refusing it tells the
+  // customer their genuine document is "the wrong file" with no way forward (owner's own
+  // passport photo, 28 Dec 2026). An unreadable image is kept for a person instead; only an
+  // image that clearly reads as another document (above) is refused.
+  if (own < SOME) return isImage ? { status: 'review', reason: 'unreadable' } : { status: 'unrecognised' }
   if (words < 8) return { status: 'review', reason: 'unreadable' }
   return { status: 'review', reason: 'fields_not_found' }
 }

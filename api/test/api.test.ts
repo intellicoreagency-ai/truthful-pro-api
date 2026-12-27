@@ -2810,17 +2810,24 @@ describe('document slot content check (synthetic samples only)', () => {
       expect(row).toMatchObject({ scan_status: 'pending', match_status: 'review', match_reason: 'inspector_unavailable' })
     } finally { env = previous }
   })
-  it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
+  it('keeps an unreadable passport image for staff review instead of refusing it (owner photo, 28 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
-    expect(r.status).toBe(422)
-    expect((await r.json() as { error: string }).error).toBe('wrong_document')
+    expect(r.status).toBe(201)
+    expect(await r.json()).toMatchObject({ check: 'review', reason: 'unreadable' })
   })
-  it('refuses an image with no sign of the document in any typed slot, not only identity papers (owner, 22 Dec)', async () => {
+  it('keeps an unreadable image in any typed slot for staff review, storing it', async () => {
     const before = await files()
     const r = await put(jpeg(), { 'x-doc-slot': 'core-ejari', 'x-file-name': 'e.jpg' })
-    expect(r.status).toBe(422)
-    expect((await r.json() as { error: string }).error).toBe('wrong_document')
-    expect(await files()).toBe(before)
+    expect(r.status).toBe(201)
+    expect(await r.json()).toMatchObject({ check: 'review', reason: 'unreadable' })
+    expect(await files()).toBe(before + 1)
+  })
+  it('accepts a personal photo image for staff review, never wrong_document', async () => {
+    const chk = await call('PUT', '/v1/files/check', { token, raw: jpeg(), headers: { 'x-doc-slot': 'core-photo' } })
+    expect(chk.status).toBe(200)
+    expect(await chk.json()).toMatchObject({ check: 'review', reason: 'photo_not_machine_checked' })
+    const r = await put(jpeg(), { 'x-doc-slot': 'core-photo', 'x-file-name': 'photo.png' })
+    expect(r.status).toBe(201)
   })
   it('takes a payment receipt on any request without a type check', async () => {
     const r = await put(doc(INVOICE), { 'x-doc-slot': 'payment-proof' })
@@ -2834,7 +2841,7 @@ describe('document slot content check (synthetic samples only)', () => {
     await env.DB.prepare("INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at,doc_slot) VALUES (?,?,'صورة جواز السفر','Passport copy','','',?,NULL)").bind(mid, reqId, Date.now()).run()
     const open = () => env.DB.prepare('SELECT resolved_at FROM missing_documents WHERE id=?').bind(mid).first<{ resolved_at: number | null }>()
     expect((await put(doc(INVOICE), {}, `?missingId=${mid}`)).status).toBe(422) // slot inferred from the staff label
-    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(422) // no sign of a passport: refused
+    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(201) // unreadable image: kept for review, not refused
     expect((await open())!.resolved_at).toBeNull() // unsure: still open
     expect((await put(doc(PASSPORT), { 'x-doc-slot': 'core-licence' }, `?missingId=${mid}`)).status).toBe(201) // the client's slot is ignored for replacements
     expect((await open())!.resolved_at).not.toBeNull()
