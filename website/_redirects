@@ -2,3 +2,13 @@
 /articles/uae-residency-emirates-id-guide/ /articles/uae-tax-vat-registration-basics 301
 /ar/articles/uae-residency-emirates-id-guide /ar/articles/uae-tax-vat-registration-basics 301
 /ar/articles/uae-residency-emirates-id-guide/ /ar/articles/uae-tax-vat-registration-basics 301
+
+# New Truthful logo (2026-12-27): the Framer-export HTML references the old logo by hashed
+# filename in 60+ pages, and binary files cannot be replaced through the GitHub connector,
+# so rewrite those URLs to the new logo. /logo.svg is a text file (embedded PNG).
+# og:image needs a raster for social scrapers, so it redirects to the decoded PNG hosted
+# with the email assets on the staging Pages site (same host the email templates use).
+/_fc/images/qJ6ivUzHfQgf2f49UPkIiJ6rtU4.png /logo.svg 200
+/privacy-logo.png /logo.svg 200
+/_fc/images/kI19HIOjY1yZvVxOv7sBo2FLvE.png https://truthful-pro-app-staging.pages.dev/email/og-logo.png 302
+/_fc/assets/kI19HIOjY1yZvVxOv7sBo2FLvE.png https://truthful-pro-app-staging.pages.dev/email/og-logo.png 302
