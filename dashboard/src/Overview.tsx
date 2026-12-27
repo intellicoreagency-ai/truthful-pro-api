@@ -10,8 +10,8 @@ const money = (fils: number) => new Intl.NumberFormat('en-US', { maximumFraction
 
 export function Overview({ go, name }: { go: (hash: string) => void; name: string }) {
   const { t, lang } = useI18n()
-  const stats = useAsync(() => api.stats(), [])
-  const ov = useAsync(() => api.overview(), [])
+  const stats = useAsync(() => api.stats(), [], { refreshMs: 30000 })
+  const ov = useAsync(() => api.overview(), [], { refreshMs: 30000 })
   const d = stats.data, o = ov.data
   if ((stats.loading && !d) || (ov.loading && !o)) return <p className="muted">{t('loading')}</p>
   if (!d || !o) return <div className="msg">{t('failed')}</div>
