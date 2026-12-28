@@ -29,7 +29,7 @@ def footer(text="#ffffff", muted="#9fb0cc", line="#3a5683"):
     return (t("كل معاملاتك في تطبيق واحد،<br>في مكان واحد.", 14, text, "14px 12px 12px", 800) + rule("80%", line, 2)
             + t("تروثفل لخدمات التخليص ذ.م.م", 12, text, "12px 12px 0", 800)
             + t(f'<a href="https://www.google.com/maps/search/?api=1&amp;query=Al+Qusais+Plaza+Dubai" style="{a}">القصيص بلازا - دبي</a>', 11, muted, "2px 12px 0")
-            + t(f'<a href="https://truthfulclearance.com/privacy" style="{a}">سياسة الخصوصية</a> &nbsp;·&nbsp; <a href="{{{{ unsubscribe }}}}" style="{a}">إلغاء الاشتراك</a>', 11, muted, "2px 12px 0")
+            + t(f'<a href="https://truthfulclearance.com/privacy" style="{a}">سياسة الخصوصية</a> &nbsp;·&nbsp; <a href="mailto:support@truthfulclearance.com?subject=Unsubscribe" style="{a}">إلغاء الاشتراك</a>', 11, muted, "2px 12px 0")
             + t(f'<a href="mailto:support@truthfulclearance.com" style="{a}">support@truthfulclearance.com</a>', 11, muted, "2px 8px 22px", 700))
 def page(title, rows, bg="#0b1530"):
     return ('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
