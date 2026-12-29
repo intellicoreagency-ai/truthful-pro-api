@@ -1997,6 +1997,25 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await hit('PATCH', '/v1/me', { email: 'nobody@example.com' }, t2)
     expect(mailbox).toHaveLength(0)
   })
+
+  it('a company quote is emailed with the company template and itemised totals', async () => {
+    const { mailbox } = await import('../src/mail')
+    mailbox.length = 0
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const J = (method: string, path: string, token: string, body: unknown) => asEnv(e, method, path, token, json(body), { 'content-type': 'application/json' })
+    const t = await login('+971521190931')
+    await J('PATCH', '/v1/me', t, { email: 'company.quote@example.com' })
+    const link = /confirm\?token=([^"&]+)/.exec(mailbox[0]!.html)![1]!
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${link}`, '')
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'trade-licenses', data: { name: 'Co', title: { ar: 'تجديد الرخصة', en: 'Renewal' } } }, t)).json()) as { id: string }).id
+    await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })
+    const d = (await (await hit('POST', `/staff/v1/requests/${id}/quotes`, { items: [{ kind: 'service_fee', descriptionAr: 'أتعاب', descriptionEn: 'Fee', amountFils: 250000 }, { kind: 'government_fee', descriptionAr: 'رسوم', descriptionEn: 'Gov', amountFils: 120000 }] }, owner)).json()) as { id: string }
+    expect((await J('POST', `/staff/v1/quotes/${d.id}/issue`, owner, {})).status).toBe(201)
+    const m = mailbox.find((x) => x.template?.kind === 'quote_sent')!
+    expect(m.template?.id).toBe(938)
+    expect(m.template?.params).toMatchObject({ transaction: 'تجديد الرخصة', our_fee: '2,500 درهم', gov_fees: '1,200 درهم', total: '3,700 درهم' })
+  })
   it('journey emails: request received on submit, documents needed when staff ask; in the customer app language, once each, confirmed address only', async () => {
     const { mailbox } = await import('../src/mail')
     mailbox.length = 0

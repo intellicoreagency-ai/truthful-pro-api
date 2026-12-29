@@ -5,7 +5,7 @@ import { hmacHex, newId, openText, randomToken, sha256Hex, sealText } from './cr
 
 // Customer email: a welcome email (with the confirmation link) first, then the invoice when the customer starts the transaction.
 // Nothing is sent unless EMAIL_MODE is configured ('brevo'); tests use 'capture'. Invoices go only to a CONFIRMED address.
-export type Mail = { to: string; subject: string; html: string; text: string; lang?: string; template?: { kind: MailKind; params: Record<string, string | boolean> } }
+export type Mail = { to: string; subject: string; html: string; text: string; lang?: string; template?: { kind: MailKind; params: Record<string, string | boolean>; id?: number } }
 export type MailKind = JourneyKind34 // the 34 journey steps (emailJourney.ts); Brevo ids 679-882 x 6 languages
 type JourneyKind = 'request_received' | 'documents_needed' | 'under_review' | 'completed'
 const LANGS = ['ar', 'en', 'ru', 'zh', 'fr', 'ur']
@@ -31,7 +31,7 @@ async function transmit(env: Env, m: Mail): Promise<boolean> {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { 'api-key': env.BREVO_API_KEY as string, 'content-type': 'application/json', accept: 'application/json' },
       // If the owner edits the design in Brevo (a transactional template id is configured), use it with the data as parameters; otherwise send the built-in HTML.
-      body: JSON.stringify((() => { const tid = m.template ? templateId(env, m.template.kind, m.lang) : NaN
+      body: JSON.stringify((() => { const tid = m.template ? m.template.id ?? templateId(env, m.template.kind, m.lang) : NaN
         return Number.isInteger(tid) && tid > 0 && m.template ? { to: [{ email: m.to }], templateId: tid, params: m.template.params } : { sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME ?? env.COMPANY_NAME_EN }, to: [{ email: m.to }], subject: m.subject, htmlContent: m.html, textContent: m.text } })()),
       signal: AbortSignal.timeout(15000),
     })
@@ -421,6 +421,21 @@ async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): P
   return {}
 }
 
+/** Company quotes use the owner's company design (Brevo 938), which itemises government fees and our fee. */
+const COMPANY_QUOTE_TEMPLATE = 938
+const COMPANY_SERVICES = new Set(['immigration-visas', 'company-formation', 'trade-licenses', 'mohre-company-registration', 'labor-employment', 'wage-protection', 'commercial-ejari',
+  'notary-companies', 'courts-legal-companies', 'legal-translation-companies', 'rta-companies', 'corporate-tax', 'bank-account', 'customs'])
+
+async function companyQuote(env: Env, requestId: string): Promise<Record<string, string> | null> {
+  const q = await env.DB.prepare("SELECT q.total_fils,q.gov_fils,r.service_id FROM quotes q JOIN requests r ON r.id=q.request_id WHERE q.request_id=? AND q.status IN ('issued','accepted') ORDER BY q.rowid DESC LIMIT 1").bind(requestId).first<{ total_fils: number; gov_fils: number; service_id: string }>()
+  if (!q || !COMPANY_SERVICES.has(q.service_id)) return null
+  const aed = (fils: number) => `${(fils / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} درهم`
+  return {
+    our_fee: aed(q.total_fils), gov_fees: q.gov_fils > 0 ? aed(q.gov_fils) : 'لا توجد رسوم حكومية في هذا العرض', total: aed(q.total_fils + q.gov_fils),
+    cta: 'راجعوا العرض ووافقوا عليه', cta_heading: 'العرض بانتظار موافقتكم في حسابكم',
+  }
+}
+
 /** Built-in HTML in the customer's language; the Brevo templates are fed with the same params.
  *  Steps with dedicated copy keep it; every other step composes from its label + params, so a
  *  queued step can never arrive empty. A step whose event-only param is missing is skipped. */
@@ -450,6 +465,8 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
     ...given, request_id: r ? requestId : undefined,
   })
   if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
+  const company = kind === 'quote_sent' && r && Number.isInteger(templateId(env, kind, lang))
+    ? await companyQuote(env, requestId) : null
   const dedicated: Partial<Record<JourneyKind34, { s: string; t: string; b: string; btn?: string }>> = {
     request_received: C.received, documents_needed: C.docs, under_review: C.review, completed: C.done,
   }
@@ -471,6 +488,6 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
     to, lang, subject: heading,
     html: layout(env, lang, 'dubai', `${ui.h(heading)}${rtitle ? ui.rows([[C.invoice.req, rtitle], ['#', ref8]]) : ''}${url ? ui.btn(ar ? 'افتح التطبيق' : 'Open the app', url) : ''}`),
     text: heading,
-    template: { kind, params },
+    template: company ? { kind, id: COMPANY_QUOTE_TEMPLATE, params: { ...params, transaction: rtitle, ...company } } : { kind, params },
   }
 }
