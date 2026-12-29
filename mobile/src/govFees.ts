@@ -6,11 +6,12 @@
 // Re-check the source before relying on a figure: these amounts are set by others and change.
 type Line={ar:string;en:string;aed:string};
 /** totals: the outside fees added up per case (AED), so the customer sees outside fees + our fee as one estimate. */
-export type GovTotal={ar:string;en:string;aed:number};
+/** aed null: no published total — confirmed by the authority's quote; our fixed fee still applies (feeForCase). */
+export type GovTotal={ar:string;en:string;aed:number|null};
 /** lump: an all-in price (outside costs and our fee together), so no fee is added on top. */
 /** lump: all-in price (no fee on top). perPage: amounts are per page. fees: our fee per case set by the owner (else the 33% rule in servicePrices.ts). */
 export type GovFees={title:{ar:string;en:string};note:{ar:string;en:string};lines:Line[];totals:GovTotal[];lump?:true;perPage?:true;fees?:number[]};
-const T=(ar:string,en:string,aed:number):GovTotal=>({ar,en,aed});
+const T=(ar:string,en:string,aed:number|null):GovTotal=>({ar,en,aed});
 const L=(ar:string,en:string,aed:string):Line=>({ar,en,aed});
 const MOHRE={ar:'رسوم وزارة الموارد البشرية المنشورة (تُدفع للوزارة)',en:'MOHRE published fees (paid to the Ministry)'};
 const MOHRE_NOTE={ar:'لا تشمل الضريبة ورسوم التحصيل، وقد تتغير حسب الوزارة.',en:'Excludes tax and collection charges; set by the Ministry and may change.'};
@@ -122,7 +123,16 @@ const renewFamily=one([L('إقامة جديدة أو تجديد (عائلة)','N
 // Owner, 11 Dec 2026: updating phone, email and address on the Emirates ID: AED 275 government fee (our fee AED 150).
 const eidUpdate:GovFees={title:{ar:'رسوم تحديث بيانات الهوية (تُدفع للجهة)',en:'Emirates ID update fee (paid to the authority)'},note:{ar:'حسب سعر الجهة، وقد يتغير.',en:'Set by the authority; may change.'},
   lines:[L('تحديث الهاتف والبريد والعنوان','Update phone, email and address','275')],totals:[T('تحديث البيانات','Details update',275)]};
+// Company set-up (owner, 29 Dec 2026): one price case per mainland/free-zone variant, in companySetup order.
+// Published authority totals only; null where unpublished or rent is mandatory («يُؤكد بعرض الجهة»).
+import {COMPANY_VARIANTS} from './companySetup';
+const setupFees=(renewal:boolean):GovFees=>({title:{ar:'رسوم الجهة (تُدفع للجهة مباشرة)',en:'Authority fees (paid to the authority directly)'},
+  note:{ar:'الأسعار الرسمية المنشورة، تحقق 2026-12-29. حيث لا إجمالي منشور أو الإيجار إلزامي يُؤكد الإجمالي بعرض الجهة. أتعابنا ثابتة: إصدار 5,000 وتجديد 2,500 درهم في كل الإمارات والمناطق الحرة.',
+        en:'Published official prices, verified 2026-12-29. Where no total is published or premises rent is mandatory, the total is confirmed by the authority’s quote. Our fee is fixed: AED 5,000 to issue and 2,500 to renew, in every emirate and free zone.'},
+  lines:[],totals:COMPANY_VARIANTS.map(v=>T(v.ar,v.en,renewal?v.renewAed:v.issueAed))});
 const BY:Record<string,GovFees>={
+  'company-formation:form-company':setupFees(false),'company-formation:issue-licence':setupFees(false),
+  'trade-licenses:renew-licence':setupFees(true),
   'emirates-id:amend-id':eidUpdate,
   'immigration-visas:renew-residency':renewWork,'residency-individuals:renew-residency':renewResident,'family-sponsorship:renew-family':renewFamily,
   'immigration-visas:transfer-residency':workVisa,'labor-employment:renew-permit':permit,'work-permits:renew-permit':permit,

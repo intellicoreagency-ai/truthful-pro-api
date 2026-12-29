@@ -50,10 +50,437 @@
   },
   "ours": []
  },
+ "company-formation:form-company": {
+  "fee": 5000,
+  "gov": {
+   "title": {
+    "ar": "رسوم الجهة (تُدفع للجهة مباشرة)",
+    "en": "Authority fees (paid to the authority directly)"
+   },
+   "note": {
+    "ar": "الأسعار الرسمية المنشورة، تحقق 2026-12-29. حيث لا إجمالي منشور أو الإيجار إلزامي يُؤكد الإجمالي بعرض الجهة. أتعابنا ثابتة: إصدار 5,000 وتجديد 2,500 درهم في كل الإمارات والمناطق الحرة.",
+    "en": "Published official prices, verified 2026-12-29. Where no total is published or premises rent is mandatory, the total is confirmed by the authority’s quote. Our fee is fixed: AED 5,000 to issue and 2,500 to renew, in every emirate and free zone."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "شركة بر رئيسي — دبي",
+     "en": "Dubai mainland company",
+     "aed": null
+    },
+    {
+     "ar": "شركة بر رئيسي — الشارقة",
+     "en": "Sharjah mainland company",
+     "aed": null
+    },
+    {
+     "ar": "شركة بر رئيسي — عجمان",
+     "en": "Ajman mainland company",
+     "aed": null
+    },
+    {
+     "ar": "ميدان",
+     "en": "Meydan Free Zone",
+     "aed": 12500
+    },
+    {
+     "ar": "مركز دبي للسلع المتعددة",
+     "en": "DMCC",
+     "aed": 31000
+    },
+    {
+     "ar": "جبل علي",
+     "en": "JAFZA",
+     "aed": null
+    },
+    {
+     "ar": "دبي الجنوب",
+     "en": "Dubai South (DSBH)",
+     "aed": 12500
+    },
+    {
+     "ar": "مطار دبي",
+     "en": "DAFZ/DAFZA",
+     "aed": null
+    },
+    {
+     "ar": "واحة السيليكون",
+     "en": "Dubai Silicon Oasis",
+     "aed": null
+    },
+    {
+     "ar": "كوميرسيتي",
+     "en": "Dubai CommerCity",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإنترنت",
+     "en": "Dubai Internet City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإعلام",
+     "en": "Dubai Media City",
+     "aed": null
+    },
+    {
+     "ar": "مجمع المعرفة",
+     "en": "Dubai Knowledge Park",
+     "aed": null
+    },
+    {
+     "ar": "المدينة الأكاديمية",
+     "en": "DIAC",
+     "aed": null
+    },
+    {
+     "ar": "مدينة التعهيد",
+     "en": "Dubai Outsource City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإنتاج",
+     "en": "Dubai Production City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الاستوديوهات",
+     "en": "Dubai Studio City",
+     "aed": null
+    },
+    {
+     "ar": "مجمع العلوم",
+     "en": "Dubai Science Park",
+     "aed": null
+    },
+    {
+     "ar": "حي التصميم",
+     "en": "Dubai Design District d3",
+     "aed": null
+    },
+    {
+     "ar": "المدينة الطبية",
+     "en": "Dubai Healthcare City",
+     "aed": 16550
+    },
+    {
+     "ar": "المركز المالي",
+     "en": "DIFC",
+     "aed": 73450
+    },
+    {
+     "ar": "مدينة إكسبو",
+     "en": "Expo City Dubai",
+     "aed": 10020
+    },
+    {
+     "ar": "التجاري العالمي",
+     "en": "DWTC Free Zone",
+     "aed": null
+    },
+    {
+     "ar": "دبي الإنسانية",
+     "en": "Dubai Humanitarian",
+     "aed": 11250
+    },
+    {
+     "ar": "إيفزا",
+     "en": "IFZA",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الشارقة للنشر",
+     "en": "SPC Free Zone",
+     "aed": 4999
+    },
+    {
+     "ar": "مدينة الشارقة للإعلام",
+     "en": "Shams",
+     "aed": 5750
+    },
+    {
+     "ar": "مطار الشارقة",
+     "en": "SAIF Zone",
+     "aed": null
+    },
+    {
+     "ar": "الحمرية",
+     "en": "Hamriyah Free Zone",
+     "aed": null
+    },
+    {
+     "ar": "مجمع البحوث والتكنولوجيا",
+     "en": "SRTIP",
+     "aed": 5500
+    },
+    {
+     "ar": "مدينة الشارقة للرعاية الصحية",
+     "en": "SHCC",
+     "aed": null
+    },
+    {
+     "ar": "منطقة عجمان الحرة",
+     "en": "Ajman Free Zone AFZ",
+     "aed": 4444
+    },
+    {
+     "ar": "مدينة عجمان الإعلامية الحرة",
+     "en": "Ajman Media City AMC",
+     "aed": 4999
+    }
+   ]
+  },
+  "ours": [
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000
+  ]
+ },
  "company-formation:issue-licence": {
   "fee": 5000,
-  "gov": null,
-  "ours": []
+  "gov": {
+   "title": {
+    "ar": "رسوم الجهة (تُدفع للجهة مباشرة)",
+    "en": "Authority fees (paid to the authority directly)"
+   },
+   "note": {
+    "ar": "الأسعار الرسمية المنشورة، تحقق 2026-12-29. حيث لا إجمالي منشور أو الإيجار إلزامي يُؤكد الإجمالي بعرض الجهة. أتعابنا ثابتة: إصدار 5,000 وتجديد 2,500 درهم في كل الإمارات والمناطق الحرة.",
+    "en": "Published official prices, verified 2026-12-29. Where no total is published or premises rent is mandatory, the total is confirmed by the authority’s quote. Our fee is fixed: AED 5,000 to issue and 2,500 to renew, in every emirate and free zone."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "شركة بر رئيسي — دبي",
+     "en": "Dubai mainland company",
+     "aed": null
+    },
+    {
+     "ar": "شركة بر رئيسي — الشارقة",
+     "en": "Sharjah mainland company",
+     "aed": null
+    },
+    {
+     "ar": "شركة بر رئيسي — عجمان",
+     "en": "Ajman mainland company",
+     "aed": null
+    },
+    {
+     "ar": "ميدان",
+     "en": "Meydan Free Zone",
+     "aed": 12500
+    },
+    {
+     "ar": "مركز دبي للسلع المتعددة",
+     "en": "DMCC",
+     "aed": 31000
+    },
+    {
+     "ar": "جبل علي",
+     "en": "JAFZA",
+     "aed": null
+    },
+    {
+     "ar": "دبي الجنوب",
+     "en": "Dubai South (DSBH)",
+     "aed": 12500
+    },
+    {
+     "ar": "مطار دبي",
+     "en": "DAFZ/DAFZA",
+     "aed": null
+    },
+    {
+     "ar": "واحة السيليكون",
+     "en": "Dubai Silicon Oasis",
+     "aed": null
+    },
+    {
+     "ar": "كوميرسيتي",
+     "en": "Dubai CommerCity",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإنترنت",
+     "en": "Dubai Internet City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإعلام",
+     "en": "Dubai Media City",
+     "aed": null
+    },
+    {
+     "ar": "مجمع المعرفة",
+     "en": "Dubai Knowledge Park",
+     "aed": null
+    },
+    {
+     "ar": "المدينة الأكاديمية",
+     "en": "DIAC",
+     "aed": null
+    },
+    {
+     "ar": "مدينة التعهيد",
+     "en": "Dubai Outsource City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإنتاج",
+     "en": "Dubai Production City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الاستوديوهات",
+     "en": "Dubai Studio City",
+     "aed": null
+    },
+    {
+     "ar": "مجمع العلوم",
+     "en": "Dubai Science Park",
+     "aed": null
+    },
+    {
+     "ar": "حي التصميم",
+     "en": "Dubai Design District d3",
+     "aed": null
+    },
+    {
+     "ar": "المدينة الطبية",
+     "en": "Dubai Healthcare City",
+     "aed": 16550
+    },
+    {
+     "ar": "المركز المالي",
+     "en": "DIFC",
+     "aed": 73450
+    },
+    {
+     "ar": "مدينة إكسبو",
+     "en": "Expo City Dubai",
+     "aed": 10020
+    },
+    {
+     "ar": "التجاري العالمي",
+     "en": "DWTC Free Zone",
+     "aed": null
+    },
+    {
+     "ar": "دبي الإنسانية",
+     "en": "Dubai Humanitarian",
+     "aed": 11250
+    },
+    {
+     "ar": "إيفزا",
+     "en": "IFZA",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الشارقة للنشر",
+     "en": "SPC Free Zone",
+     "aed": 4999
+    },
+    {
+     "ar": "مدينة الشارقة للإعلام",
+     "en": "Shams",
+     "aed": 5750
+    },
+    {
+     "ar": "مطار الشارقة",
+     "en": "SAIF Zone",
+     "aed": null
+    },
+    {
+     "ar": "الحمرية",
+     "en": "Hamriyah Free Zone",
+     "aed": null
+    },
+    {
+     "ar": "مجمع البحوث والتكنولوجيا",
+     "en": "SRTIP",
+     "aed": 5500
+    },
+    {
+     "ar": "مدينة الشارقة للرعاية الصحية",
+     "en": "SHCC",
+     "aed": null
+    },
+    {
+     "ar": "منطقة عجمان الحرة",
+     "en": "Ajman Free Zone AFZ",
+     "aed": 4444
+    },
+    {
+     "ar": "مدينة عجمان الإعلامية الحرة",
+     "en": "Ajman Media City AMC",
+     "aed": 4999
+    }
+   ]
+  },
+  "ours": [
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000,
+   5000
+  ]
  },
  "courts-individuals:file-evidence": {
   "fee": null,
@@ -2870,8 +3297,219 @@
  },
  "trade-licenses:renew-licence": {
   "fee": 2500,
-  "gov": null,
-  "ours": []
+  "gov": {
+   "title": {
+    "ar": "رسوم الجهة (تُدفع للجهة مباشرة)",
+    "en": "Authority fees (paid to the authority directly)"
+   },
+   "note": {
+    "ar": "الأسعار الرسمية المنشورة، تحقق 2026-12-29. حيث لا إجمالي منشور أو الإيجار إلزامي يُؤكد الإجمالي بعرض الجهة. أتعابنا ثابتة: إصدار 5,000 وتجديد 2,500 درهم في كل الإمارات والمناطق الحرة.",
+    "en": "Published official prices, verified 2026-12-29. Where no total is published or premises rent is mandatory, the total is confirmed by the authority’s quote. Our fee is fixed: AED 5,000 to issue and 2,500 to renew, in every emirate and free zone."
+   },
+   "lines": [],
+   "totals": [
+    {
+     "ar": "شركة بر رئيسي — دبي",
+     "en": "Dubai mainland company",
+     "aed": null
+    },
+    {
+     "ar": "شركة بر رئيسي — الشارقة",
+     "en": "Sharjah mainland company",
+     "aed": null
+    },
+    {
+     "ar": "شركة بر رئيسي — عجمان",
+     "en": "Ajman mainland company",
+     "aed": null
+    },
+    {
+     "ar": "ميدان",
+     "en": "Meydan Free Zone",
+     "aed": 12500
+    },
+    {
+     "ar": "مركز دبي للسلع المتعددة",
+     "en": "DMCC",
+     "aed": 20265
+    },
+    {
+     "ar": "جبل علي",
+     "en": "JAFZA",
+     "aed": null
+    },
+    {
+     "ar": "دبي الجنوب",
+     "en": "Dubai South (DSBH)",
+     "aed": null
+    },
+    {
+     "ar": "مطار دبي",
+     "en": "DAFZ/DAFZA",
+     "aed": null
+    },
+    {
+     "ar": "واحة السيليكون",
+     "en": "Dubai Silicon Oasis",
+     "aed": null
+    },
+    {
+     "ar": "كوميرسيتي",
+     "en": "Dubai CommerCity",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإنترنت",
+     "en": "Dubai Internet City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإعلام",
+     "en": "Dubai Media City",
+     "aed": null
+    },
+    {
+     "ar": "مجمع المعرفة",
+     "en": "Dubai Knowledge Park",
+     "aed": null
+    },
+    {
+     "ar": "المدينة الأكاديمية",
+     "en": "DIAC",
+     "aed": null
+    },
+    {
+     "ar": "مدينة التعهيد",
+     "en": "Dubai Outsource City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الإنتاج",
+     "en": "Dubai Production City",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الاستوديوهات",
+     "en": "Dubai Studio City",
+     "aed": null
+    },
+    {
+     "ar": "مجمع العلوم",
+     "en": "Dubai Science Park",
+     "aed": null
+    },
+    {
+     "ar": "حي التصميم",
+     "en": "Dubai Design District d3",
+     "aed": null
+    },
+    {
+     "ar": "المدينة الطبية",
+     "en": "Dubai Healthcare City",
+     "aed": 22050
+    },
+    {
+     "ar": "المركز المالي",
+     "en": "DIFC",
+     "aed": 44070
+    },
+    {
+     "ar": "مدينة إكسبو",
+     "en": "Expo City Dubai",
+     "aed": null
+    },
+    {
+     "ar": "التجاري العالمي",
+     "en": "DWTC Free Zone",
+     "aed": null
+    },
+    {
+     "ar": "دبي الإنسانية",
+     "en": "Dubai Humanitarian",
+     "aed": null
+    },
+    {
+     "ar": "إيفزا",
+     "en": "IFZA",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الشارقة للنشر",
+     "en": "SPC Free Zone",
+     "aed": 4999
+    },
+    {
+     "ar": "مدينة الشارقة للإعلام",
+     "en": "Shams",
+     "aed": null
+    },
+    {
+     "ar": "مطار الشارقة",
+     "en": "SAIF Zone",
+     "aed": null
+    },
+    {
+     "ar": "الحمرية",
+     "en": "Hamriyah Free Zone",
+     "aed": null
+    },
+    {
+     "ar": "مجمع البحوث والتكنولوجيا",
+     "en": "SRTIP",
+     "aed": null
+    },
+    {
+     "ar": "مدينة الشارقة للرعاية الصحية",
+     "en": "SHCC",
+     "aed": null
+    },
+    {
+     "ar": "منطقة عجمان الحرة",
+     "en": "Ajman Free Zone AFZ",
+     "aed": null
+    },
+    {
+     "ar": "مدينة عجمان الإعلامية الحرة",
+     "en": "Ajman Media City AMC",
+     "aed": 4999
+    }
+   ]
+  },
+  "ours": [
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500,
+   2500
+  ]
  },
  "work-permits:amend-permit": {
   "fee": null,
