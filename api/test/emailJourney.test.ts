@@ -2,33 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { EMAIL_JOURNEY, EMAIL_LANGS, buildJourneyParams, isJourneyKind, journeyTemplateId } from '../src/emailJourney'
 
 describe('email journey 36x6 mapping', () => {
-  it('has 36 steps in receipt order with unique Brevo ids 679-894', () => {
+  it('has 36 steps in receipt order with unique Arabic Brevo ids 679-889', () => {
     expect(EMAIL_JOURNEY).toHaveLength(36)
     expect(EMAIL_JOURNEY.map((x) => x.n)).toEqual(Array.from({ length: 36 }, (_, i) => i + 1))
-    const ids = EMAIL_JOURNEY.flatMap((s) => EMAIL_LANGS.map((l) => journeyTemplateId(undefined, s.kind, l)))
-    expect(new Set(ids).size).toBe(216)
+    const ids = EMAIL_JOURNEY.map((s) => journeyTemplateId(undefined, s.kind, 'ar'))
+    expect(new Set(ids).size).toBe(36)
     expect(Math.min(...ids)).toBe(679)
-    expect(Math.max(...ids)).toBe(894)
+    expect(Math.max(...ids)).toBe(889)
   })
-  it('maps language order ar,en,fr,ru,zh,ur and falls back to Arabic', () => {
-    expect(journeyTemplateId(undefined, 'welcome', 'ar')).toBe(679)
-    expect(journeyTemplateId(undefined, 'welcome', 'en')).toBe(680)
-    expect(journeyTemplateId(undefined, 'thank_you', 'ur')).toBe(882)
-    expect(journeyTemplateId(undefined, 'gov_receipt_verifying', 'ar')).toBe(883)
-    expect(journeyTemplateId(undefined, 'gov_receipt_verified', 'ur')).toBe(894)
+  it('uses built-in HTML for other languages and Arabic as the fallback', () => {
+    for (const l of EMAIL_LANGS.filter((x) => x !== 'ar')) expect(Number.isNaN(journeyTemplateId(undefined, 'welcome', l))).toBe(true)
     expect(journeyTemplateId(undefined, 'completed', 'xx')).toBe(799)
   })
-  it('ignores stale/mismatched EMAIL_TEMPLATES overrides, keeps exact ones and the off switch', () => {
-    // A stale production override (old ids) must never shadow the current 679-894 journey.
-    expect(journeyTemplateId('{"welcome":{"ar":999}}', 'welcome', 'ar')).toBe(679)
+  it('ignores stale EMAIL_TEMPLATES overrides and keeps the off switch', () => {
     expect(journeyTemplateId('{"welcome":{"ar":442}}', 'welcome', 'ar')).toBe(679)
-    // An id from another language/step block is mismatched for this step+language.
-    expect(journeyTemplateId('{"welcome":{"ar":680}}', 'welcome', 'ar')).toBe(679) // en id under ar
-    expect(journeyTemplateId('{"welcome":{"en":679}}', 'welcome', 'en')).toBe(680)
-    expect(journeyTemplateId('{"thank_you":{"ur":679}}', 'thank_you', 'ur')).toBe(882)
-    expect(journeyTemplateId('{"gov_receipt_verified":{"ur":882}}', 'gov_receipt_verified', 'ur')).toBe(894)
-    // Exact current mapping is honoured (same id), bad JSON falls back, off switch wins.
-    expect(journeyTemplateId('{"welcome":{"ar":679,"en":680}}', 'welcome', 'en')).toBe(680)
     expect(journeyTemplateId('not json', 'welcome', 'ar')).toBe(679)
     expect(Number.isNaN(journeyTemplateId('{"welcome":{"ar":679}}', 'welcome', 'ar', false))).toBe(true)
   })
