@@ -369,6 +369,21 @@ export async function enqueueJourney34(env: Env, p: { userId: string; kind: Jour
   await flushUser(env, p.userId).catch(() => null)
 }
 
+/** Booked appointment or consultation (Dubai time). Queues the confirmation now; an appointment also
+ *  gets step 29 an hour later and 25 a day before. A newer booking replaces the pending follow-ups. */
+export async function enqueueBooking(env: Env, userId: string, kind: 'appointment_booked' | 'consultation_confirmed', at: number, params: Record<string, string | boolean>, key: string): Promise<void> {
+  const u = await env.DB.prepare('SELECT email_lang FROM users WHERE id=?').bind(userId).first<{ email_lang: string | null }>()
+  const loc = `${u?.email_lang ?? 'ar'}-u-nu-latn`
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, { timeZone: 'Asia/Dubai', ...o }).format(at)
+  const all = { ...params, appointment_day: part({ day: 'numeric' }), appointment_month: part({ month: 'long' }), time: part({ hour: '2-digit', minute: '2-digit' }) }
+  await enqueueJourney34(env, { userId, kind, refId: `${kind}:${at}:${key}`, params: all })
+  if (kind !== 'appointment_booked') return
+  const refId = `appt:${at}:${key}`
+  await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE user_id=? AND status='pending' AND ref_id LIKE 'appt:%' AND ref_id!=?").bind(userId, refId).run() // rescheduled
+  await enqueueJourney34(env, { userId, kind: 'prepare_documents', refId, params: all, dueAt: Date.now() + 3600000 })
+  if (at - 86400000 > Date.now()) await enqueueJourney34(env, { userId, kind: 'appointment_reminder', refId, params: all, dueAt: at - 86400000 })
+}
+
 /** Amount + official government payment link for a request, when the step needs them.
  *  Defensive reads: a missing table/column must never break the email queue. */
 async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): Promise<{ amount?: string; gov_payment_url?: string }> {

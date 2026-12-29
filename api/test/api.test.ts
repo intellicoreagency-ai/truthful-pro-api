@@ -2008,6 +2008,25 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
     expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
   })
+  it('booking hook: secret required; a matched video booking sends step 28 once', async () => {
+    const { mailbox } = await import('../src/mail')
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test', BOOKING_HOOK_SECRET: 'hook-secret' } as Env
+    const enc = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const t = await login('+971521190888')
+    mailbox.length = 0
+    await asEnv(e, 'PATCH', '/v1/me', t, enc({ language: 'ar', email: 'book.hook@example.com' }), { 'content-type': 'application/json' })
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${/confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox[0]!.html)![1]}`, '')
+    const startsAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 16)
+    const body = { type: 'video', email: 'Book.Hook@example.com', startsAt, id: 'gmail-msg-1' }
+    const post = (secret: string, b: unknown) => asEnv(e, 'POST', '/webhooks/booking', secret, enc(b), { 'content-type': 'application/json' })
+    expect((await post('wrong', body)).status).toBe(401)
+    expect((await post('hook-secret', { ...body, startsAt: '2020-01-01T10:00' })).status).toBe(400)
+    mailbox.length = 0
+    expect(await (await post('hook-secret', body)).json()).toEqual({ ok: true, matched: true })
+    await post('hook-secret', body) // retry: no second email
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['consultation_confirmed'])
+    expect(await (await post('hook-secret', { ...body, email: 'nobody@example.com' })).json()).toEqual({ ok: true, matched: false })
+  })
   it('automatic steps: appointment entry queues 24 + 29 + 25; submit queues 30; address change sends 02', async () => {
     const { mailbox } = await import('../src/mail')
     const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env

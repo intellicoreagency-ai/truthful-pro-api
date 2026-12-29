@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
+import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail , enqueueBooking } from './mail'
 import { queueWhatsAppReply, whatsappMediaReply, whatsappRepliesEnabled, whatsappReturnPage, whatsappReturnUrl } from './whatsapp'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
@@ -205,6 +205,25 @@ app.post('/v1/auth/wa/staging-confirm', async (c) => {
     .bind(now, await hmacHex(c.env.PEPPER, `wareply:${id}:${replyCode}`), now + WA_REPLY_TTL, id, now).run()
   await audit(c, 'wa.staging_confirm', null, { ok: !!upd.meta.changes })
   return c.json({ ok: true, ...(upd.meta.changes ? { replyCode } : {}) })
+})
+
+// Website bookings (Brevo Meetings), relayed from the owner's Gmail by scripts/booking-emails.gs.
+// Only a confirmed app account with the attendee's address gets the journey emails.
+app.post('/webhooks/booking', async (c) => {
+  if (!c.env.BOOKING_HOOK_SECRET) return c.body(null, 503)
+  if (!timingSafeEqual(c.req.header('authorization') ?? '', `Bearer ${c.env.BOOKING_HOOK_SECRET}`)) return c.body(null, 401)
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const type = b?.type, id = typeof b?.id === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(b.id) ? b.id : ''
+  const at = typeof b?.startsAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(b.startsAt) ? Date.parse(`${b.startsAt}:00+04:00`) : NaN
+  if (!email || email.length > 200 || (type !== 'office' && type !== 'video') || !id || !(at > Date.now())) return c.json({ error: 'invalid_request' }, 400)
+  const u = await c.env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL')
+    .bind(await hmacHex(c.env.PEPPER, `email:${email}`)).first<{ id: string }>()
+  if (!u) return c.json({ ok: true, matched: false })
+  const reference = `APT-${(await sha256Hex(id)).slice(0, 6).toUpperCase()}`
+  await enqueueBooking(c.env, u.id, type === 'office' ? 'appointment_booked' : 'consultation_confirmed', at, { reference }, id)
+  await audit(c, 'email.booking_hook', u.id, { type })
+  return c.json({ ok: true, matched: true })
 })
 
 app.get('/webhooks/whatsapp', (c) => {
