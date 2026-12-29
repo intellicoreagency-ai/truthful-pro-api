@@ -13,7 +13,7 @@ assert 'من حساب واحد' in FOOTER
 P = lambda k: '{{ params.%s }}' % k
 
 def d(t, s=15, c='#222222', w=400, pad='0', a='right', extra=''):
-    return f'<div dir="rtl" style="font-size:{s}px;font-weight:{w};color:{c};line-height:1.7;padding:{pad};text-align:{a};{extra}">{t}</div>'
+    return f'<div dir="rtl" style="font-size:{s}px;font-weight:{w};color:{c};line-height:{1.45 if s >= 21 else 1.7};padding:{pad};text-align:{a};{extra}">{t}</div>'
 def row(x, bg='#ffffff', pad='0 24px'):
     return f'<tr><td bgcolor="{bg}" style="background:{bg};padding:{pad};">{x}</td></tr>'
 def tb(rows, st=''):
@@ -63,7 +63,7 @@ def step(n, title, pic, text):
 dark = btn(CTA, url('01-intro'), '#111111', block=True)
 add('01-mobbin', 'شريككم في إدارة معاملات الشركات',
     row(logo(44), pad='28px 24px 14px')
-    + row(d('شريككم في إدارة معاملات الشركات', 22, '#111111', 800, pad='0 0 12px') + d(HI, 15, '#111111', 800) + d('إذا كانت شركتكم تدير معاملات الموظفين دون مندوب متخصص، أو تبحث عن بديل أكثر مرونة، توفر تروثفل خدمات تخليص المعاملات في دبي عبر حساب موحد للشركات.', 15, '#6f6f6f', pad='0 0 16px') + dark)
+    + row(d('شريككم في إدارة<br>معاملات الشركات', 22, '#111111', 800, pad='0 0 12px') + d(HI, 15, '#111111', 800) + d('إذا كانت شركتكم تدير معاملات الموظفين دون مندوب متخصص، أو تبحث عن بديل أكثر مرونة، توفر تروثفل خدمات تخليص المعاملات في دبي عبر حساب موحد للشركات.', 15, '#6f6f6f', pad='0 0 16px') + dark)
     + step(1, 'حساب مخصص لشركتكم', 'home', 'نظموا طلبات الشركة واطلعوا على حالة كل معاملة من مكان واحد.')
     + step(2, 'خدمات حسب احتياجكم', 'services', 'تصاريح العمل والإقامات وتجديد الرخص، مع فريق يتولى المتابعة وفق نطاق كل خدمة.')
     + step(3, 'قدموا الطلب إلكترونيًا', 'request', 'اطلعوا على تفاصيل التكلفة قبل الموافقة، وتابعوا الطلب حتى انتهاء إجراءاته.')
@@ -109,7 +109,7 @@ def item(t, x):
     return d(t, 15, '#1f1b3a', 800) + d(x, 13, '#333333', pad='2px 0 14px')
 tt = center(btn(CTA, url('04-how'), TT, r=4))
 add('04-ticket-tailor', 'آلية العمل مع شركتكم',
-    row(cols((('72%', d('خدمات الشركات في دبي', 14, '#b8432f', 800) + d('آلية العمل مع شركتكم', 28, '#1f1b3a', 800)), ('28%', logo(64, 'center'))), 'middle'), '#f8f3ee', '24px 19px')
+    row(cols((('72%', d('خدمات الشركات في دبي', 14, '#b8432f', 800) + d('آلية العمل<br>مع شركتكم', 28, '#1f1b3a', 800)), ('28%', logo(64, 'center'))), 'middle'), '#f8f3ee', '24px 19px')
     + row(d(HI + '<br>لتحديد نطاق الخدمة والتكلفة، نحتاج إلى نوع المعاملة وعدد الموظفين المعنيين وأي تفاصيل مرتبطة بالملف.', 14, '#1f1b3a'), '#f8f3ee', '0 24px 20px')
     + block('من الطلب إلى المتابعة', item('1. حددوا الخدمة', 'حددوا نوع المعاملة وعدد المعنيين بها.') + item('2. مراجعة وعرض تكلفة', 'نوضح المستندات والتكلفة وفق حالة الطلب.') + item('3. الموافقة وبدء الإجراءات', 'يبدأ التنفيذ بعد موافقتكم واستكمال المتطلبات.') + tt, '#ffe0a3')
     + block('أتعاب خدمات مختارة', d('تصريح عمل (إصدار أو تجديد): <b>1,000 درهم</b><br>إقامة جديدة: <b>1,000 درهم</b><br>تجديد إقامة: <b>414 درهم</b><br>تجديد الرخصة التجارية: <b>2,500 درهم</b>', 14, '#1f1b3a', a='center') + d('أتعاب الخدمة فقط؛ رسوم الجهات الحكومية منفصلة وتُدفع للجهة وفق الإجراء المعتمد.', 12, '#444444', a='center', pad='10px 0 0'), '#ffc9bd')
@@ -126,7 +126,7 @@ add('05-canopy', f'عرض تكلفة {P("transaction")}',
     + row(d('إجمالي العرض التقديري', 13, '#111111', a='center') + d(P('total'), 30, '#111111', 700, a='center'), IVORY, '26px 24px 8px')
     + row(card(d(f'رسوم الحكومة: <b>{P("gov_fees")}</b><br>تُدفع رسوم الجهة وفق آلية الدفع الرسمية الخاصة بالخدمة.', 14) + d(f'أتعاب تروثفل: <b>{P("our_fee")}</b><br>تُدفع لتروثفل وفق تعليمات الفاتورة.', 14, pad='12px 0 0') + d(f'لا يشمل: {P("exclusions")}', 12, '#555555', pad='12px 0 0'), '#ffffff', '18px', 8, 'border:1px solid #111111;'), IVORY, '8px 24px 24px')
     + alt('home', 'نطاق أتعاب الخدمة', 'مراجعة المستندات والتقديم والمتابعة ضمن نطاق المعاملة، والقرار للجهة المختصة.')
-    + alt('services', 'أي تعديل في رسوم الجهة', 'نوضح أي تغيير في التكلفة قبل اعتماد الدفع.', False)
+    + alt('services', 'أي تعديل<br>في رسوم الجهة', 'نوضح أي تغيير في التكلفة قبل اعتماد الدفع.', False)
     + row(d('ابدؤوا طلبكم عبر حساب الشركة', 21, '#111111', 700, a='center', pad='0 0 14px') + mint + walink(), IVORY, '14px 24px 30px'), IVORY)
 
 # Sendoso: teal rounded hero card, when/where columns, arrow list, dark teal pill
@@ -136,7 +136,7 @@ def col2(k, v):
 def arrow(t):
     return row(d(f'<span style="color:#e8772e;font-weight:800;">←</span>&nbsp; {t}', 13, '#222222', extra='border-bottom:1px solid #ece7e1;', pad='0 0 9px'), pad='0 24px 9px')
 add('06-sendoso', 'دعوة لزيارة مكتبنا',
-    sp(12) + row(card(logo(56) + d('دعوة لزيارة مكتبنا', 12, '#9fd3df', 800, pad='22px 0 4px') + d('نراجع ملفكم معًا', 28, '#ffffff', 800) + d(HI + ' إن كنتم تفضلون النقاش وجهًا لوجه، زورونا في المكتب. أحضروا أقرب معاملة، ونوضح لكم المتطلبات ونطاق الخدمة والتكلفة.', 14, '#e3eef0', pad='10px 0 0'), SD, '24px 20px', 14), pad='0 12px')
+    sp(12) + row(card(logo(56) + d('دعوة لزيارة مكتبنا', 12, '#9fd3df', 800, pad='22px 0 4px') + d('نراجع ملفكم معًا', 28, '#ffffff', 800) + d(HI + ' إن كنتم تفضلون النقاش<br>وجهًا لوجه، زورونا في المكتب. أحضروا أقرب معاملة، ونوضح لكم المتطلبات ونطاق الخدمة والتكلفة.', 14, '#e3eef0', pad='10px 0 0'), SD, '24px 20px', 14), pad='0 12px')
     + row(cols((('50%', col2('وقت الزيارة', '12:00 – 2:00 ظهرًا')), ('50%', col2('المكان', 'القصيص بلازا - دبي')))), pad='18px 19px')
     + row(d('ماذا نراجع معًا؟', 12, '#6b7b80', 800), pad='0 24px 10px') + arrow('المستندات المطلوبة لمعاملتكم') + arrow('رسوم الجهة وأتعابنا، كلٌّ على حدة') + arrow('خطوات العمل بعد موافقتكم') + arrow('مواعيد التجديد القادمة')
     + row(btn('احجزوا موعد الزيارة عبر واتساب', wa('أرغب بزيارة المكتب. اليوم المناسب: '), '#062c33', block=True) + center(btn(CTA, url('06-visit'), '#ffffff', SD, 30, border=SD), '10px 0 0'), pad='14px 24px 30px'))
@@ -147,7 +147,7 @@ def para(t):
     return row(d(t, 15, '#55666d'), pad='0 28px 14px')
 bar = cols((('50%', logo(44)), ('50%', d('من فريق خدمات الشركات', 12, '#8fe3f0', 800, a='left'))), 'middle')
 add('07-chargebee', 'التكلفة الثابتة أم الخدمة عند الحاجة؟',
-    sp(20, '#f8f9fa') + row(bar, CB, '14px 23px') + row(d('التكلفة الثابتة أم الخدمة عند الحاجة؟', 25, OR, 800) + d('قارنوا التكلفة السنوية وفق حجم معاملاتكم الفعلي.', 15, '#55666d', pad='4px 0 14px') + '<div style="border-top:1px solid #e5e9ea;font-size:0;">&nbsp;</div>', pad='24px 28px 14px')
+    sp(20, '#f8f9fa') + row(bar, CB, '14px 23px') + row(d('التكلفة الثابتة<br>أم الخدمة عند الحاجة؟', 25, OR, 800) + d('قارنوا التكلفة السنوية وفق حجم معاملاتكم الفعلي.', 15, '#55666d', pad='4px 0 14px') + '<div style="border-top:1px solid #e5e9ea;font-size:0;">&nbsp;</div>', pad='24px 28px 14px')
     + para(HI) + para('التكلفة الإجمالية للموظف المتفرغ لا تقف عند الراتب: معه المزايا والإقامة والتنقل والإجازات، بحسب طبيعة العمل وعقد التوظيف.')
     + row(card(d('بتقديرنا، تصل كلفة الموظف المتفرغ إلى نحو <b style="color:#012a38;">120,000 درهم سنويًا</b>، في أشهر الضغط وأشهر الهدوء سواء.', 15, '#55666d'), '#f8f9fa', '18px', 0, f'border-right:4px solid {OR};'), pad='4px 28px 18px')
     + para('مع تروثفل ترتبط الأتعاب بالخدمة المطلوبة. مثلًا: أتعاب إصدار إقامة أو تصريح عمل 1,000 درهم لكل خدمة، دون رسوم الجهة الحكومية.')
@@ -160,14 +160,14 @@ DW, GR, CR = '#b8432f', '#0a7a47', '#f5f0eb'
 def ob(t, h):
     return center(btn(t, h, CR, DW, 4, border=DW))
 def house(title, sub, pic, text):
-    return row(d(title, 17, '#111111', 800, extra='border-bottom:1px solid #d9d2cb;') + d(sub, 13, '#111111', pad='6px 0 8px') + card(f'<div style="max-width:230px;margin:0 auto;">{shot(pic)}</div>', '#e9e2da', '20px', 0) + d(text, 14, '#111111', pad='14px 0 0'), CR, '12px 24px 14px')
+    return row(d(title, 17, '#111111', 800, extra='border-bottom:1px solid #d9d2cb;') + d(sub, 13, '#111111', pad='6px 0 8px') + card(f'<div style="max-width:230px;margin:0 auto;">{shot(pic)}</div>', '#e9e2da', '20px', 0) + d(text, 14, '#111111', pad='14px 0 0'), CR, '22px 24px 14px')
 stops = cols(tuple(('33%', d(n, 30, '#ffffff', 800, a='center') + d(t, 12, '#ffffff', 800, a='center')) for n, t in (('1', 'تحديد الموعد'), ('2', 'مراجعة المتطلبات'), ('3', 'اعتماد الطلب'))))
 add('08-dwell', 'خططوا للتجديدات المقبلة',
     row(logo(56), CR, '14px 24px') + row(d('خططوا للتجديدات المقبلة', 27, '#ffffff', 800, a='center'), GR, '30px 12px')
     + row(d(HI + ' تنظيم مواعيد انتهاء الرخص والإقامات يساعد على التخطيط للمعاملات وتوزيع الموارد. يمكنكم التواصل معنا لتنسيق التجديد القادم.', 14, '#111111', pad='0 0 14px') + ob('راسلونا بالموعد على واتساب', wa('أقرب تجديد عندنا بتاريخ: ')), CR, '16px 24px') + row(stops, GR, '20px 8px')
     + house('تجديد الرخصة التجارية', 'أتعابنا 2,500 درهم', 'services', 'الأتعاب المذكورة لا تشمل رسوم الجهات الحكومية.')
     + house('تجديد الإقامة', 'أتعابنا 414 درهم', 'request', 'قدموا المستندات عبر حساب الشركة وتابعوا حالة الطلب.')
-    + row(d('نطاق خدماتنا:', 15, '#111111', 800) + d('• توضيح التكلفة قبل الموافقة<br>• مراجعة المستندات<br>• متابعة إجراءات الطلب', 14, '#111111', pad='6px 0 16px') + ob(CTA, url('08-renew')), CR, '10px 24px 30px'), CR)
+    + row(d('نطاق خدماتنا:', 15, '#111111', 800) + d('• توضيح التكلفة قبل الموافقة<br>• مراجعة المستندات<br>• متابعة إجراءات الطلب', 14, '#111111', pad='6px 0 16px') + ob(CTA, url('08-renew')) + walink(), CR, '10px 24px 30px'), CR)
 
 # Stripe: grey page, white sheet, colour-shape banner, icon list in two groups, purple pill (emails 9 and 12)
 ST, TX = '#5a52e8', '#425466'
@@ -175,17 +175,17 @@ def app_item(ch, bg, name, text):
     icon = f'<div style="width:54px;height:54px;line-height:54px;border-radius:12px;background:{bg};color:#ffffff;font-size:22px;font-weight:800;text-align:center;">{ch}</div>'
     return row(cols((('18%', icon), ('82%', d(name, 14, ST, 800) + d(text, 13, TX))), 'middle'), pad='0 27px 18px')
 shapes = ''.join(f'<span style="display:inline-block;width:{w}px;height:{h}px;background:{c};border-radius:8px;margin:0 2px;vertical-align:bottom;"></span>' for w, h, c in ((34, 44, '#80e9ff'), (34, 70, '#ffbb00'), (34, 96, ST)))
-def stripe(name, subject, hero, intro, heading, items, first, second):
+def stripe(name, subject, hero, intro, heading, items, first, second, wa_end=''):
     add(name, subject, sp(24, '#f6f9fc') + row(logo(56), pad='26px 32px 18px') + row(cols((('60%', d(hero, 23, '#0a2540', 800, '0 32px 6px 0')), ('40%', f'<div style="text-align:left;">{shapes}</div>')), 'bottom'), '#f6f9fc', '20px 0 0 0')
         + row(d(HI + '<br>' + intro, 14, TX), pad='22px 32px') + row(d(heading, 14, TX, 800), pad='0 32px 14px')
         + ''.join(app_item(str(i), bg, *x) for i, (bg, x) in enumerate(zip((ST, '#0a2540', '#007a5a'), items), 1))
         + row(d('خدمات الشركات', 14, TX, 800), pad='6px 32px 14px') + app_item('✓', '#f5a300', 'تصاريح العمل', 'إصدار وتجديد.') + app_item('✓', '#e4695b', 'الإقامات', 'جديدة وتجديد.') + app_item('✓', '#1f8fbf', 'الرخص', 'تجديد وتعديل.')
         + row(center(first), pad='6px 32px 20px') + row(card(f'<div style="max-width:220px;margin:0 auto;">{shot("home")}</div>', '#f6f9fc', '20px', 0), pad='0 32px')
-        + row(second + d('فريق تروثفل', 14, TX, pad='14px 0 0'), pad='18px 32px 28px'), '#f6f9fc')
+        + row(second + wa_end + d('فريق تروثفل', 14, TX, pad='14px 0 0'), pad='18px 32px 28px'), '#f6f9fc')
 stripe('09-stripe', 'مكالمة تعريفية من 10 دقائق', 'مكالمة تعريفية<br>من 10 دقائق',
     'ناقشوا مع فريقنا أقرب معاملة لشركتكم لنوضح نطاق الخدمة والخطوات وتقدير التكلفة. اقترحوا موعدًا مناسبًا عبر واتساب، ويؤكد الفريق توافره.', 'ماذا نناقش؟',
     (('المستندات', 'الوثائق اللازمة بحسب نوع الخدمة.'), ('السعر', 'تفصيل رسوم الجهة وأتعاب الخدمة.'), ('الخطوات', 'ترتيب الخطوات بعد اعتماد الطلب.')),
-    btn('اطلبوا موعد مكالمة عبر واتساب', wa('أرغب بمكالمة 10 دقائق. الوقت المناسب: '), ST), center(btn(CTA, url('09-call'), ST, r=4)))
+    btn('اطلبوا موعد مكالمة عبر واتساب', wa('أرغب بمكالمة 10 دقائق. الوقت المناسب: '), ST), center(btn(CTA, url('09-call'), ST, r=4)), walink())
 stripe('12-stripe', 'معاملات شركتكم في مكان واحد', 'معاملات شركتكم<br>في مكان واحد',
     'اجمعوا طلبات شركتكم في حساب مخصص، بدل توزيع المعلومات بين المحادثات والملفات. اختاروا الخدمة وقدموا الطلب وتابعوا حالته عبر التطبيق.', 'ماذا يقدم لكم الحساب؟',
     (('تقديم الطلب', 'اختيار الخدمة وإرفاق الوثائق المطلوبة.'), ('تفاصيل التكلفة', 'الاطلاع على الرسوم والأتعاب قبل اعتماد الطلب.'), ('متابعة المعاملة', 'متابعة المعاملة بعد اعتماد الطلب.')),
