@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { allow } from '../src/security'
 import { flushUser, mailbox } from '../src/mail'
@@ -18,7 +20,7 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as { Data
 function fixture() {
   const db = new DatabaseSync(':memory:')
   db.exec('CREATE TABLE rate_limits (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(key,window)); CREATE TABLE users (id TEXT PRIMARY KEY, email_enc TEXT, pending_email_enc TEXT, email_verified_at INTEGER, language TEXT, email_lang TEXT, deleted_at INTEGER); CREATE TABLE email_outbox (id TEXT PRIMARY KEY, user_id TEXT, kind TEXT, ref_id TEXT, attempts INTEGER DEFAULT 0, params_json TEXT, status TEXT DEFAULT \'pending\', due_at INTEGER DEFAULT 0, created_at INTEGER, sent_at INTEGER, last_error TEXT); CREATE TABLE requests (id TEXT PRIMARY KEY,data TEXT,status TEXT,deleted_at INTEGER);')
-  db.exec(readFileSync(new URL('../migrations/0034_email_flush_leases.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../migrations/0034_email_flush_leases.sql'), 'utf8'))
   let queryCount = 0
   const adapter = {
     prepare(sql: string) {
