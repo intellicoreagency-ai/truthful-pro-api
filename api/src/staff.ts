@@ -497,6 +497,7 @@ guarded.post('/problems/:pid/resolve', roles(...OPS), async (c) => {
   const u = await c.env.DB.prepare("UPDATE delivery_problems SET status='resolved', resolved_by=?, resolved_at=?, resolution=?, resolution_note=? WHERE id=? AND status='open'").bind(c.get('staffId'), Date.now(), resolution, note, pid).run()
   if (!u.meta.changes) return c.json({ error: 'not_open' }, 409)
   await addEvent(c, r.id, 'status', 'عالجنا بلاغ التسليم الخاص بك', 'Your delivery problem was handled', true)
+  await enqueueJourneyEmail(c.env, r.id, 'inquiry_reply', `${r.id}:problem:${pid}:reply`).catch(() => null) // 27
   await audit(c, 'staff.problem_resolved', null, { requestId: r.id, problemId: pid, resolution, by: c.get('staffId') })
   return c.json({ ok: true })
 })

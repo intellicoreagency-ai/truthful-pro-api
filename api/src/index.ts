@@ -841,6 +841,7 @@ authed.post('/requests/:id/problems', async (c) => {
     c.env.DB.prepare('UPDATE requests SET follow_up_at=?, version=version+1, updated_at=? WHERE id=?').bind(Date.now() + 86400000, Date.now(), id),
   ])
   await audit(c, 'delivery.problem', uid, { requestId: id, problemId: pid })
+  await enqueueJourneyEmail(c.env, id, 'inquiry_received', `${id}:problem:${pid}`).catch(() => null) // 26
   return c.json({ id: pid }, 201)
 })
 

@@ -2290,6 +2290,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await hit('POST', `/staff/v1/problems/${pid}/resolve`, { resolution: 'replaced', note: 'Replaced with the right file' }, owner)).status).toBe(409) // no newer package yet
     await stage(id, 'v2.pdf'); expect((await hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, {}, owner)).status).toBe(201)
     expect((await hit('POST', `/staff/v1/problems/${pid}/resolve`, { resolution: 'replaced', note: 'Replaced with the right file' }, owner)).status).toBe(200)
+    expect((await env.DB.prepare("SELECT kind FROM email_outbox WHERE instr(ref_id,?)=1 ORDER BY created_at, kind DESC").bind(`${id}:problem:${pid}`).all<{ kind: string }>()).results.map((x) => x.kind)).toEqual(['inquiry_received', 'inquiry_reply']) // 26 + 27
     d = await sdet(id); expect(d.work.next.code).toBe('await_receipt')
     const dv = await env.DB.prepare("SELECT version,status FROM deliveries WHERE request_id=? AND version IS NOT NULL ORDER BY version").bind(id).all<{ version: number; status: string }>()
     expect(dv.results.map((x) => [x.version, x.status])).toEqual([[1, 'superseded'], [2, 'published']]) // the earlier package is kept, not deleted
