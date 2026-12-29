@@ -65,7 +65,7 @@ dark = btn(CTA, url('01-intro'), '#111111', block=True)
 add('01-mobbin', 'شريككم في إدارة معاملات الشركات',
     row(logo(44), pad='28px 24px 14px')
     + row(d('شريككم في إدارة<br>معاملات الشركات', 22, '#111111', 800, pad='0 0 12px') + d(HI, 15, '#111111', 800) + d('إذا كانت شركتكم تدير معاملات الموظفين دون مندوب متخصص، أو تبحث عن بديل أكثر مرونة، توفر تروثفل خدمات تخليص المعاملات في دبي عبر حساب موحد للشركات.', 15, '#6f6f6f', pad='0 0 16px') + dark)
-    + step(1, 'حساب مخصص لشركتكم', 'home', 'نظموا طلبات الشركة واطلعوا على حالة كل معاملة من مكان واحد.')
+    + step(1, 'حساب مخصص لشركتكم', 'companies', 'نظموا طلبات الشركة واطلعوا على حالة كل معاملة من مكان واحد.')
     + step(2, 'خدمات حسب احتياجكم', 'services', 'تصاريح العمل والإقامات وتجديد الرخص، مع فريق يتولى المتابعة وفق نطاق كل خدمة.')
     + step(3, 'قدموا الطلب إلكترونيًا', 'request', 'اطلعوا على تفاصيل التكلفة قبل الموافقة، وتابعوا الطلب حتى انتهاء إجراءاته.')
     + row(dark + walink(), pad='24px 24px 30px'))
@@ -75,7 +75,7 @@ def prompt(n, q, title, text):
     art = card(card(d(q, 11, '#222222') + d('● ←', 11, '#1f1b1a', 800, a='left'), '#ffffff', '10px', 14, 'border:1px solid #dcebf3;'), '#e3f5fb', '16px 10px', 6)
     return row(cols((('46%', art), ('54%', d(f'{n}. {title}', 16, '#111111', 800) + d(text, 13, '#333333'))), 'middle'), pad='0 19px 16px')
 def copilot(name, subject, hero, intro, over, strong, items):
-    pic = f'<div style="max-width:240px;margin:0 auto;">{shot("home")}</div>'
+    pic = f'<div style="max-width:240px;margin:0 auto;">{shot("companies")}</div>'
     top = d(hero, 27, '#111111', 800, a='center', pad='0 0 10px') + d(intro, 15, '#222222', a='center', pad='0 0 20px') + pic
     cta = center(btn(CTA, url(name), '#27211f', r=3))
     add(name, subject, row(logo(44), pad='18px 24px') + row(top, '#eef9fd', '28px 24px')
@@ -182,7 +182,7 @@ def stripe(name, subject, hero, intro, heading, items, first, second, wa_end='')
         + row(d(HI + '<br>' + intro, 14, TX), pad='22px 32px') + row(d(heading, 14, TX, 800), pad='0 32px 14px')
         + ''.join(app_item(str(i), bg, *x) for i, (bg, x) in enumerate(zip((ST, '#0a2540', '#007a5a'), items), 1))
         + row(d('خدمات الشركات', 14, TX, 800), pad='6px 32px 14px') + app_item('✓', '#f5a300', 'تصاريح العمل', 'إصدار وتجديد.') + app_item('✓', '#e4695b', 'الإقامات', 'جديدة وتجديد.') + app_item('✓', '#1f8fbf', 'الرخص', 'تجديد وتعديل.')
-        + row(center(first), pad='6px 32px 20px') + row(card(f'<div style="max-width:220px;margin:0 auto;">{shot("home")}</div>', '#f6f9fc', '20px', 0), pad='0 32px')
+        + row(center(first), pad='6px 32px 20px') + row(card(f'<div style="max-width:220px;margin:0 auto;">{shot("companies")}</div>', '#f6f9fc', '20px', 0), pad='0 32px')
         + row(second + wa_end + d('فريق تروثفل', 14, TX, pad='14px 0 0'), pad='18px 32px 28px'), '#f6f9fc')
 stripe('09-stripe', 'مكالمة تعريفية من 10 دقائق', 'مكالمة تعريفية<br>من 10 دقائق',
     'ناقشوا مع فريقنا أقرب معاملة لشركتكم لنوضح نطاق الخدمة والخطوات وتقدير التكلفة. اقترحوا موعدًا مناسبًا عبر واتساب، ويؤكد الفريق توافره.', 'ماذا نناقش؟',
