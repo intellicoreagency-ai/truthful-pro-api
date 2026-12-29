@@ -156,7 +156,11 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         </View>
         {variant.kind==='free-zone'&&<>
           <Txt lang={lang} style={g.meta}>{tx('المنطقة الحرة','Free zone')}</Txt>
-          <GlassButton lang={lang} label={tr(variant,lang)} accessibilityLabel={tx('اختر المنطقة الحرة: ','Choose the free zone: ')+tr(variant,lang)} onPress={()=>setZoneSheet(true)}/>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('اختر المنطقة الحرة: ','Choose the free zone: ')+tr(variant,lang)} accessibilityState={{expanded:zoneSheet}}
+            onPress={()=>setZoneSheet(true)} style={[styles.dobField,{flexDirection:row}]}>
+            <Txt lang={lang} bold style={{...g.valueText,color:colors.brand}}>{tr(variant,lang)}</Txt>
+            <Txt lang="en" bold style={{color:colors.brand,fontSize:18}}>{zoneSheet?'⌃':'⌄'}</Txt>
+          </Pressable>
           <SelectSheet visible={zoneSheet} lang={lang} title={tx('المنطقة الحرة','Free zone')} selectedId={variant.id}
             searchPlaceholder={tx('ابحث عن منطقة حرة','Search free zones')}
             sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate).map(z=>({id:z.id,title:tr(z,lang),subtitle:(lang==='ar'?z.govAr:z.govEn)}))}]}
