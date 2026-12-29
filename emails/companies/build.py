@@ -1,106 +1,86 @@
-"""B2B outreach emails (AR + EN). Source text: Drive 02-email-templates-ar-en.md, shortened.
-Run: python3 build.py  -> NN-xx.html. Variables are Brevo {{ params.x }}. Nothing is sent from here."""
+"""Company outreach emails (Arabic). python3 build.py -> NN-ar.html. Variables: Brevo {{ params.x }}.
+Fees come from Drive TRUTHFUL-Pricing-App-Matched-2026.xlsx. PRO cost is the owner's estimate. Nothing is sent here."""
 import pathlib
 from urllib.parse import quote
 
 HERE = pathlib.Path(__file__).parent
-WA = 'https://wa.me/971585144005'
+RAW = 'https://raw.githubusercontent.com/intellicoreagency-ai/truthful-pro-api/design/email-journey-v3/emails/companies/img/'
 LOGO = 'https://img.mailinblue.com/12673796/images/rnb/original/6b3163759fe0467731aa4551.png'
-P = lambda k: '{{ params.%s }}' % k
-CO, SIG, CASE, TX = P('company'), P('need_signal'), P('pro_case_sentence'), P('transaction')
+NAVY, GOLD, INK, MUTE, SOFT = '#0b1a3a', '#c9a55c', '#191523', '#6b6778', '#f0f4f8'
+CO, SIG = '{{ params.company }}', '{{ params.need_signal }}'
 
-# key, subject, headline, lead, rows[(title, text)], note, button, whatsapp prefill
-AR = [
- ('01-intro', f'تصاريح وإقامات {CO}', 'معاملات موظفيكم علينا', f'لاحظنا {SIG}. {CASE}',
-  [('تصاريح وإقامات', 'إصدار وتجديد، مع WPS وبطاقة المنشأة'), ('رخصة وتوثيق', 'تعديلات الرخصة وكاتب العدل'), ('سعر قبل البدء', 'الرسوم للجهة مباشرة، وأتعابنا منفصلة')],
-  'ابدؤوا بمعاملة واحدة لتقييم خدمتنا.', 'راسلونا على واتساب', 'أرغب بمعرفة خدمات الشركات'),
- ('02-followup', f'قائمة مستندات {TX}', 'مستند واحد ناقص يوقف الملف', f'نراجع مستندات {TX} قبل التقديم، ونرسل لكم ما ينقص بالضبط.',
-  [('أرسلوا العدد', 'كم موظفًا قادمًا أو موعد تجديده'), ('نرد بالسعر', 'الرسوم الحكومية وأتعابنا كلٌّ على حدة')],
-  '', 'أرسلوا العدد على واتساب', 'عدد الموظفين: '),
- ('03-close', f'نغلق الملف مؤقتًا — {CO}', 'لن نكرر المراسلة', 'إن احتجتم لاحقًا تصريحًا أو إقامة أو تجديدًا أو تعديل رخصة، تجدوننا على واتساب.',
-  [], 'شكرًا لوقتكم.', 'احفظوا رقمنا على واتساب', 'أحتاج معاملة'),
- ('04-reply', 'ما المعاملة الأقرب عندكم؟', 'شكرًا لردكم', 'حتى نعطيكم سعرًا دقيقًا، أرسلوا لنا:',
-  [('1. المعاملة', 'الأقرب عندكم الآن'), ('2. العدد', 'كم شخصًا تشمل')],
-  'نرد بالرسوم الحكومية وأتعابنا والإجمالي، مع قائمة المستندات. وبعد اعتمادكم ترفعونها في <a href="https://app.truthfulclearance.com" style="color:#0b1a3a;">تطبيقنا</a>.', 'أرسلوا التفاصيل', 'المعاملة: \nالعدد: '),
- ('05-price', f'سعر {TX}', f'سعر {TX}', 'السعر مفصول دائمًا:',
-  [('الرسوم الحكومية', P('gov_fees') + ' درهم، تدفعونها للجهة مباشرة'), ('أتعاب تروثفل', P('our_fee') + ' درهم، لحساب الشركة'), ('الإجمالي', P('total') + ' درهم'), ('غير مشمول', P('exclusions'))],
-  'يشمل مراجعة المستندات والتقديم والمتابعة حتى الإصدار. إن تغيرت رسوم الجهة نعلمكم قبل أي دفع.', 'تأكيد السعر على واتساب', 'أوافق على السعر'),
- ('06-have-pro', 'وقت الذروة علينا', 'عندكم PRO؟ ممتاز', 'لا نقترح استبداله. نسنده وقت الضغط:',
-  [('مواسم التوظيف', 'حتى لا تتراكم الملفات على شخص واحد'), ('ملفات عاجلة', 'وتجديدات جماعية')],
-  'جرّبونا بملف واحد عند أول ضغط.', 'أرسلوا ملفًا للتجربة', 'عندنا PRO ونرغب بتجربة ملف واحد'),
- ('07-cost', 'قارنوا بالأرقام', 'قارنوا الكلفة كاملة', 'الرسوم الحكومية هي نفسها في الحالتين.',
-  [('موظف ثابت', 'راتب وتأشيرة وتأمين وإجازة ودوران'), ('تروثفل', 'أتعاب لكل معاملة، عند الحاجة فقط')],
-  'أرسلوا معاملة واحدة، واحكموا من الرقم.', 'أرسلوا معاملة للتسعير', 'أرغب بتسعير معاملة'),
- ('08-later', 'متى موعد تجديدكم القادم؟', 'ليس الآن؟ تمام', 'نوقف المراسلة. وإن رغبتم، نذكّركم مرة واحدة قبل موعد تجديدكم القادم.',
-  [], '', 'أرسلوا موعد التجديد', 'موعد التجديد القادم: '),
- ('09-call', 'اتصال 10 دقائق', 'عشر دقائق تكفي', 'نراجع معكم أقرب ملف عندكم. اقترحوا وقتين يناسبانكم.',
-  [('الدوام', 'الاثنين – السبت، 9:00 – 4:00'), ('الهاتف', '<a href="tel:+971525949522" dir="ltr" style="color:#0b1a3a;text-decoration:none;">+971 52 594 9522</a>')],
-  '', 'اقترحوا وقتًا على واتساب', 'الوقت المناسب للمكالمة: '),
- ('10-stopped', 'أوقفنا المراسلة', 'تم', 'أوقفنا المراسلة، ولن تصلكم رسائل أخرى منا.', [], 'شكرًا لوقتكم.', '', ''),
-]
-EN = [
- ('01-intro', f'Permits and residencies for {CO}', 'Your staff paperwork, handled', f'We noticed {SIG}. {CASE}',
-  [('Permits and visas', 'New and renewals, plus WPS and establishment card'), ('Licence and notary', 'Licence amendments and notary work'), ('Price first', 'Government fees go to the authority; our fee is separate')],
-  'Start with one transaction and judge us.', 'Message us on WhatsApp', 'I would like to know about your company services'),
- ('02-followup', f'Document checklist: {TX}', 'One missing document stalls the file', f'We check your {TX} documents before filing and list exactly what is missing.',
-  [('Send the number', 'Staff joining or due for renewal'), ('Get the price', 'Government fees and our fee, shown apart')],
-  '', 'Send the number on WhatsApp', 'Number of staff: '),
- ('03-close', f'Closing the loop — {CO}', 'We will not keep writing', 'If a permit, residency, renewal or licence change comes up, we are on WhatsApp.',
-  [], 'Thank you for your time.', 'Save our WhatsApp', 'I need help with a transaction'),
- ('04-reply', 'What is your nearest transaction?', 'Thank you for replying', 'For an exact price, send us:',
-  [('1. Transaction', 'The nearest one you have'), ('2. People', 'How many it covers')],
-  'We reply with government fees, our fee, the total and the document list. Once you approve, upload them in <a href="https://app.truthfulclearance.com" style="color:#0b1a3a;">our app</a>.', 'Send the details', 'Transaction: \nPeople: '),
- ('05-price', f'Price: {TX}', f'Price: {TX}', 'Always shown apart:',
-  [('Government fees', 'AED ' + P('gov_fees') + ', paid by you to the authority'), ('Truthful fee', 'AED ' + P('our_fee') + ', to the company account'), ('Total', 'AED ' + P('total')), ('Not included', P('exclusions'))],
-  'Covers document review, filing and follow-up until issuance. If authority fees change, we tell you before any payment.', 'Confirm the price', 'I approve the price'),
- ('06-have-pro', 'Cover for your peak', 'You have a PRO? Good', 'We are not replacing them. We back them up:',
-  [('Hiring peaks', 'So files do not queue behind one person'), ('Urgent files', 'And bulk renewals')],
-  'Try us with one file at your next peak.', 'Send one trial file', 'We have a PRO and want to try one file'),
- ('07-cost', 'Compare the numbers', 'Compare the full cost', 'Government fees are the same either way.',
-  [('Fixed hire', 'Salary, visa, insurance, leave, turnover'), ('Truthful', 'A fee per transaction, only when needed')],
-  'Send one transaction and judge the number.', 'Send a transaction to price', 'I would like a price for a transaction'),
- ('08-later', 'When is your next renewal?', 'Not now? Understood', 'We will stop writing. If you wish, we will remind you once before your next renewal.',
-  [], '', 'Send the renewal date', 'Next renewal date: '),
- ('09-call', 'A 10-minute call', 'Ten minutes is enough', 'We review your nearest file. Suggest two times that suit you.',
-  [('Hours', 'Monday – Saturday, 9:00 – 16:00'), ('Phone', '<a href="tel:+971525949522" style="color:#0b1a3a;text-decoration:none;">+971 52 594 9522</a>')],
-  '', 'Suggest a time on WhatsApp', 'A good time for the call: '),
- ('10-stopped', 'We have stopped', 'Done', 'We have stopped. You will not receive further messages from us.', [], 'Thank you for your time.', '', ''),
-]
+def div(text, size=14, color=INK, weight=400, pad='0', align='center', extra=''):
+    return f'<div dir="rtl" style="font-size:{size}px;font-weight:{weight};color:{color};line-height:1.7;padding:{pad};text-align:{align};{extra}">{text}</div>'
+def row(inner, bg='#ffffff', pad='0 22px'):
+    return f'<tr><td bgcolor="{bg}" style="background:{bg};padding:{pad};">{inner}</td></tr>'
+def table(cells, extra=''):
+    return f'<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;{extra}">{cells}</table>'
+def box(inner, bg=SOFT, pad='16px', border=''):
+    return table(f'<tr><td bgcolor="{bg}" style="background:{bg};border-radius:16px;padding:{pad};{border}">{inner}</td></tr>')
+def gap(h=18, bg='#ffffff'):
+    return f'<tr><td height="{h}" bgcolor="{bg}" style="font-size:0;line-height:0;">&nbsp;</td></tr>'
 
-def page(lang, key, subject, head, lead, rows, note, button, prefill):
-    ar = lang == 'ar'
-    d, al = ('rtl', 'right') if ar else ('ltr', 'left')
-    name = 'تروثفل لخدمات التخليص ذ.م.م' if ar else 'Truthful Clearance Services LLC'
-    addr = 'القصيص بلازا، القصيص الصناعية 2، دبي' if ar else 'Al Qusais Plaza, Al Qusais Industrial Area 2, Dubai'
-    why = 'وصلتكم لأن بريد شركتكم منشور رسميًا.' if ar else 'You received this because your company email is publicly listed.'
-    stop = 'إلغاء المراسلة' if ar else 'Unsubscribe'
-    hello = (f'السادة إدارة {CO}،' if ar else f'Dear {CO} team,')
-    t = lambda style, body: f'<tr><td dir="{d}" align="{al}" style="{style}">{body}</td></tr>'
-    body = t('padding:32px 28px 0;font-size:13px;color:#7b8494;', hello)
-    body += t('padding:8px 28px 0;font-size:26px;line-height:1.45;font-weight:800;color:#0b1a3a;', head)
-    body += f'<tr><td align="{al}" style="padding:14px 28px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44" height="3" bgcolor="#c9a55c" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>'
-    body += t('padding:16px 28px 0;font-size:16px;line-height:1.8;color:#374151;', lead)
-    if rows:
-        inner = ''.join(t(f'padding:14px 18px;{"border-top:1px solid #e3e6ec;" if i else ""}',
-                          f'<div style="font-size:15px;font-weight:800;color:#0b1a3a;line-height:1.6;">{a}</div><div style="font-size:14px;color:#5b6472;line-height:1.7;">{b}</div>') for i, (a, b) in enumerate(rows))
-        body += f'<tr><td style="padding:22px 20px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f8;border-radius:16px;border-collapse:separate;">{inner}</table></td></tr>'
-    if note:
-        body += t('padding:20px 28px 0;font-size:14px;line-height:1.8;color:#374151;', note)
-    if button:
-        body += f'<tr><td align="center" style="padding:26px 24px 0;"><a href="{WA}?text={quote(prefill)}" style="display:inline-block;background:#0b1a3a;color:#ffffff;font-size:15px;font-weight:800;text-decoration:none;padding:15px 34px;border-radius:28px;">{button}</a></td></tr>'
-    body += '<tr><td height="32" style="font-size:0;line-height:0;">&nbsp;</td></tr>'
-    link = 'color:#c3cee3;text-decoration:none;'
-    foot = (f'<b style="color:#ffffff;font-size:13px;">{name}</b><br>{addr}<br>'
-            f'<a href="https://truthfulclearance.com" style="{link}">truthfulclearance.com</a> · <a href="mailto:support@truthfulclearance.com" style="{link}">support@truthfulclearance.com</a><br>'
-            f'<a href="{WA}" style="{link}">WhatsApp <span dir="ltr">+971 58 514 4005</span></a><br><br>'
-            f'{why} <a href="mailto:support@truthfulclearance.com?subject=Unsubscribe" style="color:#c3cee3;">{stop}</a>')
-    return (f'<!DOCTYPE html><html lang="{lang}" dir="{d}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{subject}</title></head>'
-            f'<body style="margin:0;padding:0;background:#e9ebf0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#e9ebf0"><tr><td align="center">'
-            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;font-family:Almarai,Tahoma,Arial,sans-serif;">'
-            f'<tr><td align="center" bgcolor="#0b1a3a" style="padding:22px 12px;border-bottom:3px solid #c9a55c;"><img src="{LOGO}" width="72" height="72" alt="Truthful" style="display:block;border:0;"></td></tr>'
-            f'{body}<tr><td dir="{d}" align="center" bgcolor="#0b1a3a" style="padding:22px 20px 26px;border-top:3px solid #c9a55c;font-size:11px;line-height:2;color:#c3cee3;">{foot}</td></tr>'
-            '</table></td></tr></table></body></html>')
+def buttons(n, primary='افتحوا حساب شركتكم', wa='أرغب بمعرفة خدمات الشركات'):
+    app = f'https://app.truthfulclearance.com/?utm_source=brevo&utm_medium=email&utm_campaign=companies&utm_content={n}'
+    pill = 'display:inline-block;border-radius:28px;font-size:15px;font-weight:800;text-decoration:none;padding:14px 34px;'
+    out = f'<a href="{app}" style="{pill}background:{NAVY};color:#ffffff;">{primary}</a>' if primary else ''
+    out += f'<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div><a href="https://wa.me/971585144005?text={quote(wa)}" style="{pill}background:#25d366;color:#ffffff;">WhatsApp</a>'
+    return gap(24) + row(f'<div style="text-align:center;">{out}</div>') + gap(26)
 
-for lang, mails in (('ar', AR), ('en', EN)):
-    for m in mails:
-        (HERE / f'{m[0]}-{lang}.html').write_text(page(lang, *m), encoding='utf-8')
+# the approved customer-journey footer
+FOOTER = (f'<tr><td bgcolor="{NAVY}" style="background:{NAVY};border-top:3px solid {GOLD};padding:14px 12px 22px;">'
+    + div('كل معاملاتك في تطبيق واحد،<br>في مكان واحد.', 14, '#ffffff', 800) + div('تروثفل لخدمات التخليص ذ.م.م', 12, '#ffffff', 800, '12px 0 0')
+    + div('<a href="https://www.google.com/maps/search/?api=1&amp;query=Al+Qusais+Plaza+Dubai" style="color:#c3cee3;text-decoration:none;">القصيص بلازا - دبي</a>', 11, '#c3cee3')
+    + div('<a href="https://truthfulclearance.com/privacy" style="color:#c3cee3;text-decoration:none;">سياسة الخصوصية</a> &nbsp;·&nbsp; <a href="mailto:support@truthfulclearance.com?subject=Unsubscribe" style="color:#c3cee3;text-decoration:none;">إلغاء الاشتراك</a>', 11, '#c3cee3')
+    + div('<a href="mailto:support@truthfulclearance.com" style="color:#c3cee3;text-decoration:none;">support@truthfulclearance.com</a>', 11, '#c3cee3', 700) + '</td></tr>')
+
+def page(title, body):
+    head = (f'<tr><td align="center" bgcolor="{NAVY}" style="background:{NAVY};border-bottom:3px solid {GOLD};padding:20px 12px 14px;">'
+            f'<img src="{LOGO}" width="72" height="72" alt="Truthful" style="display:block;border:0;margin:0 auto;">' + div('تروثفل لخدمات التخليص ذ.م.م', 13, '#ffffff', 800, '8px 0 0') + '</td></tr>')
+    return (f'<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title></head>'
+            f'<body style="margin:0;padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;font-family:Almarai,Tahoma,Arial,sans-serif;">'
+            f'{head}{body}{FOOTER}</table></td></tr></table></body></html>')
+
+def shot(name, w='100%'):
+    return f'<img src="{RAW}app-{name}.jpg" width="{w}" alt="تطبيق تروثفل" style="display:block;width:{w};height:auto;border-radius:18px;border:2px solid {GOLD};margin:0 auto;">'
+def hero(headline, sub, bg=INK):
+    return row(div(headline, 24, '#ffffff', 800) + div(sub, 14, '#d5d0e0', 400, '8px 0 0'), bg, '22px 20px')
+
+M = []
+# 1 — app showcase
+M.append(('معاملات شركتكم من جوالكم', hero('معاملات شركتكم كلها<br>من جوالكم', f'السادة إدارة {CO}، لاحظنا {SIG}.') + gap(20)
+  + row(table('<tr>' + ''.join(f'<td width="33%" valign="top" style="padding:0 3px;">{shot(x)}{div(c, 12, INK, 800, "8px 0 0")}</td>' for x, c in (('home', 'رئيسية واحدة'), ('services', 'خدمات الشركات'), ('request', 'طلب في دقيقة'))) + '</tr>'), pad='0 14px')
+  + gap(14) + row(div('ترون كل معاملة وكلفتها وحالتها في مكان واحد.', 15, MUTE)) + buttons('01-app')))
+# 2 — cost comparison
+line = lambda a, b: f'<tr><td align="right" style="padding:9px 0;border-bottom:1px solid #e3e6ec;font-size:13px;color:{MUTE};">{a}</td><td align="left" style="padding:9px 0;border-bottom:1px solid #e3e6ec;font-size:13px;font-weight:800;color:{INK};">{b}</td></tr>'
+M.append(('كم يكلفكم موظف PRO؟', hero('كم يكلفكم<br>موظف PRO في السنة؟', 'قبل أن توظفوا، قارنوا.', NAVY) + gap(20)
+  + row(box(div('موظف ثابت، تقديرنا للحد الأدنى', 13, MUTE, 800) + div('+120,000', 44, NAVY, 800, extra='direction:ltr;') + div('درهم سنويًا', 13, MUTE) + table(line('الراتب', 'شهريًا طوال السنة') + line('سيارة وبترول وسالك', 'إن مُنحت له') + line('إقامته', '4,835 – 7,500 درهم') + line('إجازات وغياب ودوران', 'عليكم'))))
+  + gap(12) + row(box(div('مع تروثفل', 13, GOLD, 800) + div('1,000', 44, '#ffffff', 800) + div('درهم أتعاب إصدار الإقامة أو تصريح العمل<br>ولا راتب ولا التزام شهري', 13, '#d5d0e0'), NAVY))
+  + gap(14) + row(div('<b>مثال:</b> 30 معاملة من هذا النوع في السنة = 30,000 درهم أتعاب. الرسوم الحكومية تدفعونها في الحالتين.', 13, MUTE)) + buttons('02-cost', wa='أرغب بمقارنة الكلفة لشركتنا')))
+# 3 — how payment works
+step = lambda n, t, d: f'<tr><td width="46" valign="top" style="padding:0 0 18px;"><div style="width:34px;height:34px;line-height:34px;border-radius:17px;background:{GOLD};color:{INK};font-weight:800;text-align:center;">{n}</div></td><td valign="top" style="padding:0 10px 18px 0;">{div(t, 15, NAVY, 800, align="right")}{div(d, 13, MUTE, align="right")}</td></tr>'
+M.append(('تعرفون الكلفة قبل أن نبدأ', hero('تعرفون الكلفة<br>قبل أن نبدأ', 'لا مبالغ مخفية.') + gap(22)
+  + row(table(step(1, 'يصلكم عرض السعر', 'رسوم الحكومة وأتعابنا، كلٌّ في سطر') + step(2, 'توافقون', 'لا نبدأ قبل موافقتكم') + step(3, 'رسوم الحكومة للجهة مباشرة', 'برابط الدفع الرسمي، ولا نستلمها أبدًا') + step(4, 'أتعابنا لحساب الشركة', 'وتظهر الفاتورة في التطبيق')))
+  + buttons('03-payment', wa='أرغب بمعرفة طريقة الدفع')))
+# 4 — case by case
+price = lambda name, fee, note: f'<td width="50%" valign="top" style="padding:5px;">{box(div(name, 13, INK, 800) + div(fee, 28, NAVY, 800) + div(note, 11, MUTE), pad="14px 8px")}</td>'
+M.append(('لا تريدون باقة؟ معاملة بمعاملة', hero('لا تريدون باقة؟<br>لا مشكلة', 'ادفعوا عن كل معاملة تحتاجونها فقط.', NAVY) + gap(16)
+  + row(table('<tr>' + price('تصريح عمل', '1,000', 'إصدار أو تجديد') + price('إقامة جديدة', '1,000', 'لموظف') + '</tr><tr>' + price('تجديد إقامة', '414', 'لموظف') + price('تجديد الرخصة', '2,500', 'التجارية') + '</tr>'), pad='0 17px')
+  + gap(10) + row(div('أتعاب تروثفل بالدرهم. رسوم الحكومة منفصلة وتدفع للجهة مباشرة.', 12, MUTE)) + buttons('04-case', 'افتحوا حسابًا وابدؤوا بواحدة', 'نرغب بمعاملة واحدة')))
+# 5 — already has a PRO
+chip = lambda t, d: row(box(div(t, 15, NAVY, 800, align='right') + div(d, 13, MUTE, align='right'), '#ffffff', '14px 16px', f'border-right:5px solid {GOLD};'), SOFT, '0 20px 10px')
+M.append(('عندكم PRO؟ نسنده', hero('عندكم PRO؟<br>ممتاز، نسنده', 'وقت الضغط، لا بدلًا عنه.') + gap(18, SOFT)
+  + chip('توظيف جماعي', 'دفعة تصاريح وإقامات في وقت واحد') + chip('تجديدات متزامنة', 'حتى لا يفوت موعد') + chip('إجازة موظفكم', 'المعاملات لا تتوقف') + buttons('05-backup', 'جرّبونا بملف واحد', 'عندنا PRO ونرغب بتجربة ملف')))
+# 6 — three steps with a phone
+M.append(('افتحوا الحساب في ثلاث خطوات', hero('ثلاث خطوات<br>وتبدأ أول معاملة', 'من الجوال أو الكمبيوتر.', NAVY) + gap(20)
+  + row(table(f'<tr><td width="45%" valign="middle">{shot("request")}</td><td valign="middle" style="padding:0 14px 0 0;">' + ''.join(div(n, 30, GOLD, 800, align='right') + div(t, 14, INK, 800, '0 0 14px', 'right') for n, t in (('1', 'افتحوا حسابًا بالإيميل'), ('2', 'اختاروا الخدمة'), ('3', 'ارفعوا المستندات'))) + '</td></tr>')) + buttons('06-steps')))
+# 7 — call
+M.append(('10 دقائق تكفي', row(div('10', 110, NAVY, 800, extra='line-height:1;') + div('دقائق تكفي', 26, NAVY, 800) + div('نراجع معكم أقرب ملف عندكم، ونقارن الكلفة بأرقامكم.', 15, MUTE, pad='10px 10px 0'), pad='34px 22px 0')
+  + gap(20) + row(box(div('الاثنين – السبت، من 9 صباحًا إلى 4 مساءً', 14, INK, 800))) + buttons('07-call', '', 'الوقت المناسب للمكالمة: ')))
+# 8 — polite last one
+M.append(('لن نكرر المراسلة', row(div('بابنا مفتوح', 28, NAVY, 800) + table(f'<tr><td align="center"><div style="width:60px;height:3px;background:{GOLD};margin:12px auto;font-size:0;">&nbsp;</div></td></tr>') + div(f'السادة إدارة {CO}، لن نكرر المراسلة.<br>يوم تحتاجون تصريحًا أو إقامة أو تجديد رخصة، حسابكم ينتظركم.', 15, MUTE), pad='46px 26px 16px') + buttons('08-last', wa='أحتاج معاملة')))
+
+names = ['01-app', '02-cost', '03-payment', '04-case', '05-backup', '06-steps', '07-call', '08-last']
+for n, (title, body) in zip(names, M):
+    (HERE / f'{n}-ar.html').write_text(page(title, body), encoding='utf-8')
