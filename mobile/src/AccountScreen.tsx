@@ -17,6 +17,7 @@ import {chooseAccountPhoto,type AccountData} from './accountStorage';
 import {LANGS,LANG_INFO,pick,isRTL} from './i18n';
 import {apiEnabled,listAccountDocuments} from './api';
 import {WaLink} from './WaLink';
+import {PhoneField} from './ui/PhoneField';
 import {previewFile} from './clientStorage';
 import type {ClientFile,RequestAlert} from './clientModel';
 import type {SyncStatus} from './dashboard/DashboardScreen';
@@ -267,9 +268,12 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
       </ScalePressable>
     </>:<GlassCard reduce={reduce}>
       {(section==='personal'||section==='company')&&<>
-        {fields.map(([key,label])=><GlassField key={key} lang={lang} label={label} value={edits[key]??account[key]}
-          onChangeText={value=>setEdits(previous=>({...previous,[key]:value}))} autoCapitalize={key==='email'?'none':'sentences'}
-          keyboardType={key==='email'?'email-address':key==='phone'?'phone-pad':'default'}/>)}
+        {fields.map(([key,label])=>key==='phone'
+          ?<PhoneField key={key} lang={lang} label={label} value={edits[key]??account[key]}
+            onChangeText={value=>setEdits(previous=>({...previous,[key]:value}))}/>
+          :<GlassField key={key} lang={lang} label={label} value={edits[key]??account[key]}
+            onChangeText={value=>setEdits(previous=>({...previous,[key]:value}))} autoCapitalize={key==='email'?'none':'sentences'}
+            keyboardType={key==='email'?'email-address':'default'}/>)}
         <GlassButton lang={lang} primary label={t.save} onPress={saveFields}/>
         {section==='personal'&&account.photo!==''&&<GlassButton lang={lang} icon="close" label={t.removePhoto} onPress={()=>{
           if(update({photo:''})){setPhotoFailed(false);setPhotoMessage('');setMessage(t.saved)}else setMessage(t.storageError)}}/>}
