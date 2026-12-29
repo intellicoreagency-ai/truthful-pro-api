@@ -7,7 +7,7 @@ import {SelectSheet,type SheetSection} from '../newRequest/SelectSheet';
 import type {Lang} from '../i18n';
 import {authGlass,colors,layout,onGlass,radius,space,type} from '../theme';
 import {Txt} from './Txt';
-import {inputFontFor} from './fonts';
+import {fontFor} from './fonts';
 
 /**
  * The one phone field for the whole app: country picker (flag + name + dialling code, searchable sheet)
@@ -76,7 +76,9 @@ export function PhoneField({lang,label,value,onChangeText,variant='glass',hideLa
   const fg=auth?authGlass.text:colors.ink,soft=auth?authGlass.soft:colors.muted;
   return <View style={hideLabel?undefined:s.wrap}>
     {!hideLabel&&<Txt lang={lang} style={auth?s.authLabel:s.glassLabel}>{label}</Txt>}
-    {/* The number itself always reads left to right (+code, then local digits), in Arabic and Urdu too. */}
+    {/* Owner rule: the whole phone row is English-direction, one connected place, even in Arabic:
+        flag, +code and digits in one LTR line with the Latin (Manrope) digit font, never split
+        right/left and never in the Arabic/Urdu face, because the number is written in English. */}
     <View style={[s.field,s[variant],auth&&focused&&s.authFocus,!!error&&(auth?s.authError:s.lightError)]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${COPY[lang].choose}: ${name} +${country.dial}`}
         accessibilityState={{expanded:sheet}} onPress={()=>setSheet(true)} style={s.picker}>
@@ -84,7 +86,6 @@ export function PhoneField({lang,label,value,onChangeText,variant='glass',hideLa
         <Text maxFontSizeMultiplier={layout.maxFontScale} style={[s.dial,{color:fg}]} accessible={false}>+{country.dial}</Text>
         <Text maxFontSizeMultiplier={layout.maxFontScale} style={[s.chevron,{color:soft}]} accessible={false}>⌄</Text>
       </Pressable>
-      <View style={[s.divider,{backgroundColor:auth?authGlass.border:variant==='form'?'rgba(217,188,126,0.45)':colors.line}]}/>
       <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent"
         accessibilityLabel={`${label}: ${name} +${country.dial}`}
         placeholder={country.dial==='971'?'5X XXX XXXX':undefined}
@@ -92,7 +93,7 @@ export function PhoneField({lang,label,value,onChangeText,variant='glass',hideLa
         selectionColor={auth?authGlass.link:colors.brand} keyboardAppearance="light"
         value={local} onChangeText={onType} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
         keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={24}
-        style={[s.input,variant==='form'&&s.inputForm,{color:fg,fontFamily:inputFontFor(lang)}]}/>
+        style={[s.input,variant==='form'&&s.inputForm,{color:fg,fontFamily:fontFor('en','400').fontFamily}]}/>
     </View>
     {error?<Txt lang={lang} style={{...s.error,color:auth?authGlass.error:onGlass.error}}>{error}</Txt>:null}
     <SelectSheet visible={sheet} lang={lang} title={COPY[lang].choose} sections={sections} selectedId={country.iso}
@@ -105,7 +106,7 @@ const s=StyleSheet.create({
   authLabel:{fontSize:type.footnote,fontWeight:'600',color:authGlass.soft},
   glassLabel:{fontSize:type.footnote+1,lineHeight:20,color:onGlass.soft},
   // One row, left to right, in every language: picker, divider, local number.
-  field:{flexDirection:'row',direction:'ltr',alignItems:'center',gap:space.sm} as object,
+  field:{flexDirection:'row',direction:'ltr',alignItems:'center',gap:6} as object,
   // auth: RoundedField's glass field (52 pt, white edge, gold focus ring).
   auth:{minHeight:52,paddingHorizontal:space.lg,borderRadius:radius.control+4,backgroundColor:authGlass.field,borderWidth:1,borderColor:authGlass.border},
   authFocus:{borderColor:'#E8D3A2',borderWidth:2,paddingHorizontal:space.lg-1,backgroundColor:authGlass.fieldFocus},
@@ -115,11 +116,10 @@ const s=StyleSheet.create({
   // form: the new-request card's input box (gold hairline, sits under the card's own label).
   form:{minHeight:layout.minTouch,marginTop:space.xs,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1,borderColor:'rgba(217,188,126,0.45)',backgroundColor:'rgba(255,255,255,0.6)'},
   lightError:{borderColor:onGlass.error},
-  picker:{flexDirection:'row',alignItems:'center',gap:space.xs,minHeight:layout.minTouch,paddingHorizontal:space.xs,borderRadius:radius.control},
+  picker:{flexDirection:'row',direction:'ltr',alignItems:'center',gap:4,minHeight:layout.minTouch,paddingHorizontal:0,borderRadius:radius.control} as object,
   flag:{fontSize:20,lineHeight:26},
-  dial:{fontSize:type.body,fontWeight:'600'},
+  dial:{fontSize:type.body,fontWeight:'600',fontFamily:'ManropeSemiBold',writingDirection:'ltr'} as object,
   chevron:{fontSize:16,lineHeight:20,marginTop:-6},
-  divider:{width:1,height:22},
   input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.callout,lineHeight:type.callout*1.45,paddingVertical:space.xs,textAlign:'left',writingDirection:'ltr',
     ...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,
   inputForm:{fontSize:type.body},

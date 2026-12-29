@@ -50,10 +50,15 @@ COUNTRIES = [
 ]
 
 CSS = ('<style id="tf-phone-css">'
- '.tf-phone-country{flex:0 1 150px;min-width:0;max-width:48%;height:100%;margin-inline-end:8px;'
- 'padding:0 4px 0 0;border:0;border-inline-end:1px solid rgba(255,255,255,.18);background:transparent;'
+ # Owner rule: the whole phone row is English-direction, one connected place, even on the Arabic
+ # page: country picker and number in one LTR line, Latin digit font, no divider, no split.
+ '.tf-phone-wrap{direction:ltr!important}'
+ '.tf-phone-country{flex:0 1 150px;min-width:0;max-width:48%;height:100%;margin:0;'
+ 'padding:0 4px 0 0;border:0;background:transparent;direction:ltr;text-align:left;'
  'color:var(--framer-input-font-color,#fff);color-scheme:dark;'
- 'font-family:var(--framer-input-font-family,inherit);font-size:16px;text-overflow:ellipsis;cursor:pointer}'
+ 'font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;text-overflow:ellipsis;cursor:pointer}'
+ '.tf-phone-wrap input[type="tel"]{direction:ltr!important;text-align:left!important;'
+ 'font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}'
  '.tf-phone-country option{color:#111;background:#fff}'
  '.tf-phone-country:focus-visible{outline:2px solid #ff991c;outline-offset:-2px}'
  '.tf-phone-error{display:block;margin-top:6px;color:#ff8a70;font-size:.85rem;line-height:1.4}'
@@ -150,10 +155,11 @@ function wireSelect(sel,input){
   });}
 function wire(input){
   var wrap=input.parentElement;if(!wrap)return;
+  wrap.classList.add('tf-phone-wrap');wrap.setAttribute('dir','ltr');
   var sel=selOf(input);
   if(!sel&&templateOptions){sel=document.createElement('select');
     sel.className='tf-phone-country';sel.setAttribute('aria-label',MSG.country);
-    sel.setAttribute('dir',AR?'rtl':'ltr');sel.innerHTML=templateOptions;
+    sel.setAttribute('dir','ltr');sel.innerHTML=templateOptions;
     wrap.insertBefore(sel,input);}
   if(sel){if(!sel.dataset.tfPrev)sel.dataset.tfPrev=sel.value;wireSelect(sel,input);
     input.placeholder='+'+current(sel).dial;}
@@ -193,7 +199,7 @@ def select_html(lang):
         opts.append(f'<option value="{iso}:{dial}" data-iso="{iso}" data-dial="{dial}"{sel}>'
                     f'{flag(iso)} {html.escape(name)} +{dial}</option>')
     label = 'الدولة' if ar else 'Country'
-    return (f'<select class="tf-phone-country" aria-label="{label}" dir="{"rtl" if ar else "ltr"}">'
+    return (f'<select class="tf-phone-country" aria-label="{label}" dir="ltr">'
             + ''.join(opts) + '</select>')
 
 PHONE_INPUT = re.compile(r'<input\b[^>]*\btype="tel"[^>]*\bname="Phone"[^>]*>')
