@@ -169,7 +169,9 @@ export default function App() {
  };
  /** A signed-in account shows the name the server holds (set at registration or later), never "Guest". */
  const applyServerName=(n:string|null|undefined)=>{const v=(n??'').trim();if(v&&v!==accountRef.current.name)updateAccount({name:v})};
- const refreshServerName=()=>{void me().then(u=>applyServerName(u.user.display_name)).catch(()=>{})};
+ /** Request forms start with the registered number; a number the customer already has here is kept. */
+ const applyServerPhone=(p:string|null|undefined)=>{if(p&&!accountRef.current.phone)updateAccount({phone:p})};
+ const refreshServerName=()=>{void me().then(u=>{applyServerName(u.user.display_name);applyServerPhone(u.user.phone)}).catch(()=>{})};
  /** Name edits in My Account also reach the server when signed in (so the team and every device see the same name). */
  const updateAccountSynced=(fields:Partial<AccountData>)=>{const ok=updateAccount(fields);if(ok&&signedIn&&typeof fields.name==='string'&&fields.name.trim())void setServerName(fields.name.trim()).catch(()=>{});return ok};
  const [clientRecords,setClientRecords]=useState(readRequests);
@@ -241,7 +243,7 @@ export default function App() {
    setSessionExpiredHandler(()=>{setSignedIn(false);setPage('welcome')});
    void (async()=>{
      if(!await loadTokens())return;
-     try{const u=await me();applyServerName(u.user.display_name);setSignedIn(true);if(u.user.email_set===false)setNeedsEmail(true);setPage(p=>p==='welcome'?'home':p);void syncNow()}catch{/* offline: stay on welcome; session kept */}
+     try{const u=await me();applyServerName(u.user.display_name);applyServerPhone(u.user.phone);setSignedIn(true);if(u.user.email_set===false)setNeedsEmail(true);setPage(p=>p==='welcome'?'home':p);void syncNow()}catch{/* offline: stay on welcome; session kept */}
    })();
  },[]);
  // Keep what the team does (status, requested documents, delivery files) fresh: on opening My Requests, when the app returns to the foreground, and about every 30 seconds while My Requests is open.
@@ -362,6 +364,7 @@ export default function App() {
  /** New Request → the SAME request flow (RequestWizard + createClientRequest) as the service page. Earlier input for the same transaction is kept; the name, phone and notes typed here win. */
  const continueFromNew=(c:NewRequestChoice&{service:Service})=>{
    const {service,...choice}=c;setNewRequestChoice(choice);
+   applyServerPhone(c.phone); // first number the customer types is remembered for next time
    setChosen(service);setBusiness(service.business);setAction(c.actionId);setClientDraft(null);
    const a=structureFor(service.id).actions.find(x=>x.id===c.actionId);if(!a)return;
    const now=new Date().toISOString();

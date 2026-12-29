@@ -10,7 +10,7 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
+import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail , enqueueBooking } from './mail'
 import { queueWhatsAppReply, whatsappMediaReply, whatsappRepliesEnabled, whatsappReturnPage, whatsappReturnUrl } from './whatsapp'
 import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, listQuoteVersions, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
@@ -211,6 +211,25 @@ app.post('/v1/auth/wa/staging-confirm', async (c) => {
     .bind(now, await hmacHex(c.env.PEPPER, `wareply:${id}:${replyCode}`), now + WA_REPLY_TTL, id, now).run()
   await audit(c, 'wa.staging_confirm', null, { ok: !!upd.meta.changes })
   return c.json({ ok: true, ...(upd.meta.changes ? { replyCode } : {}) })
+})
+
+// Website bookings (Brevo Meetings), relayed from the owner's Gmail by scripts/booking-emails.gs.
+// Only a confirmed app account with the attendee's address gets the journey emails.
+app.post('/webhooks/booking', async (c) => {
+  if (!c.env.BOOKING_HOOK_SECRET) return c.body(null, 503)
+  if (!timingSafeEqual(c.req.header('authorization') ?? '', `Bearer ${c.env.BOOKING_HOOK_SECRET}`)) return c.body(null, 401)
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const type = b?.type, id = typeof b?.id === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(b.id) ? b.id : ''
+  const at = typeof b?.startsAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(b.startsAt) ? Date.parse(`${b.startsAt}:00+04:00`) : NaN
+  if (!email || email.length > 200 || (type !== 'office' && type !== 'video') || !id || !(at > Date.now())) return c.json({ error: 'invalid_request' }, 400)
+  const u = await c.env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL')
+    .bind(await hmacHex(c.env.PEPPER, `email:${email}`)).first<{ id: string }>()
+  if (!u) return c.json({ ok: true, matched: false })
+  const reference = `APT-${(await sha256Hex(id)).slice(0, 6).toUpperCase()}`
+  await enqueueBooking(c.env, u.id, type === 'office' ? 'appointment_booked' : 'consultation_confirmed', at, { reference }, id)
+  await audit(c, 'email.booking_hook', u.id, { type })
+  return c.json({ ok: true, matched: true })
 })
 
 app.get('/webhooks/whatsapp', (c) => {
@@ -552,9 +571,11 @@ authed.post('/me/phone/wa/verify-code', async (c) => {
 
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
-  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw, phone_enc FROM users WHERE id=?').bind(c.get('userId')).first<{ phone_enc: string; has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
   const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
-  return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
+  // The customer's own registered number, so request forms fill it in. Email-only accounts hold no real number.
+  const stored = u ? await openText(c.env.DATA_KEY, 'user-phone', u.phone_enc).catch(() => '') : ''
+  return c.json({ user: u ? { ...u, phone_enc: undefined, phone: /^\+\d{8,15}$/.test(stored) ? stored : null, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
@@ -847,6 +868,7 @@ authed.post('/requests/:id/problems', async (c) => {
     c.env.DB.prepare('UPDATE requests SET follow_up_at=?, version=version+1, updated_at=? WHERE id=?').bind(Date.now() + 86400000, Date.now(), id),
   ])
   await audit(c, 'delivery.problem', uid, { requestId: id, problemId: pid })
+  await enqueueJourneyEmail(c.env, id, 'inquiry_received', `${id}:problem:${pid}`).catch(() => null) // 26
   return c.json({ id: pid }, 201)
 })
 

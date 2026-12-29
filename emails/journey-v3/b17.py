@@ -1,0 +1,8 @@
+from common_b import *
+n="#081c3c";b="#0d6efd";l="#d8e3f0";card="#e9eff6";m="#47607f";sk="#7db4f8"
+emit(17,"تم استلام دفعتك",sec(n,logo("#cfe0f5")+f"<tr><td align=\"center\" style=\"padding:16px 0 10px;\">{dot(b,60,26)}</td></tr>"+h("تم استلام دفعتك","#ffffff","0 12px 8px",23)+rule("80px",sk)+t("شكرًا لك — وصلتنا دفعة أتعاب تروثفل بنجاح",13,"#cfe0f5","12px 16px")+t("المبلغ المستلم",12,sk,"0 16px",800)+t(money(P("amount")),30,"#ffffff","0 16px",800)+t("أتعاب تروثفل فقط",12,"#cfe0f5","0 16px 22px",800))
++gap(18)+block(t("إيصال الدفعة",17,n,"14px 10px 6px",800)+f"<tr><td style=\"padding:0 14px 10px;\">{TABLE} dir=\"rtl\">"+row("المعاملة",P("transaction_name"),"#c3d4ea",m,n)+row("رقم الطلب",ltr(P("reference")),"#c3d4ea",m,n)+row("الحالة","تم الاستلام — قيد المراجعة","",m,n)+"</table></td></tr>","0 20px 16px",f"background:{card};border:2px solid {b};border-radius:16px;border-collapse:separate;")
++block(h("ماذا يحدث الآن؟","#ffffff","16px 10px 12px",17)+f"<tr><td style=\"padding:0 12px;\">{TABLE} dir=\"ltr\">"+item("نراجع معاملتك","","#ffffff",b,"١")+item("نقدّمها للجهة المختصة","","#ffffff",b,"٢")+item("نخبرك عند كل تحديث حتى الإصدار","","#ffffff",b,"٣")+"</table></td></tr>"+t("لا حاجة لأي إجراء منك الآن",13,sk,"0 10px 16px",800),"0 20px 16px","background:#0b2f60;border-radius:16px;border-collapse:separate;")
++block(t("هذه الدفعة لأتعاب تروثفل فقط",14,n,"14px 10px 4px",800)+t("الرسوم الحكومية منفصلة، وتُدفع للجهة المختصة مباشرة<br>عبر رابط الدفع الرسمي مع الاحتفاظ بالإيصال؛ لا نستلمها أبدًا",12,m,"0 10px 14px"),"0 20px 16px",f"background:{card};border-radius:14px;border-collapse:separate;")
++btn(P("request_url"),"تابع طلبك في التطبيق",b,"#ffffff")+wa()
++sec(n,footer("#ffffff","#cfe0f5","#1d4f91")),l)

@@ -13,7 +13,7 @@ import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { b64, unb64 } from './crypto'
 import { websiteInquiryRetentionReport } from './retention'
-import { enqueueGovReceiptEmail, enqueueJourneyEmail, enqueueJourney34 } from './mail'
+import { enqueueGovReceiptEmail, enqueueJourneyEmail, enqueueBooking, enqueueJourney34 } from './mail'
 import { isJourneyKind } from './emailJourney'
 
 type Role = Vars['staffRole']
@@ -497,6 +497,7 @@ guarded.post('/problems/:pid/resolve', roles(...OPS), async (c) => {
   const u = await c.env.DB.prepare("UPDATE delivery_problems SET status='resolved', resolved_by=?, resolved_at=?, resolution=?, resolution_note=? WHERE id=? AND status='open'").bind(c.get('staffId'), Date.now(), resolution, note, pid).run()
   if (!u.meta.changes) return c.json({ error: 'not_open' }, 409)
   await addEvent(c, r.id, 'status', 'عالجنا بلاغ التسليم الخاص بك', 'Your delivery problem was handled', true)
+  await enqueueJourneyEmail(c.env, r.id, 'inquiry_reply', `${r.id}:problem:${pid}:reply`).catch(() => null) // 27
   await audit(c, 'staff.problem_resolved', null, { requestId: r.id, problemId: pid, resolution, by: c.get('staffId') })
   return c.json({ ok: true })
 })
@@ -1636,8 +1637,19 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
   // own request/appointment/inquiry id (buildJourneyParams), never taken from the manager.
   if (b?.params && typeof b.params === 'object') for (const [k, v] of Object.entries(b.params as Record<string, unknown>))
     if ((typeof v === 'string' || typeof v === 'boolean') && !k.endsWith('_url')) params[k] = v
+  if (params.request_id && !await c.env.DB.prepare('SELECT 1 x FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(params.request_id, uid).first()) return c.json({ error: 'invalid_request' }, 400)
+  // One appointment entry (Dubai time) fills step 24 and schedules 29 (an hour later) and 25 (a day before).
+  let at = 0
+  if (b.kind === 'appointment_booked' && params.appointment_at) {
+    at = Date.parse(`${params.appointment_at}:00+04:00`)
+    if (!(at > Date.now())) return c.json({ error: 'invalid_appointment_time' }, 400)
+    // Owner rule: in-person visits are 12:00-14:00 Dubai, so a 30-minute visit starts by 13:30.
+    const clock = String(params.appointment_at).slice(11, 16)
+    if (clock < '12:00' || clock > '13:30') return c.json({ error: 'outside_visit_hours' }, 400)
+  }
   try {
-    await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
+    if (at) await enqueueBooking(c.env, uid, 'appointment_booked', at, params, String(Date.now()))
+    else await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
   } catch (e) { return c.json({ error: e instanceof Error ? e.message : 'invalid_request' }, 400) }
   await audit(c, 'email.journey_queue', null, { userId: uid, kind: b.kind, by: c.get('staffId') })
   return c.json({ ok: true, kind: b.kind, status: 'queued', email_confirmed: !!u.email_verified_at }, 202)

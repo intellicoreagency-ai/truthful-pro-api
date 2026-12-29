@@ -23,7 +23,7 @@ export async function recordTransition(env: Env, p: { requestId: string; from: s
   // App journey emails (best effort; they never block or fail the status change).
   if (p.from !== p.to) {
     const mail = async (kind: Parameters<typeof enqueueJourneyEmail>[2], ref?: string, dueAt = 0) => enqueueJourneyEmail(env, p.requestId, kind, ref, dueAt).catch(() => null)
-    if (p.to === 'submitted') await mail('request_received') // 09
+    if (p.to === 'submitted') { await mail('request_received'); await mail('next_steps', p.requestId, now + DAY) } // 09 + 30 a day later
     else if (p.to === 'needs_documents') await mail('documents_needed', `${p.requestId}:${now}`) // 10, each time staff ask
     else if (p.to === 'review' && p.from !== 'needs_documents') await mail('under_review', `${p.requestId}:${now}`) // 18 (11 covers the documents-in return)
     else if (p.to === 'authority') await mail('submitted', `${p.requestId}:authority:${p.submissionId ?? now}`) // 19

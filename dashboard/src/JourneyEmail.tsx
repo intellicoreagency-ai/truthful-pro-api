@@ -14,7 +14,7 @@ import { Card, Field, shortId } from './ui'
  * real events (draft saved, receipt acknowledged) — this panel is the manual path.
  */
 export const JOURNEY_STEPS = [
-  { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_day', 'appointment_month', 'time'] },
+  { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_at'] },
   { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'time'] },
   { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference'] },
   { n: 27, kind: 'inquiry_reply', ar: 'ردّنا على استفسارك', en: 'Inquiry reply', fields: ['reference'] },
@@ -30,8 +30,7 @@ export const JOURNEY_STEPS = [
 const FIELD_LABEL: Record<string, [string, string]> = {
   code: ['رمز التحقق (أُصدر للعميل مسبقًا)', 'Verification code (already issued to the customer)'],
   reference: ['المرجع', 'Reference'],
-  appointment_day: ['يوم الموعد (مثال: الاثنين ٥)', 'Appointment day (e.g. Monday 5)'],
-  appointment_month: ['شهر الموعد (مثال: يناير ٢٠٢٧)', 'Appointment month (e.g. January 2027)'],
+  appointment_at: ['تاريخ ووقت الموعد، من 12 إلى 2 (توقيت دبي)', 'Appointment date and time, 12:00-14:00 (Dubai)'],
   time: ['الوقت (مثال: 10:00 صباحًا)', 'Time (e.g. 10:00 AM)'],
   transaction_name: ['اسم المعاملة', 'Transaction name'],
   saved_date: ['تاريخ الحفظ', 'Saved date'],
@@ -99,7 +98,7 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
       {step.fields.map((f) => (
         <Field key={f} label={FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f}>
           <input value={values[f] ?? ''} dir={f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
-            type={f === 'saved_date' ? 'date' : 'text'}
+            type={f === 'saved_date' ? 'date' : f === 'appointment_at' ? 'datetime-local' : 'text'}
             onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />
         </Field>
       ))}

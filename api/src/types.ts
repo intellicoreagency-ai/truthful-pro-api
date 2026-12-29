@@ -41,6 +41,7 @@ export interface Env {
   COMPANY_NAME_EN?: string
   OWNER_PHONE?: string          // E.164; the first sign-in with this number creates the owner account
   WA_BUSINESS_NUMBER?: string   // digits only, e.g. 9715XXXXXXXX
+  BOOKING_HOOK_SECRET?: string  // shared with scripts/booking-emails.gs; unset = endpoint off
   WA_APP_SECRET?: string        // Meta app secret (signs webhooks)
   WA_VERIFY_TOKEN?: string      // any random string you also enter in Meta's webhook setup
   WA_TOKEN?: string             // optional: lets us send a free confirmation reply
