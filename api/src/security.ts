@@ -17,13 +17,15 @@ export async function audit(c: C, action: string, userId: string | null, detail?
 
 /** Fixed-window limiter in D1. Returns true when the call is allowed. */
 export async function allow(env: Env, key: string, limit: number, windowSec: number): Promise<boolean> {
-  const window = Math.floor(Date.now() / 1000 / windowSec)
+  const now = Math.floor(Date.now() / 1000)
+  // Store the expiry in epoch seconds, not a window-size-dependent index.
+  const window = (Math.floor(now / windowSec) + 1) * windowSec
   const k = await sha256Hex(key)
   const row = await env.DB.prepare(
     'INSERT INTO rate_limits (key,window,count) VALUES (?,?,1) ON CONFLICT(key,window) DO UPDATE SET count=count+1 RETURNING count'
   ).bind(k, window).first<{ count: number }>()
-  if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM rate_limits WHERE window < ?').bind(window - 2).run()
-  return (row?.count ?? 1) <= limit
+  if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM rate_limits WHERE window < ?').bind(now - 86400).run()
+  return row !== null && row.count <= limit
 }
 
 export const securityHeaders: MiddlewareHandler = async (c, next) => {

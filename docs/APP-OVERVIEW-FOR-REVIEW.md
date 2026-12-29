@@ -140,3 +140,6 @@ Design approved by the owner in writing ("ابدا 3") from Figma frame "Back of
 ## حجوزات الموقع → إيميلات 24/25/29/28 (29 ديسمبر 2026)
 - `scripts/booking-emails.gs` يقرأ تأكيدات Brevo في Gmail المالك ويرسلها إلى `POST /webhooks/booking` (سر `BOOKING_HOOK_SECRET`).
 - يُرسل فقط لعميل له حساب ببريد مؤكد ونفس عنوان الحجز. غير منشور بعد؛ صيغة إيميل مكالمة الفيديو وإلغاء الموعد لم تُختبر.
+
+## 1,000-user readiness (29 Dec 2026)
+See [READINESS-1000-2026-12-29.md](READINESS-1000-2026-12-29.md) for the hardening changes, verified infrastructure, tests, and pending staging/backup gates. This is not a production load-test certification.

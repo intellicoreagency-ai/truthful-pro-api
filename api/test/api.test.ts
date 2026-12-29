@@ -91,6 +91,16 @@ describe('auth', () => {
     for (let i = 0; i < 4; i++) codes.push((await call('POST', '/v1/auth/otp/request', { body: { phone } })).status)
     expect(codes).toEqual([200, 200, 200, 429])
   })
+  it('rate-limit cleanup preserves longer active windows', async () => {
+    const { allow } = await import('../src/security')
+    const random = Math.random
+    Math.random = () => 0
+    try {
+      expect(await allow(env, 'regression:long', 1, 3600)).toBe(true)
+      expect(await allow(env, 'regression:short', 1, 600)).toBe(true)
+      expect(await allow(env, 'regression:long', 1, 3600)).toBe(false)
+    } finally { Math.random = random }
+  })
   it('OTP delivery is disabled in production and staging, even if Twilio/template vars are set; WhatsApp stays client-initiated', async () => {
     const outbound: string[] = []
     const orig = globalThis.fetch
@@ -2083,6 +2093,11 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await enqueueJourney34(e, { userId: uid, kind: 'appointment_booked', params: { reference: 'APT-1', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' } })
     expect(mailbox.map((m) => m.template?.kind)).toEqual(['verification_code', 'appointment_booked'])
     expect(String(mailbox[1]!.template!.params.appointment_url)).toContain('appointment=')
+    // Concurrent flushes (request + cron) must not transmit the same outbox event twice.
+    mailbox.length = 0
+    await enqueueJourney34({ ...e, EMAIL_MODE: 'none' }, { userId: uid, kind: 'appointment_booked', refId: 'APT-RACE', params: { reference: 'APT-RACE', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' } })
+    await Promise.all([flushUser(e, uid), flushUser(e, uid), flushUser(e, uid)])
+    expect(mailbox.filter(m => m.template?.kind === 'appointment_booked')).toHaveLength(1)
     // manual manager send: never "sent" to an unconfirmed address, never a hand-typed link
     const mgr = await staffToken('manager')
     const manual = (body: unknown) => asEnv(e, 'POST', `/staff/v1/customers/${uid}/journey-email`, mgr, json(body), { 'content-type': 'application/json' })

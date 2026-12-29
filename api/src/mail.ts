@@ -241,38 +241,48 @@ type Row = { id: string; kind: string; ref_id: string; attempts: number; params_
 /** Sends this customer's queued emails in order: welcome first, then invoices (only to a confirmed address). Failures stay queued for the retry job. */
 export async function flushUser(env: Env, userId: string): Promise<void> {
   if (emailMode(env) === 'none') return
-  const u = await env.DB.prepare('SELECT email_enc,pending_email_enc,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; pending_email_enc: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
-  if (!u?.email_enc && !u?.pending_email_enc) return
-  const to = u.email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc) : ''
-  // The welcome/confirmation email goes to the pending address when a change is awaiting confirmation; everything else to the current address.
-  const welcomeTo = u.pending_email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.pending_email_enc) : to
-  const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts,params_json FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
-  for (const row of rows) {
-    const preConfirm = row.kind === 'welcome' || row.kind === 'confirm_email' || row.kind === 'confirm_reminder'
-    if (!preConfirm && !u.email_verified_at) continue // wait until the address is confirmed
-    const lang = langOf(u.email_lang ?? u.language)
-    // step 32 is pointless once the customer has sent a request
-    if (row.kind === 'book_appointment' && row.ref_id === 'account' && await env.DB.prepare("SELECT 1 x FROM requests WHERE user_id=? AND status!='draft' AND deleted_at IS NULL").bind(userId).first()) {
-      await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue
+  // A database lease coordinates inline flushes and scheduled retries across Worker isolates.
+  const token = newId(), now = Date.now()
+  const claim = await env.DB.prepare('INSERT INTO email_flush_leases (user_id,token,expires_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET token=excluded.token,expires_at=excluded.expires_at WHERE email_flush_leases.expires_at<=?').bind(userId, token, now + 120000, now).run()
+  if (!claim.meta.changes) return
+  try {
+    const u = await env.DB.prepare('SELECT email_enc,pending_email_enc,email_verified_at,language,email_lang FROM users WHERE id=? AND deleted_at IS NULL').bind(userId).first<{ email_enc: string | null; pending_email_enc: string | null; email_verified_at: number | null; language: string; email_lang: string | null }>()
+    if (!u?.email_enc && !u?.pending_email_enc) return
+    const to = u.email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.email_enc) : ''
+    // The welcome/confirmation email goes to the pending address when a change is awaiting confirmation; everything else to the current address.
+    const welcomeTo = u.pending_email_enc ? await openText(env.DATA_KEY, `user-email:${userId}`, u.pending_email_enc) : to
+    const rows = (await env.DB.prepare("SELECT id,kind,ref_id,attempts,params_json FROM email_outbox WHERE user_id=? AND status='pending' AND attempts<6 AND due_at<=? ORDER BY CASE kind WHEN 'welcome' THEN 0 ELSE 1 END, created_at").bind(userId, Date.now()).all<Row>()).results
+    for (const row of rows) {
+      const renewed = await env.DB.prepare('UPDATE email_flush_leases SET expires_at=? WHERE user_id=? AND token=? AND expires_at>?').bind(Date.now() + 120000, userId, token, Date.now()).run()
+      if (!renewed.meta.changes) return
+      const preConfirm = row.kind === 'welcome' || row.kind === 'confirm_email' || row.kind === 'confirm_reminder'
+      if (!preConfirm && !u.email_verified_at) continue // wait until the address is confirmed
+      const lang = langOf(u.email_lang ?? u.language)
+      // step 32 is pointless once the customer has sent a request
+      if (row.kind === 'book_appointment' && row.ref_id === 'account' && await env.DB.prepare("SELECT 1 x FROM requests WHERE user_id=? AND status!='draft' AND deleted_at IS NULL").bind(userId).first()) {
+        await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue
+      }
+      const mail = preConfirm
+        ? ((row.kind === 'confirm_reminder' && u.email_verified_at) || (row.kind === 'confirm_email' && !row.ref_id) ? null : await welcomeMail(env, userId, welcomeTo, lang, row.kind as MailKind))
+        : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang)
+        : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true)
+        : isJourneyKind(row.kind) ? await journeyMail(env, row.kind, row.ref_id, to, lang, row.params_json)
+        : null
+      if (mail) mail.lang = lang
+      if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
+      const ok = await transmit(env, mail)
+      await env.DB.prepare(ok ? "UPDATE email_outbox SET status='sent', sent_at=?, attempts=attempts+1 WHERE id=?" : "UPDATE email_outbox SET attempts=attempts+1, last_error='send_failed' WHERE id=?").bind(...(ok ? [Date.now(), row.id] : [row.id])).run()
+      if (!ok) break // keep the order: do not send the invoice before the welcome email
     }
-    const mail = preConfirm
-      ? ((row.kind === 'confirm_reminder' && u.email_verified_at) || (row.kind === 'confirm_email' && !row.ref_id) ? null : await welcomeMail(env, userId, welcomeTo, lang, row.kind as MailKind))
-      : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang)
-      : row.kind === 'payment_reminder' ? await invoiceMail(env, userId, row.ref_id, to, lang, true)
-      : isJourneyKind(row.kind) ? await journeyMail(env, row.kind, row.ref_id, to, lang, row.params_json)
-      : null
-    if (mail) mail.lang = lang
-    if (!mail) { await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue }
-    const ok = await transmit(env, mail)
-    await env.DB.prepare(ok ? "UPDATE email_outbox SET status='sent', sent_at=?, attempts=attempts+1 WHERE id=?" : "UPDATE email_outbox SET attempts=attempts+1, last_error='send_failed' WHERE id=?").bind(...(ok ? [Date.now(), row.id] : [row.id])).run()
-    if (!ok) break // keep the order: do not send the invoice before the welcome email
+  } finally {
+    await env.DB.prepare('DELETE FROM email_flush_leases WHERE user_id=? AND token=?').bind(userId, token).run()
   }
 }
 
 /** Retry job (cron): everything still pending. */
 export async function flushAll(env: Env): Promise<void> {
-  const users = await env.DB.prepare("SELECT DISTINCT user_id FROM email_outbox WHERE status='pending' AND attempts<6 AND due_at<=? LIMIT 50").bind(Date.now()).all<{ user_id: string }>()
-  for (const u of users.results) await flushUser(env, u.user_id).catch(() => null)
+  const users = await env.DB.prepare("SELECT o.user_id FROM email_outbox o JOIN users u ON u.id=o.user_id WHERE o.status='pending' AND o.attempts<6 AND o.due_at<=? AND u.deleted_at IS NULL AND (u.email_verified_at IS NOT NULL OR o.kind IN ('welcome','confirm_email','confirm_reminder')) GROUP BY o.user_id ORDER BY MIN(o.due_at), MIN(o.created_at) LIMIT 50").bind(Date.now()).all<{ user_id: string }>()
+  for (const u of users.results) await flushUser(env, u.user_id).catch(() => console.error('email_flush_failed'))
 }
 
 
