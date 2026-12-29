@@ -30,7 +30,7 @@ export const JOURNEY_STEPS = [
 const FIELD_LABEL: Record<string, [string, string]> = {
   code: ['رمز التحقق (أُصدر للعميل مسبقًا)', 'Verification code (already issued to the customer)'],
   reference: ['المرجع', 'Reference'],
-  appointment_at: ['تاريخ ووقت الموعد (توقيت دبي)', 'Appointment date and time (Dubai)'],
+  appointment_at: ['تاريخ ووقت الموعد، من 12 إلى 2 (توقيت دبي)', 'Appointment date and time, 12:00-14:00 (Dubai)'],
   time: ['الوقت (مثال: 10:00 صباحًا)', 'Time (e.g. 10:00 AM)'],
   transaction_name: ['اسم المعاملة', 'Transaction name'],
   saved_date: ['تاريخ الحفظ', 'Saved date'],

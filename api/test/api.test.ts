@@ -2040,7 +2040,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(((await (await asEnv(e, 'GET', '/v1/me', t)).json()) as { user: { phone: string; phone_enc?: string } }).user).toMatchObject({ phone: '+971521190777' })
     const kinds = async () => (await env.DB.prepare("SELECT kind,due_at FROM email_outbox WHERE user_id=? AND status='pending'").bind(uid).all<{ kind: string; due_at: number }>()).results
     expect((await kinds()).map((x) => x.kind)).toContain('book_appointment')
-    const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 16)
+    const soon = `${new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)}T12:00`
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: soon.replace('12:00', '15:00') } })).status).toBe(400)
     mailbox.length = 0
     expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: soon } })).status).toBe(202)
     expect(mailbox.map((m) => m.template?.kind)).toEqual(['appointment_booked'])

@@ -1645,6 +1645,9 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
   if (b.kind === 'appointment_booked' && params.appointment_at) {
     at = Date.parse(`${params.appointment_at}:00+04:00`)
     if (!(at > Date.now())) return c.json({ error: 'invalid_appointment_time' }, 400)
+    // Owner rule: in-person visits are 12:00-14:00 Dubai, so a 30-minute visit starts by 13:30.
+    const clock = String(params.appointment_at).slice(11, 16)
+    if (clock < '12:00' || clock > '13:30') return c.json({ error: 'outside_visit_hours' }, 400)
   }
   try {
     if (at) await enqueueBooking(c.env, uid, 'appointment_booked', at, params, String(Date.now()))
