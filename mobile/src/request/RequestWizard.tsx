@@ -26,6 +26,8 @@ import {isBusiness,rank,tileName,visibleUploadDocs,withCoreDocs} from './coreDoc
 import {feeForCase,priceFor,quoteOnlyFor} from '../servicePrices';
 import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
+import {COMPANY_VARIANTS,EMIRATES,documentsForVariant,isCompanySetup,variantById,variantIndex,zonesFor,type CompanyVariant} from '../companySetup';
+import {SelectSheet} from '../newRequest/SelectSheet';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
 
@@ -49,13 +51,23 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const idRef=useRef(initial?.id??makeId()),createdRef=useRef(initial?.createdAt??new Date().toISOString()),doneRef=useRef(false);
   const [step,setStep]=useState(1),[name,setName]=useState(initial?.name??defaults.name),[phone,setPhone]=useState(initial?.phone??defaults.phone),
     [fields,setFields]=useState<Record<string,string>>(initial?.fields??{}),
-    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries(withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}))),
+    [files,setFiles]=useState<Record<string,ClientFile>>(Object.fromEntries([...withCoreDocs(action,serviceId,(initial?.fields?.['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident').docs.flatMap(d=>{const f=initial?.files.find(f=>f.kind==='source'&&(f.slot===d.id||(!f.slot&&f.label.ar===d.ar)));return f?[[d.id,f]]:[]}),...(initial?.files??[]).flatMap(f=>f.kind==='source'&&f.slot?[[f.slot,f]]:[])])),
     [priceCase,setPriceCase]=useState<number>(initial?.pricing?.case??0),[pages,setPages]=useState<number>(initial?.pricing?.pages??1),
-    [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&toE164(initial?.phone??defaults.phone))),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[slotStates,setSlotStates]=useState<Record<string,SlotState>>({}),[compressPct,setCompressPct]=useState<Record<string,number>>({});
+    [editing,setEditing]=useState(!((initial?.name??defaults.name).trim()&&toE164(initial?.phone??defaults.phone))),[accepted,setAccepted]=useState(false),[terms,setTerms]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[slotStates,setSlotStates]=useState<Record<string,SlotState>>({}),[compressPct,setCompressPct]=useState<Record<string,number>>({}),[zoneSheet,setZoneSheet]=useState(false);
   const fee=priceFor(serviceId,action.id),quoteOnly=quoteOnlyFor(serviceId,action.id),publishedGov=govFeesFor(serviceId,action.id),cur=useCurrency();
   const gov=publishedGov?.lump&&fee!==undefined?undefined:publishedGov;
   const status=(fields['applicant-status']??(visitor?'visitor':'resident'))==='visitor'?'visitor':'resident';
-  const {docs:allDocs,coreIds}=withCoreDocs(action,serviceId,status);
+  // Company set-up: mainland or free zone → emirate → zone; the variant index is the pricing case.
+  const setup=isCompanySetup(serviceId,action.id);
+  const variant:CompanyVariant|undefined=setup?(variantById(fields['free-zone'])
+    ??COMPANY_VARIANTS.find(v=>v.kind===(fields['company-kind']??'mainland')&&v.emirate===(fields['emirate']??'dubai'))
+    ??COMPANY_VARIANTS[priceCase]??COMPANY_VARIANTS[0]):undefined;
+  const pickVariant=(v:CompanyVariant)=>{setPriceCase(variantIndex(v.id));
+    setFields(a=>({...a,'company-kind':v.kind,emirate:v.emirate,'free-zone':v.kind==='free-zone'?v.id:''}))};
+  const baseDocs=withCoreDocs(action,serviceId,status);
+  const variantDocs=variant?documentsForVariant(variant,action.id):[];
+  const allDocs=[...variantDocs,...baseDocs.docs.filter(d=>!variantDocs.some(v=>v.id===d.id))];
+  const coreIds=new Set([...baseDocs.coreIds].filter(id=>!variantDocs.some(v=>v.id===id)));
   const age=applicantAge(fields['applicant-dob']??'');const hasAgeRule=allDocs.some(d=>d.minimumAge!==undefined);
   const applicableDocs=allDocs.filter(d=>d.minimumAge===undefined||age===null||age>=d.minimumAge);const required=applicableDocs.filter(d=>!d.optional);
   const uploadDocs=visibleUploadDocs(applicableDocs,coreIds,files);
@@ -77,7 +89,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const build=(state:'draft'|'submitted'):ClientRequest=>{const now=new Date().toISOString();
     // A submitted request carries only documents that apply (e.g. no medical certificate after the date of birth changed to under 18).
     const sent=state==='submitted'?applicableDocs.flatMap(d=>files[d.id]&&!files[d.id].rejected?[files[d.id]]:[]):Object.values(files);
-    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:toE164(phone)??phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],pricing:{case:priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'الطلب بانتظار المزامنة والتحقق':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request awaiting sync and verification':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
+    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:toE164(phone)??phone.trim(),fields:{...(business?fields:{...fields,'applicant-status':status}),...(variant?{'company-kind':variant.kind,emirate:variant.emirate,'free-zone':variant.kind==='free-zone'?variant.id:''}:{})},files:sent,missing:[],pricing:{case:variant?variantIndex(variant.id):priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'الطلب بانتظار المزامنة والتحقق':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request awaiting sync and verification':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
   const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void attachClientDocument({ar:d.ar,en:d.en},lang,pct=>{setSlotStates(a=>({...a,[d.id]:'compressing'}));setCompressPct(a=>({...a,[d.id]:pct}))}).then(async f=>{if(!f)return;setSlotStates(a=>({...a,[d.id]:'checking'}));const verdict=await checkDocument(d.id,await getBytes(f),f.mime);setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}));setSlotStates(a=>({...a,[d.id]:!live||verdict!=='review'?'accepted':'review'}));if(verdict==='review')setMessage(tx('لم نتمكن من قراءة هذا الملف أو التأكد منه. احتفظنا به وسيراجعه موظف، وقد نطلب نسخة أوضح.','We could not read or confirm this file. We kept it and a member of staff will review it; we may ask for a clearer copy.'))}).catch(e=>{setSlotStates(a=>({...a,[d.id]:'rejected'}));const code=e instanceof ApiError?e.code:e instanceof Error?e.message:'';
     setMessage(code==='wrong_document'&&e instanceof ApiError?e.message_?tr(e.message_,lang):tx('هذا ليس المستند المطلوب. ارفع المستند الصحيح.','This is not the requested document. Upload the correct one.')
     :code==='format'||code==='unsupported_type'?tx('صيغة الملف غير مقبولة. ارفع PDF أو JPG أو PNG سليماً.','That file format is not accepted. Upload a valid PDF, JPG or PNG.')
@@ -124,6 +136,37 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           </Pressable>})}
         </View>
       </>}
+      {variant&&<>
+        <Txt lang={lang} style={g.meta}>{tx('نوع الشركة','Company type')}</Txt>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tx('نوع الشركة','Company type')} style={[styles.segment,{flexDirection:row}]}>
+          <GlassFill radius={radius.control+4}/>
+          {([['mainland',tx('بر رئيسي','Mainland')],['free-zone',tx('منطقة حرة','Free zone')]] as const).map(([v,label])=>{const on=variant.kind===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
+            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
+          </Pressable>})}
+        </View>
+        <Txt lang={lang} style={g.meta}>{tx('الإمارة','Emirate')}</Txt>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tx('الإمارة','Emirate')} style={[styles.segment,{flexDirection:row}]}>
+          <GlassFill radius={radius.control+4}/>
+          {EMIRATES.map(e=>{const on=variant.emirate===e.id;return <Pressable key={e.id} accessibilityRole="radio" accessibilityState={{checked:on}}
+            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{tr(e,lang)}</Txt>
+          </Pressable>})}
+        </View>
+        {variant.kind==='free-zone'&&<>
+          <Txt lang={lang} style={g.meta}>{tx('المنطقة الحرة','Free zone')}</Txt>
+          <GlassButton lang={lang} label={tr(variant,lang)} accessibilityLabel={tx('اختر المنطقة الحرة: ','Choose the free zone: ')+tr(variant,lang)} onPress={()=>setZoneSheet(true)}/>
+          <SelectSheet visible={zoneSheet} lang={lang} title={tx('المنطقة الحرة','Free zone')} selectedId={variant.id}
+            searchPlaceholder={tx('ابحث عن منطقة حرة','Search free zones')}
+            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate).map(z=>({id:z.id,title:tr(z,lang),subtitle:(lang==='ar'?z.govAr:z.govEn)}))}]}
+            onSelect={id=>{const z=variantById(id);if(z)pickVariant(z);setZoneSheet(false)}} onClose={()=>setZoneSheet(false)}/>
+        </>}
+        <Txt lang={lang} style={g.meta}>{tx('رسوم الجهة: ','Authority fees: ')+(lang==='ar'?variant.govAr:variant.govEn)}</Txt>
+        <Txt lang={lang} style={g.meta}>{tx('التأشيرة: ','Visa: ')+(lang==='ar'?variant.visaAr:variant.visaEn)}</Txt>
+        <Txt lang={lang} style={g.meta}>{action.id==='renew-licence'
+          ?tx('أتعابنا للتجديد 2,500 درهم ثابتة، ورسوم الجهة منفصلة تدفعها للجهة مباشرة.','Our renewal fee is a fixed AED 2,500; authority fees are separate and paid to the authority directly.')
+          :tx('أتعابنا للإصدار 5,000 درهم ثابتة، ورسوم الجهة منفصلة تدفعها للجهة مباشرة.','Our issuance fee is a fixed AED 5,000; authority fees are separate and paid to the authority directly.')}</Txt>
+      </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
       {hasAgeRule&&<>
         <DobPicker lang={lang} tx={tx} value={fields['applicant-dob']??''} onChange={value=>setFields(a=>({...a,'applicant-dob':value}))}/>
@@ -132,6 +175,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
     </GlassCard>}
 
     {step===2&&<>
+    {variant&&variant.kind==='free-zone'&&<Note lang={lang}>{tx('مستندات المنطقة الحرة المختارة أدناه؛ حيث لا قائمة رسمية منشورة فهي المستندات القياسية وتُؤكد مع الجهة قبل التقديم.','Documents for the chosen free zone are below; where no official list is published these are the standard documents and are confirmed with the authority before submission.')}</Note>}
     <Note lang={lang}>{tx('الصيغ المقبولة: PDF أو JPG أو PNG. الملف الأكبر من ٥ ميغابايت يُضغط تلقائيًا هنا دون مغادرة التطبيق. ارفع صورة واضحة وكاملة للمستند المطلوب نفسه.','Accepted formats: PDF, JPG or PNG. A file over 5 MB is compressed automatically here, without leaving the app. Upload a clear, complete copy of the requested document itself.')}</Note>
     {Object.values(files).flatMap(f=>f.rejected?[<View key={f.id} style={styles.full}><Note lang={lang} tone="danger">{tr(f.rejected,lang)}</Note></View>]:[])}
     {applicableDocs.filter(d=>d.field).map(d=>{const f=files[d.id];return <View key={d.id} style={styles.full}><GlassCard reduce={reduce}>
@@ -180,8 +224,9 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الاسم','Name')}</Txt><Txt lang={lang} bold style={g.valueText}>{name}</Txt></View>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الهاتف','Phone')}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{phone}</Txt></View>
         {applicableDocs.filter(d=>files[d.id]).map(d=><View key={d.id} style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tr(d,lang)}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{files[d.id].name}</Txt></View>)}
+        {variant&&<View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('نوع الشركة والإمارة','Company type and emirate')}</Txt><Txt lang={lang} bold style={g.valueText}>{tr(variant,lang)}</Txt></View>}
         {!business&&<View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('صفة مقدم الطلب','Applicant status')}</Txt><Txt lang={lang} bold style={g.valueText}>{status==='visitor'?tx('وافد جديد / زائر','Newcomer / visitor'):tx('مقيم','Resident')}</Txt></View>}
-        {Object.entries(fields).filter(([id,value])=>id!=='applicant-status'&&value.trim()).map(([id,value])=><View key={id} style={styles.reviewRow}>
+        {Object.entries(fields).filter(([id,value])=>!['applicant-status','company-kind','emirate','free-zone'].includes(id)&&value.trim()).map(([id,value])=><View key={id} style={styles.reviewRow}>
           <Txt lang={lang} style={g.meta}>{id==='applicant-dob'?tx('تاريخ ميلاد المكفول','Sponsored person date of birth'):id==='notes'?tx('ملاحظات','Notes'):tr(allDocs.find(d=>d.id===id)??{ar:id,en:id},lang)}</Txt>
           <Txt lang={lang} bold style={g.valueText}>{id==='applicant-dob'?formatDob(value,lang):value}</Txt></View>)}
       </View>
@@ -216,17 +261,20 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
             <Txt lang="en" bold style={{...g.body,minWidth:36,textAlign:'center'}}>{String(pages)}</Txt>
             <GlassButton lang={lang} compact label="+" accessibilityLabel={tx('صفحة أخرى','One more page')} disabled={pages>=500} onPress={()=>setPages(Math.min(500,pages+1))}/>
           </View>}
-          {gov.totals.length>1&&<Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{tx('اختر حالتك','Choose your case')}</Txt>}
-          {gov.totals.map((t,i)=>{const ours=gov.lump?0:feeForCase(serviceId,action.id,i),n=gov.perPage?pages:1,on=priceCase===i;
-            const rows:[string,number][]=gov.lump?[[tx('المبلغ الشامل','All-in amount'),t.aed]]:ours===undefined?[[tx('الرسوم الحكومية','Government fees'),t.aed*n]]
+          {gov.totals.length>1&&!variant&&<Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{tx('اختر حالتك','Choose your case')}</Txt>}
+          {variant&&<Txt lang={lang} style={g.meta}>{tr(variant,lang)+' — '+(lang==='ar'?variant.govAr:variant.govEn)}</Txt>}
+          {gov.totals.map((t,i)=>({t,i})).filter(({i})=>!variant||i===variantIndex(variant.id)).map(({t,i})=>{const ours=gov.lump?0:feeForCase(serviceId,action.id,i),n=gov.perPage?pages:1,on=priceCase===i;
+            const rows:[string,number|string][]=gov.lump?[[tx('المبلغ الشامل','All-in amount'),t.aed??0]]
+              :t.aed===null?[[tx('رسوم الجهة','Authority fees'),tx('يُؤكد بعرض الجهة','Confirmed by authority quote')],...(ours===undefined?[]:[[tx('أجور التخليص','Clearance fee'),ours*n] as [string,number]])]
+              :ours===undefined?[[tx('الرسوم الحكومية','Government fees'),t.aed*n]]
               :[[tx('الرسوم الحكومية','Government fees'),t.aed*n],[tx('أجور التخليص','Clearance fee'),ours*n],[tx('الإجمالي','Total'),(t.aed+ours)*n]];
             return <Pressable key={'t'+i} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={gov.totals.length<2} onPress={()=>setPriceCase(i)}
-              style={[styles.govCase,gov.totals.length>1&&on&&styles.govCaseOn]}>
-              {gov.totals.length>1&&<View style={[styles.govRow,{flexDirection:row,alignItems:'center'}]}>
+              style={[styles.govCase,gov.totals.length>1&&!variant&&on&&styles.govCaseOn]}>
+              {gov.totals.length>1&&!variant&&<View style={[styles.govRow,{flexDirection:row,alignItems:'center'}]}>
                 <Icon name={on?'check':'info'} size={16} color={on?colors.brand:colors.muted}/><Txt lang={lang} bold style={{...g.meta,flex:1}}>{' '+tr(t,lang)}</Txt></View>}
               {rows.map(([label,aed],k)=><View key={k} style={[styles.govRow,{flexDirection:row}]}>
                 <Txt lang={lang} bold={k===2} style={{...g.meta,flex:1}}>{label}</Txt>
-                <Txt lang="en" bold style={g.meta}>{estimateText(aed,cur)}</Txt></View>)}
+                <Txt lang={typeof aed==='string'?lang:'en'} bold style={g.meta}>{typeof aed==='string'?aed:estimateText(aed,cur)}</Txt></View>)}
             </Pressable>})}
         </View>}
       </View>

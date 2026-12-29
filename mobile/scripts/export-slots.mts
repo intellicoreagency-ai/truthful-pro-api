@@ -6,12 +6,13 @@ import {structureFor} from '../src/serviceDetails.ts';
 import {withCoreDocs,tileName} from '../src/request/coreDocs.ts';
 import {QUOTE_ONLY_PRICES,SERVICE_PRICES,feeForCase} from '../src/servicePrices.ts';
 import {govFeesFor} from '../src/govFees.ts';
+import {COMPANY_VARIANTS,documentsForVariant,isCompanySetup} from '../src/companySetup.ts';
 
 type Slot={ar:string;en:string;required:boolean};
 type RequiredSlots=Record<'resident'|'visitor',Record<string,number|null>>;
 const out:{services:Record<string,{actions:Record<string,string[]>;required:Record<string,RequiredSlots>}>;slots:Record<string,Slot>}={services:{},slots:{}};
 // Typed answers (trade names, target language…) also get readable names, for the staff dashboard (never the raw key).
-const fields:Record<string,{ar:string;en:string}>={'applicant-status':{ar:'صفة المتقدم',en:'Applicant'},'applicant-dob':{ar:'تاريخ ميلاد المتقدم',en:'Applicant date of birth'},notes:{ar:'ملاحظات العميل',en:'Customer notes'}};
+const fields:Record<string,{ar:string;en:string}>={'applicant-status':{ar:'صفة المتقدم',en:'Applicant'},'applicant-dob':{ar:'تاريخ ميلاد المتقدم',en:'Applicant date of birth'},notes:{ar:'ملاحظات العميل',en:'Customer notes'},'company-kind':{ar:'نوع الشركة (بر رئيسي / منطقة حرة)',en:'Company type (mainland / free zone)'},emirate:{ar:'الإمارة',en:'Emirate'},'free-zone':{ar:'المنطقة الحرة',en:'Free zone'}};
 for(const s of SERVICES){
   const st=structureFor(s.id);if(!st)continue;
   const actions:Record<string,string[]>={};
@@ -25,6 +26,10 @@ for(const s of SERVICES){
       if(!d.optional)requiredByApplicant[status][d.id]=d.minimumAge??null;
       const prev=out.slots[d.id];
       // Same id may carry slightly different wording per service: keep the first short name; "required" if required anywhere.
+      out.slots[d.id]={ar:prev?.ar??tileName(d,'ar'),en:prev?.en??tileName(d,'en'),required:(prev?.required??false)||!d.optional};
+    }
+    if(isCompanySetup(s.id,a.id))for(const v of COMPANY_VARIANTS)for(const d of documentsForVariant(v,a.id)){
+      ids.add(d.id);const prev=out.slots[d.id];
       out.slots[d.id]={ar:prev?.ar??tileName(d,'ar'),en:prev?.en??tileName(d,'en'),required:(prev?.required??false)||!d.optional};
     }
     actions[a.id]=[...ids].sort();

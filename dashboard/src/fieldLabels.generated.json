@@ -7,6 +7,18 @@
   "ar": "صفة المتقدم",
   "en": "Applicant"
  },
+ "company-kind": {
+  "ar": "نوع الشركة (بر رئيسي / منطقة حرة)",
+  "en": "Company type (mainland / free zone)"
+ },
+ "emirate": {
+  "ar": "الإمارة",
+  "en": "Emirate"
+ },
+ "free-zone": {
+  "ar": "المنطقة الحرة",
+  "en": "Free zone"
+ },
  "language": {
   "ar": "اللغة المطلوبة",
   "en": "Target Language"

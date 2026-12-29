@@ -1804,16 +1804,25 @@
   "company-formation": {
    "actions": {
     "form-company": [
+     "address-proof",
+     "application-form",
      "approval",
+     "business-plan",
+     "business-summary",
      "core-ejari",
      "core-licence",
      "core-moa-addenda",
      "core-other",
      "core-photo",
      "core-residency",
+     "ehs-approval",
+     "feasibility-study",
+     "founding-resolution",
      "id",
      "moa",
-     "partners"
+     "noc",
+     "partners",
+     "photo"
     ],
     "choose-activity": [
      "core-ejari",
@@ -1876,16 +1885,25 @@
      "partners"
     ],
     "issue-licence": [
+     "address-proof",
+     "application-form",
      "approval",
+     "business-plan",
+     "business-summary",
      "core-ejari",
      "core-licence",
      "core-moa-addenda",
      "core-other",
      "core-photo",
      "core-residency",
+     "ehs-approval",
+     "feasibility-study",
+     "founding-resolution",
      "id",
      "moa",
-     "partners"
+     "noc",
+     "partners",
+     "photo"
     ]
    },
    "required": {
@@ -1950,6 +1968,7 @@
      "core-photo",
      "core-poa-notarial",
      "core-residency",
+     "establishment-card",
      "id",
      "licence",
      "tenancy"
@@ -4132,6 +4151,46 @@
   "cancel-proof": {
    "ar": "مستند الإلغاء",
    "en": "Cancellation document",
+   "required": false
+  },
+  "address-proof": {
+   "ar": "إثبات عنوان",
+   "en": "Proof of address",
+   "required": false
+  },
+  "business-plan": {
+   "ar": "خطة عمل",
+   "en": "Business plan",
+   "required": true
+  },
+  "application-form": {
+   "ar": "نموذج الطلب",
+   "en": "Application form",
+   "required": true
+  },
+  "ehs-approval": {
+   "ar": "موافقة EHS",
+   "en": "EHS approval",
+   "required": false
+  },
+  "founding-resolution": {
+   "ar": "قرار التأسيس",
+   "en": "Founding resolution",
+   "required": true
+  },
+  "business-summary": {
+   "ar": "ملخص النشاط",
+   "en": "Business summary",
+   "required": true
+  },
+  "noc": {
+   "ar": "عدم ممانعة",
+   "en": "NOC letter",
+   "required": false
+  },
+  "feasibility-study": {
+   "ar": "دراسة جدوى",
+   "en": "Feasibility study",
    "required": false
   },
   "tenancy": {
