@@ -28,8 +28,10 @@ export function AuthFlow(p:Props){
     return()=>sub.remove();
   },[screen]);
   const enter=(info:{isNewUser:boolean;phone?:string})=>{phoneRef.current=info.phone;if(info.isNewUser){setScreen('complete');return;}
-    // existing account: the email is essential contact data, so an account without one adds it before entering
-    void me().then(r=>r.user.password_set===false?setScreen('complete'):r.user.email_set===false?setScreen('contact'):p.onSignedIn(info.phone)).catch(()=>p.onSignedIn(info.phone));};
+    // existing account: only a missing email blocks entry (essential contact data).
+    // A Google/WhatsApp account without a password enters directly — forcing a password
+    // here made every Google sign-in land on the complete screen.
+    void me().then(r=>r.user.email_set===false?setScreen('contact'):p.onSignedIn(info.phone)).catch(()=>p.onSignedIn(info.phone));};
   return <View style={s.fill}>
     {screen==='welcome'
       ?<WelcomeScreen lang={p.lang} onLanguage={p.onLanguage} logo={p.logo} onRegister={()=>setScreen('register')} onLogin={()=>setScreen('login')} onSignedIn={isNew=>enter({isNewUser:isNew})} onLegal={p.onLegal}/>

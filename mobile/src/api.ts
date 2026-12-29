@@ -3,6 +3,7 @@ import {attributionForRequest} from './attribution';
 import * as SecureStore from 'expo-secure-store';
 import type {ClientFile,ClientRequest} from './clientModel';
 import {holdsUpload,missingIdFor,toClientRequest,type ServerDetail,type ServerRow} from './syncMap';
+import {WEB_REFRESH_KEY,clearWebRefresh,clearWebRefreshIfCurrent,readWebRefresh,withWebRefreshLock,writeWebRefresh} from './webSession';
 
 /** Set EXPO_PUBLIC_API_URL at build time (see eas.json). Empty = offline preview, no network calls. */
 const RAW=(process.env.EXPO_PUBLIC_API_URL??'').replace(/\/+$/,'');
@@ -11,27 +12,53 @@ export const apiEnabled=/^https:\/\//.test(RAW)||(__DEV__&&/^http:\/\/(localhost
 
 export class ApiError extends Error{constructor(public status:number,public code:string,public message_?:{ar:string;en:string}){super(code)}}
 
-// Tokens live in the OS keychain/keystore on devices. On web they stay in memory only (never localStorage).
+// Tokens live in the OS keychain/keystore on devices. On web only the rotating refresh
+// token is persisted (localStorage, see webSession.ts) so a reload stays signed in; the
+// access token stays in memory and is re-minted by the first call after a reload.
 let mem:{access?:string;refresh?:string}={};
 const KA='tp.access',KR='tp.refresh';
 const native=Platform.OS!=='web';
-export async function loadTokens(){if(native){try{mem={access:await SecureStore.getItemAsync(KA)??undefined,refresh:await SecureStore.getItemAsync(KR)??undefined}}catch{mem={}}}return !!mem.refresh}
-async function saveTokens(a:string,r:string){mem={access:a,refresh:r};if(native){await SecureStore.setItemAsync(KA,a,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});await SecureStore.setItemAsync(KR,r,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}}
-export async function clearTokens(){mem={};if(native){try{await SecureStore.deleteItemAsync(KA);await SecureStore.deleteItemAsync(KR)}catch{}}}
-export const hasSession=()=>!!mem.refresh;
-
 let onExpired:()=>void=()=>{};
 export const setSessionExpiredHandler=(f:()=>void)=>{onExpired=f};
+export async function loadTokens(){
+  if(native){try{mem={access:await SecureStore.getItemAsync(KA)??undefined,refresh:await SecureStore.getItemAsync(KR)??undefined}}catch{mem={}}}
+  else if(!mem.refresh)mem={refresh:readWebRefresh()}; // reload: refresh-only until first call rotates it
+  return !!mem.refresh;
+}
+async function saveTokens(a:string,r:string){mem={access:a,refresh:r};if(native){await SecureStore.setItemAsync(KA,a,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});await SecureStore.setItemAsync(KR,r,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}else writeWebRefresh(r)}
+export async function clearTokens(){mem={};if(native){try{await SecureStore.deleteItemAsync(KA);await SecureStore.deleteItemAsync(KR)}catch{}}else clearWebRefresh()}
+export const hasSession=()=>!!mem.refresh;
+// Another tab rotated/logged in/out: adopt its refresh token (our access token was just
+// invalidated server-side by that rotation) or, on removal, end this tab's session too.
+if(!native&&typeof window!=='undefined'&&typeof window.addEventListener==='function'){
+  window.addEventListener('storage',e=>{
+    if(e.key!==WEB_REFRESH_KEY)return;
+    const next=readWebRefresh();
+    if(next&&next!==mem.refresh)mem={refresh:next};
+    else if(!next&&mem.refresh){mem={};onExpired()}
+  });
+}
 
 let refreshing:Promise<boolean>|null=null;
 function refresh():Promise<boolean>{
-  if(!mem.refresh)return Promise.resolve(false);
+  if(!mem.refresh&&native)return Promise.resolve(false);
   refreshing??=(async()=>{
-    try{
-      const r=await fetch(API_URL+'/v1/auth/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({refreshToken:mem.refresh})});
-      if(!r.ok){await clearTokens();return false}
-      const j=await r.json();await saveTokens(j.accessToken,j.refreshToken);return true;
-    }catch{return false} // network failure: keep the session, try later
+    const attempt=async():Promise<boolean>=>{
+      // Web: re-read inside the cross-tab lock — another tab may already have rotated,
+      // and presenting the old token would trip the server's reuse/theft revocation.
+      const used=native?mem.refresh:(readWebRefresh()??mem.refresh);
+      if(!used)return false;
+      try{
+        const r=await fetch(API_URL+'/v1/auth/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({refreshToken:used})});
+        if(!r.ok){
+          if(!native){const newer=readWebRefresh();if(newer&&newer!==used){mem={refresh:newer};return true}clearWebRefreshIfCurrent(used)}
+          if(mem.refresh===used)mem={};
+          return false;
+        }
+        const j=await r.json();await saveTokens(j.accessToken,j.refreshToken);return true;
+      }catch{return false} // network failure: keep the session, try later
+    };
+    try{return native?await attempt():await withWebRefreshLock(attempt)}
     finally{refreshing=null}
   })();
   return refreshing;
@@ -48,9 +75,16 @@ async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Arra
   };
   let r:Response;
   try{r=await go()}catch{throw new ApiError(0,'network')}
+  // Up to two refresh+retry rounds: after a reload there is no access token yet, and a
+  // rotation in another tab can invalidate ours between the 401 and the retry.
+  for(let i=0;i<2&&r.status===401&&opts.auth!==false&&mem.refresh;i++){
+    if(!await refresh())break;
+    try{r=await go()}catch{throw new ApiError(0,'network')}
+  }
   if(r.status===401&&opts.auth!==false&&mem.refresh){
-    if(await refresh()){try{r=await go()}catch{throw new ApiError(0,'network')}}
-    if(r.status===401){await clearTokens();onExpired()}
+    if(native)await clearTokens();
+    else{const used=mem.refresh;clearWebRefreshIfCurrent(used);if(readWebRefresh()===undefined)mem={}}
+    if(!mem.refresh)onExpired();
   }
   if(!r.ok){let code='error',msg:{ar:string;en:string}|undefined;try{const j=await r.json();code=j.error??code;if(j.message&&typeof j.message.ar==='string')msg=j.message}catch{}throw new ApiError(r.status,code,msg)}
   return r;
@@ -143,6 +177,9 @@ export async function logout(opts:{forget?:boolean}={}){
     try{await SecureStore.setItemAsync(KBIO,mem.refresh,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,requireAuthentication:true});
       await SecureStore.setItemAsync(KBSAVED,'1',{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}catch{}
     await clearTokens();return}
+  // After a web reload only the refresh token is loaded: rotate once so the server
+  // session can actually be revoked, not just forgotten locally.
+  if(!mem.access&&mem.refresh)await refresh().catch(()=>false);
   try{if(mem.access)await call('POST','/v1/auth/logout')}catch{}await clearTokens();await disarmBiometric();
 }
 export const me=async()=>json<{user:{id:string;display_name:string|null;phone?:string|null;language:'ar'|'en';email_set?:boolean;email_verified?:boolean;password_set?:boolean}}>(await call('GET','/v1/me'));
