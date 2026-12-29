@@ -6,6 +6,7 @@ import pathlib, sys
 from urllib.parse import quote
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 from build import FOOTER, LOGO, RAW  # approved journey footer, logo, app screenshots
+LOGO = f'{RAW}logo-round.png'  # round transparent logo (docs/BRAND-LOGO.md)
 
 HERE = pathlib.Path(__file__).parent
 FOOTER = FOOTER.replace('كل معاملاتك في تطبيق واحد،<br>في مكان واحد.', 'إدارة معاملات شركتكم<br>من حساب واحد.')
