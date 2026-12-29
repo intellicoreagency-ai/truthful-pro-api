@@ -6,7 +6,7 @@ website-free-zones.py.
 
 Owner, 29 Dec 2026: visitors from outside the UAE choose their country first,
 then type their number. Each <input type="tel" name="Phone"> gets a <select>
-(flag / country name / dialling code, UAE +971 by default, same country list as
+(flag beside dialling code only, no long country name and no AE code, UAE +971 by default, same country list as
 mobile/src/auth/countries.ts) immediately before it, inside the existing Framer
 input wrapper, so the page design and field height do not change. The select
 has no name attribute, so the submitted form data is unchanged apart from the
@@ -53,7 +53,7 @@ CSS = ('<style id="tf-phone-css">'
  # Owner rule: the whole phone row is English-direction, one connected place, even on the Arabic
  # page: country picker and number in one LTR line, Latin digit font, no divider, no split.
  '.tf-phone-wrap{direction:ltr!important}'
- '.tf-phone-country{flex:0 1 150px;min-width:0;max-width:48%;height:100%;margin:0;'
+ '.tf-phone-country{flex:0 0 92px;min-width:0;max-width:92px;height:100%;margin:0;'
  'padding:0 4px 0 0;border:0;background:transparent;direction:ltr;text-align:left;'
  'color:var(--framer-input-font-color,#fff);color-scheme:dark;'
  'font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;text-overflow:ellipsis;cursor:pointer}'
@@ -196,8 +196,11 @@ def select_html(lang):
     for iso, dial, en, ar_name in COUNTRIES:
         name = ar_name if ar else en
         sel = ' selected' if iso == 'AE' else ''
-        opts.append(f'<option value="{iso}:{dial}" data-iso="{iso}" data-dial="{dial}"{sel}>'
-                    f'{flag(iso)} {html.escape(name)} +{dial}</option>')
+        # Owner rule: flag beside the dialling code only -- no long country name, no AE.
+        # The name stays in title/aria-label for screen readers and the opened list tooltip.
+        opts.append(f'<option value="{iso}:{dial}" data-iso="{iso}" data-dial="{dial}" '
+                    f'title="{html.escape(name)}" aria-label="{html.escape(name)} +{dial}"{sel}>'
+                    f'{flag(iso)} +{dial}</option>')
     label = 'الدولة' if ar else 'Country'
     return (f'<select class="tf-phone-country" aria-label="{label}" dir="ltr">'
             + ''.join(opts) + '</select>')

@@ -10,7 +10,7 @@ import {Txt} from './Txt';
 import {fontFor} from './fonts';
 
 /**
- * The one phone field for the whole app: country picker (flag + name + dialling code, searchable sheet)
+ * The one phone field for the whole app: country picker (flag beside dialling code only in the field, no long name and no AE; names live in the searchable sheet)
  * beside the local number. The UAE (+971) is the default; a customer from outside picks their country
  * first, or pastes a full international number and the country switches to match.
  *
@@ -77,7 +77,7 @@ export function PhoneField({lang,label,value,onChangeText,variant='glass',hideLa
   return <View style={hideLabel?undefined:s.wrap}>
     {!hideLabel&&<Txt lang={lang} style={auth?s.authLabel:s.glassLabel}>{label}</Txt>}
     {/* Owner rule: the whole phone row is English-direction, one connected place, even in Arabic:
-        flag, +code and digits in one LTR line with the Latin (Manrope) digit font, never split
+        flag beside +code and digits in one LTR line with the Latin (Manrope) digit font, never split
         right/left and never in the Arabic/Urdu face, because the number is written in English. */}
     <View style={[s.field,s[variant],auth&&focused&&s.authFocus,!!error&&(auth?s.authError:s.lightError)]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${COPY[lang].choose}: ${name} +${country.dial}`}
