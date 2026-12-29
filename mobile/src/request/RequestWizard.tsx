@@ -387,7 +387,7 @@ const styles=StyleSheet.create({
   govRow:{alignItems:'center',gap:space.sm},
   feeAmount:{fontSize:type.title,color:colors.ink,textAlign:'center',marginTop:space.sm},
   step:{flex:1,alignItems:'center',gap:space.xs},
-  connector:{position:'absolute',top:13,width:'100%',height:4,borderRadius:2,backgroundColor:'#AEBBD6'},
+  connector:{position:'absolute',top:14,width:'100%',height:2,backgroundColor:'#D5DCE8'},
   connectorDone:{backgroundColor:colors.orange},
   circle:{width:30,height:30,borderRadius:15,borderCurve:'continuous',borderWidth:2,borderColor:colors.line,backgroundColor:colors.white,alignItems:'center',justifyContent:'center'},
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},
