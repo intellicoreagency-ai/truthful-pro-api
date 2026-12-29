@@ -28,6 +28,7 @@ import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
 import {COMPANY_VARIANTS,EMIRATES,documentsForVariant,isCompanySetup,variantById,variantIndex,zonesFor,type CompanyVariant} from '../companySetup';
 import {SelectSheet} from '../newRequest/SelectSheet';
+import {PhoneField} from '../ui/PhoneField';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
 
@@ -76,7 +77,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const phoneOk=!!toE164(phone);
   const valid=step===1?!!name.trim()&&phoneOk&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id]&&!files[d.id].rejected)&&namesDistinct:step===3?accepted:true;
   /** Plain-language reason the step cannot continue yet (new). */
-  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('اختر تاريخ ميلاد المكفول من الرزنامة.','Choose the sponsored person’s date of birth from the calendar.'):'')
+  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيحاً مع مفتاح الدولة.','Enter a valid phone number with its country code.'):hasAgeRule&&age===null?tx('اختر تاريخ ميلاد المكفول من الرزنامة.','Choose the sponsored person’s date of birth from the calendar.'):'')
     :step===2?(!namesDistinct?tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.'):(()=>{const n=required.filter(d=>d.field?!fields[d.id]?.trim():(!files[d.id]||!!files[d.id].rejected)).length;return n?(ar?`بقي ${digit(n,lang)} من المطلوب.`:LEFT[lang]?.(n)??`${n} required item${n===1?'':'s'} left.`):''})())
     :step===3&&!accepted?tx('أكّد صحة البيانات ووافق على الشروط للمتابعة.','Confirm your details and accept the terms to continue.'):'';
 
@@ -118,8 +119,8 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       <SectionTitle lang={lang}>{tx('بيانات مقدم الطلب','Applicant details')}</SectionTitle>
       {editing?<>
         <GlassField lang={lang} label={tx('الاسم الكامل','Full name')} value={name} onChangeText={setName} autoComplete="name"/>
-        <GlassField lang={lang} label={tx('رقم الهاتف','Phone number')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} autoComplete="tel"/>
-        {!!phone.trim()&&!phoneOk&&<Txt lang={lang} style={{...g.meta,color:colors.danger}}>{tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.')}</Txt>}
+        <PhoneField lang={lang} label={tx('رقم الهاتف','Phone number')} value={phone} onChangeText={setPhone}/>
+        {!!phone.trim()&&!phoneOk&&<Txt lang={lang} style={{...g.meta,color:colors.danger}}>{tx('أدخل رقم هاتف صحيحاً مع مفتاح الدولة.','Enter a valid phone number with its country code.')}</Txt>}
       </>:<>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الاسم','Name')}</Txt><Txt lang={lang} bold style={g.valueText}>{name}</Txt></View>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الهاتف','Phone')}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{phone}</Txt></View>

@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Inject an international phone country picker into the Framer phone fields of
+website/company-formation-dubai.html and website/ar/company-formation-dubai.html.
+Idempotent; run from anywhere (paths resolve from this script). Pattern follows
+website-free-zones.py.
+
+Owner, 29 Dec 2026: visitors from outside the UAE choose their country first,
+then type their number. Each <input type="tel" name="Phone"> gets a <select>
+(flag / country name / dialling code, UAE +971 by default, same country list as
+mobile/src/auth/countries.ts) immediately before it, inside the existing Framer
+input wrapper, so the page design and field height do not change. The select
+has no name attribute, so the submitted form data is unchanged apart from the
+Phone value itself, which is rewritten on change/submit as +<dial><local>
+with no leading zero. Basic validation: UAE mobile 5xxxxxxxx; other countries
+4-14 local digits and at most 15 digits in total; the error message follows
+the page language (Arabic RTL / English LTR).
+
+The inline script also re-inserts a picker if Framer hydration/re-render
+removes the statically injected one, and normalises in the capture phase of
+submit so Framer reads the international value."""
+import html, pathlib, re
+
+# [ISO 3166 code, dialling code without "+", English name, Arabic name]
+# Same list and order as mobile/src/auth/countries.ts (UAE first).
+COUNTRIES = [
+ ('AE', '971', 'United Arab Emirates', 'الإمارات'),('SA', '966', 'Saudi Arabia', 'السعودية'),('KW', '965', 'Kuwait', 'الكويت'),('QA', '974', 'Qatar', 'قطر'),
+ ('BH', '973', 'Bahrain', 'البحرين'),('OM', '968', 'Oman', 'عُمان'),('EG', '20', 'Egypt', 'مصر'),('JO', '962', 'Jordan', 'الأردن'),
+ ('LB', '961', 'Lebanon', 'لبنان'),('SY', '963', 'Syria', 'سوريا'),('IQ', '964', 'Iraq', 'العراق'),('PS', '970', 'Palestine', 'فلسطين'),
+ ('YE', '967', 'Yemen', 'اليمن'),('SD', '249', 'Sudan', 'السودان'),('LY', '218', 'Libya', 'ليبيا'),('TN', '216', 'Tunisia', 'تونس'),
+ ('DZ', '213', 'Algeria', 'الجزائر'),('MA', '212', 'Morocco', 'المغرب'),('MR', '222', 'Mauritania', 'موريتانيا'),('SO', '252', 'Somalia', 'الصومال'),
+ ('DJ', '253', 'Djibouti', 'جيبوتي'),('KM', '269', 'Comoros', 'جزر القمر'),('IN', '91', 'India', 'الهند'),('PK', '92', 'Pakistan', 'باكستان'),
+ ('BD', '880', 'Bangladesh', 'بنغلاديش'),('LK', '94', 'Sri Lanka', 'سريلانكا'),('NP', '977', 'Nepal', 'نيبال'),('AF', '93', 'Afghanistan', 'أفغانستان'),
+ ('PH', '63', 'Philippines', 'الفلبين'),('CN', '86', 'China', 'الصين'),('HK', '852', 'Hong Kong', 'هونغ كونغ'),('JP', '81', 'Japan', 'اليابان'),
+ ('KR', '82', 'South Korea', 'كوريا الجنوبية'),('SG', '65', 'Singapore', 'سنغافورة'),('MY', '60', 'Malaysia', 'ماليزيا'),('ID', '62', 'Indonesia', 'إندونيسيا'),
+ ('TH', '66', 'Thailand', 'تايلاند'),('VN', '84', 'Vietnam', 'فيتنام'),('RU', '7', 'Russia', 'روسيا'),('KZ', '7', 'Kazakhstan', 'كازاخستان'),
+ ('UZ', '998', 'Uzbekistan', 'أوزبكستان'),('UA', '380', 'Ukraine', 'أوكرانيا'),('AZ', '994', 'Azerbaijan', 'أذربيجان'),('GE', '995', 'Georgia', 'جورجيا'),
+ ('AM', '374', 'Armenia', 'أرمينيا'),('BY', '375', 'Belarus', 'بيلاروسيا'),('KG', '996', 'Kyrgyzstan', 'قيرغيزستان'),('TJ', '992', 'Tajikistan', 'طاجيكستان'),
+ ('TM', '993', 'Turkmenistan', 'تركمانستان'),('TR', '90', 'Türkiye', 'تركيا'),('IR', '98', 'Iran', 'إيران'),('CY', '357', 'Cyprus', 'قبرص'),
+ ('GB', '44', 'United Kingdom', 'المملكة المتحدة'),('FR', '33', 'France', 'فرنسا'),('DE', '49', 'Germany', 'ألمانيا'),('IT', '39', 'Italy', 'إيطاليا'),
+ ('ES', '34', 'Spain', 'إسبانيا'),('NL', '31', 'Netherlands', 'هولندا'),('BE', '32', 'Belgium', 'بلجيكا'),('CH', '41', 'Switzerland', 'سويسرا'),
+ ('AT', '43', 'Austria', 'النمسا'),('IE', '353', 'Ireland', 'أيرلندا'),('PT', '351', 'Portugal', 'البرتغال'),('GR', '30', 'Greece', 'اليونان'),
+ ('SE', '46', 'Sweden', 'السويد'),('NO', '47', 'Norway', 'النرويج'),('DK', '45', 'Denmark', 'الدنمارك'),('FI', '358', 'Finland', 'فنلندا'),
+ ('PL', '48', 'Poland', 'بولندا'),('CZ', '420', 'Czechia', 'التشيك'),('HU', '36', 'Hungary', 'المجر'),('RO', '40', 'Romania', 'رومانيا'),
+ ('BG', '359', 'Bulgaria', 'بلغاريا'),('RS', '381', 'Serbia', 'صربيا'),('US', '1', 'United States', 'الولايات المتحدة'),('CA', '1', 'Canada', 'كندا'),
+ ('MX', '52', 'Mexico', 'المكسيك'),('BR', '55', 'Brazil', 'البرازيل'),('AR', '54', 'Argentina', 'الأرجنتين'),('CO', '57', 'Colombia', 'كولومبيا'),
+ ('CL', '56', 'Chile', 'تشيلي'),('PE', '51', 'Peru', 'بيرو'),('NG', '234', 'Nigeria', 'نيجيريا'),('KE', '254', 'Kenya', 'كينيا'),
+ ('ET', '251', 'Ethiopia', 'إثيوبيا'),('ER', '291', 'Eritrea', 'إريتريا'),('UG', '256', 'Uganda', 'أوغندا'),('TZ', '255', 'Tanzania', 'تنزانيا'),
+ ('GH', '233', 'Ghana', 'غانا'),('ZA', '27', 'South Africa', 'جنوب أفريقيا'),('SN', '221', 'Senegal', 'السنغال'),('CM', '237', 'Cameroon', 'الكاميرون'),
+ ('AU', '61', 'Australia', 'أستراليا'),('NZ', '64', 'New Zealand', 'نيوزيلندا'),
+]
+
+CSS = ('<style id="tf-phone-css">'
+ '.tf-phone-country{flex:0 1 150px;min-width:0;max-width:48%;height:100%;margin-inline-end:8px;'
+ 'padding:0 4px 0 0;border:0;border-inline-end:1px solid rgba(255,255,255,.18);background:transparent;'
+ 'color:var(--framer-input-font-color,#fff);color-scheme:dark;'
+ 'font-family:var(--framer-input-font-family,inherit);font-size:16px;text-overflow:ellipsis;cursor:pointer}'
+ '.tf-phone-country option{color:#111;background:#fff}'
+ '.tf-phone-country:focus-visible{outline:2px solid #ff991c;outline-offset:-2px}'
+ '.tf-phone-error{display:block;margin-top:6px;color:#ff8a70;font-size:.85rem;line-height:1.4}'
+ '.tf-phone-error[hidden]{display:none}'
+ '.tf-phone-invalid{box-shadow:inset 0 0 0 1px #ff8a70!important}'
+ '</style>')
+
+JS = r'''<script id="tf-phone-js">
+(function(){
+'use strict';
+var AR=typeof document!=='undefined'&&/^ar/i.test(document.documentElement.lang||'');
+var MSG=AR?{empty:'أدخل رقم هاتفك.',ae:'أدخل رقم جوال إماراتي صحيح، مثال: 50 123 4567.',bad:'أدخل رقم هاتف صحيحًا للدولة المختارة.',country:'الدولة'}
+          :{empty:'Enter your phone number.',ae:'Enter a valid UAE mobile number, e.g. 50 123 4567.',bad:'Enter a valid phone number for the selected country.',country:'Country'};
+function digits(s){return String(s==null?'':s)
+  .replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);})
+  .replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);});}
+/* known: [[iso,dial],...]. Returns {ok,value,iso,dial,local} or {ok:false,empty?}. */
+function parsePhone(raw,iso,dial,known){
+  var t=digits(raw).trim(); if(!t)return{ok:false,empty:true};
+  var flat=t.replace(/[\s().\-]/g,'');
+  var intl=flat.charAt(0)==='+'||flat.indexOf('00')===0;
+  var d=t.replace(/\D/g,''); if(!d)return{ok:false};
+  var isoOut=iso,dialOut=dial,local;
+  if(intl){
+    if(flat.indexOf('00')===0)d=d.slice(2);
+    var matched=null;
+    if(d.indexOf(dial)===0&&d.length-dial.length>=4)matched=[iso,dial];
+    else{var sorted=(known||[]).slice().sort(function(a,b){return b[1].length-a[1].length;});
+      for(var i=0;i<sorted.length;i++){if(d.indexOf(sorted[i][1])===0&&d.length-sorted[i][1].length>=4){matched=sorted[i];break;}}}
+    if(!matched){ /* dialling code outside the list: keep a plausible full international number as typed */
+      return(d.length>=7&&d.length<=15)?{ok:true,value:'+'+d,iso:iso,dial:dial,local:d,unknown:true}:{ok:false};}
+    isoOut=matched[0];dialOut=matched[1];local=d.slice(dialOut.length).replace(/^0+/,'');
+  }else{
+    local=d.replace(/^0+/,'');
+    if(iso==='AE'&&/^9715\d{8}$/.test(d))local=d.slice(3); /* bare 9715xxxxxxxx */
+  }
+  var ok=isoOut==='AE'?/^5\d{8}$/.test(local)
+                      :(local.length>=4&&local.length<=14&&dialOut.length+local.length<=15);
+  return ok?{ok:true,value:'+'+dialOut+local,iso:isoOut,dial:dialOut,local:local}
+           :{ok:false,iso:isoOut,dial:dialOut,local:local};
+}
+function localOf(raw,iso,dial,known){var p=parsePhone(raw,iso,dial,known);
+  if(p.local&&!p.unknown)return p.local;
+  var d=digits(raw).replace(/\D/g,'');return d.replace(/^0+/,'');}
+if(typeof module!=='undefined'&&module.exports){module.exports={parsePhone:parsePhone,localOf:localOf};return;}
+
+var first=document.querySelector('select.tf-phone-country');
+var templateOptions=first?first.innerHTML:'';
+function selOf(input){var w=input.parentElement;return w?w.querySelector(':scope > select.tf-phone-country'):null;}
+function knownOf(sel){var out=[],seen={};if(!sel)return out;
+  for(var i=0;i<sel.options.length;i++){var p=sel.options[i].value.split(':');
+    if(p.length===2&&!seen[p[0]]){seen[p[0]]=1;out.push([p[0],p[1]]);}}return out;}
+function current(sel){var p=(sel?sel.value:'AE:971').split(':');return{iso:p[0],dial:p[1]||'971'};}
+function errOf(input,create){var w=input.parentElement;if(!w||!w.parentElement)return null;
+  var e=w.nextElementSibling;
+  if(e&&e.classList&&e.classList.contains('tf-phone-error'))return e;
+  if(!create)return null;
+  e=document.createElement('span');e.className='tf-phone-error';e.setAttribute('role','alert');e.hidden=true;
+  w.insertAdjacentElement('afterend',e);return e;}
+function showError(input,msg){var e=errOf(input,true);if(e){e.textContent=msg;e.hidden=false;}
+  input.setCustomValidity(msg);input.setAttribute('aria-invalid','true');
+  if(input.parentElement)input.parentElement.classList.add('tf-phone-invalid');}
+function clearError(input){var e=errOf(input,false);if(e){e.textContent='';e.hidden=true;}
+  input.setCustomValidity('');input.removeAttribute('aria-invalid');
+  if(input.parentElement)input.parentElement.classList.remove('tf-phone-invalid');}
+function setValue(input,v){if(input.value===v)return;
+  var desc=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value');
+  if(desc&&desc.set)desc.set.call(input,v);else input.value=v;
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dispatchEvent(new Event('change',{bubbles:true}));}
+function syncSelect(input,iso){var sel=selOf(input);if(!sel)return;
+  for(var i=0;i<sel.options.length;i++){if(sel.options[i].value.split(':')[0]===iso){sel.selectedIndex=i;return;}}}
+function normalize(input,report){
+  var sel=selOf(input),c=current(sel);
+  var p=parsePhone(input.value,c.iso,c.dial,knownOf(sel));
+  if(p.ok){clearError(input);if(p.iso!==c.iso)syncSelect(input,p.iso);
+    input.placeholder='+'+p.dial;setValue(input,p.value);return true;}
+  if(p.empty&&!report){clearError(input);return false;}
+  showError(input,p.empty?MSG.empty:((p.iso||c.iso)==='AE'?MSG.ae:MSG.bad));
+  if(report&&input.reportValidity)input.reportValidity();
+  return false;}
+function wireSelect(sel,input){
+  if(sel.dataset.tfPhoneWired)return;sel.dataset.tfPhoneWired='1';
+  sel.addEventListener('click',function(e){e.stopPropagation();});
+  sel.addEventListener('change',function(){
+    var prev=sel.dataset.tfPrev||'AE:971',pp=prev.split(':');
+    var c=current(sel);sel.dataset.tfPrev=sel.value;
+    input.placeholder='+'+c.dial;
+    if(!digits(input.value).trim()){clearError(input);return;}
+    var local=localOf(input.value,pp[0],pp[1],knownOf(sel));
+    var p=parsePhone(local,c.iso,c.dial,knownOf(sel));
+    if(p.ok){clearError(input);setValue(input,p.value);}
+    else{setValue(input,'+'+c.dial+local);showError(input,c.iso==='AE'?MSG.ae:MSG.bad);}
+  });}
+function wire(input){
+  var wrap=input.parentElement;if(!wrap)return;
+  var sel=selOf(input);
+  if(!sel&&templateOptions){sel=document.createElement('select');
+    sel.className='tf-phone-country';sel.setAttribute('aria-label',MSG.country);
+    sel.setAttribute('dir',AR?'rtl':'ltr');sel.innerHTML=templateOptions;
+    wrap.insertBefore(sel,input);}
+  if(sel){if(!sel.dataset.tfPrev)sel.dataset.tfPrev=sel.value;wireSelect(sel,input);
+    input.placeholder='+'+current(sel).dial;}
+  if(input.dataset.tfPhoneWired)return;input.dataset.tfPhoneWired='1';
+  input.setAttribute('autocomplete','tel');input.setAttribute('inputmode','tel');
+  input.setAttribute('dir','ltr');
+  input.addEventListener('input',function(){clearError(input);});
+  input.addEventListener('change',function(){normalize(input,false);});
+  input.addEventListener('blur',function(){normalize(input,false);});}
+function scan(){var inputs=document.querySelectorAll('input[type="tel"][name="Phone"]');
+  for(var i=0;i<inputs.length;i++)wire(inputs[i]);}
+document.addEventListener('submit',function(e){
+  var form=e.target;if(!form||!form.querySelectorAll)return;
+  var inputs=form.querySelectorAll('input[type="tel"][name="Phone"]');
+  for(var i=0;i<inputs.length;i++){
+    if(!normalize(inputs[i],true)){e.preventDefault();e.stopPropagation();inputs[i].focus();return;}}
+},true);
+scan();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);
+window.addEventListener('load',scan);
+var timer=null;
+new MutationObserver(function(){if(timer)return;
+  timer=setTimeout(function(){timer=null;scan();},250);})
+  .observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>'''
+
+def flag(iso):
+    return ''.join(chr(0x1F1E6 + ord(c) - 65) for c in iso)
+
+def select_html(lang):
+    ar = lang == 'ar'
+    opts = []
+    for iso, dial, en, ar_name in COUNTRIES:
+        name = ar_name if ar else en
+        sel = ' selected' if iso == 'AE' else ''
+        opts.append(f'<option value="{iso}:{dial}" data-iso="{iso}" data-dial="{dial}"{sel}>'
+                    f'{flag(iso)} {html.escape(name)} +{dial}</option>')
+    label = 'الدولة' if ar else 'Country'
+    return (f'<select class="tf-phone-country" aria-label="{label}" dir="{"rtl" if ar else "ltr"}">'
+            + ''.join(opts) + '</select>')
+
+PHONE_INPUT = re.compile(r'<input\b[^>]*\btype="tel"[^>]*\bname="Phone"[^>]*>')
+OLD_SELECT = re.compile(r'<select class="tf-phone-country"[^>]*>.*?</select>', re.S)
+OLD_STYLE = re.compile(r'<style id="tf-phone-css">.*?</style>', re.S)
+OLD_SCRIPT = re.compile(r'<script id="tf-phone-js">.*?</script>', re.S)
+
+base = pathlib.Path(__file__).resolve().parent.parent / 'website'
+if not base.is_dir():
+    base = pathlib.Path.cwd()
+jobs = [(base / 'company-formation-dubai.html', 'en'),
+        (base / 'ar' / 'company-formation-dubai.html', 'ar')]
+
+done = []
+for path, lang in jobs:
+    s = path.read_text(encoding='utf-8')
+    s = OLD_SCRIPT.sub('', OLD_STYLE.sub('', OLD_SELECT.sub('', s)))
+    found = PHONE_INPUT.findall(s)
+    assert len(found) == 3, (path, len(found))
+    assert s.count('</body>') == 1, path
+    picker = select_html(lang)
+    s = PHONE_INPUT.sub(lambda m: picker + m.group(0), s)
+    s = s.replace('</body>', CSS + JS + '</body>', 1)
+    done.append((path, s))
+
+for path, s in done:  # write only after both pages processed cleanly
+    path.write_text(s, encoding='utf-8')
+    print(path, 'phone fields:', len(PHONE_INPUT.findall(s)),
+          'pickers:', s.count('class="tf-phone-country"'),
+          'options per picker:', len(COUNTRIES))
+print('injected', len(done))

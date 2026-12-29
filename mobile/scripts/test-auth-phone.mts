@@ -1,6 +1,6 @@
 // Pure checks for the auth helpers: country code + number, pasted international numbers, UAE mobile rule, email.
 import assert from 'node:assert/strict';
-import {PHONE_PREFIX,e164From,localPhone,splitInternational,toE164,isEmail,isDummyNumber} from '../src/auth/phone.ts';
+import {PHONE_PREFIX,applyPhoneInput,countryForDial,e164From,localPhone,maxLocalDigits,parseStoredPhone,phoneValue,splitInternational,toE164,isEmail,isDummyNumber} from '../src/auth/phone.ts';
 import {COUNTRIES,DEFAULT_COUNTRY,flagOf} from '../src/auth/countries.ts';
 
 assert.equal(PHONE_PREFIX,'+971');assert.equal(DEFAULT_COUNTRY.iso,'AE');assert.equal(flagOf('AE'),'🇦🇪');
@@ -31,4 +31,27 @@ for(const [input,want] of [['0588888888','+971588888888'],['+971588888888','+971
 assert.equal(e164From('971','0588888888'),'+971588888888');assert.equal(e164From('971','0500000000'),null);
 for(const ok of ['a@b.co','name.surname@example.com'])assert.ok(isEmail(ok),ok);
 for(const bad of ['','a@b','a b@c.com','a@@b.com','<x>@b.com'])assert.ok(!isEmail(bad),bad);
-console.log(`PASS: phone numbers with a country code (${COUNTRIES.length} countries; UAE mobiles enforced), pasted international numbers, email.`);
+// the shared phone field: UAE by default, pick a country or paste an international number to switch
+assert.equal(parseStoredPhone('').country.iso,'AE');assert.equal(parseStoredPhone('').local,'');
+assert.deepEqual(parseStoredPhone('+966501234567'),{country:countryForDial('966'),local:'501234567'});
+assert.deepEqual(parseStoredPhone('0501234567'),{country:DEFAULT_COUNTRY,local:'501234567'},'bare UAE number opens as UAE');
+assert.deepEqual(parseStoredPhone('+14155552671').country.iso,'US','+1 opens as United States');
+const AE=DEFAULT_COUNTRY,SA=countryForDial('966')!,GB=countryForDial('44')!,IN=countryForDial('91')!;
+// typing the local part keeps the chosen country; the handed-back value is E.164 with "+"
+assert.deepEqual(applyPhoneInput('0501234567',AE),{country:AE,local:'501234567'});
+assert.equal(phoneValue(AE,applyPhoneInput('0501234567',AE).local),'+971501234567');
+assert.deepEqual(applyPhoneInput('501234567',SA),{country:SA,local:'501234567'});
+assert.equal(phoneValue(SA,'501234567'),'+966501234567');
+assert.equal(phoneValue(SA,''),'','empty stays empty, so screens keep their empty checks');
+assert.equal(toE164(phoneValue(SA,'501234567')),'+966501234567','stored value validates as itself');
+assert.equal(toE164(phoneValue(AE,'50123')),null,'a half-typed number never passes');
+// pasting a full international number switches the country, with + or 00, spaces or not
+assert.deepEqual(applyPhoneInput('+44 7911 123456',AE),{country:GB,local:'7911123456'});
+assert.deepEqual(applyPhoneInput('00447911123456',AE),{country:GB,local:'7911123456'});
+assert.deepEqual(applyPhoneInput('+971 50 123 4567',SA),{country:AE,local:'501234567'},'pasting back to UAE switches too');
+assert.deepEqual(applyPhoneInput('919876543210',AE),{country:IN,local:'9876543210'},'long paste into the UAE field finds its code');
+assert.deepEqual(applyPhoneInput('9876543210',IN),{country:IN,local:'9876543210'},'an Indian mobile starting 98 is not Iran');
+// caps: UAE 9 local digits, others within the E.164 ceiling
+assert.equal(maxLocalDigits('971'),9);assert.equal(maxLocalDigits('880'),12);assert.equal(maxLocalDigits('1'),14);
+assert.equal(applyPhoneInput('5012345679999',AE).local,'501234567');
+console.log(`PASS: phone numbers with a country code (${COUNTRIES.length} countries; UAE mobiles enforced), pasted international numbers switching country, E.164 field values, email.`);
