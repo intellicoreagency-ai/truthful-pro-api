@@ -266,7 +266,7 @@ export const g=StyleSheet.create({
   stages:{gap:space.lg},
   stageCount:{fontSize:type.footnote,lineHeight:20,color:colors.brand},
   step:{flex:1,alignItems:'center',gap:space.sm},
-  connector:{position:'absolute',top:13,width:'100%',height:2,backgroundColor:colors.line},
+  connector:{position:'absolute',top:12,width:'100%',height:4,borderRadius:2,backgroundColor:'#AEBBD6'},
   connectorDone:{backgroundColor:colors.orange},
   dot:{width:28,height:28,borderRadius:14,borderCurve:'continuous',borderWidth:2,borderColor:colors.line,backgroundColor:colors.white,alignItems:'center',justifyContent:'center'},
   dotDone:{backgroundColor:colors.orange,borderColor:colors.orange},
