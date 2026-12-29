@@ -136,3 +136,7 @@ Design approved by the owner in writing ("ابدا 3") from Figma frame "Back of
 ## تجهيز إطلاق Android — 14 ديسمبر 2026
 
 الكاميرا متاحة لمسار رفع المستند وإيصال الرسوم الحكومية. راجع [نتيجة فحص Google Play](GOOGLE-PLAY-RELEASE-CHECK-2026-12-14.md). [نصوص الخصوصية والشروط المقترحة](LEGAL-CAMERA-PAYMENT-DRAFT-2026-12-14.md) تحتاج اعتماد المالك ومراجعة محامٍ إماراتي قبل تفعيلها.
+
+
+## 1,000-user readiness (29 Dec 2026)
+See [READINESS-1000-2026-12-29.md](READINESS-1000-2026-12-29.md) for the hardening changes, verified infrastructure, tests, and pending staging/backup gates. This is not a production load-test certification.

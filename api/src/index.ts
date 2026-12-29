@@ -12,7 +12,7 @@ import { completeMissing, fireReminders, recordTransition, workFor } from './ops
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
 import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
 import { queueWhatsAppReply, whatsappMediaReply, whatsappRepliesEnabled, whatsappReturnPage, whatsappReturnUrl } from './whatsapp'
-import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
+import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, listQuoteVersions, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
 const REFRESH_TTL = 30 * 24 * 3600 * 1000
@@ -35,7 +35,13 @@ app.use('*', async (c, next) => {
   await next()
   if (ok) { c.res.headers.set('Access-Control-Allow-Origin', origin as string); c.res.headers.append('Vary', 'Origin') }
 })
-app.onError((e, c) => { console.error('unhandled', e instanceof Error ? e.message : 'unknown'); return c.json({ error: 'server_error' }, 500) })
+app.onError((e, c) => {
+  const requestId = crypto.randomUUID()
+  // Never log raw exception messages, URLs, bodies, tokens or customer data.
+  console.error('unhandled', { requestId, method: c.req.method, errorType: e instanceof Error ? 'Error' : 'unknown' })
+  c.header('X-Request-Id', requestId)
+  return c.json({ error: 'server_error' }, 500)
+})
 app.notFound((c) => c.json({ error: 'not_found' }, 404))
 
 // The link in the welcome email. GET only changes the confirmation flag of the address the link was issued for.
@@ -860,14 +866,7 @@ authed.delete('/requests/:id', async (c) => {
 
 /** What a customer may see of the money side: issued quotes, the active invoice, their payments and documents. Never drafts or staff identities. */
 async function customerFinance(c: C, requestId: string) {
-  const qs = await c.env.DB.prepare("SELECT id,version,status,total_fils,gov_fils,vat_fils,vat_rate_bp,vat_trn,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? AND status!='draft' ORDER BY version").bind(requestId).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
-  const quotes = []
-  for (const q of qs.results) {
-    const items = await c.env.DB.prepare('SELECT kind,description_ar,description_en,amount_fils FROM quote_items WHERE quote_id=? ORDER BY position').bind(q.id).all()
-    const docId = q.quote_document_id ?? q.document_id
-    const n = docId ? await c.env.DB.prepare('SELECT number FROM fin_documents WHERE id=?').bind(docId).first<{ number: string }>() : null
-    quotes.push({ tax: taxSnap(q), id: q.id, version: q.version, status: q.status, number: n?.number ?? null, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: items.results })
-  }
+  const quotes = (await listQuoteVersions(c.env, requestId, false)).map(q => ({ tax: taxSnap(q), id: q.id, version: q.version, status: q.status, number: q.number, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: q.items }))
   const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,status,created_at,decided_at,decision_note,receipt_id FROM payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,total_fils,created_at FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,created_at,note FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
