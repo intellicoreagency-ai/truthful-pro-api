@@ -37,7 +37,7 @@ FOOTER = (f'<tr><td bgcolor="{NAVY}" style="background:{NAVY};border-top:3px sol
 def page(title, body):
     head = (f'<tr><td align="center" bgcolor="{NAVY}" style="background:{NAVY};border-bottom:3px solid {GOLD};padding:20px 12px 14px;">'
             f'<img src="{LOGO}" width="72" height="72" alt="Truthful" style="display:block;border:0;margin:0 auto;">' + div('تروثفل لخدمات التخليص ذ.م.م', 13, '#ffffff', 800, '8px 0 0') + '</td></tr>')
-    return (f'<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title></head>'
+    return (f'<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet"></head>'
             f'<body style="margin:0;padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;font-family:Almarai,Tahoma,Arial,sans-serif;">'
             f'{head}{body}{FOOTER}</table></td></tr></table></body></html>')
