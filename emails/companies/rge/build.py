@@ -11,11 +11,15 @@ LOGO = f'{RAW}logo-round.png'  # round transparent logo (docs/BRAND-LOGO.md)
 HERE = pathlib.Path(__file__).parent
 FOOTER = FOOTER.replace('كل معاملاتك في تطبيق واحد،<br>في مكان واحد.', 'إدارة معاملات شركتكم<br>من حساب واحد.')
 assert 'من حساب واحد' in FOOTER
+MAILTO = 'mailto:support@truthfulclearance.com?subject=Unsubscribe'
+assert MAILTO in FOOTER
+FOOTER = FOOTER.replace(MAILTO, '{{ unsubscribe }}')  # Brevo's one-click unsubscribe
 # Fallbacks used when the sender passes no value. Our fee is the system price of work-permits:issue-permit
 # (api/src/prices.generated.json: 100000 fils); government fees are only known after review.
 DEFAULTS = {'company': 'شركتكم', 'transaction': 'تصريح العمل', 'our_fee': '1,000 درهم',
             'gov_fees': 'تُحدد بعد المراجعة', 'total': 'يُحدد بعد المراجعة', 'exclusions': 'يُحدد حسب حالة الطلب'}
-P = lambda k: '{{ params.%s | default: "%s" }}' % (k, DEFAULTS[k])
+# The company name comes from the Brevo contact list; the cost fields of email 05 come with the send.
+P = lambda k: '{{ %s | default: "%s" }}' % ('contact.COMPANY_NAME' if k == 'company' else 'params.' + k, DEFAULTS[k])
 
 def d(t, s=15, c='#222222', w=400, pad='0', a='right', extra=''):
     return f'<div dir="rtl" style="font-size:{s}px;font-weight:{w};color:{c};line-height:{1.45 if s >= 21 else 1.7};padding:{pad};text-align:{a};{extra}">{t}</div>'
