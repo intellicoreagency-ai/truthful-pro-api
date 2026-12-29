@@ -2008,6 +2008,33 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
     expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
   })
+  it('automatic steps: appointment entry queues 24 + 29 + 25; submit queues 30; address change sends 02', async () => {
+    const { mailbox } = await import('../src/mail')
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const J = (method: string, path: string, token: string, body: unknown) => asEnv(e, method, path, token, json(body), { 'content-type': 'application/json' })
+    const t = await login('+971521190777')
+    mailbox.length = 0
+    await J('PATCH', '/v1/me', t, { language: 'ar', email: 'auto.steps@example.com' })
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${/confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox[0]!.html)![1]}`, '')
+    const uid = ((await (await asEnv(e, 'GET', '/v1/me', t)).json()) as { user: { id: string } }).user.id
+    const kinds = async () => (await env.DB.prepare("SELECT kind,due_at FROM email_outbox WHERE user_id=? AND status='pending'").bind(uid).all<{ kind: string; due_at: number }>()).results
+    expect((await kinds()).map((x) => x.kind)).toContain('book_appointment')
+    const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 16)
+    mailbox.length = 0
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: soon } })).status).toBe(202)
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['appointment_booked'])
+    expect((await kinds()).map((x) => x.kind)).toEqual(expect.arrayContaining(['prepare_documents', 'appointment_reminder']))
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: '2020-01-01T10:00' } })).status).toBe(400)
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'next_steps', params: { request_id: crypto.randomUUID(), reference: 'x', transaction_name: 'y' } })).status).toBe(400)
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'A', title: { ar: 'هوية', en: 'Emirates ID' } } }, t)).json()) as { id: string }).id
+    await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })
+    expect((await kinds()).map((x) => x.kind)).toContain('next_steps')
+    mailbox.length = 0
+    await J('PATCH', '/v1/me', t, { email: 'auto.steps2@example.com' })
+    expect(mailbox.map((m) => m.template?.kind)).toContain('confirm_email')
+    expect(mailbox.map((m) => m.template?.kind)).not.toContain('welcome')
+  })
   it('one welcome email; reminder links never invalidate the original; steps 06/24 queue with required params', async () => {
     const { mailbox, enqueueJourney34, flushUser } = await import('../src/mail')
     const { sha256Hex } = await import('../src/crypto')

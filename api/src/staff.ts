@@ -1638,8 +1638,24 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
   // own request/appointment/inquiry id (buildJourneyParams), never taken from the manager.
   if (b?.params && typeof b.params === 'object') for (const [k, v] of Object.entries(b.params as Record<string, unknown>))
     if ((typeof v === 'string' || typeof v === 'boolean') && !k.endsWith('_url')) params[k] = v
+  if (params.request_id && !await c.env.DB.prepare('SELECT 1 x FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(params.request_id, uid).first()) return c.json({ error: 'invalid_request' }, 400)
+  // One appointment entry (Dubai time) fills step 24 and schedules 29 (an hour later) and 25 (a day before).
+  let at = 0
+  if (b.kind === 'appointment_booked' && params.appointment_at) {
+    at = Date.parse(`${params.appointment_at}:00+04:00`)
+    if (!(at > Date.now())) return c.json({ error: 'invalid_appointment_time' }, 400)
+    const loc = `${(await c.env.DB.prepare('SELECT email_lang FROM users WHERE id=?').bind(uid).first<{ email_lang: string | null }>())?.email_lang ?? 'ar'}-u-nu-latn`
+    const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, { timeZone: 'Asia/Dubai', ...o }).format(at)
+    Object.assign(params, { appointment_day: part({ day: 'numeric' }), appointment_month: part({ month: 'long' }), time: part({ hour: '2-digit', minute: '2-digit' }) })
+  }
   try {
     await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
+    if (at) {
+      await c.env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE user_id=? AND status='pending' AND ref_id LIKE 'appt:%'").bind(uid).run() // rescheduled
+      const refId = `appt:${at}:${Date.now()}`
+      await enqueueJourney34(c.env, { userId: uid, kind: 'prepare_documents', refId, params, dueAt: Date.now() + 3600000 })
+      if (at - 86400000 > Date.now()) await enqueueJourney34(c.env, { userId: uid, kind: 'appointment_reminder', refId, params, dueAt: at - 86400000 })
+    }
   } catch (e) { return c.json({ error: e instanceof Error ? e.message : 'invalid_request' }, 400) }
   await audit(c, 'email.journey_queue', null, { userId: uid, kind: b.kind, by: c.get('staffId') })
   return c.json({ ok: true, kind: b.kind, status: 'queued', email_confirmed: !!u.email_verified_at }, 202)

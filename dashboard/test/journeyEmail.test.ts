@@ -7,13 +7,13 @@ describe('journey email manager panel (steps 24-34; step 6 disabled)', () => {
   })
   it('requires the event fields each template needs', () => {
     expect(journeyParams('appointment_booked', { reference: 'APT-1' }).missing)
-      .toEqual(['appointment_day', 'appointment_month', 'time'])
+      .toEqual(['appointment_at'])
     expect(journeyParams('thank_you', {}).missing).toEqual([])
     expect(journeyParams('book_appointment', {}).missing).toEqual([])
   })
   it('builds params with the linked request and deep-link id', () => {
     const { params, missing } = journeyParams('appointment_booked',
-      { reference: 'APT-1', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' }, 'req-1')
+      { reference: 'APT-1', appointment_at: '2027-01-05T10:00' }, 'req-1')
     expect(missing).toEqual([])
     expect(params).toMatchObject({ reference: 'APT-1', appointment_id: 'APT-1', request_id: 'req-1' })
     expect(journeyParams('draft_saved', { saved_date: '2026-12-27', transaction_name: 'Emirates ID' }, 'req-2').params)

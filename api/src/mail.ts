@@ -130,7 +130,11 @@ export async function setCustomerEmail(env: Env, userId: string, email: string):
   await env.DB.batch([
     env.DB.prepare('UPDATE users SET pending_email_enc=?, pending_email_hash=?, pending_email_token_hash=?, pending_email_expires=? WHERE id=?')
       .bind(await sealText(env.DATA_KEY, `user-email:${userId}`, lower), emailHash, await sha256Hex(token), now + 7 * 86400000, userId),
-    ...queueWelcome,
+    queueWelcome[0]!, // drop stale confirmation rows
+    cur.email_verified_at // step 02 for a confirmed customer changing address; never confirmed yet: welcome again
+      ? env.DB.prepare("INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at) VALUES (?,?,'confirm_email',?,?)").bind(newId(), userId, emailHash, now)
+      : queueWelcome[1]!,
+    queueWelcome[2]!, // step 03 reminder
   ])
   await clearConfirmTokens(env, userId)
   await rememberConfirmToken(env, userId, 'pending', await sha256Hex(token), now + 7 * 86400000)
@@ -230,6 +234,7 @@ async function sendConfirmedMail(env: Env, userId: string): Promise<void> {
     template: { kind: 'confirmed', params: buildJourneyParams(env, 'confirmed').params },
   })
   await enqueueJourney34(env, { userId, kind: 'how_to_use', refId: 'account' }).catch(() => null) // step 05, once
+  await enqueueJourney34(env, { userId, kind: 'book_appointment', refId: 'account', dueAt: Date.now() + 3 * 86400000 }).catch(() => null) // step 32, once
 }
 
 type Row = { id: string; kind: string; ref_id: string; attempts: number; params_json: string | null }
@@ -246,6 +251,10 @@ export async function flushUser(env: Env, userId: string): Promise<void> {
     const preConfirm = row.kind === 'welcome' || row.kind === 'confirm_email' || row.kind === 'confirm_reminder'
     if (!preConfirm && !u.email_verified_at) continue // wait until the address is confirmed
     const lang = langOf(u.email_lang ?? u.language)
+    // step 32 is pointless once the customer has sent a request
+    if (row.kind === 'book_appointment' && row.ref_id === 'account' && await env.DB.prepare("SELECT 1 x FROM requests WHERE user_id=? AND status!='draft' AND deleted_at IS NULL").bind(userId).first()) {
+      await env.DB.prepare("UPDATE email_outbox SET status='skipped' WHERE id=?").bind(row.id).run(); continue
+    }
     const mail = preConfirm
       ? ((row.kind === 'confirm_reminder' && u.email_verified_at) || (row.kind === 'confirm_email' && !row.ref_id) ? null : await welcomeMail(env, userId, welcomeTo, lang, row.kind as MailKind))
       : row.kind === 'invoice' ? await invoiceMail(env, userId, row.ref_id, to, lang)
@@ -391,14 +400,15 @@ async function journeyMoney(env: Env, kind: JourneyKind34, requestId: string): P
  *  Steps with dedicated copy keep it; every other step composes from its label + params, so a
  *  queued step can never arrive empty. A step whose event-only param is missing is skipped. */
 async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: string, lang: Lang, paramsJson?: string | null): Promise<Mail | null> {
-  const requestId = ref.split(':')[0] as string
   let given: Record<string, string | boolean> = {}
   try { given = JSON.parse(paramsJson ?? '{}') as Record<string, string | boolean> } catch { /* ignore */ }
+  const requestId = String(given.request_id ?? ref.split(':')[0])
   const r = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND deleted_at IS NULL").bind(requestId).first<{ data: string; status: string }>().catch(() => null)
   if (kind === 'documents_needed' && r && r.status !== 'needs_documents') return null // already answered: nothing to ask
   if (kind === 'review_request' && r && r.status !== 'completed') return null // reopened since completion
   if (kind === 'draft_saved' && r && r.status !== 'draft') return null // submitted since: no longer a draft
   if ((kind === 'followup_completed' || kind === 'thank_you') && r && r.status !== 'completed') return null
+  if (kind === 'next_steps' && ref === requestId && r && r.status !== 'submitted' && r.status !== 'review') return null // moved on within the day
   let d: any = {}; try { d = JSON.parse(r?.data ?? '{}') } catch { /* */ }
   const title = d.title ?? {}
   const docs = kind === 'documents_needed'
@@ -410,7 +420,9 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const money = await journeyMoney(env, kind, requestId)
   const { params, missing } = buildJourneyParams(env, kind, { ...(r ? { reference: ref8, request_ref: ref8, transaction_name: rtitle } : {}), documents: docs.map((x) => (ar ? x.label_ar : x.label_en)).join(ar ? '، ' : ', '),
     request_title_ar: String(title.ar ?? ''), request_title_en: String(title.en ?? ''),
-    stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money, ...given, request_id: requestId,
+    stage_name: String((ar ? given.stage_name_ar : given.stage_name_en) ?? given.stage_name ?? rtitle), ...money,
+    ...(r ? {} : { appointment_id: given.reference, inquiry_id: given.reference, consultation_id: given.reference }), // no linked request: links carry the reference
+    ...given, request_id: r ? requestId : undefined,
   })
   if (missing.length) return null // e.g. government_fees without the official link: never send a broken button
   const dedicated: Partial<Record<JourneyKind34, { s: string; t: string; b: string; btn?: string }>> = {
