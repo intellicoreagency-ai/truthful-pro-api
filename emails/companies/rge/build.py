@@ -127,7 +127,9 @@ add('04-ticket-tailor', 'آلية العمل مع شركتكم',
 
 # Canopy: soft ivory, editorial hero, mint outlined buttons, alternating picture/text
 MINT, IVORY = '#aee0d4', '#f7f4f1'
-mint = center(btn(CTA, url('05-price'), MINT, '#111111', 4, border='#111111'))
+# Sent by the API for a real company quote (api/src/mail.ts), which passes its own link and wording
+Q = lambda k, v: "{{ params.%s | default: '%s' }}" % (k, v)
+mint = center(btn(Q('cta', CTA), Q('quote_url', url('05-price')), MINT, '#111111', 4, border='#111111'))
 def alt(pic, title, text, pic_first=True):
     a, b = ('46%', shot(pic, 'border:1px solid #111111;border-radius:8px;')), ('54%', d(title, 17, '#111111', 800) + d(text, 13, '#222222', pad='8px 0 0'))
     return row(cols((a, b) if pic_first else (b, a), 'middle'), IVORY, '0 19px 18px')
@@ -137,7 +139,7 @@ add('05-canopy', f'عرض تكلفة {P("transaction")}',
     + row(card(d(f'رسوم الحكومة: <b>{P("gov_fees")}</b><br>تُدفع رسوم الجهة وفق آلية الدفع الرسمية الخاصة بالخدمة.', 14) + d(f'أتعاب تروثفل: <b>{P("our_fee")}</b><br>تُدفع لتروثفل وفق تعليمات الفاتورة.', 14, pad='12px 0 0') + d(f'لا يشمل: {P("exclusions")}', 12, '#555555', pad='12px 0 0'), '#ffffff', '18px', 8, 'border:1px solid #111111;'), IVORY, '8px 24px 24px')
     + alt('companies', 'نطاق أتعاب الخدمة', 'مراجعة المستندات والتقديم والمتابعة ضمن نطاق المعاملة، والقرار للجهة المختصة.')
     + alt('services', 'أي تعديل<br>في رسوم الجهة', 'نوضح أي تغيير في التكلفة قبل اعتماد الدفع.', False)
-    + row(d('ابدؤوا طلبكم عبر حساب الشركة', 21, '#111111', 700, a='center', pad='0 0 14px') + mint + walink(), IVORY, '14px 24px 30px'), IVORY)
+    + row(d(Q('cta_heading', 'ابدؤوا طلبكم عبر حساب الشركة'), 21, '#111111', 700, a='center', pad='0 0 14px') + mint + walink(), IVORY, '14px 24px 30px'), IVORY)
 
 # Sendoso: teal rounded hero card, when/where columns, arrow list, dark teal pill
 SD = '#1c4452'
