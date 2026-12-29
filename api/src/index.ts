@@ -546,9 +546,11 @@ authed.post('/me/phone/wa/verify-code', async (c) => {
 
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
-  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw, phone_enc FROM users WHERE id=?').bind(c.get('userId')).first<{ phone_enc: string; has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
   const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
-  return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
+  // The customer's own registered number, so request forms fill it in. Email-only accounts hold no real number.
+  const stored = u ? await openText(c.env.DATA_KEY, 'user-phone', u.phone_enc).catch(() => '') : ''
+  return c.json({ user: u ? { ...u, phone_enc: undefined, phone: /^\+\d{8,15}$/.test(stored) ? stored : null, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)

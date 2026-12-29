@@ -2018,6 +2018,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await J('PATCH', '/v1/me', t, { language: 'ar', email: 'auto.steps@example.com' })
     await asEnv(e, 'GET', `/v1/email/confirm?token=${/confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox[0]!.html)![1]}`, '')
     const uid = ((await (await asEnv(e, 'GET', '/v1/me', t)).json()) as { user: { id: string } }).user.id
+    expect(((await (await asEnv(e, 'GET', '/v1/me', t)).json()) as { user: { phone: string; phone_enc?: string } }).user).toMatchObject({ phone: '+971521190777' })
     const kinds = async () => (await env.DB.prepare("SELECT kind,due_at FROM email_outbox WHERE user_id=? AND status='pending'").bind(uid).all<{ kind: string; due_at: number }>()).results
     expect((await kinds()).map((x) => x.kind)).toContain('book_appointment')
     const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 16)
