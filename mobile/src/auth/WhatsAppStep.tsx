@@ -4,6 +4,7 @@ import {useWaVerification} from './useWaVerification';
 import {toE164} from './phone';
 import {authCopy,type Lang} from './copy';
 import {PrimaryButton,RoundedField,SecondaryButton,AText} from './AuthKit';
+import {PhoneField} from '../ui/PhoneField';
 import {authGlass,space,type} from '../theme';
 import {pick,isRTL} from '../i18n';
 
@@ -23,8 +24,7 @@ export function WhatsAppStep({lang,onVerified,onBack,backLabel}:Props){
   const notice={textAlign:(isRTL(lang)?'right':'left') as 'right'|'left'};
   return <View style={s.form}>
     {!wa.challenge?<>
-      <RoundedField lang={lang} Text={T} label={t.phone} value={phone} onChangeText={v=>{setPhone(v);wa.setError('');}} ltr
-        placeholder={t.phonePh} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={20}/>
+      <PhoneField lang={lang} label={t.phone} variant="auth" value={phone} onChangeText={v=>{setPhone(v);wa.setError('');}}/>
       {!!wa.error&&<T lang={lang} style={[s.notice,notice]}>{wa.error}</T>}
       <PrimaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={start} busy={wa.busy}/>
     </>:<>

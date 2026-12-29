@@ -6,6 +6,7 @@ import {authCopy,type Lang} from './auth/copy';
 import {toE164} from './auth/phone';
 import {pick} from './i18n';
 import {GlassButton,GlassField,Note} from './ui/Glass';
+import {PhoneField} from './ui/PhoneField';
 import {Txt} from './ui/Txt';
 import {g} from './ui/Glass';
 
@@ -26,8 +27,7 @@ export function WaLink({lang}:{lang:Lang}){
   return <View style={{gap:8}}>
     <Txt lang={lang} bold style={g.sectionTitle}>{t.confirmWa}</Txt>
     {!wa.challenge?<>
-      <GlassField lang={lang} label={t.phone} value={phone} onChangeText={v=>{setPhone(v);wa.setError('');}}
-        keyboardType="phone-pad" autoComplete="tel" maxLength={20}/>
+      <PhoneField lang={lang} label={t.phone} value={phone} onChangeText={v=>{setPhone(v);wa.setError('');}}/>
       {!!wa.error&&<Note lang={lang} tone="danger">{wa.error}</Note>}
       <GlassButton lang={lang} label={t.waContinue} busy={wa.busy} onPress={start}/>
     </>:<>

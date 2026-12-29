@@ -10,6 +10,7 @@ import {authCopy,flowCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {AuthScaffold,PrimaryButton,RoundedField,SecondaryButton,StepTransition,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
+import {PhoneField} from '../ui/PhoneField';
 import {glass,authGlass,space,type} from '../theme';
 import {Icon} from '../Icons';
 import {pick,isRTL} from '../i18n';
@@ -105,8 +106,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
     <StepTransition stepKey={step}>
       {step==='whatsapp'?<View style={s.form}>
           {!wa.challenge?<>
-            <RoundedField lang={lang} Text={T} label={t.phone} value={waPhone} onChangeText={v=>{setWaPhone(v);wa.setError('');}} ltr
-              placeholder={t.phonePh} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={20}/>
+            <PhoneField lang={lang} label={t.phone} variant="auth" value={waPhone} onChangeText={v=>{setWaPhone(v);wa.setError('');}}/>
             {!!wa.error&&<T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{wa.error}</T>}
             <PrimaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={waStartFlow} busy={wa.busy}/>
           </>:<>
