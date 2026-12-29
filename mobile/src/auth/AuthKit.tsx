@@ -65,7 +65,9 @@ export function GlassCard({children,style}:{children:React.ReactNode;style?:obje
     <View style={s.card}>
       <BlurView style={StyleSheet.absoluteFill} tint="light" intensity={32} blurTarget={Platform.OS==='android'?target:undefined} blurMethod="dimezisBlurViewSdk31Plus"/>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(255,255,255,0.10)'}]}/>
-      <View style={s.cardInner}>{children}</View>
+      <View style={s.cardInner}>{Platform.OS==='web'
+        ?React.createElement('form',{onSubmit:(e:{preventDefault:()=>void})=>e.preventDefault(),autoComplete:'on',style:{display:'flex',flexDirection:'column',gap:space.lg}},children)
+        :children}</View>
     </View>
   </View>;
 }
@@ -128,6 +130,7 @@ export function RoundedField({lang,label,icon,error,hint,inputFont,ltr=false,tra
       {icon?<Icon name={icon} size={20} color={focused?authGlass.text:authGlass.soft}/>:null}
       {(()=>{const field=<TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={prefix?`${label} ${prefix}`:label}
         placeholderTextColor={authGlass.placeholder} selectionColor={authGlass.link} keyboardAppearance="light"
+        {...(Platform.OS==='web'&&input.autoComplete&&input.autoComplete!=='off'?{id:`tp-${input.autoComplete}`,name:input.autoComplete}:{})}
         onFocus={e=>{setFocused(true);onFocus?.(e);}} onBlur={e=>{setFocused(false);onBlur?.(e);}}
         {...input} style={[s.input,inputFont&&!ltr&&!prefix?{fontFamily:inputFont}:null,{textAlign:prefix?'left':ar?'right':'left',writingDirection:ar&&!ltr&&!prefix?'rtl':'ltr'}]}/>;
         return prefix?<View style={s.prefixRow}><Text maxFontSizeMultiplier={layout.maxFontScale} style={s.prefix} accessible={false}>{prefix}</Text><View style={s.prefixLine}/>{field}</View>:field;})()}
