@@ -4,7 +4,7 @@
  * Fixed: Continue now says what is missing; documents that stop applying (age rule) are not submitted.
  */
 import React,{useEffect,useRef,useState} from 'react';
-import {BackHandler,Platform,StyleSheet,View} from 'react-native';
+import {BackHandler,Platform,ScrollView,StyleSheet,View} from 'react-native';
 import {Pressable} from '../Touch';
 import {Icon} from '../Icons';
 import {DocIcon,docKind} from '../ui/DocIcons';
@@ -64,7 +64,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const phoneOk=!!toE164(phone);
   const valid=step===1?!!name.trim()&&phoneOk&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id]&&!files[d.id].rejected)&&namesDistinct:step===3?accepted:true;
   /** Plain-language reason the step cannot continue yet (new). */
-  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('أدخل تاريخ ميلاد صحيحاً بصيغة YYYY-MM-DD.','Enter a valid date of birth as YYYY-MM-DD.'):'')
+  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('اختر تاريخ ميلاد المكفول من الرزنامة.','Choose the sponsored person’s date of birth from the calendar.'):'')
     :step===2?(!namesDistinct?tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.'):(()=>{const n=required.filter(d=>d.field?!fields[d.id]?.trim():(!files[d.id]||!!files[d.id].rejected)).length;return n?(ar?`بقي ${digit(n,lang)} من المطلوب.`:LEFT[lang]?.(n)??`${n} required item${n===1?'':'s'} left.`):''})())
     :step===3&&!accepted?tx('أكّد صحة البيانات ووافق على الشروط للمتابعة.','Confirm your details and accept the terms to continue.'):'';
 
@@ -77,9 +77,9 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const build=(state:'draft'|'submitted'):ClientRequest=>{const now=new Date().toISOString();
     // A submitted request carries only documents that apply (e.g. no medical certificate after the date of birth changed to under 18).
     const sent=state==='submitted'?applicableDocs.flatMap(d=>files[d.id]&&!files[d.id].rejected?[files[d.id]]:[]):Object.values(files);
-    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],pricing:{case:priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'الطلب بانتظار المزامنة والتحقق':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request awaiting sync and verification':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
+    return {id:idRef.current,serviceId,actionId:action.id,title:{ar:action.ar,en:action.en},createdAt:createdRef.current,updatedAt:now,status:state,stage:1,name:name.trim(),phone:toE164(phone)??phone.trim(),fields:business?fields:{...fields,'applicant-status':status},files:sent,missing:[],pricing:{case:priceCase,...(gov?.perPage?{pages}:{})},...(initial?.renewalOf?{renewalOf:initial.renewalOf}:{}),events:[...(initial?.events??[]),...(initial?.renewalOf&&!initial.events.length?[{id:makeId(),at:now,text:{ar:'طلب تجديد مرتبط بالطلب #'+initial.renewalOf,en:'Renewal linked to request #'+initial.renewalOf}}]:[]),{id:makeId(),at:now,text:{ar:state==='draft'?(live?'حُفظت مسودة':'حُفظت مسودة محلية'):(live?'الطلب بانتظار المزامنة والتحقق':'تم إنشاء طلب تجريبي محلي'),en:state==='draft'?(live?'Draft saved':'Local draft saved'):(live?'Request awaiting sync and verification':'Local demonstration request created')}}],money:{government:0,handling:0,tax:0,extra:0,paid:0,refunded:0,quoted:false},...(accepted?{termsVersion:live?LEGAL_VERSION:'preview-v1',termsAcceptedAt:now}:{})}};
   const upload=(d:{id:string;ar:string;en:string})=>{if(busy)return;setBusy(true);setMessage('');void attachClientDocument({ar:d.ar,en:d.en},lang,pct=>{setSlotStates(a=>({...a,[d.id]:'compressing'}));setCompressPct(a=>({...a,[d.id]:pct}))}).then(async f=>{if(!f)return;setSlotStates(a=>({...a,[d.id]:'checking'}));const verdict=await checkDocument(d.id,await getBytes(f),f.mime);setFiles(a=>({...a,[d.id]:{...f,slot:d.id}}));setSlotStates(a=>({...a,[d.id]:!live||verdict!=='review'?'accepted':'review'}));if(verdict==='review')setMessage(tx('لم نتمكن من قراءة هذا الملف أو التأكد منه. احتفظنا به وسيراجعه موظف، وقد نطلب نسخة أوضح.','We could not read or confirm this file. We kept it and a member of staff will review it; we may ask for a clearer copy.'))}).catch(e=>{setSlotStates(a=>({...a,[d.id]:'rejected'}));const code=e instanceof ApiError?e.code:e instanceof Error?e.message:'';
-    setMessage(code==='wrong_document'?'':code==='wrong_document'&&e instanceof ApiError?e.message_?tr(e.message_,lang):tx('هذا ليس المستند المطلوب. ارفع المستند الصحيح.','This is not the requested document. Upload the correct one.')
+    setMessage(code==='wrong_document'&&e instanceof ApiError?e.message_?tr(e.message_,lang):tx('هذا ليس المستند المطلوب. ارفع المستند الصحيح.','This is not the requested document. Upload the correct one.')
     :code==='format'||code==='unsupported_type'?tx('صيغة الملف غير مقبولة. ارفع PDF أو JPG أو PNG سليماً.','That file format is not accepted. Upload a valid PDF, JPG or PNG.')
     :code==='size'||code==='too_large'?tx('تعذّر ضغط هذا الملف تحت ٥ ميغابايت. صوّر المستند بالكاميرا أو ارفع نسخة أوضح.','This file could not be compressed under 5 MB. Photograph the document with the camera or upload a clearer copy.')
     :code==='empty'?tx('الملف فارغ. اختر ملفاً سليماً.','The file is empty. Choose a valid file.')
@@ -126,8 +126,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
       {hasAgeRule&&<>
-        <GlassField lang={lang} label={tx('تاريخ ميلاد المكفول (YYYY-MM-DD)','Sponsored person date of birth (YYYY-MM-DD)')} accessibilityLabel={tx('تاريخ ميلاد المكفول','Sponsored person date of birth')}
-          placeholder="YYYY-MM-DD" value={fields['applicant-dob']??''} onChangeText={value=>setFields(a=>({...a,'applicant-dob':value}))}/>
+        <DobPicker lang={lang} tx={tx} value={fields['applicant-dob']??''} onChange={value=>setFields(a=>({...a,'applicant-dob':value}))}/>
         <Txt lang={lang} style={g.meta}>{tx('يُطلب الفحص الطبي لمن أتم ١٨ سنة فقط.','Medical fitness is required for applicants aged 18 or above.')}</Txt>
       </>}
     </GlassCard>}
@@ -184,7 +183,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         {!business&&<View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('صفة مقدم الطلب','Applicant status')}</Txt><Txt lang={lang} bold style={g.valueText}>{status==='visitor'?tx('وافد جديد / زائر','Newcomer / visitor'):tx('مقيم','Resident')}</Txt></View>}
         {Object.entries(fields).filter(([id,value])=>id!=='applicant-status'&&value.trim()).map(([id,value])=><View key={id} style={styles.reviewRow}>
           <Txt lang={lang} style={g.meta}>{id==='applicant-dob'?tx('تاريخ ميلاد المكفول','Sponsored person date of birth'):id==='notes'?tx('ملاحظات','Notes'):tr(allDocs.find(d=>d.id===id)??{ar:id,en:id},lang)}</Txt>
-          <Txt lang={lang} bold style={g.valueText}>{value}</Txt></View>)}
+          <Txt lang={lang} bold style={g.valueText}>{id==='applicant-dob'?formatDob(value,lang):value}</Txt></View>)}
       </View>
       <CheckRow lang={lang} checked={accepted} onPress={()=>setAccepted(!accepted)}
         label={real?tx('أؤكد صحة بياناتي ومستنداتي وأوافق على شروط الاستخدام وسياسة الخصوصية','I confirm my details and documents are accurate and I accept the Terms of Use and Privacy Policy'):tx('أوافق على شروط المعاينة المحلية','I accept the local preview terms')}/>
@@ -257,7 +256,83 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   </GlassScreen>;
 }
 
+const DOB_LOCALE:Record<string,string>={ar:'ar-AE',en:'en-GB',ru:'ru-RU',zh:'zh-CN',fr:'fr-FR',ur:'ur-PK'};
+const pad=(n:number)=>String(n).padStart(2,'0');
+const isoOf=(y:number,m:number,d:number)=>`${y}-${pad(m+1)}-${pad(d)}`;
+export function parseDob(value:string){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);if(!m)return null;const y=+m[1],mo=+m[2]-1,d=+m[3];const dt=new Date(Date.UTC(y,mo,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo&&dt.getUTCDate()===d?{y,m:mo,d}:null}
+export function formatDob(value:string,lang:Lang){const p=parseDob(value);if(!p)return value;try{return new Intl.DateTimeFormat(DOB_LOCALE[lang]??'en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(p.y,p.m,p.d)))}catch{return value}}
+
+/** Calendar date-of-birth picker: stored value stays YYYY-MM-DD, display is localised, future dates disabled. */
+function DobPicker({lang,tx,value,onChange}:{lang:Lang;tx:(a:string,e:string)=>string;value:string;onChange:(v:string)=>void}){
+  const now=new Date(),maxY=now.getUTCFullYear(),maxIso=isoOf(maxY,now.getUTCMonth(),now.getUTCDate());
+  const parsed=parseDob(value);
+  const [open,setOpen]=useState(false),[mode,setMode]=useState<'days'|'months'|'years'>('days');
+  const [view,setView]=useState(()=>parsed?{y:parsed.y,m:parsed.m}:{y:maxY-18,m:now.getUTCMonth()});
+  useEffect(()=>{const p=parseDob(value);if(p)setView({y:p.y,m:p.m})},[value]);
+  const locale=DOB_LOCALE[lang]??'en-GB';
+  const monthName=(y:number,m:number)=>{try{return new Intl.DateTimeFormat(locale,{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(y,m,1)))}catch{return String(m+1)}};
+  const weekday=(d:number)=>{try{return new Intl.DateTimeFormat(locale,{weekday:'narrow',timeZone:'UTC'}).format(new Date(Date.UTC(2024,0,d)))}catch{return ''}}; // 2024-01-07 is Sunday
+  const daysInMonth=new Date(Date.UTC(view.y,view.m+1,0)).getUTCDate();
+  const firstWeekday=new Date(Date.UTC(view.y,view.m,1)).getUTCDay();
+  const move=(delta:number)=>setView(v=>{const t=v.y*12+v.m+delta;const y=Math.floor(t/12),m=t%12;return y<1900?{y:1900,m:0}:y>maxY?{y:maxY,m:now.getUTCMonth()}:{y,m}});
+  const canPrev=view.y>1900||view.m>0,canNext=view.y<maxY||view.m<now.getUTCMonth();
+  const years=Array.from({length:maxY-1899},(_,i)=>maxY-i);
+  return <View style={styles.dobWrap}>
+    <Txt lang={lang} style={g.meta}>{tx('تاريخ ميلاد المكفول','Sponsored person date of birth')}</Txt>
+    <Pressable accessibilityRole="button" accessibilityLabel={tx('تاريخ ميلاد المكفول','Sponsored person date of birth')} accessibilityState={{expanded:open}}
+      onPress={()=>{setMode('days');setOpen(!open)}} style={styles.dobField}>
+      <Txt lang={lang} bold={!!parsed} style={{...g.valueText,color:parsed?colors.ink:colors.muted}}>{parsed?formatDob(value,lang):tx('اختر التاريخ من الرزنامة','Choose a date from the calendar')}</Txt>
+      <Txt lang="en" bold style={{color:colors.brand,fontSize:18}}>{open?'⌃':'⌄'}</Txt>
+    </Pressable>
+    {open&&<View style={styles.dobPanel}>
+      <View style={[styles.dobHead,{flexDirection:rowFor(lang)}]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('الشهر السابق','Previous month')} disabled={!canPrev} onPress={()=>move(-1)} style={[styles.dobNav,!canPrev&&styles.dobDisabled]}><Txt lang="en" bold style={styles.dobNavText}>{isRTL(lang)?'›':'‹'}</Txt></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('اختر الشهر','Choose month')} onPress={()=>setMode(mode==='months'?'days':'months')} style={styles.dobTitleBtn}><Txt lang={lang} bold style={styles.dobTitle}>{monthName(view.y,view.m)}</Txt></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('اختر سنة الميلاد','Choose birth year')} onPress={()=>setMode(mode==='years'?'days':'years')} style={styles.dobTitleBtn}><Txt lang="en" bold style={styles.dobTitle}>{String(view.y)} ⌄</Txt></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('الشهر التالي','Next month')} disabled={!canNext} onPress={()=>move(1)} style={[styles.dobNav,!canNext&&styles.dobDisabled]}><Txt lang="en" bold style={styles.dobNavText}>{isRTL(lang)?'‹':'›'}</Txt></Pressable>
+      </View>
+      {mode==='years'&&<ScrollView style={styles.dobScroll} nestedScrollEnabled><View style={styles.dobGrid}>
+        {years.map(y=><Pressable key={y} accessibilityRole="button" accessibilityState={{selected:y===view.y}} onPress={()=>{setView(v=>({y,m:y===maxY&&v.m>now.getUTCMonth()?now.getUTCMonth():v.m}));setMode('months')}} style={[styles.dobYear,y===view.y&&styles.dobSelected]}><Txt lang="en" bold={y===view.y} style={{...styles.dobCellText,...(y===view.y?{color:'#FFFFFF'}:null)}}>{String(y)}</Txt></Pressable>)}
+      </View></ScrollView>}
+      {mode==='months'&&<View style={styles.dobGrid}>
+        {Array.from({length:12},(_,m)=>{const disabled=view.y===maxY&&m>now.getUTCMonth();return <Pressable key={m} accessibilityRole="button" accessibilityState={{selected:m===view.m,disabled}} disabled={disabled} onPress={()=>{setView(v=>({...v,m}));setMode('days')}} style={[styles.dobMonth,m===view.m&&styles.dobSelected,disabled&&styles.dobDisabled]}><Txt lang={lang} bold={m===view.m} style={{...styles.dobCellText,...(m===view.m?{color:'#FFFFFF'}:null)}}>{monthName(view.y,m)}</Txt></Pressable>})}
+      </View>}
+      {mode==='days'&&<>
+        <View style={[styles.dobWeek,{flexDirection:rowFor(lang)}]}>{[7,8,9,10,11,12,13].map(d=><Txt key={d} lang={lang} bold style={styles.dobWeekText}>{weekday(d)}</Txt>)}</View>
+        <View style={[styles.dobDays,{flexDirection:rowFor(lang)}]}>
+          {Array.from({length:firstWeekday},(_,i)=><View key={'b'+i} style={styles.dobDay}/>)}
+          {Array.from({length:daysInMonth},(_,i)=>i+1).map(d=>{const iso=isoOf(view.y,view.m,d),disabled=iso>maxIso,selected=iso===value;
+            return <Pressable key={d} accessibilityRole="button" accessibilityLabel={formatDob(iso,lang)} accessibilityState={{selected,disabled}} disabled={disabled}
+              onPress={()=>{onChange(iso);setOpen(false)}} style={[styles.dobDay,selected&&styles.dobSelected,disabled&&styles.dobDisabled]}>
+              <Txt lang="en" bold={selected} style={{...styles.dobCellText,...(selected?{color:'#FFFFFF'}:null)}}>{String(d)}</Txt></Pressable>})}
+        </View>
+      </>}
+      {!!value&&<GlassButton lang={lang} compact label={tx('مسح التاريخ','Clear date')} onPress={()=>onChange('')}/>}
+    </View>}
+  </View>;
+}
+
+
 const styles=StyleSheet.create({
+  dobWrap:{gap:space.xs},
+  dobField:{minHeight:56,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:space.sm,paddingHorizontal:space.md,borderRadius:radius.control,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',backgroundColor:'rgba(255,255,255,0.75)'},
+  dobPanel:{gap:space.sm,padding:space.md,borderRadius:16,borderCurve:'continuous',borderWidth:1,borderColor:colors.line,backgroundColor:'rgba(255,255,255,0.92)'},
+  dobHead:{alignItems:'center',gap:space.xs},
+  dobNav:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:colors.brandTint},
+  dobNavText:{fontSize:24,lineHeight:28,color:colors.brand,textAlign:'center'},
+  dobTitleBtn:{flex:1,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:'rgba(20,48,127,0.06)',paddingHorizontal:space.xs},
+  dobTitle:{fontSize:type.subhead,color:colors.ink,textAlign:'center'},
+  dobScroll:{maxHeight:264},
+  dobGrid:{flexDirection:'row',flexWrap:'wrap',gap:space.xs,justifyContent:'center'},
+  dobYear:{width:'22%',minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:'rgba(20,48,127,0.06)'},
+  dobMonth:{width:'31%',minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:'rgba(20,48,127,0.06)',paddingHorizontal:4},
+  dobWeek:{gap:0},
+  dobWeekText:{width:'14.28%',textAlign:'center',fontSize:type.caption,color:colors.muted},
+  dobDays:{flexWrap:'wrap'},
+  dobDay:{width:'14.28%',height:44,alignItems:'center',justifyContent:'center',borderRadius:22},
+  dobSelected:{backgroundColor:colors.brand},
+  dobDisabled:{opacity:0.3},
+  dobCellText:{fontSize:type.subhead,color:colors.ink,textAlign:'center'},
   govBox:{alignSelf:'stretch',gap:space.xs,marginTop:space.sm,padding:space.md,borderRadius:16,backgroundColor:'rgba(255,255,255,0.5)'},
   govCaseOn:{borderWidth:1.5,borderColor:colors.brand,borderRadius:12,paddingHorizontal:space.xs,backgroundColor:'rgba(20,48,127,0.05)'},
   govCase:{marginTop:space.xs,paddingTop:space.xs,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},

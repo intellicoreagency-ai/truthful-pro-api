@@ -10,8 +10,9 @@ import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, 
 import { inspectMode, readDocumentText } from './inspect'
 import { completeMissing, fireReminders, recordTransition, workFor } from './ops'
 import { isProvider, makeLinkToken, readLinkToken, socialConfigured, verifyIdToken } from './social'
-import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail } from './mail'
-import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
+import { emailMode, confirmEmail, enqueueGovReceiptEmail, enqueueInvoiceEmail, enqueueJourneyEmail, flushAll, sendCodeEmail, setCustomerEmail, validEmail , enqueueBooking } from './mail'
+import { queueWhatsAppReply, whatsappMediaReply, whatsappRepliesEnabled, whatsappReturnPage, whatsappReturnUrl } from './whatsapp'
+import { acceptQuote, creditFor, declineQuote, fixedFee, govFor, insertAuthorityPayment, insertPayment, invoiceFixedFee, isFils, listQuoteVersions, renderDocument, taxSnap, totalsFor, type DocRow } from './finance'
 
 const ACCESS_TTL = 15 * 60 * 1000
 const REFRESH_TTL = 30 * 24 * 3600 * 1000
@@ -34,7 +35,13 @@ app.use('*', async (c, next) => {
   await next()
   if (ok) { c.res.headers.set('Access-Control-Allow-Origin', origin as string); c.res.headers.append('Vary', 'Origin') }
 })
-app.onError((e, c) => { console.error('unhandled', e instanceof Error ? e.message : 'unknown'); return c.json({ error: 'server_error' }, 500) })
+app.onError((e, c) => {
+  const requestId = crypto.randomUUID()
+  // Never log raw exception messages, URLs, bodies, tokens or customer data.
+  console.error('unhandled', { requestId, method: c.req.method, errorType: e instanceof Error ? 'Error' : 'unknown' })
+  c.header('X-Request-Id', requestId)
+  return c.json({ error: 'server_error' }, 500)
+})
 app.notFound((c) => c.json({ error: 'not_found' }, 404))
 
 // The link in the welcome email. GET only changes the confirmation flag of the address the link was issued for.
@@ -43,7 +50,9 @@ app.get('/v1/email/confirm', async (c) => {
   return c.html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;margin:15vh 16px"><h2>${ok ? 'تم تأكيد بريدك الإلكتروني ✓<br>Email confirmed ✓' : 'الرابط غير صالح أو منتهي<br>Link invalid or expired'}</h2></body>`, ok ? 200 : 400)
 })
 // readiness: live launch is refused while no real malware scanner is integrated
-app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), inspect: inspectMode(c.env), email: emailMode(c.env) !== 'none' }))
+app.get('/health', (c) => c.json({ ok: true, scanner: scannerMode(c.env), ready: !uploadsBlocked(c.env), inspect: inspectMode(c.env), email: emailMode(c.env) !== 'none', whatsappReplies: whatsappRepliesEnabled(c.env) }))
+// Public return page linked from the WhatsApp reply; carries no code/session.
+app.get('/v1/whatsapp/return', whatsappReturnPage)
 
 // ---------- Auth ----------
 /** Phone OTP delivery is disabled: no Twilio SMS and no WhatsApp authentication template. The only phone
@@ -152,8 +161,6 @@ const WA_REGISTER_TEXT = {
   fr: (code: string) => `Je veux m'inscrire/continuer maintenant dans Truthful Pro avec ce numéro. N'envoyez pas ce message si quelqu'un d'autre vous l'a demandé : ${code}`,
   ur: (code: string) => `میں ابھی اس نمبر سے تھروتھفل پرو میں رجسٹر/جاری رکھنا چاہتا ہوں۔ اگر یہ پیغام کسی اور نے آپ سے بھیجنے کو کہا ہے تو نہ بھیجیں: ${code}`,
 } as const
-/** Return links in the WhatsApp reply: app scheme (mobile/app.json) + web fallback. No session/code in the link. */
-const WA_RETURN_LINKS = 'truthfulpro://wa-return أو https://app.truthfulclearance.com / truthfulpro://wa-return or https://app.truthfulclearance.com'
 const WA_REPLY_TTL = 5 * 60 * 1000
 const deviceHashOf = async (env: Env, deviceId: unknown) =>
   typeof deviceId === 'string' && /^[A-Za-z0-9_-]{16,80}$/.test(deviceId) ? hmacHex(env.PEPPER, `device:${deviceId}`) : null
@@ -206,6 +213,25 @@ app.post('/v1/auth/wa/staging-confirm', async (c) => {
   return c.json({ ok: true, ...(upd.meta.changes ? { replyCode } : {}) })
 })
 
+// Website bookings (Brevo Meetings), relayed from the owner's Gmail by scripts/booking-emails.gs.
+// Only a confirmed app account with the attendee's address gets the journey emails.
+app.post('/webhooks/booking', async (c) => {
+  if (!c.env.BOOKING_HOOK_SECRET) return c.body(null, 503)
+  if (!timingSafeEqual(c.req.header('authorization') ?? '', `Bearer ${c.env.BOOKING_HOOK_SECRET}`)) return c.body(null, 401)
+  const b = await jsonBody(c)
+  const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : ''
+  const type = b?.type, id = typeof b?.id === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(b.id) ? b.id : ''
+  const at = typeof b?.startsAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(b.startsAt) ? Date.parse(`${b.startsAt}:00+04:00`) : NaN
+  if (!email || email.length > 200 || (type !== 'office' && type !== 'video') || !id || !(at > Date.now())) return c.json({ error: 'invalid_request' }, 400)
+  const u = await c.env.DB.prepare('SELECT id FROM users WHERE email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL')
+    .bind(await hmacHex(c.env.PEPPER, `email:${email}`)).first<{ id: string }>()
+  if (!u) return c.json({ ok: true, matched: false })
+  const reference = `APT-${(await sha256Hex(id)).slice(0, 6).toUpperCase()}`
+  await enqueueBooking(c.env, u.id, type === 'office' ? 'appointment_booked' : 'consultation_confirmed', at, { reference }, id)
+  await audit(c, 'email.booking_hook', u.id, { type })
+  return c.json({ ok: true, matched: true })
+})
+
 app.get('/webhooks/whatsapp', (c) => {
   const ok = c.req.query('hub.mode') === 'subscribe' && !!c.env.WA_VERIFY_TOKEN && timingSafeEqual(c.req.query('hub.verify_token') ?? '', c.env.WA_VERIFY_TOKEN)
   return ok ? c.text(c.req.query('hub.challenge') ?? '') : c.body(null, 403)
@@ -220,9 +246,16 @@ app.post('/webhooks/whatsapp', async (c) => {
   let payload: any
   try { payload = JSON.parse(raw) } catch { return c.body(null, 400) }
   for (const entry of payload?.entry ?? []) for (const ch of entry?.changes ?? []) for (const m of ch?.value?.messages ?? []) {
-    if (m?.type !== 'text' || typeof m?.from !== 'string' || typeof m?.text?.body !== 'string') continue
+    if (typeof m?.from !== 'string' || !/^\d{8,15}$/.test(m.from)) continue
+    const mediaReply = whatsappMediaReply(c.env, m.type)
+    if (mediaReply) {
+      // Chat is not a document channel: never save/check the file, point to in-app upload (rate-limited).
+      if (await allow(c.env, `wamedia:${await hmacHex(c.env.PEPPER, `phone:+${m.from}`)}`, 3, 600)) queueWhatsAppReply(c, m.from, mediaReply)
+      continue
+    }
+    if (m?.type !== 'text' || typeof m?.text?.body !== 'string') continue
     const found = /TP-[A-HJ-NP-Z2-9]{8}/.exec(m.text.body.toUpperCase())
-    if (!found || !/^\d{8,15}$/.test(m.from)) continue
+    if (!found) continue
     const phoneHash = await hmacHex(c.env.PEPPER, `phone:+${m.from}`)
     const chRow = await c.env.DB.prepare('SELECT id,user_id,device_hash,intent FROM wa_challenges WHERE code_hash=? AND phone_hash=? AND expires_at>? AND verified_at IS NULL')
       .bind(await hmacHex(c.env.PEPPER, `wa:${found[0]}`), phoneHash, Date.now()).first<{ id: string; user_id: string | null; device_hash: string | null; intent: string | null }>()
@@ -234,17 +267,14 @@ app.post('/webhooks/whatsapp', async (c) => {
       .bind(now, replyCode ? await hmacHex(c.env.PEPPER, `wareply:${chRow.id}:${replyCode}`) : null, replyCode ? now + WA_REPLY_TTL : null, chRow.id).run()
     if (upd.meta.changes) {
       await audit(c, 'wa.verified', null)
-      if (c.env.WA_TOKEN && c.env.WA_PHONE_NUMBER_ID) {
+      if (whatsappRepliesEnabled(c.env)) {
+        const returnUrl = whatsappReturnUrl(c.env)
         const body = replyCode
           ? chRow.user_id
-            ? `رمز ربط هذا الرقم بحساب تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق فقط إذا كنت أنت من طلب الربط الآن. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${WA_RETURN_LINKS} / Your Truthful Pro number-linking code: ${replyCode} (valid 5 minutes). Type it in the app only if you just asked to link this number. Never share it. Return to the app: ${WA_RETURN_LINKS}`
-            : `رمز الدخول إلى تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${WA_RETURN_LINKS} / Your Truthful Pro sign-in code: ${replyCode} (valid 5 minutes). Type it in the app. Never share it. Return to the app: ${WA_RETURN_LINKS}`
-          : `تم التحقق ✅ ارجع إلى التطبيق: ${WA_RETURN_LINKS} / Verified ✅ Return to the app: ${WA_RETURN_LINKS}`
-        const reply = fetch(`${c.env.WA_GRAPH_BASE ?? 'https://graph.facebook.com/v21.0'}/${c.env.WA_PHONE_NUMBER_ID}/messages`, {
-          method: 'POST', headers: { authorization: `Bearer ${c.env.WA_TOKEN}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ messaging_product: 'whatsapp', to: m.from, type: 'text', text: { body } }),
-        }).catch(() => {})
-        try { c.executionCtx?.waitUntil?.(reply) } catch { }
+            ? `رمز ربط هذا الرقم بحساب تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق فقط إذا كنت أنت من طلب الربط الآن. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${returnUrl} / Your Truthful Pro number-linking code: ${replyCode} (valid 5 minutes). Type it in the app only if you just asked to link this number. Never share it. Return to the app: ${returnUrl}`
+            : `رمز الدخول إلى تروثفل برو: ${replyCode} (صالح 5 دقائق). اكتبه في التطبيق. لا تشاركه مع أي شخص. ارجع إلى التطبيق: ${returnUrl} / Your Truthful Pro sign-in code: ${replyCode} (valid 5 minutes). Type it in the app. Never share it. Return to the app: ${returnUrl}`
+          : `تم التحقق ✅ ارجع إلى التطبيق: ${returnUrl} / Verified ✅ Return to the app: ${returnUrl}`
+        queueWhatsAppReply(c, m.from, body)
       }
     }
   }
@@ -541,9 +571,11 @@ authed.post('/me/phone/wa/verify-code', async (c) => {
 
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
-  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw FROM users WHERE id=?').bind(c.get('userId')).first<{ has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw, phone_enc FROM users WHERE id=?').bind(c.get('userId')).first<{ phone_enc: string; has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
   const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
-  return c.json({ user: u ? { ...u, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
+  // The customer's own registered number, so request forms fill it in. Email-only accounts hold no real number.
+  const stored = u ? await openText(c.env.DATA_KEY, 'user-phone', u.phone_enc).catch(() => '') : ''
+  return c.json({ user: u ? { ...u, phone_enc: undefined, phone: /^\+\d{8,15}$/.test(stored) ? stored : null, identities: ids.results.map((x) => x.provider), email_set: !!u.has_email, email_verified: !!u.email_verified_at, email_pending: !!u.has_pending, password_set: !!u.has_pw, has_email: undefined, email_verified_at: undefined, has_pending: undefined, has_pw: undefined } : u })
 })
 authed.patch('/me', async (c) => {
   const b = await jsonBody(c)
@@ -836,6 +868,7 @@ authed.post('/requests/:id/problems', async (c) => {
     c.env.DB.prepare('UPDATE requests SET follow_up_at=?, version=version+1, updated_at=? WHERE id=?').bind(Date.now() + 86400000, Date.now(), id),
   ])
   await audit(c, 'delivery.problem', uid, { requestId: id, problemId: pid })
+  await enqueueJourneyEmail(c.env, id, 'inquiry_received', `${id}:problem:${pid}`).catch(() => null) // 26
   return c.json({ id: pid }, 201)
 })
 
@@ -855,14 +888,7 @@ authed.delete('/requests/:id', async (c) => {
 
 /** What a customer may see of the money side: issued quotes, the active invoice, their payments and documents. Never drafts or staff identities. */
 async function customerFinance(c: C, requestId: string) {
-  const qs = await c.env.DB.prepare("SELECT id,version,status,total_fils,gov_fils,vat_fils,vat_rate_bp,vat_trn,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? AND status!='draft' ORDER BY version").bind(requestId).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
-  const quotes = []
-  for (const q of qs.results) {
-    const items = await c.env.DB.prepare('SELECT kind,description_ar,description_en,amount_fils FROM quote_items WHERE quote_id=? ORDER BY position').bind(q.id).all()
-    const docId = q.quote_document_id ?? q.document_id
-    const n = docId ? await c.env.DB.prepare('SELECT number FROM fin_documents WHERE id=?').bind(docId).first<{ number: string }>() : null
-    quotes.push({ tax: taxSnap(q), id: q.id, version: q.version, status: q.status, number: n?.number ?? null, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: items.results })
-  }
+  const quotes = (await listQuoteVersions(c.env, requestId, false)).map(q => ({ tax: taxSnap(q), id: q.id, version: q.version, status: q.status, number: q.number, document_id: q.quote_document_id, total_fils: q.total_fils, gov_fils: q.gov_fils, issued_at: q.issued_at, accepted_at: q.accepted_at, declined_at: q.declined_at, decline_reason: q.decline_reason, items: q.items }))
   const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,status,created_at,decided_at,decision_note,receipt_id FROM payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,total_fils,created_at FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(requestId).all()
   const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,created_at,note FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(requestId).all()

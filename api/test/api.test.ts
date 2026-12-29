@@ -91,6 +91,16 @@ describe('auth', () => {
     for (let i = 0; i < 4; i++) codes.push((await call('POST', '/v1/auth/otp/request', { body: { phone } })).status)
     expect(codes).toEqual([200, 200, 200, 429])
   })
+  it('rate-limit cleanup preserves longer active windows', async () => {
+    const { allow } = await import('../src/security')
+    const random = Math.random
+    Math.random = () => 0
+    try {
+      expect(await allow(env, 'regression:long', 1, 3600)).toBe(true)
+      expect(await allow(env, 'regression:short', 1, 600)).toBe(true)
+      expect(await allow(env, 'regression:long', 1, 3600)).toBe(false)
+    } finally { Math.random = random }
+  })
   it('OTP delivery is disabled in production and staging, even if Twilio/template vars are set; WhatsApp stays client-initiated', async () => {
     const outbound: string[] = []
     const orig = globalThis.fetch
@@ -312,6 +322,36 @@ describe('whatsapp verification (free, user-initiated)', () => {
     return await r.json() as { status?: string; accessToken?: string; error?: string }
   }
 
+  it('replies to a document sent in chat with in-app upload guidance and saves nothing', async () => {
+    const before = waReplies.length
+    const raw = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: '971521120099', type: 'document', document: { id: 'x', filename: 'dummy.pdf' } }] } }] }] })
+    const orig = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.startsWith('https://graph.facebook.com/')) { waReplies.push(JSON.parse(String(init?.body)).text.body as string); return new Response('{}', { status: 200 }) }
+      return orig(input as RequestInfo, init)
+    }) as typeof fetch
+    try {
+      const r = await fetchWa('/webhooks/whatsapp', { method: 'POST', headers: { 'x-hub-signature-256': await sign(raw), 'content-type': 'application/json' }, body: raw })
+      expect(r.status).toBe(200)
+    } finally { globalThis.fetch = orig }
+    await new Promise((res) => setTimeout(res, 50))
+    expect(waReplies.length).toBe(before + 1)
+    expect(waReplies[waReplies.length - 1]).toContain('لا نستقبل المستندات في محادثة واتساب')
+    expect(waReplies[waReplies.length - 1]).toContain('https://app.truthfulclearance.com/')
+  })
+  it('serves the public WhatsApp return page and reports whatsappReplies in health', async () => {
+    const page = await fetchWa('/v1/whatsapp/return', { method: 'GET' })
+    expect(page.status).toBe(200)
+    const html = await page.text()
+    expect(html).toContain('truthfulpro://wa-return')
+    expect(html).toContain('https://app.truthfulclearance.com/')
+    const health = await (await fetchWa('/health', { method: 'GET' })).json() as { whatsappReplies: boolean }
+    expect(health.whatsappReplies).toBe(true)
+    const bare = { ...waEnv(), WA_TOKEN: undefined } as Env
+    const health2 = await (await fetchWa('/health', { method: 'GET' }, bare)).json() as { whatsappReplies: boolean }
+    expect(health2.whatsappReplies).toBe(false)
+  })
   it('is unavailable until the business number is configured', async () => {
     const bare = { ...env, WA_BUSINESS_NUMBER: undefined } as Env // ignore anything in a local .dev.vars
     const r = await app.fetch(new Request('https://api.test/v1/auth/wa/start', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.2.0.1' }, body: JSON.stringify({ phone: '+971521120001' }) }), bare)
@@ -393,7 +433,7 @@ describe('whatsapp verification (free, user-initiated)', () => {
     expect(p.status).toBe('code_required'); expect(p.accessToken).toBeUndefined()
     expect((await env.DB.prepare('SELECT COUNT(*) n FROM users').first<{ n: number }>())!.n).toBe(before) // nothing created yet
     const reply = waReplies[waReplies.length - 1]!
-    expect(reply).toContain('truthfulpro://wa-return'); expect(reply).toContain('https://app.truthfulclearance.com')
+    expect(reply).toContain('/v1/whatsapp/return'); expect(reply).not.toContain('truthfulpro://')
     expect(reply).not.toMatch(/TP-|token/i)
     const code = replyCodes.get('971521120020')!
     const wrong = code === '000000' ? '111111' : '000000'
@@ -1978,6 +2018,54 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(need).toHaveLength(1); expect(String(need[0]!.template!.params.documents)).toContain('Passport copy'); expect(need[0]!.html).toContain('Passport copy')
     expect(mailbox.filter((m) => m.template?.kind === 'request_received')).toHaveLength(1) // not repeated
   })
+  it('booking hook: secret required; a matched video booking sends step 28 once', async () => {
+    const { mailbox } = await import('../src/mail')
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test', BOOKING_HOOK_SECRET: 'hook-secret' } as Env
+    const enc = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const t = await login('+971521190888')
+    mailbox.length = 0
+    await asEnv(e, 'PATCH', '/v1/me', t, enc({ language: 'ar', email: 'book.hook@example.com' }), { 'content-type': 'application/json' })
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${/confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox[0]!.html)![1]}`, '')
+    const startsAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 16)
+    const body = { type: 'video', email: 'Book.Hook@example.com', startsAt, id: 'gmail-msg-1' }
+    const post = (secret: string, b: unknown) => asEnv(e, 'POST', '/webhooks/booking', secret, enc(b), { 'content-type': 'application/json' })
+    expect((await post('wrong', body)).status).toBe(401)
+    expect((await post('hook-secret', { ...body, startsAt: '2020-01-01T10:00' })).status).toBe(400)
+    mailbox.length = 0
+    expect(await (await post('hook-secret', body)).json()).toEqual({ ok: true, matched: true })
+    await post('hook-secret', body) // retry: no second email
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['consultation_confirmed'])
+    expect(await (await post('hook-secret', { ...body, email: 'nobody@example.com' })).json()).toEqual({ ok: true, matched: false })
+  })
+  it('automatic steps: appointment entry queues 24 + 29 + 25; submit queues 30; address change sends 02', async () => {
+    const { mailbox } = await import('../src/mail')
+    const e = { ...wenv(), EMAIL_MODE: 'capture', PUBLIC_BASE_URL: 'https://api.test' } as Env
+    const json = (o: unknown) => new TextEncoder().encode(JSON.stringify(o))
+    const J = (method: string, path: string, token: string, body: unknown) => asEnv(e, method, path, token, json(body), { 'content-type': 'application/json' })
+    const t = await login('+971521190777')
+    mailbox.length = 0
+    await J('PATCH', '/v1/me', t, { language: 'ar', email: 'auto.steps@example.com' })
+    await asEnv(e, 'GET', `/v1/email/confirm?token=${/confirm\?token=([A-Za-z0-9_-]+)/.exec(mailbox[0]!.html)![1]}`, '')
+    const uid = ((await (await asEnv(e, 'GET', '/v1/me', t)).json()) as { user: { id: string } }).user.id
+    expect(((await (await asEnv(e, 'GET', '/v1/me', t)).json()) as { user: { phone: string; phone_enc?: string } }).user).toMatchObject({ phone: '+971521190777' })
+    const kinds = async () => (await env.DB.prepare("SELECT kind,due_at FROM email_outbox WHERE user_id=? AND status='pending'").bind(uid).all<{ kind: string; due_at: number }>()).results
+    expect((await kinds()).map((x) => x.kind)).toContain('book_appointment')
+    const soon = `${new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)}T12:00`
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: soon.replace('12:00', '15:00') } })).status).toBe(400)
+    mailbox.length = 0
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: soon } })).status).toBe(202)
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['appointment_booked'])
+    expect((await kinds()).map((x) => x.kind)).toEqual(expect.arrayContaining(['prepare_documents', 'appointment_reminder']))
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: '2020-01-01T10:00' } })).status).toBe(400)
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'next_steps', params: { request_id: crypto.randomUUID(), reference: 'x', transaction_name: 'y' } })).status).toBe(400)
+    const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'A', title: { ar: 'هوية', en: 'Emirates ID' } } }, t)).json()) as { id: string }).id
+    await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })
+    expect((await kinds()).map((x) => x.kind)).toContain('next_steps')
+    mailbox.length = 0
+    await J('PATCH', '/v1/me', t, { email: 'auto.steps2@example.com' })
+    expect(mailbox.map((m) => m.template?.kind)).toContain('confirm_email')
+    expect(mailbox.map((m) => m.template?.kind)).not.toContain('welcome')
+  })
   it('one welcome email; reminder links never invalidate the original; steps 06/24 queue with required params', async () => {
     const { mailbox, enqueueJourney34, flushUser } = await import('../src/mail')
     const { sha256Hex } = await import('../src/crypto')
@@ -2005,6 +2093,11 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     await enqueueJourney34(e, { userId: uid, kind: 'appointment_booked', params: { reference: 'APT-1', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' } })
     expect(mailbox.map((m) => m.template?.kind)).toEqual(['verification_code', 'appointment_booked'])
     expect(String(mailbox[1]!.template!.params.appointment_url)).toContain('appointment=')
+    // Concurrent flushes (request + cron) must not transmit the same outbox event twice.
+    mailbox.length = 0
+    await enqueueJourney34({ ...e, EMAIL_MODE: 'none' }, { userId: uid, kind: 'appointment_booked', refId: 'APT-RACE', params: { reference: 'APT-RACE', appointment_day: 'Monday 5', appointment_month: 'January 2027', time: '10:00 AM' } })
+    await Promise.all([flushUser(e, uid), flushUser(e, uid), flushUser(e, uid)])
+    expect(mailbox.filter(m => m.template?.kind === 'appointment_booked')).toHaveLength(1)
     // manual manager send: never "sent" to an unconfirmed address, never a hand-typed link
     const mgr = await staffToken('manager')
     const manual = (body: unknown) => asEnv(e, 'POST', `/staff/v1/customers/${uid}/journey-email`, mgr, json(body), { 'content-type': 'application/json' })
@@ -2233,6 +2326,7 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await hit('POST', `/staff/v1/problems/${pid}/resolve`, { resolution: 'replaced', note: 'Replaced with the right file' }, owner)).status).toBe(409) // no newer package yet
     await stage(id, 'v2.pdf'); expect((await hit('POST', `/staff/v1/requests/${id}/deliveries/publish`, {}, owner)).status).toBe(201)
     expect((await hit('POST', `/staff/v1/problems/${pid}/resolve`, { resolution: 'replaced', note: 'Replaced with the right file' }, owner)).status).toBe(200)
+    expect((await env.DB.prepare("SELECT kind FROM email_outbox WHERE instr(ref_id,?)=1 ORDER BY created_at, kind DESC").bind(`${id}:problem:${pid}`).all<{ kind: string }>()).results.map((x) => x.kind)).toEqual(['inquiry_received', 'inquiry_reply']) // 26 + 27
     d = await sdet(id); expect(d.work.next.code).toBe('await_receipt')
     const dv = await env.DB.prepare("SELECT version,status FROM deliveries WHERE request_id=? AND version IS NOT NULL ORDER BY version").bind(id).all<{ version: number; status: string }>()
     expect(dv.results.map((x) => [x.version, x.status])).toEqual([[1, 'superseded'], [2, 'published']]) // the earlier package is kept, not deleted
@@ -2780,17 +2874,24 @@ describe('document slot content check (synthetic samples only)', () => {
       expect(row).toMatchObject({ scan_status: 'pending', match_status: 'review', match_reason: 'inspector_unavailable' })
     } finally { env = previous }
   })
-  it('refuses an image with no sign of a passport in the passport slot (owner, 11 Dec)', async () => {
+  it('keeps an unreadable passport image for staff review instead of refusing it (owner photo, 28 Dec)', async () => {
     const r = await put(jpeg(), { 'x-doc-slot': 'passport', 'x-file-name': 'p.jpg' })
-    expect(r.status).toBe(422)
-    expect((await r.json() as { error: string }).error).toBe('wrong_document')
+    expect(r.status).toBe(201)
+    expect(await r.json()).toMatchObject({ check: 'review', reason: 'unreadable' })
   })
-  it('refuses an image with no sign of the document in any typed slot, not only identity papers (owner, 22 Dec)', async () => {
+  it('keeps an unreadable image in any typed slot for staff review, storing it', async () => {
     const before = await files()
     const r = await put(jpeg(), { 'x-doc-slot': 'core-ejari', 'x-file-name': 'e.jpg' })
-    expect(r.status).toBe(422)
-    expect((await r.json() as { error: string }).error).toBe('wrong_document')
-    expect(await files()).toBe(before)
+    expect(r.status).toBe(201)
+    expect(await r.json()).toMatchObject({ check: 'review', reason: 'unreadable' })
+    expect(await files()).toBe(before + 1)
+  })
+  it('accepts a personal photo image for staff review, never wrong_document', async () => {
+    const chk = await call('PUT', '/v1/files/check', { token, raw: jpeg(), headers: { 'x-doc-slot': 'photo' } })
+    expect(chk.status).toBe(200)
+    expect(await chk.json()).toMatchObject({ check: 'review', reason: 'photo_not_machine_checked' })
+    const r = await put(jpeg(), { 'x-doc-slot': 'photo', 'x-file-name': 'photo.jpg' })
+    expect(r.status).toBe(201)
   })
   it('takes a payment receipt on any request without a type check', async () => {
     const r = await put(doc(INVOICE), { 'x-doc-slot': 'payment-proof' })
@@ -2804,7 +2905,7 @@ describe('document slot content check (synthetic samples only)', () => {
     await env.DB.prepare("INSERT INTO missing_documents (id,request_id,label_ar,label_en,note_ar,note_en,created_at,doc_slot) VALUES (?,?,'صورة جواز السفر','Passport copy','','',?,NULL)").bind(mid, reqId, Date.now()).run()
     const open = () => env.DB.prepare('SELECT resolved_at FROM missing_documents WHERE id=?').bind(mid).first<{ resolved_at: number | null }>()
     expect((await put(doc(INVOICE), {}, `?missingId=${mid}`)).status).toBe(422) // slot inferred from the staff label
-    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(422) // no sign of a passport: refused
+    expect((await put(jpeg(), { 'x-file-name': 'p.jpg' }, `?missingId=${mid}`)).status).toBe(201) // unreadable image: kept for review, not refused
     expect((await open())!.resolved_at).toBeNull() // unsure: still open
     expect((await put(doc(PASSPORT), { 'x-doc-slot': 'core-licence' }, `?missingId=${mid}`)).status).toBe(201) // the client's slot is ignored for replacements
     expect((await open())!.resolved_at).not.toBeNull()

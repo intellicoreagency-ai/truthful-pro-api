@@ -1,4 +1,4 @@
-// Truthful email journey: 36 steps x 6 languages = 216 active Brevo templates (IDs 679-894).
+// Truthful email journey: 36 steps. Only the Arabic Brevo templates exist (IDs 679, 685 … 889).
 // Template order inside each step is ar, en, fr, ru, zh, ur (the upload manifest order).
 export const EMAIL_LANGS = ['ar', 'en', 'fr', 'ru', 'zh', 'ur'] as const
 export type EmailLang = (typeof EMAIL_LANGS)[number]
@@ -57,6 +57,7 @@ export const isJourneyKind = (v: unknown): v is JourneyKind34 =>
 export function journeyTemplateId(overrideJson: string | undefined, kind: JourneyKind34, lang?: string, enabled = true): number {
   if (!enabled) return NaN
   const l: EmailLang = (EMAIL_LANGS as readonly string[]).includes(lang ?? '') ? (lang as EmailLang) : 'ar'
+  if (l !== 'ar') return NaN // only Arabic templates exist in Brevo; other languages use the built-in HTML in mail.ts
   const step = EMAIL_JOURNEY.find((x) => x.kind === kind)!
   const expected = 679 + (step.n - 1) * 6 + EMAIL_LANGS.indexOf(l)
   try {

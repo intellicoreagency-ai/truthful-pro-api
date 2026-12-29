@@ -30,9 +30,11 @@ describe('document content rules', () => {
     expect(decide('id', EID, false).status).toBe('match')
   })
   it('sends unreadable or unclear files to a person instead of accepting them', () => {
-    expect(decide('passport', '', true)).toEqual({ status: 'unrecognised' }) // a random photo in the passport slot is refused (owner, 11 Dec)
-    expect(decide('passport', 'blurry ### ~~', true)).toEqual({ status: 'unrecognised' })
-    expect(decide('core-ejari', '', true)).toEqual({ status: 'unrecognised' }) // every typed slot refuses a file with no sign of its document (owner, 22 Dec)
+    // An image OCR could not read is kept for a person, never refused as the wrong file:
+    // a real passport photo fails OCR on glare/rotation (owner's own photo, 28 Dec 2026).
+    expect(decide('passport', '', true)).toEqual({ status: 'review', reason: 'unreadable' })
+    expect(decide('passport', 'blurry ### ~~', true)).toEqual({ status: 'review', reason: 'unreadable' })
+    expect(decide('core-ejari', '', true)).toEqual({ status: 'review', reason: 'unreadable' })
     expect(decide('passport', 'some long letter about a visit to the office with no document fields at all in it here', false)).toEqual({ status: 'unrecognised' })
     expect(decide('core-licence', 'some long letter about a visit to the office with no document fields at all in it here', false)).toEqual({ status: 'unrecognised' })
     expect(decide('passport', null, false)).toEqual({ status: 'review', reason: 'inspector_unavailable' })
@@ -56,7 +58,7 @@ describe('document content rules', () => {
       expect(decide(slot, text, false).status, slot).toBe('match')
       expect(decide(slot, INVOICE, false).status, `${slot} refuses an invoice`).toBe('mismatch')
       expect(decide(slot, 'some long letter about a visit to the office with no document fields at all in it here', false).status, `${slot} refuses random text`).toBe('unrecognised')
-      expect(decide(slot, '', true).status, `${slot} refuses a blank image`).toBe('unrecognised')
+      expect(decide(slot, '', true).status, `${slot} keeps an unreadable image for review`).toBe('review')
     }
   })
   it('recognises licences from the other emirates and free zones, Tawtheeq contracts, and refuses ordinary text', () => {
@@ -83,6 +85,10 @@ describe('document content rules', () => {
   it('photos: another document is refused, anything else is looked at by a person', () => {
     expect(decide('photo', INVOICE, false)).toEqual({ status: 'mismatch', detected: 'invoice' })
     expect(decide('core-photo', '', true)).toEqual({ status: 'review', reason: 'photo_not_machine_checked' })
+    // A personal-photo image is not refused on a few OCR words (studio stamp / background text);
+    // only overwhelming evidence of another document refuses it.
+    expect(decide('core-photo', 'INVOICE VAT TRN', true)).toEqual({ status: 'review', reason: 'photo_not_machine_checked' })
+    expect(decide('photo', INVOICE, true)).toEqual({ status: 'mismatch', detected: 'invoice' })
   })
   it('generic slots are not type-checked', () => {
     expect(decide('document', INVOICE, false)).toEqual({ status: 'not_checked' })
@@ -113,7 +119,7 @@ describe('document content rules', () => {
     for (const [slot, text] of Object.entries(SAMPLES)) {
       expect(decide(slot, text, false).status, slot).toBe('match')
       expect(decide(slot, INVOICE, false).status, `${slot} refuses an invoice`).toBe('mismatch')
-      expect(decide(slot, '', true).status, `${slot} refuses a blank image`).toBe('unrecognised')
+      expect(decide(slot, '', true).status, `${slot} keeps an unreadable image for review`).toBe('review')
     }
     // An initial approval is not a trade licence, and a UAE ID is not a home-country national ID.
     expect(decide('core-licence', SAMPLES.activity!, false).status).not.toBe('match')

@@ -8,12 +8,12 @@ import { allow, audit, clientIp, jsonBody, readBodyCapped, type C } from './secu
 import { RULES, passportValidity } from './rules'
 import { scanBytes, uploadsBlocked } from './scanner'
 import { activeSubmission, completeMissing, liteWork, openSubmission, recordTransition, scheduleReminders, workFor } from './ops'
-import { allocateManually, approvePayment, creditFor, documentStatements, govFor, insertAuthorityPayment, insertPayment, isFils, isTrn, refundable, reverseAllocation, parseGovUrl, parseItems, renderDocument, taxSetting, taxSnap, totalsFor, vatOf, type DocRow } from './finance'
+import { allocateManually, approvePayment, creditFor, documentStatements, govFor, insertAuthorityPayment, insertPayment, isFils, isTrn, listQuoteVersions, refundable, reverseAllocation, parseGovUrl, parseItems, renderDocument, taxSetting, taxSnap, totalsFor, vatOf, type DocRow } from './finance'
 import { newSecret, otpauthUri, verifyTotp } from './totp'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { b64, unb64 } from './crypto'
 import { websiteInquiryRetentionReport } from './retention'
-import { enqueueGovReceiptEmail, enqueueJourneyEmail, enqueueJourney34 } from './mail'
+import { enqueueGovReceiptEmail, enqueueJourneyEmail, enqueueBooking, enqueueJourney34 } from './mail'
 import { isJourneyKind } from './emailJourney'
 
 type Role = Vars['staffRole']
@@ -497,6 +497,7 @@ guarded.post('/problems/:pid/resolve', roles(...OPS), async (c) => {
   const u = await c.env.DB.prepare("UPDATE delivery_problems SET status='resolved', resolved_by=?, resolved_at=?, resolution=?, resolution_note=? WHERE id=? AND status='open'").bind(c.get('staffId'), Date.now(), resolution, note, pid).run()
   if (!u.meta.changes) return c.json({ error: 'not_open' }, 409)
   await addEvent(c, r.id, 'status', 'عالجنا بلاغ التسليم الخاص بك', 'Your delivery problem was handled', true)
+  await enqueueJourneyEmail(c.env, r.id, 'inquiry_reply', `${r.id}:problem:${pid}:reply`).catch(() => null) // 27
   await audit(c, 'staff.problem_resolved', null, { requestId: r.id, problemId: pid, resolution, by: c.get('staffId') })
   return c.json({ ok: true })
 })
@@ -967,9 +968,7 @@ const numberOf = async (c: C, docId: string | null) => docId ? (await c.env.DB.p
 guarded.get('/requests/:id/finance', roles(...FIN_VIEW), async (c) => {
   const r = await finRequest(c, c.req.param('id'))
   if (!r) return c.json({ error: 'not_found' }, 404)
-  const qs = await c.env.DB.prepare('SELECT id,version,status,total_fils,gov_fils,vat_fils,vat_rate_bp,vat_trn,gov_pay_url,issued_at,accepted_at,declined_at,decline_reason,quote_document_id,document_id FROM quotes WHERE request_id=? ORDER BY version').bind(r.id).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; gov_pay_url: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null }>()
-  const quotes = []
-  for (const q of qs.results) quotes.push({ ...q, number: await numberOf(c, q.quote_document_id ?? q.document_id), invoiceNumber: await numberOf(c, q.document_id), items: await itemsOf(c, q.id) })
+  const quotes = await listQuoteVersions(c.env, r.id, true)
   const payments = await c.env.DB.prepare('SELECT id,kind,amount_fils,method,reference,status,created_by_kind,created_at,decided_at,decision_note,reason,receipt_id,proof_file_id,refund_of FROM payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
   const documents = await c.env.DB.prepare('SELECT id,doc_type,number,status,void_reason,total_fils,created_at,related_id FROM fin_documents WHERE request_id=? ORDER BY created_at').bind(r.id).all()
   const authority = await c.env.DB.prepare('SELECT id,amount_fils,reference,status,reported_by_kind,created_at,verified_at,note,proof_file_id FROM authority_payments WHERE request_id=? ORDER BY created_at').bind(r.id).all()
@@ -1638,8 +1637,19 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
   // own request/appointment/inquiry id (buildJourneyParams), never taken from the manager.
   if (b?.params && typeof b.params === 'object') for (const [k, v] of Object.entries(b.params as Record<string, unknown>))
     if ((typeof v === 'string' || typeof v === 'boolean') && !k.endsWith('_url')) params[k] = v
+  if (params.request_id && !await c.env.DB.prepare('SELECT 1 x FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(params.request_id, uid).first()) return c.json({ error: 'invalid_request' }, 400)
+  // One appointment entry (Dubai time) fills step 24 and schedules 29 (an hour later) and 25 (a day before).
+  let at = 0
+  if (b.kind === 'appointment_booked' && params.appointment_at) {
+    at = Date.parse(`${params.appointment_at}:00+04:00`)
+    if (!(at > Date.now())) return c.json({ error: 'invalid_appointment_time' }, 400)
+    // Owner rule: in-person visits are 12:00-14:00 Dubai, so a 30-minute visit starts by 13:30.
+    const clock = String(params.appointment_at).slice(11, 16)
+    if (clock < '12:00' || clock > '13:30') return c.json({ error: 'outside_visit_hours' }, 400)
+  }
   try {
-    await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
+    if (at) await enqueueBooking(c.env, uid, 'appointment_booked', at, params, String(Date.now()))
+    else await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
   } catch (e) { return c.json({ error: e instanceof Error ? e.message : 'invalid_request' }, 400) }
   await audit(c, 'email.journey_queue', null, { userId: uid, kind: b.kind, by: c.get('staffId') })
   return c.json({ ok: true, kind: b.kind, status: 'queued', email_confirmed: !!u.email_verified_at }, 202)

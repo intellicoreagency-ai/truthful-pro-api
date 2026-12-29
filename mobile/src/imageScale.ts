@@ -4,6 +4,14 @@ import {COMPRESS_TARGET_BYTES,IMAGE_ATTEMPTS,MAX_UPLOAD_BYTES,type CompressProgr
  *  uploads and inspects faster. Native camera capture already caps at 2000 (clientStorage). */
 export const MAX_IMAGE_SIDE = 2000;
 
+/** Decode honouring the photo's EXIF orientation, so a sideways phone photo of a passport is
+ *  re-encoded upright for OCR instead of rotated. Falls back to a plain decode where the
+ *  option is unsupported. */
+async function decodeOriented(blob: Blob): Promise<ImageBitmap> {
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch { return createImageBitmap(blob); }
+}
+
 export function scaledSize(width: number, height: number, max: number = MAX_IMAGE_SIDE): { width: number; height: number } {
   const longest = Math.max(width, height);
   if (!width || !height || longest <= max) return { width, height };
@@ -16,7 +24,7 @@ export function scaledSize(width: number, height: number, max: number = MAX_IMAG
 export async function downscaleWebImage(blob: Blob, mime: string): Promise<Blob> {
   if (mime !== 'image/jpeg' && mime !== 'image/png') return blob;
   try {
-    const bitmap = await createImageBitmap(blob);
+    const bitmap = await decodeOriented(blob);
     const { width, height } = scaledSize(bitmap.width, bitmap.height);
     if (width === bitmap.width && height === bitmap.height) { bitmap.close(); return blob; }
     const canvas = document.createElement('canvas');
@@ -62,13 +70,15 @@ export const webJpegCodec:JpegCodec=async(jpeg,maxSide,quality)=>{
 export async function compressWebImage(blob:Blob,mime:string,onProgress?:CompressProgress):Promise<{blob:Blob;mime:string}>{
   if(mime!=='image/jpeg'&&mime!=='image/png')return{blob,mime};
   let bitmap:ImageBitmap;
-  try{bitmap=await createImageBitmap(blob)}catch{return{blob,mime}}
+  try{bitmap=await decodeOriented(blob)}catch{return{blob,mime}}
   try{
     const overLimit=blob.size>MAX_UPLOAD_BYTES;
-    if(!overLimit&&Math.max(bitmap.width,bitmap.height)<=MAX_IMAGE_SIDE)return{blob,mime};
     if(!overLimit){
-      const out=await encodeCanvas(bitmap,MAX_IMAGE_SIDE,mime,0.85);
-      return out&&out.blob.size<blob.size?{blob:out.blob,mime}:{blob,mime};
+      // Always re-encode, even a small image: this bakes the EXIF orientation into the pixels.
+      // Passing the original through left a rotated phone photo rotated for OCR (which ignores
+      // EXIF), so a real passport read as no document at all.
+      const out=await encodeCanvas(bitmap,MAX_IMAGE_SIDE,mime,0.9);
+      return out&&out.blob.size<=MAX_UPLOAD_BYTES?{blob:out.blob,mime}:{blob,mime};
     }
     let best:{blob:Blob;mime:string}={blob,mime};
     for(let i=0;i<IMAGE_ATTEMPTS.length;i++){

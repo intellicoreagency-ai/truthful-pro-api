@@ -26,6 +26,20 @@ export type TaxSnap = { registered: false } | { registered: true; trn: string; r
 export const taxSnap = (q: { total_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null }, trn = q.vat_trn): TaxSnap =>
   trn && q.vat_rate_bp !== null ? { registered: true, trn, rateBp: q.vat_rate_bp, subtotal: q.total_fils - q.vat_fils, vat: q.vat_fils } : { registered: false }
 
+/** Two bounded query round trips regardless of quote-version count. Request visibility is checked by callers. */
+export async function listQuoteVersions(env: Env, requestId: string, includeDrafts: boolean) {
+  const qs = await env.DB.prepare("SELECT q.id,q.version,q.status,q.total_fils,q.gov_fils,q.vat_fils,q.vat_rate_bp,q.vat_trn,q.issued_at,q.accepted_at,q.declined_at,q.decline_reason,q.quote_document_id,q.document_id,q.gov_pay_url,d.number,inv.number AS invoiceNumber FROM quotes q LEFT JOIN fin_documents d ON d.id=COALESCE(q.quote_document_id,q.document_id) AND d.request_id=q.request_id LEFT JOIN fin_documents inv ON inv.id=q.document_id AND inv.request_id=q.request_id WHERE q.request_id=? AND (?=1 OR q.status!='draft') ORDER BY q.version").bind(requestId, includeDrafts ? 1 : 0).all<{ id: string; version: number; status: string; total_fils: number; gov_fils: number; vat_fils: number; vat_rate_bp: number | null; vat_trn: string | null; issued_at: number | null; accepted_at: number | null; declined_at: number | null; decline_reason: string | null; quote_document_id: string | null; document_id: string | null; number: string | null; invoiceNumber: string | null; gov_pay_url: string | null }>()
+  type QuoteItem = { kind: string; description_ar: string; description_en: string; amount_fils: number }
+  const items = await env.DB.prepare("SELECT i.quote_id,i.kind,i.description_ar,i.description_en,i.amount_fils FROM quote_items i JOIN quotes q ON q.id=i.quote_id WHERE q.request_id=? AND (?=1 OR q.status!='draft') ORDER BY i.quote_id,i.position").bind(requestId, includeDrafts ? 1 : 0).all<QuoteItem & { quote_id: string }>()
+  const byQuote = new Map<string, QuoteItem[]>()
+  for (const { quote_id, ...item } of items.results) {
+    const group = byQuote.get(quote_id)
+    if (group) group.push(item)
+    else byQuote.set(quote_id, [item])
+  }
+  return qs.results.map(q => ({ ...q, items: byQuote.get(q.id) ?? [] }))
+}
+
 export const isFils = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n <= MAX_FILS
 
 /**
