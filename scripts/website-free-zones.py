@@ -27,15 +27,15 @@ T = {
    s='Pick the emirate, then the free zone. Authority fees are the published official prices (verified 29 Dec 2026) and are paid to the authority directly; our fee is fixed everywhere: AED 5,000 to issue and AED 2,500 to renew. Where no total is published, the total is confirmed by the authority\'s quote.',
    mainland='Mainland company', mainland_note='Dubai, Sharjah or Ajman mainland: authority fees depend on the activity and legal form and are confirmed by the authority\'s quote. Our fee: AED 5,000 to issue, AED 2,500 to renew.',
    em={'dubai': 'Dubai', 'sharjah': 'Sharjah', 'ajman': 'Ajman'},
-   emirate='Emirate', zone='Free zone', gov='Authority fees', visa='Visa', docs='Required documents', ours='Our fee', issue='to issue', renew='to renew',
-   total='Total from', confirm='Confirmed by the authority\'s quote', cta='Start on WhatsApp',
+   emirate='Emirate', zone='Free zone', gov='Authority fees total (paid to the authority directly)', visa='Visa', docs='Required documents', ours='Truthful fee (paid to the company account)', issue='to issue', renew='to renew',
+   total='Total', confirm='Confirmed by the authority\'s quote', cta='Start on WhatsApp',
    msg='Hello TRUTHFUL, I want to set up a company in ', src='Official source'),
  'ar': dict(d='rtl', k='بر رئيسي أو منطقة حرة', h='اختر أين تؤسس شركتك',
-   s='اختر الإمارة ثم المنطقة الحرة. رسوم الجهة هي الأسعار الرسمية المنشورة (تحقق 2026-12-29) وتدفعها للجهة مباشرة؛ أتعابنا ثابتة في كل مكان: إصدار 5,000 وتجديد 2,500 درهم. وحيث لا إجمالي منشور يُؤكد الإجمالي بعرض الجهة.',
+   s='اختر الإمارة ثم المنطقة الحرة. رسوم الجهة هي الأسعار الرسمية المنشورة (تحقق 2026-12-29) وتدفعها للجهة مباشرة؛ أتعابنا ثابتة في كل مكان: إصدار 5,000 وتجديد 2,500 درهم. نعرض فقط المناطق ذات الرسوم المنشورة.',
    mainland='شركة بر رئيسي', mainland_note='البر الرئيسي لدبي أو الشارقة أو عجمان: رسوم الجهة حسب النشاط والشكل القانوني وتُؤكد بعرض الجهة. أتعابنا: إصدار 5,000 وتجديد 2,500 درهم.',
    em={'dubai': 'دبي', 'sharjah': 'الشارقة', 'ajman': 'عجمان'},
-   emirate='الإمارة', zone='المنطقة الحرة', gov='رسوم الجهة', visa='التأشيرة', docs='المستندات المطلوبة', ours='أتعابنا', issue='إصدار', renew='تجديد',
-   total='الإجمالي من', confirm='يُؤكد بعرض الجهة', cta='ابدأ عبر واتساب',
+   emirate='الإمارة', zone='المنطقة الحرة', gov='مجموع رسوم الجهة (تدفعها للجهة مباشرة)', visa='التأشيرة', docs='المستندات المطلوبة', ours='أتعاب تروثفل (تدفعها لحساب الشركة)', issue='إصدار', renew='تجديد',
+   total='الإجمالي', confirm='يُؤكد بعرض الجهة', cta='ابدأ عبر واتساب',
    msg='مرحباً تروثفل، أرغب بتأسيس شركة في ', src='المصدر الرسمي'),
 }
 F = '-apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif'
@@ -59,24 +59,24 @@ def zone_block(z, l):
     gov = z['govAr'] if ar else z['govEn']
     visa = z['visaAr'] if ar else z['visaEn']
     docs = DOCS[z['docs']][0 if ar else 1]
-    total = ''
-    if z['issueAed']:
-        total = f"<p><b>{t['total']} AED {z['issueAed'] + 5000:,}</b> (AED {z['issueAed']:,} + 5,000)</p>"
+    total = z['issueAed'] + 5000
     href = 'https://wa.me/971585144005?text=' + urllib.parse.quote(t['msg'] + name)
     return (f'<div class="z" data-zone="{z['id']}" hidden><h3>{esc(name)}</h3>'
-            f"<p><b>{t['gov']}:</b> {esc(gov)}</p><p><b>{t['visa']}:</b> {esc(visa)}</p>"
+            f"<p><b>{t['gov']}:</b> AED {z['issueAed']:,}</p>"
+            f"<p><b>{t['ours']}:</b> AED 5,000</p>"
+            f"<p><b>{t['total']}:</b> AED {total:,}</p>"
             f"<p><b>{t['docs']}:</b> {esc(docs)}</p>"
-            f"<p><b>{t['ours']}:</b> AED 5,000 {t['issue']} · AED 2,500 {t['renew']}</p>{total}"
             f'<p><a class="src" href="{esc(z["source"])}" target="_blank" rel="noopener">{t["src"]}</a></p>'
             f'<a class="b" href="{href}" target="_blank" rel="noopener">{t["cta"]}</a></div>')
 
 def block(l):
     t = T[l]
+    zones = [z for z in ZONES if z['issueAed']]  # owner: unknown-fee zones removed, only approved priced zones
     em_opts = ''.join(f'<option value="{em}">{t["em"][em]}</option>' for em in ('dubai', 'sharjah', 'ajman'))
     zone_opts = ''.join(
         f'<option value="{z["id"]}" data-emirate="{z["emirate"]}">{esc(z["ar"] if l == "ar" else z["en"])}</option>'
-        for z in ZONES)
-    details = ''.join(zone_block(z, l) for z in ZONES)
+        for z in zones)
+    details = ''.join(zone_block(z, l) for z in zones)
     mainland = (f'<details><summary>{t["mainland"]}</summary><div class="body"><div class="z"><p>{t["mainland_note"]}</p>'
                 f'<a class="b" href="https://wa.me/971585144005?text={urllib.parse.quote(t["msg"] + t["mainland"])}" target="_blank" rel="noopener">{t["cta"]}</a></div></div></details>')
     js = ("<script id=\"free-zones-js\">(function(){var e=document.getElementById('fz-emirate'),z=document.getElementById('fz-zone');"
@@ -90,7 +90,7 @@ def block(l):
             f'<span class="k">{t["k"]}</span><h2 id="fz-h">{t["h"]}</h2><p class="s">{t["s"]}</p>'
             f'<label for="fz-emirate">{t["emirate"]}</label><select id="fz-emirate">{em_opts}</select>'
             f'<label for="fz-zone">{t["zone"]}</label><select id="fz-zone">{zone_opts}</select>'
-            f'<div class="detail">{details}</div>' + mainland + js + '</div></section>')
+            f'<div class="detail">{details}</div>' + js + '</div></section>')
 
 n = 0
 for f, l in (('company-formation-dubai.html', 'en'), ('ar/company-formation-dubai.html', 'ar')):

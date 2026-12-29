@@ -142,7 +142,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('نوع الشركة','Company type')} style={[styles.segment,{flexDirection:row}]}>
           <GlassFill radius={radius.control+4}/>
           {([['mainland',tx('بر رئيسي','Mainland')],['free-zone',tx('منطقة حرة','Free zone')]] as const).map(([v,label])=>{const on=variant.kind===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
-            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate,action.id==='renew-licence')[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
           </Pressable>})}
         </View>
@@ -150,7 +150,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('الإمارة','Emirate')} style={[styles.segment,{flexDirection:row}]}>
           <GlassFill radius={radius.control+4}/>
           {EMIRATES.map(e=>{const on=variant.emirate===e.id;return <Pressable key={e.id} accessibilityRole="radio" accessibilityState={{checked:on}}
-            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id,action.id==='renew-licence')[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{tr(e,lang)}</Txt>
           </Pressable>})}
         </View>
@@ -163,14 +163,9 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           </Pressable>
           <SelectSheet visible={zoneSheet} lang={lang} title={tx('المنطقة الحرة','Free zone')} selectedId={variant.id}
             searchPlaceholder={tx('ابحث عن منطقة حرة','Search free zones')}
-            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate).map(z=>({id:z.id,title:tr(z,lang),subtitle:(lang==='ar'?z.govAr:z.govEn)}))}]}
+            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate,action.id==='renew-licence').map(z=>({id:z.id,title:tr(z,lang),subtitle:tx('رسوم الجهة من ','Authority fees from ')+Number(action.id==='renew-licence'?z.renewAed:z.issueAed).toLocaleString('en-US')+' AED'}))}]}
             onSelect={id=>{const z=variantById(id);if(z)pickVariant(z);setZoneSheet(false)}} onClose={()=>setZoneSheet(false)}/>
         </>}
-        <Txt lang={lang} style={g.meta}>{tx('رسوم الجهة: ','Authority fees: ')+(lang==='ar'?variant.govAr:variant.govEn)}</Txt>
-        <Txt lang={lang} style={g.meta}>{tx('التأشيرة: ','Visa: ')+(lang==='ar'?variant.visaAr:variant.visaEn)}</Txt>
-        <Txt lang={lang} style={g.meta}>{action.id==='renew-licence'
-          ?tx('أتعابنا للتجديد 2,500 درهم ثابتة، ورسوم الجهة منفصلة تدفعها للجهة مباشرة.','Our renewal fee is a fixed AED 2,500; authority fees are separate and paid to the authority directly.')
-          :tx('أتعابنا للإصدار 5,000 درهم ثابتة، ورسوم الجهة منفصلة تدفعها للجهة مباشرة.','Our issuance fee is a fixed AED 5,000; authority fees are separate and paid to the authority directly.')}</Txt>
       </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
       {hasAgeRule&&<>
@@ -267,12 +262,12 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
             <GlassButton lang={lang} compact label="+" accessibilityLabel={tx('صفحة أخرى','One more page')} disabled={pages>=500} onPress={()=>setPages(Math.min(500,pages+1))}/>
           </View>}
           {gov.totals.length>1&&!variant&&<Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{tx('اختر حالتك','Choose your case')}</Txt>}
-          {variant&&<Txt lang={lang} style={g.meta}>{tr(variant,lang)+' — '+(lang==='ar'?variant.govAr:variant.govEn)}</Txt>}
+          {variant&&<Txt lang={lang} bold style={g.meta}>{tr(variant,lang)}</Txt>}
           {gov.totals.map((t,i)=>({t,i})).filter(({i})=>!variant||i===variantIndex(variant.id)).map(({t,i})=>{const ours=gov.lump?0:feeForCase(serviceId,action.id,i),n=gov.perPage?pages:1,on=priceCase===i;
             const rows:[string,number|string][]=gov.lump?[[tx('المبلغ الشامل','All-in amount'),t.aed??0]]
               :t.aed===null?[[tx('رسوم الجهة','Authority fees'),tx('يُؤكد بعرض الجهة','Confirmed by authority quote')],...(ours===undefined?[]:[[tx('أجور التخليص','Clearance fee'),ours*n] as [string,number]])]
               :ours===undefined?[[tx('الرسوم الحكومية','Government fees'),t.aed*n]]
-              :[[tx('الرسوم الحكومية','Government fees'),t.aed*n],[tx('أجور التخليص','Clearance fee'),ours*n],[tx('الإجمالي','Total'),(t.aed+ours)*n]];
+              :[[tx('مجموع رسوم الجهة — تدفعها للجهة مباشرة','Authority fees total — paid to the authority directly'),t.aed*n],[tx('أتعاب تروثفل — تدفعها لحساب الشركة','Truthful fee — paid to the company account'),ours*n],[tx('الإجمالي','Total'),(t.aed+ours)*n]];
             return <Pressable key={'t'+i} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={gov.totals.length<2} onPress={()=>setPriceCase(i)}
               style={[styles.govCase,gov.totals.length>1&&!variant&&on&&styles.govCaseOn]}>
               {gov.totals.length>1&&!variant&&<View style={[styles.govRow,{flexDirection:row,alignItems:'center'}]}>
