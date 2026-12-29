@@ -8,7 +8,7 @@ export type DocType = 'passport' | 'emirates_id' | 'trade_licence' | 'driving_li
   | 'poa' | 'bank_statement' | 'invoice' | 'photo'
   | 'employment' | 'work_permit' | 'police_clearance' | 'establishment_card' | 'academic' | 'birth' | 'marriage' | 'medical'
   | 'vehicle' | 'court' | 'customs' | 'ticket' | 'noc' | 'fine_letter' | 'mohre_form' | 'audit'
-  | 'approval' | 'resolution' | 'national_id' | 'title_deed' | 'cancellation' | 'payroll' | 'sale_agreement' | 'payment_voucher' | 'legal_translation'
+  | 'approval' | 'resolution' | 'application_form' | 'business_plan' | 'address_proof' | 'ehs_approval' | 'national_id' | 'title_deed' | 'cancellation' | 'payroll' | 'sale_agreement' | 'payment_voucher' | 'legal_translation'
 export type MatchStatus = 'match' | 'review' | 'not_checked'
 export type Verdict =
   | { status: 'match'; type: DocType }
@@ -54,6 +54,10 @@ export const SLOT_TYPES: Record<string, DocType[]> = {
   'support-cancel': ['cancellation', 'mohre_form', 'residence', 'visa'],
   payroll: ['payroll'], sale: ['sale_agreement', 'moa'], profession: ['noc', 'employment'],
   voucher: ['payment_voucher'], translation: ['legal_translation'],
+  // Free-zone set-up documents (owner, 29 Dec 2026).
+  'application-form': ['application_form'], 'business-plan': ['business_plan'], 'business-summary': ['business_plan'],
+  'feasibility-study': ['business_plan'], 'address-proof': ['address_proof', 'tenancy', 'bank_statement'],
+  'ehs-approval': ['ehs_approval', 'approval'], 'founding-resolution': ['resolution'], noc: ['noc'],
 }
 
 export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
@@ -73,6 +77,10 @@ export const TYPE_LABEL: Record<DocType, { ar: string; en: string }> = {
   cancellation: { ar: 'مستند الإلغاء أو التصفية', en: 'cancellation or liquidation document' }, payroll: { ar: 'مستند الرواتب', en: 'payroll document' },
   sale_agreement: { ar: 'عقد البيع أو التنازل', en: 'sale or transfer agreement' }, payment_voucher: { ar: 'إذن الدفع', en: 'payment voucher' },
   legal_translation: { ar: 'الترجمة القانونية', en: 'legal translation' },
+  application_form: { ar: 'نموذج طلب التأسيس', en: 'company formation application form' },
+  business_plan: { ar: 'خطة العمل أو دراسة الجدوى', en: 'business plan or feasibility study' },
+  address_proof: { ar: 'إثبات العنوان', en: 'proof of address' },
+  ehs_approval: { ar: 'موافقة البيئة والصحة والسلامة', en: 'EHS approval' },
 }
 
 /** The slot belongs to this request: it is one of the documents its service (and transaction, when known) asks for. */
@@ -195,7 +203,7 @@ export function scoreTypes(raw: string): Score {
   s.mohre_form = count(['CANCELLATION', 'الغاء', 'MOHRE', 'MINISTRY OF HUMAN RESOURCES', 'وزاره الموارد', 'EMPLOYEE', 'FORM', 'نموذج', 'طلب'])
   s.audit = count(['AUDITOR', 'AUDIT', 'تقرير مدقق', 'مدقق الحسابات', 'تدقيق', 'FINANCIAL STATEMENTS', 'OPINION', 'BALANCE SHEET', 'قائمه المركز المالي', 'INDEPENDENT'])
   s.approval = count(['INITIAL APPROVAL', 'موافقه مبدئيه', 'الموافقه المبدئيه', 'APPROVAL LETTER', 'خطاب موافقه', 'موافقه الجهه', 'EXTERNAL APPROVAL', 'APPROVED ACTIVITY', 'موافقه على النشاط', 'NO OBJECTION', 'عدم ممانعه', 'APPROVAL', 'موافقه'])
-  s.resolution = count(['SHAREHOLDERS RESOLUTION', 'BOARD RESOLUTION', 'قرار الشركاء', 'قرار مجلس الاداره', 'MINUTES OF MEETING', 'محضر اجتماع', 'RESOLVED', 'قرر الشركاء', 'AUTHORIZED BODY', 'الجهه المخوله', 'RESOLUTION', 'قرار'])
+  s.resolution = count(['SHAREHOLDERS RESOLUTION', 'BOARD RESOLUTION', 'FOUNDING RESOLUTION', 'قرار التاسيس', 'قرار الشركاء', 'قرار مجلس الاداره', 'MINUTES OF MEETING', 'محضر اجتماع', 'RESOLVED', 'قرر الشركاء', 'AUTHORIZED BODY', 'الجهه المخوله', 'RESOLUTION', 'قرار'])
   s.national_id = count(['NATIONAL IDENTITY', 'NATIONAL ID', 'الهويه الوطنيه', 'بطاقه وطنيه', 'الرقم الوطني', 'CNIC', 'AADHAAR', 'IDENTITY CARD', 'بطاقه هويه', 'NATIONAL NUMBER', 'رقم الهويه'])
   s.title_deed = count(['TITLE DEED', 'سند ملكيه', 'سند الملكيه', 'OWNERSHIP CERTIFICATE', 'شهاده ملكيه', 'DUBAI LAND DEPARTMENT', 'دائره الاراضي والاملاك', 'PLOT NO', 'رقم القطعه', 'PROPERTY NO', 'رقم العقار', 'FREEHOLD', 'MAKANI'])
   s.cancellation = count(['CANCELLATION CERTIFICATE', 'شهاده الغاء', 'الغاء الرخصه', 'LICENCE CANCELLATION', 'LICENSE CANCELLATION', 'LIQUIDATION', 'تصفيه', 'مصفي', 'LIQUIDATOR', 'CANCELLED', 'ملغي', 'الغاء', 'CANCELLATION'])
@@ -209,6 +217,14 @@ export function scoreTypes(raw: string): Score {
   if (has('SHAREHOLDERS RESOLUTION') || has('قرار الشركاء')) s.resolution += 2
   if (has('LEGAL TRANSLATION') || has('ترجمه قانونيه')) s.legal_translation += 2
   if (has('TITLE DEED') || has('سند ملكيه')) s.title_deed += 2
+  s.application_form = count(['APPLICATION FORM', 'نموذج طلب', 'COMPANY FORMATION', 'تاسيس شركه', 'تاسيس الشركه', 'TRADE NAME', 'الاسم التجاري', 'APPLICANT', 'مقدم الطلب', 'SHAREHOLDER', 'الشريك', 'BUSINESS ACTIVITY', 'النشاط التجاري', 'FREE ZONE', 'المنطقه الحره'])
+  s.business_plan = count(['BUSINESS PLAN', 'خطه عمل', 'خطه العمل', 'EXECUTIVE SUMMARY', 'ملخص تنفيذي', 'FEASIBILITY', 'دراسه جدوي', 'BUSINESS SUMMARY', 'ملخص النشاط', 'MARKET', 'السوق', 'REVENUE', 'الايرادات', 'PROJECT', 'المشروع', 'INVESTMENT', 'الاستثمار'])
+  s.address_proof = count(['PROOF OF ADDRESS', 'اثبات عنوان', 'اثبات العنوان', 'UTILITY BILL', 'فاتوره كهرباء', 'فاتوره ماء', 'DEWA', 'SEWA', 'FEWA', 'ADDRESS', 'العنوان', 'RESIDENTIAL ADDRESS', 'عنوان السكن'])
+  s.ehs_approval = count(['EHS', 'ENVIRONMENT HEALTH', 'البيئه والصحه والسلامه', 'HEALTH AND SAFETY', 'الصحه والسلامه', 'APPROVAL', 'موافقه', 'JAFZA', 'جبل علي'])
+  if (has('APPLICATION FORM') || has('نموذج طلب')) s.application_form += 2
+  if (has('BUSINESS PLAN') || has('خطه عمل') || has('FEASIBILITY') || has('دراسه جدوي')) s.business_plan += 2
+  if (has('PROOF OF ADDRESS') || has('اثبات عنوان')) s.address_proof += 2
+  if (has('EHS') || has('البيئه والصحه والسلامه')) s.ehs_approval += 2
   s.photo = 0
   return s
 }

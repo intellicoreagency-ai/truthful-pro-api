@@ -13,6 +13,7 @@ export const SERVICE_PRICES:Record<string,number>={
   'rta-companies:register-vehicle':1500, // RTA: معاملة أو تصريح جديد
   'rta-companies:renew-vehicle':1500, // RTA: تجديد تصريح أو معاملة
   'rta-companies:manage-fleet':2500, // RTA: خدمات مركبات أو شركات
+  'company-formation:form-company':5000, // تأسيس شركة: بر رئيسي أو منطقة حرة، كل الإمارات (29 Dec 2026)
   'company-formation:issue-licence':5000, // إصدار رخصة جديدة (المناطق الحرة / SEDD)
   'trade-licenses:renew-licence':2500, // تجديد رخصة (المناطق الحرة / SEDD)
   'trade-licenses:amend-licence':1500, // DED: تعديل رخصة
@@ -69,9 +70,11 @@ export const feeForCase=(serviceId:string,actionId:string,i:number):number|undef
   const g=govFeesFor(serviceId,actionId);
   if(g&&!g.totals[i])return undefined;
   if(g?.lump)return 0;
+  // A fixed fee wins even when the authority total is unpublished (aed null, e.g. a free zone confirmed by
+  // the authority's quote): billing our AED 5,000/2,500 must not fall away with the missing government figure.
   const fixed=priceFor(serviceId,actionId);
   if(fixed!==undefined)return fixed;
   if(!g)return undefined;
-  const t=g.totals[i];if(!t)return undefined;
+  const t=g.totals[i];if(!t||t.aed===null)return g.fees?.[i];
   return g.fees?.[i]??rateFee(t.aed);
 };

@@ -108,8 +108,8 @@ export const SERVICES: Service[] = [
     "business": true,
     "ar": "تأسيس الشركات",
     "en": "Company Formation",
-    "descAr": "تأسيس شركة جديدة في دبي وإصدار رخصتها الأولى",
-    "descEn": "Set up a new company in Dubai and issue its first licence",
+    "descAr": "تأسيس شركة جديدة بر رئيسي أو منطقة حرة في دبي والشارقة وعجمان وإصدار رخصتها الأولى",
+    "descEn": "Set up a new mainland or free-zone company in Dubai, Sharjah or Ajman and issue its first licence",
     "slug": "company-formation"
   },
   {
@@ -117,8 +117,8 @@ export const SERVICES: Service[] = [
     "business": true,
     "ar": "الرخص التجارية",
     "en": "Trade Licences",
-    "descAr": "تجديد وتعديل وإلغاء رخص الشركات القائمة في دبي",
-    "descEn": "Renew, amend or cancel a licence for an existing Dubai business",
+    "descAr": "تجديد وتعديل وإلغاء رخص الشركات القائمة بر رئيسي ومناطق حرة في دبي والشارقة وعجمان",
+    "descEn": "Renew, amend or cancel a mainland or free-zone licence in Dubai, Sharjah or Ajman",
     "slug": "trade-licenses"
   },
   {

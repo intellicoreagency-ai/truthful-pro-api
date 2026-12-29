@@ -23,7 +23,7 @@ export function openDocument(setPreview: (p: { url: string; mime: string; name: 
   return api.docBlob(doc.id).then((b) => setPreview({ url: URL.createObjectURL(new Blob([b], { type: 'text/html' })), mime: 'text/html', name: doc.number }))
 }
 
-type Pricing = { fee: number | null; ours: (number | null)[]; quoteOnly?: { fromAed: number; awardedRate: number }; gov: { title: { ar: string; en: string }; note: { ar: string; en: string }; lines: { ar: string; en: string; aed: string }[]; totals: { ar: string; en: string; aed: number }[]; lump?: true } | null }
+type Pricing = { fee: number | null; ours: (number | null)[]; quoteOnly?: { fromAed: number; awardedRate: number }; gov: { title: { ar: string; en: string }; note: { ar: string; en: string }; lines: { ar: string; en: string; aed: string }[]; totals: { ar: string; en: string; aed: number | null }[]; lump?: true } | null }
 const PRICING = PRICING_JSON as Record<string, Pricing>
 
 export function FinanceCard({ requestId, role, setPreview, priceKey }: { requestId: string; role: Role; setPreview: (p: { url: string; mime: string; name: string }) => void; priceKey?: string }) {
@@ -251,8 +251,8 @@ function PriceGuide({ p, add }: { p?: Pricing; add: (l: { kind: QuoteLine['kind'
         <button className="btn sm" onClick={() => add({ kind: 'service_fee', ar: 'أتعاب الشركة', en: 'Company fee', amount: String(p.fee) })}>{t('addAsLine')}</button></div>}
       {p.gov && (!p.gov.lump || p.fee === null) && <>
         <div className="small muted">{p.gov.title[lang]}</div>
-        {p.gov.totals.map((x, i) => { const ours = p.fee === null ? p.ours[i] ?? null : null; return <div key={i} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}><span>{x[lang]}: <b dir="ltr">AED {x.aed.toLocaleString('en-US')}</b>{ours != null && <> · {t('ourEstimatedFee')}: <b dir="ltr">AED {ours.toLocaleString('en-US')}</b></>}</span>
-          {!p.gov!.lump && <span className="row" style={{ gap: 6 }}><button className="btn sm" onClick={() => add({ kind: 'government_fee', ar: `${p.gov!.title.ar} — ${x.ar}`.slice(0, 200), en: `${p.gov!.title.en} — ${x.en}`.slice(0, 200), amount: String(x.aed) })}>{t('addAsLine')}</button>
+        {p.gov.totals.map((x, i) => { const ours = p.fee === null ? p.ours[i] ?? null : null; return <div key={i} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}><span>{x[lang]}: {x.aed===null?<b>{lang==='ar'?'يُؤكد بعرض الجهة':'Confirmed by authority quote'}</b>:<b dir="ltr">AED {x.aed.toLocaleString('en-US')}</b>}{ours != null && <> · {t('ourEstimatedFee')}: <b dir="ltr">AED {ours.toLocaleString('en-US')}</b></>}</span>
+          {!p.gov!.lump && <span className="row" style={{ gap: 6 }}>{x.aed!==null&&<button className="btn sm" onClick={() => add({ kind: 'government_fee', ar: `${p.gov!.title.ar} — ${x.ar}`.slice(0, 200), en: `${p.gov!.title.en} — ${x.en}`.slice(0, 200), amount: String(x.aed) })}>{t('addAsLine')}</button>}
           {ours != null && <button className="btn sm" onClick={() => add({ kind: 'service_fee', ar: 'أتعاب الشركة', en: 'Company fee', amount: String(ours) })}>{t('addOurFee')}</button>}</span>}</div> })}
         <div className="small muted">{p.gov.note[lang]}</div>
       </>}

@@ -21,7 +21,7 @@ type Props={lang:Lang;serviceId:string;actionId:string};
 export function TransactionPrices({lang,serviceId,actionId}:Props){
   const t=pick(COPY,lang),currency=useCurrency();
   const gov=govFeesFor(serviceId,actionId);
-  const outside=gov?.totals.map(total=>total.aed)??[];
+  const outside=gov?.totals.flatMap(total=>total.aed===null?[]:[total.aed])??[]; // unpublished totals are confirmed by the authority's quote, never shown as a figure
   const format=(amounts:number[],suffix='')=>{
     if(!amounts.length)return t.quote;
     const low=Math.min(...amounts),high=Math.max(...amounts);
@@ -37,7 +37,7 @@ export function TransactionPrices({lang,serviceId,actionId}:Props){
     {label:t.service,value:t.included},
     {label:t.total,value:format(outside)},
   ]:[
-    {label:t.government,value:format(outside,per)},
+    {label:t.government,value:outside.length&&gov!.totals.some(x=>x.aed===null)?format(outside,per)+' +':format(outside,per)},
     {label:t.service,value:quoteOnly?ltr(t.from+' '+estimateText(quoteOnly.fromAed,currency)+' + '+Math.round(quoteOnly.awardedRate*100)+'%'):format(fees,per)},
   ];
   return <View style={s.prices}>

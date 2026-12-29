@@ -108,10 +108,10 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
 
 'company-formation':{
  sourcePages:[22],about:bi(
-  'مسار تأسيس شركة جديدة في البر الرئيسي لدبي، من اختيار النشاط والشكل القانوني إلى إصدار الرخصة الأولى.',
-  'Set up a new Dubai mainland business, from choosing the activity and legal form to issuing its first licence.'
+  'مسار تأسيس شركة جديدة بر رئيسي أو في منطقة حرة بدبي أو الشارقة أو عجمان، من اختيار النشاط والشكل القانوني إلى إصدار الرخصة الأولى.',
+  'Set up a new mainland or free-zone company in Dubai, Sharjah or Ajman, from choosing the activity and legal form to issuing its first licence.'
  ),documents:[{"id": "trade-name-1", "ar": "1. الاسم التجاري المقترح (الأولوية الأولى)", "en": "1. Proposed trade name (first preference)", "field": "text"},{"id": "trade-name-2", "ar": "2. الاسم التجاري المقترح", "en": "2. Proposed trade name", "field": "text"},{"id": "trade-name-3", "ar": "3. الاسم التجاري المقترح", "en": "3. Proposed trade name", "field": "text"},doc('partners','جوازات الشركاء','Partners’ Passport Copies'),doc('id','الهويات الإماراتية إن وجدت','Emirates IDs, if any',true),doc('approval','الموافقة الأولية إذا طُلبت','Initial Approval, if required',true),doc('moa','عقد التأسيس عند انطباقه','MOA, where applicable',true)],
- notes:[bi("يرجى إدخال ثلاثة أسماء تجارية مقترحة حسب الأولوية. حجز الاسم يخضع لتوافره وموافقة دائرة الاقتصاد والسياحة بدبي.","Enter three proposed trade names in order of preference. Reservation is subject to availability and approval by Dubai Department of Economy and Tourism."),draftNote],contentStatus:'reference'
+ notes:[bi("يرجى إدخال ثلاثة أسماء تجارية مقترحة حسب الأولوية. حجز الاسم يخضع لتوافره وموافقة الجهة المختصة بالإمارة أو المنطقة الحرة المختارة.","Enter three proposed trade names in order of preference. Reservation is subject to availability and approval by the competent authority of the chosen emirate or free zone."),draftNote],contentStatus:'reference'
 },
 'legal-translation-companies':{
  sourcePages:[14],documents:[doc('source','المستند المطلوب ترجمته','Document to Translate'),doc('identity','مستند إثبات الهوية عند الحاجة','ID, if requested',true),{...doc('language','اللغة المطلوبة','Target Language'),field:'text'}],
@@ -149,8 +149,8 @@ const definitions:Record<string,Partial<Omit<ServiceStructure,'actions'>>>={
  notes:[draftNote],contentStatus:'reference'
 },
 'trade-licenses':{
- about:bi('معاملات الرخص التجارية للشركات القائمة في البر الرئيسي لدبي، بما فيها التجديد وتعديلات بيانات الشركة وعقد التأسيس والإلغاء.',
-  'Licence services for existing Dubai mainland businesses, including renewal, company and MOA amendments, and cancellation.'),
+ about:bi('معاملات الرخص التجارية للشركات القائمة بر رئيسي ومناطق حرة في دبي والشارقة وعجمان، بما فيها التجديد وتعديلات بيانات الشركة وعقد التأسيس والإلغاء.',
+  'Licence services for existing mainland and free-zone businesses in Dubai, Sharjah and Ajman, including renewal, company and MOA amendments, and cancellation.'),
  documents:[
   doc('id','هوية المالك أو المفوض','Owner or Authorized Signatory ID'),
   doc('licence','نسخة الرخصة الحالية','Current Trade Licence Copy'),
