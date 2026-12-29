@@ -75,12 +75,13 @@ def prompt(n, q, title, text):
     art = card(card(d(q, 11, '#222222') + d('● ←', 11, '#1f1b1a', 800, a='left'), '#ffffff', '10px', 14, 'border:1px solid #dcebf3;'), '#e3f5fb', '16px 10px', 6)
     return row(cols((('46%', art), ('54%', d(f'{n}. {title}', 16, '#111111', 800) + d(text, 13, '#333333'))), 'middle'), pad='0 19px 16px')
 def copilot(name, subject, hero, intro, over, strong, items):
-    tiles = cols((('28%', shot('home', 'border:6px solid #7fc8f8;')), ('44%', d(hero, 23, '#111111', 800, a='center')), ('28%', shot('request', 'border:6px solid #a5e075;'))), 'middle')
+    pic = f'<div style="max-width:240px;margin:0 auto;">{shot("home")}</div>'
+    top = d(hero, 27, '#111111', 800, a='center', pad='0 0 10px') + d(intro, 15, '#222222', a='center', pad='0 0 20px') + pic
     cta = center(btn(CTA, url(name), '#27211f', r=3))
-    add(name, subject, row(logo(44), pad='18px 24px') + row(tiles + d(intro, 14, '#222222', a='center', pad='16px 5px 0'), '#eef9fd', '24px 19px')
+    add(name, subject, row(logo(44), pad='18px 24px') + row(top, '#eef9fd', '28px 24px')
         + row(cta, pad='20px 24px') + row(d(over, 27, '#111111', a='center') + d(strong, 24, '#111111', 700, a='center'), pad='0 24px 20px')
         + ''.join(prompt(i, *x) for i, x in enumerate(items, 1)) + row(cta + walink(), pad='8px 24px 24px'))
-copilot('02-copilot', 'مراجعة المستندات قبل التقديم', 'مراجعة<br>المستندات<br>قبل التقديم',
+copilot('02-copilot', 'مراجعة المستندات قبل التقديم', 'مراجعة المستندات<br>قبل التقديم',
     'نراجع الوثائق المطلوبة وفق نوع الخدمة ونوضح النواقص قبل تقديم الطلب، لتقليل إعادة العمل.', 'ثلاث نقاط أساسية', 'تحققوا منها قبل بدء المعاملة.',
     (('هل بيانات الهوية والجواز متطابقة؟', 'الاسم', 'قد يؤدي اختلاف البيانات إلى طلب تصحيح أو استكمال.'),
      ('هل صلاحية الجواز كافية للخدمة؟', 'الصلاحية', 'نتحقق من الصلاحية المطلوبة بحسب المعاملة.'),
