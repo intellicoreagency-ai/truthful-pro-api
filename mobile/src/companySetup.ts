@@ -61,7 +61,8 @@ export const COMPANY_VARIANTS:CompanyVariant[]=[
 ];
 export const variantById=(id:string|undefined)=>COMPANY_VARIANTS.find(v=>v.id===id);
 export const variantIndex=(id:string)=>COMPANY_VARIANTS.findIndex(v=>v.id===id);
-export const zonesFor=(emirate:Emirate)=>COMPANY_VARIANTS.filter(v=>v.kind==='free-zone'&&v.emirate===emirate);
+/** Owner 29 Dec 2026: only zones with a known published authority fee are offered; unknown-fee zones are removed from the picker (data rows stay for pricing-case indices of existing requests). */
+export const zonesFor=(emirate:Emirate,renewal=false)=>COMPANY_VARIANTS.filter(v=>v.kind==='free-zone'&&v.emirate===emirate&&(renewal?v.renewAed!==null:v.issueAed!==null));
 /** The three transactions that ask mainland-or-free-zone, then emirate, then zone. */
 export const isCompanySetup=(serviceId:string,actionId:string)=>
   (serviceId==='company-formation'&&(actionId==='form-company'||actionId==='issue-licence'))||

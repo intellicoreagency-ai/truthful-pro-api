@@ -6,6 +6,7 @@ import {authCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {biometricReady,biometricSignIn,biometricSupported,enableBiometric} from './biometric';
 import {SocialButtons} from './SocialButtons';
+import {saveWebCredential} from './credential';
 import {socialSignIn,type SocialProvider} from './social';
 import {AuthScaffold,ConsentRow,PrimaryButton,RoundedField,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
@@ -42,7 +43,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     const e:typeof errors={};
     if(name.trim().length<2)e.name=t.e_name;
     if(!email.trim())e.email=t.e_email_req;else if(!isEmail(email))e.email=t.e_email;
-    if(!strong(pw))e.password=t.e_weak;
+    if((!social||pw)&&!strong(pw))e.password=t.e_weak; // complete (Google/WhatsApp): password optional, validated only if typed
     setErrors(e);return Object.keys(e).length===0;
   };
   const create=async()=>{
@@ -54,7 +55,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
         const same=email.trim().toLowerCase()===socialProfile().email.toLowerCase();
         if(!same)await setServerEmail(email.trim());
         await setServerName(name.trim());
-        await setPassword(pw); // Google/Apple accounts get a real password too, so email+password sign-in works next day without re-registering
+        if(pw)await setPassword(pw); // optional: only if they want email+password sign-in too; Google/WhatsApp alone is enough
       }else await registerEmail(name,email,pw,lang);
     }catch(e){
       setSaving(false);
@@ -64,6 +65,7 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
     }
     try{await Promise.all([recordConsent('terms',LEGAL_VERSION,true),recordConsent('privacy',PRIVACY_VERSION,true),recordConsent('document_processing',LEGAL_VERSION,true)]);}
     catch(e){setSaving(false);setSaveError(net(e)?t.e_net:t.e_save);return;}
+    if(pw)void saveWebCredential(email,pw,name); // browser "save password?" + autofill next time (web)
     if(bioOn)await enableBiometric(t.bioPrompt,t.bioCancel).catch(()=>false);
     setSaving(false);onSignedIn();
   };
@@ -81,9 +83,9 @@ export function RegisterScreen({lang,onLanguage,logo,inputFont,mode,onSignedIn,o
       <RoundedField lang={lang} Text={T} inputFont={inputFont} label={t.name} icon="user" value={name} onChangeText={v=>{setName(v);clear('name');}}
         placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80} returnKeyType="next" error={errors.name}/>
       <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clear('email');}} ltr editable={!social||!email.trim()||email.trim().toLowerCase()!==socialProfile().email.toLowerCase()}
-        placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" autoComplete="email" maxLength={120}
+        placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="username" maxLength={120} returnKeyType="next"
         error={errors.email}/>
-      {<PasswordField lang={lang} Text={T} label={t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew/>}
+      {<PasswordField lang={lang} Text={T} label={social?t.pwOptional:t.password} value={pw} onChangeText={v=>{setPw(v);clear('password');}} error={errors.password} isNew onSubmitEditing={()=>void create()}/>}
       {bioCan?<ConsentRow lang={lang} Text={T} checked={bioOn} onToggle={()=>setBioOn(v=>!v)} label={t.bioCheck}><View style={{flexDirection:ar?'row-reverse':'row',alignItems:'center',gap:space.sm}}><Icon name="fingerprint" size={30} color={authGlass.link}/><View style={{flex:1,gap:2}}><T lang={lang} style={s.consentText}>{t.bioCheck}</T><T lang={lang} style={s.hint}>{t.bioHint}</T></View></View></ConsentRow>:null}
       {saveError?<T lang={lang} style={s.error}>{saveError}</T>:null}
       <PrimaryButton lang={lang} Text={T} label={social?t.continue:t.createAccount} onPress={()=>void create()} busy={saving}/>

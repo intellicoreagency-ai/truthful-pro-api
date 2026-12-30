@@ -4,12 +4,14 @@ import {ApiError,biometricArmed,passwordLogin,resetConfirm,resetRequest} from '.
 import {useWaVerification} from './useWaVerification';
 import {toE164} from './phone';
 import {SocialButtons} from './SocialButtons';
+import {saveWebCredential} from './credential';
 import {socialSignIn} from './social';
 import {biometricReady,biometricSignIn,biometricSupported,enableBiometric} from './biometric';
 import {authCopy,flowCopy,type Lang} from './copy';
 import {isEmail} from './phone';
 import {AuthScaffold,PrimaryButton,RoundedField,SecondaryButton,StepTransition,TextLink,type AuthText,AText} from './AuthKit';
 import {PasswordField} from './PasswordField';
+import {PhoneField} from '../ui/PhoneField';
 import {glass,authGlass,space,type} from '../theme';
 import {Icon} from '../Icons';
 import {pick,isRTL} from '../i18n';
@@ -74,7 +76,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
     if(!isEmail(email)){setErr({field:'email',key:'e_email'});return;}
     if(!password){setErr({field:'password',key:'e_password_req'});return;}
     setBusy(true);setErr(null);
-    try{await passwordLogin(email,password);setBusy(false);await offerBio();onVerified({isNewUser:false});}catch(e){fail(e);}finally{setBusy(false);}
+    try{await passwordLogin(email,password);void saveWebCredential(email,password);setBusy(false);await offerBio();onVerified({isNewUser:false});}catch(e){fail(e);}finally{setBusy(false);}
   };
   const sendCode=async()=>{
     if(!isEmail(email)){setErr({field:'email',key:'e_email'});return;}
@@ -85,7 +87,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
     if(code.length<6){setErr({field:'code',key:'e_code'});return;}
     if(!newPw){setErr({field:'password',key:'e_password_req'});return;}
     setBusy(true);setErr(null);
-    try{await resetConfirm(email,code,newPw);onVerified({isNewUser:false});}
+    try{await resetConfirm(email,code,newPw);void saveWebCredential(email,newPw);onVerified({isNewUser:false});}
     catch(e){fail(e);}finally{setBusy(false);}
   };
 
@@ -105,8 +107,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
     <StepTransition stepKey={step}>
       {step==='whatsapp'?<View style={s.form}>
           {!wa.challenge?<>
-            <RoundedField lang={lang} Text={T} label={t.phone} value={waPhone} onChangeText={v=>{setWaPhone(v);wa.setError('');}} ltr
-              placeholder={t.phonePh} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={20}/>
+            <PhoneField lang={lang} label={t.phone} variant="auth" value={waPhone} onChangeText={v=>{setWaPhone(v);wa.setError('');}}/>
             {!!wa.error&&<T lang={lang} style={[s.notice,{textAlign:isRTL(lang)?'right':'left'}]}>{wa.error}</T>}
             <PrimaryButton lang={lang} Text={T} label={t.waRegisterContinue} onPress={waStartFlow} busy={wa.busy}/>
           </>:<>
@@ -125,7 +126,7 @@ export function LoginScreen({lang,onLanguage,logo,inputFont,onVerified,onRegiste
         </View>
       :step==='password'?<View style={s.form}>
           <RoundedField lang={lang} Text={T} label={t.email} icon="mail" value={email} onChangeText={v=>{setEmail(v);clearField('email');}} ltr error={msg('email')}
-            placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="email" maxLength={120} returnKeyType="next"/>
+            placeholder={t.emailPh} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="username" maxLength={120} returnKeyType="next"/>
           <PasswordField lang={lang} Text={T} label={t.password} value={password} onChangeText={v=>{setPw(v);clearField('password');}} error={msg('password')} onSubmitEditing={()=>void signIn()}/>
           <View style={{alignItems:isRTL(lang)?'flex-start':'flex-end'}}><TextLink lang={lang} Text={T} label={t.forgot} onPress={()=>{setStep('forgot');setErr(null);}}/></View>
           {formError}

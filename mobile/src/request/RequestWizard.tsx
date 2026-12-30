@@ -28,6 +28,7 @@ import {CurrencyMenu,estimateText,priceLine,useCurrency} from '../ui/Currency';
 import {govFeesFor} from '../govFees';
 import {COMPANY_VARIANTS,EMIRATES,documentsForVariant,isCompanySetup,variantById,variantIndex,zonesFor,type CompanyVariant} from '../companySetup';
 import {SelectSheet} from '../newRequest/SelectSheet';
+import {PhoneField} from '../ui/PhoneField';
 const LEFT:Partial<Record<string,(n:number)=>string>>={ru:n=>`Осталось обязательных: ${n}.`,zh:n=>`还差 ${n} 项必填内容。`,fr:n=>`${n} élément${n>1?'s':''} obligatoire${n>1?'s':''} restant${n>1?'s':''}.`,ur:n=>`${n} لازمی چیزیں باقی ہیں۔`};
 const STEP:Partial<Record<string,string>>={en:'Step',ru:'Шаг',zh:'步骤',fr:'Étape',ur:'مرحلہ'};
 
@@ -76,7 +77,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
   const phoneOk=!!toE164(phone);
   const valid=step===1?!!name.trim()&&phoneOk&&(!hasAgeRule||age!==null):step===2?required.every(d=>d.field?!!fields[d.id]?.trim():!!files[d.id]&&!files[d.id].rejected)&&namesDistinct:step===3?accepted:true;
   /** Plain-language reason the step cannot continue yet (new). */
-  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.'):hasAgeRule&&age===null?tx('اختر تاريخ ميلاد المكفول من الرزنامة.','Choose the sponsored person’s date of birth from the calendar.'):'')
+  const missing=step===1?(!name.trim()?tx('أدخل الاسم الكامل.','Enter your full name.'):!phoneOk?tx('أدخل رقم هاتف صحيحاً مع مفتاح الدولة.','Enter a valid phone number with its country code.'):hasAgeRule&&age===null?tx('اختر تاريخ ميلاد المكفول من الرزنامة.','Choose the sponsored person’s date of birth from the calendar.'):'')
     :step===2?(!namesDistinct?tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.'):(()=>{const n=required.filter(d=>d.field?!fields[d.id]?.trim():(!files[d.id]||!!files[d.id].rejected)).length;return n?(ar?`بقي ${digit(n,lang)} من المطلوب.`:LEFT[lang]?.(n)??`${n} required item${n===1?'':'s'} left.`):''})())
     :step===3&&!accepted?tx('أكّد صحة البيانات ووافق على الشروط للمتابعة.','Confirm your details and accept the terms to continue.'):'';
 
@@ -118,8 +119,8 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
       <SectionTitle lang={lang}>{tx('بيانات مقدم الطلب','Applicant details')}</SectionTitle>
       {editing?<>
         <GlassField lang={lang} label={tx('الاسم الكامل','Full name')} value={name} onChangeText={setName} autoComplete="name"/>
-        <GlassField lang={lang} label={tx('رقم الهاتف','Phone number')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} autoComplete="tel"/>
-        {!!phone.trim()&&!phoneOk&&<Txt lang={lang} style={{...g.meta,color:colors.danger}}>{tx('أدخل رقم هاتف صحيح.','Enter a valid phone number.')}</Txt>}
+        <PhoneField lang={lang} label={tx('رقم الهاتف','Phone number')} value={phone} onChangeText={setPhone}/>
+        {!!phone.trim()&&!phoneOk&&<Txt lang={lang} style={{...g.meta,color:colors.danger}}>{tx('أدخل رقم هاتف صحيحاً مع مفتاح الدولة.','Enter a valid phone number with its country code.')}</Txt>}
       </>:<>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الاسم','Name')}</Txt><Txt lang={lang} bold style={g.valueText}>{name}</Txt></View>
         <View style={styles.reviewRow}><Txt lang={lang} style={g.meta}>{tx('الهاتف','Phone')}</Txt><Txt lang="en" bold style={{...g.valueText,textAlign:ar?'right':'left'}}>{phone}</Txt></View>
@@ -141,7 +142,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('نوع الشركة','Company type')} style={[styles.segment,{flexDirection:row}]}>
           <GlassFill radius={radius.control+4}/>
           {([['mainland',tx('بر رئيسي','Mainland')],['free-zone',tx('منطقة حرة','Free zone')]] as const).map(([v,label])=>{const on=variant.kind===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
-            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate,action.id==='renew-licence')[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
           </Pressable>})}
         </View>
@@ -149,23 +150,22 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('الإمارة','Emirate')} style={[styles.segment,{flexDirection:row}]}>
           <GlassFill radius={radius.control+4}/>
           {EMIRATES.map(e=>{const on=variant.emirate===e.id;return <Pressable key={e.id} accessibilityRole="radio" accessibilityState={{checked:on}}
-            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id,action.id==='renew-licence')[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{tr(e,lang)}</Txt>
           </Pressable>})}
         </View>
         {variant.kind==='free-zone'&&<>
           <Txt lang={lang} style={g.meta}>{tx('المنطقة الحرة','Free zone')}</Txt>
-          <GlassButton lang={lang} label={tr(variant,lang)} accessibilityLabel={tx('اختر المنطقة الحرة: ','Choose the free zone: ')+tr(variant,lang)} onPress={()=>setZoneSheet(true)}/>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('اختر المنطقة الحرة: ','Choose the free zone: ')+tr(variant,lang)} accessibilityState={{expanded:zoneSheet}}
+            onPress={()=>setZoneSheet(true)} style={[styles.dobField,{flexDirection:row}]}>
+            <Txt lang={lang} bold style={{...g.valueText,color:colors.brand}}>{tr(variant,lang)}</Txt>
+            <Txt lang="en" bold style={{color:colors.brand,fontSize:18}}>{zoneSheet?'⌃':'⌄'}</Txt>
+          </Pressable>
           <SelectSheet visible={zoneSheet} lang={lang} title={tx('المنطقة الحرة','Free zone')} selectedId={variant.id}
             searchPlaceholder={tx('ابحث عن منطقة حرة','Search free zones')}
-            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate).map(z=>({id:z.id,title:tr(z,lang),subtitle:(lang==='ar'?z.govAr:z.govEn)}))}]}
+            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate,action.id==='renew-licence').map(z=>({id:z.id,title:tr(z,lang),subtitle:tx('رسوم الجهة من ','Authority fees from ')+Number(action.id==='renew-licence'?z.renewAed:z.issueAed).toLocaleString('en-US')+' AED'}))}]}
             onSelect={id=>{const z=variantById(id);if(z)pickVariant(z);setZoneSheet(false)}} onClose={()=>setZoneSheet(false)}/>
         </>}
-        <Txt lang={lang} style={g.meta}>{tx('رسوم الجهة: ','Authority fees: ')+(lang==='ar'?variant.govAr:variant.govEn)}</Txt>
-        <Txt lang={lang} style={g.meta}>{tx('التأشيرة: ','Visa: ')+(lang==='ar'?variant.visaAr:variant.visaEn)}</Txt>
-        <Txt lang={lang} style={g.meta}>{action.id==='renew-licence'
-          ?tx('أتعابنا للتجديد 2,500 درهم ثابتة، ورسوم الجهة منفصلة تدفعها للجهة مباشرة.','Our renewal fee is a fixed AED 2,500; authority fees are separate and paid to the authority directly.')
-          :tx('أتعابنا للإصدار 5,000 درهم ثابتة، ورسوم الجهة منفصلة تدفعها للجهة مباشرة.','Our issuance fee is a fixed AED 5,000; authority fees are separate and paid to the authority directly.')}</Txt>
       </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
       {hasAgeRule&&<>
@@ -262,12 +262,12 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
             <GlassButton lang={lang} compact label="+" accessibilityLabel={tx('صفحة أخرى','One more page')} disabled={pages>=500} onPress={()=>setPages(Math.min(500,pages+1))}/>
           </View>}
           {gov.totals.length>1&&!variant&&<Txt lang={lang} bold style={{...g.meta,marginTop:space.xs}}>{tx('اختر حالتك','Choose your case')}</Txt>}
-          {variant&&<Txt lang={lang} style={g.meta}>{tr(variant,lang)+' — '+(lang==='ar'?variant.govAr:variant.govEn)}</Txt>}
+          {variant&&<Txt lang={lang} bold style={g.meta}>{tr(variant,lang)}</Txt>}
           {gov.totals.map((t,i)=>({t,i})).filter(({i})=>!variant||i===variantIndex(variant.id)).map(({t,i})=>{const ours=gov.lump?0:feeForCase(serviceId,action.id,i),n=gov.perPage?pages:1,on=priceCase===i;
             const rows:[string,number|string][]=gov.lump?[[tx('المبلغ الشامل','All-in amount'),t.aed??0]]
               :t.aed===null?[[tx('رسوم الجهة','Authority fees'),tx('يُؤكد بعرض الجهة','Confirmed by authority quote')],...(ours===undefined?[]:[[tx('أجور التخليص','Clearance fee'),ours*n] as [string,number]])]
               :ours===undefined?[[tx('الرسوم الحكومية','Government fees'),t.aed*n]]
-              :[[tx('الرسوم الحكومية','Government fees'),t.aed*n],[tx('أجور التخليص','Clearance fee'),ours*n],[tx('الإجمالي','Total'),(t.aed+ours)*n]];
+              :[[tx('مجموع رسوم الجهة — تدفعها للجهة مباشرة','Authority fees total — paid to the authority directly'),t.aed*n],[tx('أتعاب تروثفل — تدفعها لحساب الشركة','Truthful fee — paid to the company account'),ours*n],[tx('الإجمالي','Total'),(t.aed+ours)*n]];
             return <Pressable key={'t'+i} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={gov.totals.length<2} onPress={()=>setPriceCase(i)}
               style={[styles.govCase,gov.totals.length>1&&!variant&&on&&styles.govCaseOn]}>
               {gov.totals.length>1&&!variant&&<View style={[styles.govRow,{flexDirection:row,alignItems:'center'}]}>
@@ -387,7 +387,7 @@ const styles=StyleSheet.create({
   govRow:{alignItems:'center',gap:space.sm},
   feeAmount:{fontSize:type.title,color:colors.ink,textAlign:'center',marginTop:space.sm},
   step:{flex:1,alignItems:'center',gap:space.xs},
-  connector:{position:'absolute',top:14,width:'100%',height:2,backgroundColor:colors.line},
+  connector:{position:'absolute',top:14,width:'100%',height:2,backgroundColor:'#D5DCE8'},
   connectorDone:{backgroundColor:colors.orange},
   circle:{width:30,height:30,borderRadius:15,borderCurve:'continuous',borderWidth:2,borderColor:colors.line,backgroundColor:colors.white,alignItems:'center',justifyContent:'center'},
   circleOn:{backgroundColor:colors.orange,borderColor:colors.orange},

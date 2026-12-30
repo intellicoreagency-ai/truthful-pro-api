@@ -14,6 +14,7 @@ import {CATEGORIES,branchesFor,serviceForBranch,type Category} from '../catalogu
 import {structureFor,type ServiceAction} from '../serviceDetails';
 import {toE164} from '../auth/phone';
 import {SelectSheet,type SheetSection} from './SelectSheet';
+import {PhoneField} from '../ui/PhoneField';
 import {pick,tr,isRTL} from '../i18n';
 import {warmScanner} from '../api';
 import {inputFontFor} from '../ui/fonts';
@@ -32,60 +33,60 @@ type Props={
 const copy={
   ar:{title:'طلب جديد',sub:'اختر الخدمة وأكمل بياناتك لإنشاء معاملتك.',
     chooseGroup:'اختر خدمتك',main:'الخدمة الرئيسية',pickMain:'اختر الخدمة الرئيسية',service:'الخدمة الفرعية',pickService:'اختر الخدمة الفرعية',action:'نوع المعاملة',pickAction:'اختر نوع المعاملة',individuals:'خدمات الأفراد',companies:'خدمات الشركات',searchService:'ابحث عن خدمة',
-    applicant:'بيانات مقدّم الطلب',name:'الاسم الكامل',namePh:'الاسم كما في الهوية',phone:'رقم الجوال',phonePh:'+971 5X XXX XXXX',notes:'ملاحظات (اختياري)',notesPh:'أي تفاصيل تساعدنا في إنجاز معاملتك',
+    applicant:'بيانات مقدّم الطلب',name:'الاسم الكامل',namePh:'الاسم كما في الهوية',phone:'رقم الجوال',notes:'ملاحظات (اختياري)',notesPh:'أي تفاصيل تساعدنا في إنجاز معاملتك',
     docs:'المستندات المطلوبة',docsNote:'ترفع المستندات وتراجع طلبك في الخطوات التالية.',optional:'اختياري',noDocs:'لا مستندات إلزامية لهذه المعاملة.',
     next:'متابعة',create:'إنشاء الطلب',submit:'إرسال الطلب',creating:'جارٍ الإنشاء…',signIn:'سجّل الدخول لإنشاء الطلب',guestNote:'إنشاء الطلب وإرساله يحتاجان حساباً.',
-    e_name:'أدخل اسمك الكامل.',e_phone:'أدخل رقم جوال إماراتي صحيحاً.',e_service:'اختر الخدمة الرئيسية والفرعية ونوع المعاملة.',
+    e_name:'أدخل اسمك الكامل.',e_phone:'أدخل رقم هاتف صحيحاً مع مفتاح الدولة.',e_service:'اختر الخدمة الرئيسية والفرعية ونوع المعاملة.',
     e_net:'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.',e_email:'أضف بريدك الإلكتروني من «حسابي» ثم أعد المحاولة.',e_many:'محاولات كثيرة. حاول لاحقاً.',e_gen:'تعذّر إنشاء الطلب. حاول مرة أخرى.',
     saveLocal:'حفظ كمسودة على هذا الجهاز',
     doneTitle:'تم إنشاء طلبك',doneSubmitted:'أُرسل طلبك وسيراجعه فريقنا.',doneDraft:'حُفظ طلبك كمسودة على الخادم. أرفق المستندات لإرساله.',ref:'رقم الطلب',
     uploadDocs:'رفع المستندات',toDashboard:'العودة إلى طلباتي',localOnly:'حُفظ على هذا الجهاز فقط ولم يصل الخادم بعد.'},
   en:{title:'New Request',sub:'Choose the service and complete your details to create your transaction.',
     chooseGroup:'Choose your service',main:'Main service',pickMain:'Choose the main service',service:'Branch',pickService:'Choose the branch',action:'Transaction type',pickAction:'Choose a transaction type',individuals:'Individual services',companies:'Business services',searchService:'Search for a service',
-    applicant:'Applicant details',name:'Full name',namePh:'Name as on your ID',phone:'Mobile number',phonePh:'+971 5X XXX XXXX',notes:'Notes (optional)',notesPh:'Anything that helps us complete your transaction',
+    applicant:'Applicant details',name:'Full name',namePh:'Name as on your ID',phone:'Mobile number',notes:'Notes (optional)',notesPh:'Anything that helps us complete your transaction',
     docs:'Required documents',docsNote:'You upload the documents and review your request in the next steps.',optional:'optional',noDocs:'No mandatory documents for this transaction.',
     next:'Continue',create:'Create Request',submit:'Submit Request',creating:'Creating…',signIn:'Sign in to create the request',guestNote:'Creating and submitting a request needs an account.',
-    e_name:'Enter your full name.',e_phone:'Enter a valid UAE mobile number.',e_service:'Choose the main service, the branch and the transaction type.',
+    e_name:'Enter your full name.',e_phone:'Enter a valid phone number with its country code.',e_service:'Choose the main service, the branch and the transaction type.',
     e_net:'Could not reach the server. Check your internet and try again.',e_email:'Add your email in “My account” and try again.',e_many:'Too many attempts. Try again later.',e_gen:'Could not create the request. Try again.',
     saveLocal:'Save as a draft on this device',
     doneTitle:'Your request was created',doneSubmitted:'Your request was submitted and our team will review it.',doneDraft:'Your request is saved as a draft on the server. Attach the documents to submit it.',ref:'Request number',
     uploadDocs:'Upload documents',toDashboard:'Back to my requests',localOnly:'Saved on this device only; the server has not received it yet.'},
   ru:{title:'Новая заявка',sub:'Выберите услугу и заполните данные, чтобы создать заявку.',
     chooseGroup:'Выберите услугу',main:'Основная услуга',pickMain:'Выберите основную услугу',service:'Направление',pickService:'Выберите направление',action:'Тип операции',pickAction:'Выберите тип операции',individuals:'Услуги для частных лиц',companies:'Услуги для компаний',searchService:'Поиск услуги',
-    applicant:'Данные заявителя',name:'Полное имя',namePh:'Как в удостоверении личности',phone:'Мобильный номер',phonePh:'+971 5X XXX XXXX',notes:'Комментарий (необязательно)',notesPh:'Всё, что поможет нам выполнить заявку',
+    applicant:'Данные заявителя',name:'Полное имя',namePh:'Как в удостоверении личности',phone:'Мобильный номер',notes:'Комментарий (необязательно)',notesPh:'Всё, что поможет нам выполнить заявку',
     docs:'Необходимые документы',docsNote:'Документы загружаются и заявка проверяется на следующих шагах.',optional:'необязательно',noDocs:'Для этой операции обязательные документы не нужны.',
     next:'Продолжить',create:'Создать заявку',submit:'Отправить заявку',creating:'Создаём…',signIn:'Войдите, чтобы создать заявку',guestNote:'Для создания и отправки заявки нужна учётная запись.',
-    e_name:'Введите полное имя.',e_phone:'Введите действующий мобильный номер ОАЭ.',e_service:'Выберите основную услугу, направление и тип операции.',
+    e_name:'Введите полное имя.',e_phone:'Введите корректный номер телефона с кодом страны.',e_service:'Выберите основную услугу, направление и тип операции.',
     e_net:'Нет связи с сервером. Проверьте интернет и повторите попытку.',e_email:'Добавьте e-mail в «Мой профиль» и повторите попытку.',e_many:'Слишком много попыток. Повторите позже.',e_gen:'Не удалось создать заявку. Повторите попытку.',
     saveLocal:'Сохранить черновик на этом устройстве',
     doneTitle:'Заявка создана',doneSubmitted:'Заявка отправлена, наша команда её рассмотрит.',doneDraft:'Заявка сохранена как черновик на сервере. Приложите документы, чтобы отправить её.',ref:'Номер заявки',
     uploadDocs:'Загрузить документы',toDashboard:'К моим заявкам',localOnly:'Сохранено только на этом устройстве; сервер её ещё не получил.'},
   zh:{title:'新申请',sub:'选择服务并填写信息以创建您的申请。',
     chooseGroup:'选择服务',main:'主服务',pickMain:'选择主服务',service:'子服务',pickService:'选择子服务',action:'业务类型',pickAction:'选择业务类型',individuals:'个人服务',companies:'企业服务',searchService:'搜索服务',
-    applicant:'申请人信息',name:'全名',namePh:'与身份证件一致',phone:'手机号码',phonePh:'+971 5X XXX XXXX',notes:'备注（选填）',notesPh:'任何有助于我们办理的信息',
+    applicant:'申请人信息',name:'全名',namePh:'与身份证件一致',phone:'手机号码',notes:'备注（选填）',notesPh:'任何有助于我们办理的信息',
     docs:'所需文件',docsNote:'您将在后续步骤上传文件并核对申请。',optional:'选填',noDocs:'此业务无需必备文件。',
     next:'继续',create:'创建申请',submit:'提交申请',creating:'正在创建…',signIn:'登录后创建申请',guestNote:'创建和提交申请需要账户。',
-    e_name:'请输入全名。',e_phone:'请输入有效的阿联酋手机号码。',e_service:'请选择主服务、子服务和业务类型。',
+    e_name:'请输入全名。',e_phone:'请输入带国家区号的有效电话号码。',e_service:'请选择主服务、子服务和业务类型。',
     e_net:'无法连接服务器，请检查网络后重试。',e_email:'请在“我的账户”中添加电子邮箱后重试。',e_many:'尝试次数过多，请稍后再试。',e_gen:'无法创建申请，请重试。',
     saveLocal:'在本设备保存为草稿',
     doneTitle:'申请已创建',doneSubmitted:'申请已提交，我们的团队将进行审核。',doneDraft:'申请已作为草稿保存在服务器上。上传文件后即可提交。',ref:'申请编号',
     uploadDocs:'上传文件',toDashboard:'返回我的申请',localOnly:'仅保存在本设备上，服务器尚未收到。'},
   fr:{title:'Nouvelle demande',sub:'Choisissez le service et complétez vos informations pour créer votre demande.',
     chooseGroup:'Choisissez votre service',main:'Service principal',pickMain:'Choisir le service principal',service:'Rubrique',pickService:'Choisir la rubrique',action:'Type de démarche',pickAction:'Choisir un type de démarche',individuals:'Services aux particuliers',companies:'Services aux entreprises',searchService:'Rechercher un service',
-    applicant:'Informations du demandeur',name:'Nom complet',namePh:'Comme sur votre pièce d’identité',phone:'Numéro de mobile',phonePh:'+971 5X XXX XXXX',notes:'Remarques (facultatif)',notesPh:'Tout ce qui peut nous aider à traiter votre demande',
+    applicant:'Informations du demandeur',name:'Nom complet',namePh:'Comme sur votre pièce d’identité',phone:'Numéro de mobile',notes:'Remarques (facultatif)',notesPh:'Tout ce qui peut nous aider à traiter votre demande',
     docs:'Documents requis',docsNote:'Vous téléversez les documents et vérifiez votre demande aux étapes suivantes.',optional:'facultatif',noDocs:'Aucun document obligatoire pour cette démarche.',
     next:'Continuer',create:'Créer la demande',submit:'Envoyer la demande',creating:'Création…',signIn:'Connectez-vous pour créer la demande',guestNote:'Un compte est nécessaire pour créer et envoyer une demande.',
-    e_name:'Saisissez votre nom complet.',e_phone:'Saisissez un numéro de mobile émirien valide.',e_service:'Choisissez le service principal, la rubrique et le type de démarche.',
+    e_name:'Saisissez votre nom complet.',e_phone:'Saisissez un numéro de téléphone valide avec l’indicatif du pays.',e_service:'Choisissez le service principal, la rubrique et le type de démarche.',
     e_net:'Serveur injoignable. Vérifiez votre connexion et réessayez.',e_email:'Ajoutez votre e-mail dans « Mon compte » puis réessayez.',e_many:'Trop de tentatives. Réessayez plus tard.',e_gen:'Impossible de créer la demande. Réessayez.',
     saveLocal:'Enregistrer comme brouillon sur cet appareil',
     doneTitle:'Votre demande a été créée',doneSubmitted:'Votre demande a été envoyée ; notre équipe va l’examiner.',doneDraft:'Votre demande est enregistrée comme brouillon sur le serveur. Joignez les documents pour l’envoyer.',ref:'Numéro de demande',
     uploadDocs:'Téléverser les documents',toDashboard:'Retour à mes demandes',localOnly:'Enregistrée sur cet appareil uniquement ; le serveur ne l’a pas encore reçue.'},
   ur:{title:'نئی درخواست',sub:'سروس منتخب کریں اور اپنی کارروائی بنانے کے لیے تفصیلات مکمل کریں۔',
     chooseGroup:'اپنی سروس منتخب کریں',main:'بنیادی سروس',pickMain:'بنیادی سروس منتخب کریں',service:'ذیلی سروس',pickService:'ذیلی سروس منتخب کریں',action:'کارروائی کی قسم',pickAction:'کارروائی کی قسم منتخب کریں',individuals:'افراد کے لیے خدمات',companies:'کمپنیوں کے لیے خدمات',searchService:'سروس تلاش کریں',
-    applicant:'درخواست گزار کی تفصیلات',name:'پورا نام',namePh:'جیسا کہ آپ کی دستاویز میں ہے',phone:'موبائل نمبر',phonePh:'+971 5X XXX XXXX',notes:'نوٹس (اختیاری)',notesPh:'کوئی بھی معلومات جو آپ کی کارروائی مکمل کرنے میں مدد دے',
+    applicant:'درخواست گزار کی تفصیلات',name:'پورا نام',namePh:'جیسا کہ آپ کی دستاویز میں ہے',phone:'موبائل نمبر',notes:'نوٹس (اختیاری)',notesPh:'کوئی بھی معلومات جو آپ کی کارروائی مکمل کرنے میں مدد دے',
     docs:'درکار دستاویزات',docsNote:'اگلے مراحل میں آپ دستاویزات اپ لوڈ کریں گے اور درخواست کا جائزہ لیں گے۔',optional:'اختیاری',noDocs:'اس کارروائی کے لیے کوئی لازمی دستاویز درکار نہیں۔',
     next:'جاری رکھیں',create:'درخواست بنائیں',submit:'درخواست بھیجیں',creating:'بنائی جا رہی ہے…',signIn:'درخواست بنانے کے لیے سائن اِن کریں',guestNote:'درخواست بنانے اور بھیجنے کے لیے اکاؤنٹ درکار ہے۔',
-    e_name:'اپنا پورا نام درج کریں۔',e_phone:'متحدہ عرب امارات کا درست موبائل نمبر درج کریں۔',e_service:'بنیادی سروس، ذیلی سروس اور کارروائی کی قسم منتخب کریں۔',
+    e_name:'اپنا پورا نام درج کریں۔',e_phone:'ملک کے کوڈ کے ساتھ درست فون نمبر درج کریں۔',e_service:'بنیادی سروس، ذیلی سروس اور کارروائی کی قسم منتخب کریں۔',
     e_net:'سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں۔',e_email:'«میرا اکاؤنٹ» میں اپنا ای میل شامل کریں اور دوبارہ کوشش کریں۔',e_many:'بہت زیادہ کوششیں۔ بعد میں دوبارہ کوشش کریں۔',e_gen:'درخواست نہیں بن سکی۔ دوبارہ کوشش کریں۔',
     saveLocal:'اس ڈیوائس پر مسودے کے طور پر محفوظ کریں',
     doneTitle:'آپ کی درخواست بن گئی ہے',doneSubmitted:'آپ کی درخواست بھیج دی گئی ہے اور ہماری ٹیم اس کا جائزہ لے گی۔',doneDraft:'آپ کی درخواست سرور پر مسودے کے طور پر محفوظ ہے۔ بھیجنے کے لیے دستاویزات منسلک کریں۔',ref:'درخواست نمبر',
@@ -162,7 +163,7 @@ export function NewRequestScreen({lang,account,initial,onContinue,onBack}:Props)
           <Input lang={lang} value={name} onChangeText={setName} placeholder={t.namePh} autoComplete="name" textContentType="name" maxLength={80}/>
         </Field>
         <Field lang={lang} label={t.phone} last={false} error={touched?errors.phone:''}>
-          <Input lang={lang} value={phone} onChangeText={setPhone} placeholder={t.phonePh} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={16} ltr/>
+          <PhoneField lang={lang} label={t.phone} variant="form" hideLabel value={phone} onChangeText={setPhone}/>
         </Field>
         <Field lang={lang} label={t.notes} last error="">
           <Input lang={lang} value={notes} onChangeText={setNotes} placeholder={t.notesPh} multiline maxLength={500} tall/>
