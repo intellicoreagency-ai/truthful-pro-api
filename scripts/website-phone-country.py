@@ -70,7 +70,7 @@ COUNTRIES = [
  ('ST', '239', 'São Tomé and Príncipe', 'ساو تومي وبرينسيبي'),('SC', '248', 'Seychelles', 'سيشل'),('SL', '232', 'Sierra Leone', 'سيراليون'),('SK', '421', 'Slovakia', 'سلوفاكيا'),
  ('SI', '386', 'Slovenia', 'سلوفينيا'),('SB', '677', 'Solomon Islands', 'جزر سليمان'),('SS', '211', 'South Sudan', 'جنوب السودان'),('SR', '597', 'Suriname', 'سورينام'),
  ('TL', '670', 'Timor-Leste', 'تيمور - ليشتي'),('TG', '228', 'Togo', 'توغو'),('TO', '676', 'Tonga', 'تونغا'),('TT', '1868', 'Trinidad and Tobago', 'ترينيداد وتوباغو'),
- ('TV', '688', 'Tuvalu', 'توفالو'),('UY', '598', 'Uruguay', 'أورغواي'),('VU', '678', 'Vanuatu', 'فانواتو'),('VA', '3906698', 'Vatican City', 'الفاتيكان'),
+ ('TV', '688', 'Tuvalu', 'توفالو'),('UY', '598', 'Uruguay', 'أورغواي'),('VU', '678', 'Vanuatu', 'فانواتو'),('VA', '39', 'Vatican City', 'الفاتيكان'),
  ('VE', '58', 'Venezuela', 'فنزويلا'),('ZM', '260', 'Zambia', 'زامبيا'),('ZW', '263', 'Zimbabwe', 'زيمبابوي'),
 ]
 

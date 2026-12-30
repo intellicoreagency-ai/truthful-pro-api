@@ -6,6 +6,7 @@ import {COUNTRIES,DEFAULT_COUNTRY,flagOf} from '../src/auth/countries.ts';
 assert.equal(PHONE_PREFIX,'+971');assert.equal(DEFAULT_COUNTRY.iso,'AE');assert.equal(flagOf('AE'),'🇦🇪');
 assert.equal(new Set(COUNTRIES.map(c=>c.iso)).size,COUNTRIES.length,'no duplicate countries');
 for(const c of COUNTRIES)assert.ok(/^[1-9]\d{0,3}$/.test(c.dial)&&c.en&&c.ar,c.iso);
+assert.equal(COUNTRIES.find(c=>c.iso==='VA')?.dial,'39','Vatican City dials +39, like Italy');
 // UAE (default): mobiles only, whatever way the local part is typed
 for(const typed of ['0501234567','501234567','٠٥٠١٢٣٤٥٦٧','050-123-4567'])assert.equal(e164From('971',typed),'+971501234567',typed);
 for(const bad of ['','5','0401234567','05012345'])assert.equal(e164From('971',bad),null,bad);

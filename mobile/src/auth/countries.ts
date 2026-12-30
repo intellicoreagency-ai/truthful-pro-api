@@ -198,7 +198,7 @@ export const COUNTRIES:readonly Country[]=[
   C('TV','688','Tuvalu','توفالو'),
   C('UY','598','Uruguay','أورغواي'),
   C('VU','678','Vanuatu','فانواتو'),
-  C('VA','3906698','Vatican City','الفاتيكان'),
+  C('VA','39','Vatican City','الفاتيكان'),
   C('VE','58','Venezuela','فنزويلا'),
   C('ZM','260','Zambia','زامبيا'),
   C('ZW','263','Zimbabwe','زيمبابوي'),
