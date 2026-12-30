@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react';
-import {Modal,Platform,ScrollView,StyleSheet,TextInput,View} from 'react-native';
+import {Modal,Platform,ScrollView,StyleSheet,TextInput,useWindowDimensions,View} from 'react-native';
 import {Pressable} from '../Touch';
 import {BlurView} from 'expo-blur';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -24,15 +24,25 @@ export function SelectSheet({visible,lang,title,sections,selectedId,searchPlaceh
   const ar=isRTL(lang);
   const reduce=useReduceTransparency();
   const insets=useSafeAreaInsets();
+  const {height:winH}=useWindowDimensions();
   const [q,setQ]=useState('');
+  // Definite sheet height, sized to the full list and capped at 92% of the screen:
+  // a maxHeight-only sheet let the ScrollView measure short on Android, so the list
+  // looked cut off (Dubai/Sharjah/Ajman free zones, owner 30 Dec 2026). Short lists
+  // (Ajman: 2 zones) stay compact; long ones (Dubai: 22) fill the screen and scroll.
+  const itemCount=sections.reduce((n,sec)=>n+sec.items.length,0);
+  const sheetHeight=Math.min(Math.round(winH*0.92),196+sections.length*36+itemCount*80);
+  // useSafeAreaInsets reports 0 inside an Android Modal, so the sheet ran under the
+  // system navigation bar and clipped the last row; guarantee clearance above it.
+  const bottomPad=Math.max(insets.bottom,Platform.OS==='android'?56:space.lg);
   const filtered=useMemo(()=>{
     const n=q.trim().toLowerCase();
     return sections.map(s=>({...s,items:s.items.filter(i=>!n||`${i.title} ${i.subtitle??''}`.toLowerCase().includes(n))})).filter(s=>s.items.length);
   },[sections,q]);
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
     <View style={s.backdrop}>
       <Pressable accessibilityRole="button" accessibilityLabel={COMMON[lang].close} onPress={onClose} style={s.dismiss}><View/></Pressable>
-      <View style={[s.sheet,{paddingBottom:insets.bottom}]} accessibilityViewIsModal>
+      <View style={[s.sheet,{height:sheetHeight,paddingBottom:bottomPad}]} accessibilityViewIsModal>
         {/* glass material: blur + ivory sheen; gold hairline along the top edge */}
         {!reduce&&<BlurView pointerEvents="none" tint="light" intensity={70} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined} style={StyleSheet.absoluteFill}/>}
         <LinearGradient pointerEvents="none" colors={reduce?[lux.ivory,lux.ivory]:['rgba(243,245,248,0.9)','rgba(243,245,248,0.97)']} style={StyleSheet.absoluteFill}/>
@@ -47,7 +57,7 @@ export function SelectSheet({visible,lang,title,sections,selectedId,searchPlaceh
           <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={searchPlaceholder} placeholder={searchPlaceholder} placeholderTextColor={onGlass.placeholder}
             value={q} onChangeText={setQ} style={[s.searchInput,{fontFamily:inputFontFor(lang),textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'}]}/>
         </View>:null}
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.list}>
+        <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={s.list}>
           {filtered.map((sec,si)=><View key={si} style={s.section}>
             {sec.title?<Txt lang={lang} style={s.sectionTitle}>{sec.title}</Txt>:null}
             <LuxCard reduce={reduce} radius={radius.card}>
@@ -67,7 +77,8 @@ export function SelectSheet({visible,lang,title,sections,selectedId,searchPlaceh
 const s=StyleSheet.create({
   backdrop:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(10,20,48,0.38)'},
   dismiss:{flex:1},
-  sheet:{maxHeight:'82%',width:'100%',maxWidth:600,alignSelf:'center',overflow:'hidden',backgroundColor:lux.ivory,borderTopLeftRadius:30,borderTopRightRadius:30,paddingTop:space.sm,...Platform.select({web:{boxShadow:'0 -8px 30px rgba(0,0,0,0.2)'} as object,default:{elevation:16}})},
+  sheet:{width:'100%',maxWidth:600,alignSelf:'center',overflow:'hidden',backgroundColor:lux.ivory,borderTopLeftRadius:30,borderTopRightRadius:30,paddingTop:space.sm,...Platform.select({web:{boxShadow:'0 -8px 30px rgba(0,0,0,0.2)'} as object,default:{elevation:16}})},
+  scroll:{flex:1,minHeight:0},
   topLine:{position:'absolute',top:0,left:0,right:0,height:1.5},
   grabber:{alignSelf:'center',width:40,height:5,borderRadius:3,borderCurve:'continuous',backgroundColor:'rgba(184,137,63,0.55)',marginBottom:space.sm},
   head:{alignItems:'center',justifyContent:'space-between',paddingHorizontal:space.lg,paddingBottom:space.sm},
@@ -75,7 +86,7 @@ const s=StyleSheet.create({
   close:{width:layout.minTouch,height:layout.minTouch,borderRadius:layout.minTouch/2,borderCurve:'continuous',backgroundColor:'rgba(255,255,255,0.9)',borderWidth:1,borderColor:'rgba(217,188,126,0.55)',alignItems:'center',justifyContent:'center',overflow:'hidden'},
   search:{marginHorizontal:space.lg,marginBottom:space.sm,minHeight:48,alignItems:'center',gap:space.sm,paddingHorizontal:space.md,borderRadius:16,borderCurve:'continuous',backgroundColor:'rgba(255,255,255,0.7)',borderWidth:1,borderColor:'rgba(217,188,126,0.55)'},
   searchInput:{flex:1,minWidth:0,minHeight:layout.minTouch-4,fontSize:type.callout,color:colors.ink},
-  list:{paddingHorizontal:space.lg,paddingBottom:space.xxl*1.5,gap:space.lg},
+  list:{paddingHorizontal:space.lg,paddingBottom:space.lg,gap:space.lg},
   section:{gap:space.sm},sectionTitle:{fontSize:type.subhead,fontWeight:'700',color:colors.brand,paddingHorizontal:space.xs},
   row:{alignItems:'center',gap:space.md,minHeight:layout.minTouch+8,paddingHorizontal:space.lg,paddingVertical:space.sm},
   rowLine:{borderBottomWidth:1,borderColor:'rgba(217,188,126,0.28)'},
