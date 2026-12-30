@@ -77,7 +77,7 @@ export function PhoneField({lang,label,value,onChangeText,variant='glass',hideLa
   return <View style={hideLabel?undefined:s.wrap}>
     {!hideLabel&&<Txt lang={lang} style={auth?s.authLabel:s.glassLabel}>{label}</Txt>}
     {/* Owner rule: the whole phone row is English-direction, one connected place, even in Arabic:
-        flag beside +code and digits in one LTR line with the Latin (Manrope) digit font, never split
+        flag beside +code and digits in one LTR line with the Latin (Cairo) digit font, never split
         right/left and never in the Arabic/Urdu face, because the number is written in English. */}
     <View style={[s.field,s[variant],auth&&focused&&s.authFocus,!!error&&(auth?s.authError:s.lightError)]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${COPY[lang].choose}: ${name} +${country.dial}`}
@@ -118,7 +118,7 @@ const s=StyleSheet.create({
   lightError:{borderColor:onGlass.error},
   picker:{flexDirection:'row',direction:'ltr',alignItems:'center',gap:4,minHeight:layout.minTouch,paddingHorizontal:0,borderRadius:radius.control} as object,
   flag:{fontSize:20,lineHeight:26},
-  dial:{fontSize:type.body,fontWeight:'600',fontFamily:'ManropeSemiBold',writingDirection:'ltr'} as object,
+  dial:{fontSize:type.body,fontWeight:'600',fontFamily:'ArabicSemiBold',writingDirection:'ltr'} as object,
   chevron:{fontSize:16,lineHeight:20,marginTop:-6},
   input:{flex:1,minWidth:0,minHeight:layout.minTouch,fontSize:type.callout,lineHeight:type.callout*1.45,paddingVertical:space.xs,textAlign:'left',writingDirection:'ltr',
     ...(Platform.OS==='web'?{outlineStyle:'none',outlineWidth:0}:{})} as object,

@@ -15,10 +15,10 @@ import {ScrollView} from './navigation/TabBarLayout';
 import {colors,layout,radius,space,type} from './theme';
 import {chooseAccountPhoto,type AccountData} from './accountStorage';
 import {LANGS,LANG_INFO,pick,isRTL} from './i18n';
-import {apiEnabled,listAccountDocuments} from './api';
+import {apiEnabled,deleteRemoteFile,listAccountDocuments,listVault,uploadVault} from './api';
 import {WaLink} from './WaLink';
 import {PhoneField} from './ui/PhoneField';
-import {previewFile} from './clientStorage';
+import {attachClientDocument,getBytes,previewFile} from './clientStorage';
 import type {ClientFile,RequestAlert} from './clientModel';
 import type {SyncStatus} from './dashboard/DashboardScreen';
 
@@ -349,6 +349,15 @@ const accountDocCopy={
   ur:{loading:'دستاویزات لوڈ ہو رہی ہیں…',error:'دستاویزات لوڈ نہیں ہو سکیں۔',retry:'دوبارہ کوشش کریں',open:'دستاویز کھولیں',openError:'دستاویز نہیں کھل سکی۔ دوبارہ کوشش کریں۔'},
 };
 
+const vaultCopy:Record<Language,{add:string;hint:string;signIn:string;remove:string;confirm:string;failed:string}>={
+  ar:{add:'رفع مستند',hint:'PDF أو JPG أو PNG • حتى ٥ ميغابايت. يُحفظ مشفّراً في حسابك.',signIn:'سجّل الدخول لحفظ مستنداتك في حسابك.',remove:'حذف',confirm:'اضغط مرة ثانية للحذف',failed:'تعذر تنفيذ العملية. حاول مرة أخرى.'},
+  en:{add:'Upload a document',hint:'PDF, JPG or PNG • up to 5 MB. Stored encrypted in your account.',signIn:'Sign in to keep documents in your account.',remove:'Delete',confirm:'Tap again to delete',failed:'That did not work. Try again.'},
+  ru:{add:'Загрузить документ',hint:'PDF, JPG или PNG • до 5 МБ. Хранится в зашифрованном виде.',signIn:'Войдите, чтобы сохранять документы.',remove:'Удалить',confirm:'Нажмите ещё раз для удаления',failed:'Не получилось. Повторите попытку.'},
+  zh:{add:'上传文件',hint:'PDF、JPG 或 PNG • 最大 5 MB。加密保存在您的账户中。',signIn:'登录后即可保存文件。',remove:'删除',confirm:'再次点按以删除',failed:'操作失败，请重试。'},
+  fr:{add:'Ajouter un document',hint:'PDF, JPG ou PNG • 5 Mo maximum. Conservé chiffré dans votre compte.',signIn:'Connectez-vous pour conserver vos documents.',remove:'Supprimer',confirm:'Touchez à nouveau pour supprimer',failed:'Échec. Réessayez.'},
+  ur:{add:'دستاویز اپ لوڈ کریں',hint:'PDF، JPG یا PNG • 5 MB تک۔ اکاؤنٹ میں خفیہ محفوظ۔',signIn:'دستاویزات محفوظ کرنے کے لیے سائن ان کریں۔',remove:'حذف کریں',confirm:'حذف کے لیے دوبارہ دبائیں',failed:'ناکام۔ دوبارہ کوشش کریں۔'},
+};
+
 function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props['documents'];signedIn:boolean;empty:string}){
   const t=accountDocCopy[lang],online=apiEnabled&&signedIn,row=rowFor(lang),forward:IconName=isRTL(lang)?'back':'next';
   const [files,setFiles]=useState<ClientFile[]>([]);
@@ -356,10 +365,18 @@ function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props
   const [attempt,setAttempt]=useState(0);
   const [opening,setOpening]=useState<string|null>(null);
   const [openError,setOpenError]=useState(false);
+  const v=vaultCopy[lang];
+  const [vault,setVault]=useState<ClientFile[]>([]);
+  const [busy,setBusy]=useState(false),[vaultError,setVaultError]=useState(false),[armed,setArmed]=useState<string|null>(null);
+  const run=async(job:()=>Promise<void>)=>{if(busy)return;setBusy(true);setVaultError(false);
+    try{await job();setVault(await listVault(new AbortController().signal))}catch{setVaultError(true)}finally{setBusy(false)}};
+  const add=()=>void run(async()=>{const f=await attachClientDocument({ar:'مستند محفوظ',en:'Saved document'},lang);if(f)await uploadVault(f,await getBytes(f))});
+  const remove=(id:string)=>{if(armed!==id){setArmed(id);return}setArmed(null);void run(()=>deleteRemoteFile(id))};
   useEffect(()=>{
     if(!online){setFiles([]);setProgress('ready');return}
     const controller=new AbortController();
     setProgress('loading');
+    void listVault(controller.signal).then(value=>{if(!controller.signal.aborted)setVault(value)}).catch(()=>{if(!controller.signal.aborted)setVaultError(true)});
     void listAccountDocuments(controller.signal).then(value=>{
       if(!controller.signal.aborted){setFiles(value);setProgress('ready')}
     }).catch(()=>{if(!controller.signal.aborted)setProgress('error')});
@@ -372,6 +389,12 @@ function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props
   };
   const names=(name:string)=><><Icon name="file" size={18} color={colors.brand}/><View style={g.flex1}><Txt lang="en" style={g.valueText} numberOfLines={2}>{name}</Txt></View></>;
   return <>
+    {online?<><GlassButton lang={lang} primary icon="upload" busy={busy} label={v.add} onPress={add}/><Txt lang={lang} style={g.meta}>{v.hint}</Txt></>:<Note lang={lang}>{v.signIn}</Note>}
+    {vaultError&&<View accessibilityLiveRegion="polite"><Note lang={lang} tone="danger">{v.failed}</Note></View>}
+    {online&&vault.map(file=><View key={file.id} style={[styles.item,{flexDirection:row}]}>
+      <ScalePressable accessibilityRole="button" accessibilityLabel={`${t.open}: ${file.name}`} disabled={!!opening} onPress={()=>void openFile(file)} style={[g.flex1,styles.item,{flexDirection:row,borderBottomWidth:0}]}>{names(file.name)}</ScalePressable>
+      <GlassButton lang={lang} compact label={armed===file.id?v.confirm:v.remove} accessibilityLabel={`${v.remove}: ${file.name}`} disabled={busy} onPress={()=>remove(file.id)}/>
+    </View>)}
     {online&&files.map(file=><ScalePressable key={file.id} accessibilityRole="button" accessibilityLabel={`${t.open}: ${file.name}`}
       accessibilityState={{busy:opening===file.id,disabled:!!opening}} disabled={!!opening} onPress={()=>void openFile(file)} style={[styles.item,{flexDirection:row}]}>
       {names(file.name)}{opening===file.id?<ActivityIndicator color={colors.brand}/>:<Icon name={forward} size={16} color={colors.muted}/>}
@@ -380,7 +403,7 @@ function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props
     {progress==='loading'&&<View accessibilityLiveRegion="polite"><Note lang={lang}>{t.loading}</Note></View>}
     {progress==='error'&&<><Note lang={lang} tone="danger">{t.error}</Note><GlassButton lang={lang} label={t.retry} onPress={()=>setAttempt(a=>a+1)}/></>}
     {openError&&<View accessibilityLiveRegion="polite"><Note lang={lang} tone="danger">{t.openError}</Note></View>}
-    {progress==='ready'&&!files.length&&!local.length&&<Txt lang={lang} style={g.body}>{empty}</Txt>}
+    {progress==='ready'&&!files.length&&!local.length&&!vault.length&&<Txt lang={lang} style={g.body}>{empty}</Txt>}
   </>;
 }
 

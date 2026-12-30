@@ -668,6 +668,7 @@ authed.get('/me/export', async (c) => {
     documents: await q('SELECT d.doc_type,d.number,d.status,d.total_fils,d.created_at FROM fin_documents d JOIN requests r ON r.id=d.request_id WHERE r.user_id=?'),
     payments: await q('SELECT p.kind,p.amount_fils,p.method,p.reference,p.status,p.created_at FROM payments p JOIN requests r ON r.id=p.request_id WHERE r.user_id=?'),
     requests: await q('SELECT id,service_id,status,data,renewal_of,created_at,updated_at FROM requests WHERE user_id=? AND deleted_at IS NULL'),
+    saved_documents: await q('SELECT id,name,mime,size,created_at FROM user_documents WHERE user_id=? AND deleted_at IS NULL'),
     files: await q("SELECT id,request_id,name,mime,size,sha256,created_at FROM request_files WHERE user_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))"),
     consents: await q('SELECT type,version,accepted,created_at FROM consents WHERE user_id=?'),
     passkeys: await q('SELECT device_name,created_at,last_used_at FROM client_passkeys WHERE user_id=?'),
@@ -691,6 +692,8 @@ authed.delete('/me', async (c) => {
   }
   const files = await c.env.DB.prepare('SELECT r2_key FROM request_files WHERE user_id=? AND deleted_at IS NULL').bind(uid).all<{ r2_key: string }>()
   for (const f of files.results) await c.env.DOCS.delete(f.r2_key)
+  const saved = await c.env.DB.prepare('SELECT r2_key FROM user_documents WHERE user_id=? AND deleted_at IS NULL').bind(uid).all<{ r2_key: string }>()
+  for (const f of saved.results) await c.env.DOCS.delete(f.r2_key)
   const me = await c.env.DB.prepare('SELECT phone_hash FROM users WHERE id=?').bind(uid).first<{ phone_hash: string }>()
   const now = Date.now()
   // The privacy policy promises immediate deletion except invoices/payment records the law
@@ -698,6 +701,7 @@ authed.delete('/me', async (c) => {
   // not only the file bytes and request form data.
   await c.env.DB.batch([
     c.env.DB.prepare('UPDATE request_files SET deleted_at=?, name=?, r2_key=?, label=NULL, extracted=NULL WHERE user_id=?').bind(now, 'deleted', 'deleted', uid),
+    c.env.DB.prepare("UPDATE user_documents SET deleted_at=?, name='deleted', r2_key='deleted' WHERE user_id=?").bind(now, uid),
     c.env.DB.prepare("UPDATE requests SET deleted_at=?, data='{}', staff_data='{}', company_pay_url=NULL WHERE user_id=?").bind(now, uid),
     c.env.DB.prepare('DELETE FROM request_events WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
     c.env.DB.prepare('DELETE FROM missing_documents WHERE request_id IN (SELECT id FROM requests WHERE user_id=?)').bind(uid),
@@ -1152,10 +1156,38 @@ authed.put('/requests/:id/files', async (c) => {
   return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length, check: matchStatus, ...(matchReason ? { reason: matchReason,
     message: { ar: 'لم نتمكن من التأكد من المستند. سيراجعه فريقنا، وقد نطلب نسخة أوضح.', en: 'We could not confirm this document. Our team will review it and may ask for a clearer copy.' } } : {}) }, 201)
 })
+// Saved documents: the customer's own library. Only a file the scanner has cleared is ever stored.
+const MAX_VAULT_FILES = 30
+authed.get('/me/vault', async (c) => {
+  const rows = await c.env.DB.prepare('SELECT id,name,mime,size,created_at FROM user_documents WHERE user_id=? AND deleted_at IS NULL ORDER BY created_at DESC').bind(c.get('userId')).all()
+  return c.json({ files: rows.results })
+})
+authed.put('/me/vault', async (c) => {
+  const uid = c.get('userId')
+  if (!(await allow(c.env, `upload:${uid}`, 40, 3600))) return c.json({ error: 'too_many_requests' }, 429)
+  if (Number(c.req.header('content-length') ?? '0') > MAX_FILE_BYTES) return c.json({ error: 'too_large' }, 413)
+  const bytes = await readBodyCapped(c, MAX_FILE_BYTES)
+  if (!bytes || bytes.length === 0) return c.json({ error: 'too_large' }, 413)
+  if (uploadsBlocked(c.env)) return c.json({ error: 'scanner_unavailable' }, 503)
+  const kind = sniffFile(bytes)
+  if (!kind) return c.json({ error: 'unsupported_type' }, 415)
+  const name = safeFileName(decodeHeader(c.req.header('x-file-name')), kind.ext)
+  const count = await c.env.DB.prepare('SELECT COUNT(*) n FROM user_documents WHERE user_id=? AND deleted_at IS NULL').bind(uid).first<{ n: number }>()
+  if ((count?.n ?? 0) >= MAX_VAULT_FILES) return c.json({ error: 'too_many_files' }, 409)
+  const scan = await scanBytes(c.env, bytes)
+  if (scan.status === 'infected') { await audit(c, 'file.rejected_infected', uid); return c.json({ error: 'infected' }, 422) }
+  if (scan.status !== 'clean') return c.json({ error: 'scanner_unavailable' }, 503)
+  const fileId = newId(), key = `u/${uid}/${fileId}`
+  await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
+  await c.env.DB.prepare('INSERT INTO user_documents (id,user_id,r2_key,name,mime,size,created_at) VALUES (?,?,?,?,?,?,?)').bind(fileId, uid, key, name, kind.mime, bytes.length, Date.now()).run()
+  await audit(c, 'vault.upload', uid, { fileId })
+  return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length }, 201)
+})
 authed.get('/files/:fileId', async (c) => {
   const fid = c.req.param('fileId'), uid = c.get('userId')
   if (!isUuid(fid)) return c.json({ error: 'not_found' }, 404)
   const f = await c.env.DB.prepare("SELECT r2_key,name,mime,scan_status FROM request_files WHERE id=? AND user_id=? AND deleted_at IS NULL AND (kind='source' OR delivery_id IN (SELECT id FROM deliveries WHERE status='published'))").bind(fid, uid).first<{ r2_key: string; name: string; mime: string; scan_status: string }>()
+    ?? await c.env.DB.prepare("SELECT r2_key,name,mime,'clean' AS scan_status FROM user_documents WHERE id=? AND user_id=? AND deleted_at IS NULL").bind(fid, uid).first<{ r2_key: string; name: string; mime: string; scan_status: string }>()
   if (!f || f.scan_status === 'infected' || f.scan_status === 'error') return c.json({ error: 'not_found' }, 404)
   if (f.scan_status !== 'clean') return c.json({ error: 'scan_pending' }, 423) // same gate as staff: no verdict yet is not a clean verdict, even for the owner
   const obj = await c.env.DOCS.get(f.r2_key)
@@ -1168,7 +1200,14 @@ authed.delete('/files/:fileId', async (c) => {
   const fid = c.req.param('fileId'), uid = c.get('userId')
   if (!isUuid(fid)) return c.json({ error: 'not_found' }, 404)
   const f = await c.env.DB.prepare("SELECT r2_key FROM request_files WHERE id=? AND user_id=? AND kind='source' AND deleted_at IS NULL").bind(fid, uid).first<{ r2_key: string }>()
-  if (!f) return c.json({ error: 'not_found' }, 404)
+  if (!f) {
+    const v = await c.env.DB.prepare('SELECT r2_key FROM user_documents WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(fid, uid).first<{ r2_key: string }>()
+    if (!v) return c.json({ error: 'not_found' }, 404)
+    await c.env.DOCS.delete(v.r2_key)
+    await c.env.DB.prepare("UPDATE user_documents SET deleted_at=?, name='deleted', r2_key='deleted' WHERE id=?").bind(Date.now(), fid).run()
+    await audit(c, 'vault.delete', uid, { fileId: fid })
+    return c.json({ ok: true })
+  }
   await c.env.DOCS.delete(f.r2_key)
   await c.env.DB.prepare('UPDATE request_files SET deleted_at=?, r2_key=? WHERE id=?').bind(Date.now(), 'deleted', fid).run()
   await audit(c, 'file.delete', uid, { fileId: fid })

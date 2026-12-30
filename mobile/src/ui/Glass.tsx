@@ -118,10 +118,10 @@ export function IconButton({icon,label,onPress,disabled}:{icon:IconName;label:st
   </ScalePressable>;
 }
 
-export function GlassField({lang,label,...input}:{lang:Lang;label:string}&TextInputProps){
+export function GlassField({lang,label,hideLabel,...input}:{lang:Lang;label:string;hideLabel?:boolean}&TextInputProps){
   const ar=isRTL(lang);
   return <View style={g.field}>
-    <Txt lang={lang} style={g.fieldLabel}>{label}</Txt>
+    {!hideLabel&&<Txt lang={lang} style={g.fieldLabel}>{label}</Txt>}
     <TextInput maxFontSizeMultiplier={layout.maxFontScale} underlineColorAndroid="transparent" accessibilityLabel={label}
       placeholderTextColor={onGlass.placeholder} {...input}
       style={[g.input,{textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr',fontFamily:inputFontFor(lang)},input.multiline&&g.inputMulti]}/>
@@ -233,7 +233,7 @@ export function CheckRow({lang,label,checked,onPress,disabled}:{lang:Lang;label:
 
 const shadow=Platform.select({
   ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:10},shadowOpacity:0.1,shadowRadius:22},
-  android:{elevation:4},
+  android:{},
   default:{},
 }) as object;
 
@@ -312,9 +312,9 @@ export const g=StyleSheet.create({
   arrowTrack:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'flex-end',paddingHorizontal:5},
   goldArrow:{width:38,height:38,borderRadius:19,borderCurve:'continuous',borderWidth:1,borderColor:master.edge,alignItems:'center',justifyContent:'center'},
   secondary:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',
-    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
+    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8}},
   glass:{borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,
-    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:3},
+    shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:20,shadowOffset:{width:0,height:8}},
   buttonText:{fontSize:type.subhead,textAlign:'center',flexShrink:1},
   disabled:{opacity:0.45},
   iconButton:{width:layout.minTouch,height:layout.minTouch,borderRadius:radius.pill,borderCurve:'continuous',alignItems:'center',justifyContent:'center',

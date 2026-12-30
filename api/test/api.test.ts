@@ -3042,3 +3042,20 @@ describe('security hardening', () => {
     expect(r.status).toBe(413)
   })
 })
+
+describe('saved documents library', () => {
+  it('stores, lists, serves and deletes a customer file, hidden from other customers', async () => {
+    const a = (await login('+971521239001')).json.accessToken, b = (await login('+971521239002')).json.accessToken
+    const pdf = new TextEncoder().encode('%PDF-1.4 saved')
+    const put = await app.fetch(new Request('http://x/v1/me/vault', { method: 'PUT', headers: { authorization: `Bearer ${a}`, 'x-file-name': 'id.pdf' }, body: pdf }), env)
+    expect(put.status).toBe(201)
+    const { id } = await put.json() as { id: string }
+    const get = (t: string, path: string, method = 'GET') => app.fetch(new Request('http://x' + path, { method, headers: { authorization: `Bearer ${t}` } }), env)
+    expect((await (await get(a, '/v1/me/vault')).json() as { files: unknown[] }).files).toHaveLength(1)
+    expect(new Uint8Array(await (await get(a, `/v1/files/${id}`)).arrayBuffer())).toEqual(pdf)
+    expect((await get(b, `/v1/files/${id}`)).status).toBe(404)
+    expect((await get(b, `/v1/files/${id}`, 'DELETE')).status).toBe(404)
+    expect((await get(a, `/v1/files/${id}`, 'DELETE')).status).toBe(200)
+    expect((await get(a, `/v1/files/${id}`)).status).toBe(404)
+  })
+})

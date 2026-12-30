@@ -8,7 +8,7 @@ import type {Lang} from '../i18n';
 export type {Lang};
 /**
  * Text for redesigned screens (dark ink on light surfaces). The face per language
- * (IBM Plex Sans Arabic / Noto Nastaliq Urdu / Manrope / system Chinese, display
+ * (Cairo; system font for Russian and Chinese
  * faces for large titles) and the safe line heights live in ./fonts.ts.
  * Weight comes from `fontWeight` in the style or the `bold` shortcut.
  */
@@ -18,7 +18,6 @@ export function Txt({lang,bold=false,style,numberOfLines,adjustsFontSizeToFit,mi
   const flat=StyleSheet.flatten(style) as {fontWeight?:string;fontSize?:number;lineHeight?:number}|undefined;
   const ar=isRTL(lang);
   const fs=flat?.fontSize,track=!ar&&lang!=='zh'&&fs!==undefined&&fs in APPLE_TRACKING?{letterSpacing:APPLE_TRACKING[fs]}:null;
-  // Nastaliq reads larger than the other scripts at the same size: scale Urdu down slightly.
   const urSize=lang==='ur'&&fs?{fontSize:Math.round(fs*0.95*10)/10}:null;
   return <Text maxFontSizeMultiplier={layout.maxFontScale} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale}
     style={[{color:colors.ink,textAlign:ar?'right':'left',writingDirection:ar?'rtl':'ltr'},bold?{fontWeight:'700'}:null,style,track,urSize,

@@ -165,6 +165,16 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
             searchPlaceholder={tx('ابحث عن منطقة حرة','Search free zones')}
             sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate,action.id==='renew-licence').map(z=>({id:z.id,title:tr(z,lang),subtitle:tx('رسوم الجهة من ','Authority fees from ')+Number(action.id==='renew-licence'?z.renewAed:z.issueAed).toLocaleString('en-US')+' AED'}))}]}
             onSelect={id=>{const z=variantById(id);if(z)pickVariant(z);setZoneSheet(false)}} onClose={()=>setZoneSheet(false)}/>
+          {/* Set-up / renewal cost of the chosen zone, visible as soon as it is picked (owner, 30 Dec 2026). */}
+          {gov&&(()=>{const i=variantIndex(variant.id),t=gov.totals[i],ours=feeForCase(serviceId,action.id,i);if(!t||ours===undefined)return null;
+            const rows:[string,number|null][]=[[tx('رسوم المنطقة الحرة (تدفعها للجهة)','Free zone fees (paid to the authority)'),t.aed],[tx('أتعاب تروثفل','Truthful fee'),ours],...(t.aed===null?[]:[[tx('الإجمالي التقديري','Estimated total'),t.aed+ours] as [string,number]])];
+            return <GlassCard reduce={reduce}>
+              <Txt lang={lang} bold style={g.valueText}>{(action.id==='renew-licence'?tx('تكلفة التجديد — ','Renewal cost — '):tx('تكلفة التأسيس — ','Set-up cost — '))+tr(variant,lang)}</Txt>
+              {rows.map(([label,aed],k)=><View key={k} style={[styles.govRow,{flexDirection:row}]}>
+                <Txt lang={lang} bold={k===2} style={{...g.meta,flex:1}}>{label}</Txt>
+                <Txt lang={aed===null?lang:'en'} bold style={g.meta}>{aed===null?tx('تؤكد بعرض الجهة','Confirmed by authority quote'):estimateText(aed,cur)}</Txt></View>)}
+              <Txt lang={lang} style={g.meta}>{tr(gov.note,lang)}</Txt>
+            </GlassCard>})()}
         </>}
       </>}
       <GlassField lang={lang} label={tx('ملاحظات (اختياري)','Notes (optional)')} value={fields.notes??''} onChangeText={value=>setFields(a=>{const n={...a};if(value)n.notes=value;else delete n.notes;return n})} multiline maxLength={500}/>
@@ -186,7 +196,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         {d.id==='trade-name-1'&&<Txt lang={lang} style={g.meta}>{tx('أدخل ثلاثة أسماء مختلفة حسب الأولوية. الحجز مشروط بتوافر الاسم وموافقة الجهة المختصة.','Enter three different names in order of preference. Reservation depends on availability and approval by the competent authority.')}</Txt>}
         {d.id==='trade-name-3'&&!namesDistinct&&<Note lang={lang} tone="danger">{tx('يجب أن تكون الأسماء الثلاثة مختلفة.','The three names must be different.')}</Note>}
         {d.field
-          ?<GlassField lang={lang} label={tr(d,lang)} value={fields[d.id]??''} onChangeText={value=>setFields(a=>({...a,[d.id]:value}))}/>
+          ?<GlassField lang={lang} label={tr(d,lang)} hideLabel value={fields[d.id]??''} onChangeText={value=>setFields(a=>({...a,[d.id]:value}))}/>
           :<>
             {f?<View style={[styles.fileChip,{flexDirection:row}]}>
                 <Icon name="file" size={20} color={colors.brand}/>
@@ -205,7 +215,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         return <ScalePressable key={d.id} accessibilityRole="button" accessibilityLabel={(f?tx('استبدال ','Replace '):tx('رفع ','Upload '))+tr(d,lang)+optional+(st?' — '+SLOT_STATE_LABEL[st][lang]:'')} onPress={()=>upload(d)} disabled={busy} style={[styles.chipTile,wide&&styles.chipWide,f&&styles.chipTileOn,st==='accepted'&&styles.chipTileOk,st==='rejected'&&styles.chipTileBad,st==='review'&&styles.chipTileReview]}>
           <GlassFill radius={22}/>
           <View pointerEvents="none" style={styles.chipKind}><DocIcon kind={docKind(d.id)} size={20} color={f?colors.brand:'rgba(27,42,94,0.55)'}/></View>
-          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{label}</Txt>
+          <Txt lang={lang} bold={!!f} style={{...styles.chipTitle,...(f?{color:colors.brand}:null)}} numberOfLines={2}>{label}</Txt>
           {f&&<Txt lang="en" style={styles.chipFile} numberOfLines={1}>{f.name}</Txt>}
           {slotBadge(d.id)}
           <View pointerEvents="none" style={[styles.chipArrow,f&&styles.chipDone]}><Icon name={f?'check':'upload'} size={f?14:16} color={f?colors.white:colors.brand}/></View>
@@ -399,7 +409,7 @@ const styles=StyleSheet.create({
   segmentText:{fontSize:type.subhead,color:colors.muted},
   docGrid:{flexWrap:'wrap',rowGap:space.sm,justifyContent:'space-between'},
   full:{width:'100%',marginBottom:space.sm},
-  chipTile:{width:'48.5%',minHeight:72,paddingVertical:space.sm,paddingLeft:30,paddingRight:30,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:2},
+  chipTile:{width:'48.5%',minHeight:72,paddingVertical:space.sm,paddingLeft:30,paddingRight:30,alignItems:'center',justifyContent:'center',borderRadius:22,borderCurve:'continuous',borderWidth:1.2,borderColor:'rgba(255,255,255,0.95)',borderBottomColor:'rgba(201,210,230,0.95)',backgroundColor:'transparent',overflow:clipForShadow,shadowColor:'#1B2A5E',shadowOpacity:0.1,shadowRadius:10,shadowOffset:{width:0,height:4}},
   chipArrow:{position:'absolute',right:8,top:'50%',marginTop:-11,width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'},
   chipDone:{backgroundColor:colors.brand},
   chipKind:{position:'absolute',left:9,top:0,bottom:0,justifyContent:'center'},

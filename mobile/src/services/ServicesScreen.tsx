@@ -149,7 +149,7 @@ export function ServicesScreen({lang,business,visitor,onAudience,query,onQuery,s
 
 const shadow=Platform.select({
   ios:{shadowColor:colors.brown,shadowOffset:{width:0,height:6},shadowOpacity:0.1,shadowRadius:14},
-  android:{elevation:3},default:{},
+  android:{},default:{},
 }) as object;
 
 const styles=StyleSheet.create({

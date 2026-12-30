@@ -9,7 +9,6 @@ import {LinearGradient} from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 // The package's class typings predate React 19; the component itself is supported in SDK 58 / Expo Go.
 const Masked=MaskedView as unknown as React.ComponentType<{maskElement:React.ReactElement;children:React.ReactNode;importantForAccessibility?:'no-hide-descendants';accessibilityElementsHidden?:boolean}>;
-import {BlurView} from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import {Pressable} from '../Touch';
 import {Icon,type IconName} from '../Icons';
@@ -85,7 +84,6 @@ export function LuxCard({children,reduce,style,contentStyle,radius:r=radius.card
   return <View style={[styles.shadow,{borderRadius:r,borderCurve:'continuous'},style]}>
     <LinearGradient colors={lux.goldBorder} start={{x:0,y:0}} end={{x:1,y:1}} style={[styles.border,{borderRadius:r,borderCurve:'continuous'}]}>
       <View style={[styles.inner,{borderRadius:r-1,borderCurve:'continuous'}]}>
-        {!reduce&&<BlurView pointerEvents="none" tint="light" intensity={55} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined} style={StyleSheet.absoluteFill}/>}
         <LinearGradient pointerEvents="none" colors={reduce?[lux.ivory,lux.ivory]:lux.sheen} start={{x:0,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>
         <View style={contentStyle}>{children}</View>
       </View>
@@ -97,7 +95,7 @@ const styles=StyleSheet.create({
   badge:{alignItems:'center',justifyContent:'center'},
   shadow:Platform.select({
     ios:{shadowColor:lux.shadow,shadowOffset:{width:0,height:14},shadowOpacity:0.14,shadowRadius:28},
-    android:{elevation:6,backgroundColor:'rgba(255,255,255,0.6)'},
+    android:{}, // no elevation: on a translucent card Android draws a white box inside it
     default:{shadowColor:lux.shadow,shadowOffset:{width:0,height:14},shadowOpacity:0.14,shadowRadius:28},
   }) as ViewStyle,
   border:{padding:1},

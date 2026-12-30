@@ -7,19 +7,10 @@ import {TabBarLayoutProvider,ScrollView} from './src/navigation/TabBarLayout';
 import {activeTab,showsTabBar,type TabKey} from './src/navigation/tabs';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {useFonts} from 'expo-font';
-import {Unbounded_600SemiBold} from '@expo-google-fonts/unbounded/600SemiBold';
-import {NotoNastaliqUrdu_400Regular} from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
-import {NotoNastaliqUrdu_600SemiBold} from '@expo-google-fonts/noto-nastaliq-urdu/600SemiBold';
-import {NotoNastaliqUrdu_700Bold} from '@expo-google-fonts/noto-nastaliq-urdu/700Bold';
-import {IBMPlexSansArabic_400Regular} from '@expo-google-fonts/ibm-plex-sans-arabic/400Regular';
-import {IBMPlexSansArabic_500Medium} from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
-import {IBMPlexSansArabic_600SemiBold} from '@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold';
-import {IBMPlexSansArabic_700Bold} from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
-import {Amiri_700Bold} from '@expo-google-fonts/amiri/700Bold';
-import {Manrope_400Regular} from '@expo-google-fonts/manrope/400Regular';
-import {Manrope_500Medium} from '@expo-google-fonts/manrope/500Medium';
-import {Manrope_600SemiBold} from '@expo-google-fonts/manrope/600SemiBold';
-import {Manrope_700Bold} from '@expo-google-fonts/manrope/700Bold';
+import {Cairo_400Regular} from '@expo-google-fonts/cairo/400Regular';
+import {Cairo_500Medium} from '@expo-google-fonts/cairo/500Medium';
+import {Cairo_600SemiBold} from '@expo-google-fonts/cairo/600SemiBold';
+import {Cairo_700Bold} from '@expo-google-fonts/cairo/700Bold';
 import {fontFor,lineHeightFor} from './src/ui/fonts';
 import {SERVICES, catalogueServices, Service, serviceLabel, serviceDescription} from './src/services';
 import {structureFor, wording} from './src/serviceDetails';
@@ -63,17 +54,10 @@ type RequestDraft={
   fields:Record<string,string>;
   saved?:boolean;
 };
-// Per-language faces (see src/ui/fonts.ts + FONTS.md): IBM Plex Sans Arabic + Amiri
-// display for Arabic, Noto Nastaliq Urdu for Urdu, Manrope + Unbounded display for
-// English/French/Russian, platform system font for Chinese (no 21 MB CJK bundle).
+// One face for the whole app (owner, 30 Dec 2026): Cairo. See src/ui/fonts.ts.
 const fonts={
-  UnboundedSemiBold:Unbounded_600SemiBold,
-  NastaliqRegular:NotoNastaliqUrdu_400Regular,NastaliqSemiBold:NotoNastaliqUrdu_600SemiBold,NastaliqBold:NotoNastaliqUrdu_700Bold,
-  ArabicRegular:IBMPlexSansArabic_400Regular,ArabicMedium:IBMPlexSansArabic_500Medium,
-  ArabicSemiBold:IBMPlexSansArabic_600SemiBold,ArabicBold:IBMPlexSansArabic_700Bold,
-  AmiriBold:Amiri_700Bold,
-  ManropeRegular:Manrope_400Regular,ManropeMedium:Manrope_500Medium,
-  ManropeSemiBold:Manrope_600SemiBold,ManropeBold:Manrope_700Bold,
+  ArabicRegular:Cairo_400Regular,ArabicMedium:Cairo_500Medium,
+  ArabicSemiBold:Cairo_600SemiBold,ArabicBold:Cairo_700Bold,
   ...companyBannerFonts,
 };
 const font=(lang:Language,bold:boolean)=>fontFor(lang,bold?'700':'500');

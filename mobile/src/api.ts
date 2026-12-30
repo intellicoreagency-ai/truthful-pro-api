@@ -306,6 +306,12 @@ export async function listAccountDocuments(signal:AbortSignal):Promise<ClientFil
   } while(after&&!signal.aborted);
   return files.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
 }
+/** Saved documents: the customer's own library (not tied to a request). Open and delete reuse /v1/files/:id. */
+export async function listVault(signal:AbortSignal):Promise<ClientFile[]>{
+  const {files}=await json<{files:{id:string;name:string;mime:string;size:number;created_at:number}[]}>(await call('GET','/v1/me/vault',{signal}));
+  return files.map(f=>({id:f.id,remoteId:f.id,name:f.name,mime:f.mime,size:f.size,kind:'source' as const,label:{ar:f.name,en:f.name},createdAt:new Date(f.created_at).toISOString()}));
+}
+export async function uploadVault(f:ClientFile,bytes:Blob|Uint8Array){await call('PUT','/v1/me/vault',{raw:bytes,headers:{'x-file-name':encodeURIComponent(f.name),'content-type':f.mime}})}
 export async function deleteRemoteRequest(remoteId:string){await call('DELETE',`/v1/requests/${remoteId}`)}
 export async function deleteRemoteFile(remoteFileId:string){await call('DELETE',`/v1/files/${remoteFileId}`)}
 

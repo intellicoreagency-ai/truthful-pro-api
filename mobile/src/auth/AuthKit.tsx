@@ -16,8 +16,8 @@ const cover=require('../../assets/brand/cover-dubai.jpg'); // the approved Dubai
 export type AuthText=React.ComponentType<{lang:Lang;children:React.ReactNode;style?:object;numberOfLines?:number}>;
 
 /**
- * Text for the auth screens. The face per language (IBM Plex Sans Arabic / Noto
- * Nastaliq Urdu / Manrope / system Chinese, display faces for large titles) and
+ * Text for the auth screens. The face (Cairo)
+ * and
  * the safe line heights live in ../ui/fonts.ts.
  */
 export const AText:AuthText=({lang,children,style,numberOfLines})=>{
