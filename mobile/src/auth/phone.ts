@@ -82,7 +82,7 @@ export function applyPhoneInput(input:string,current:Country):{country:Country;l
   const intl=splitInternational(input);
   if(intl){const country=countryForDial(intl.dial)??current;return {country,local:intl.local.slice(0,maxLocalDigits(country.dial))};}
   const d=phoneDigits(input);
-  if(current.dial===UAE_DIAL&&d.length>maxLocalDigits(current.dial)){
+  if(current.dial===UAE_DIAL&&d.length>maxLocalDigits(current.dial)&&!/^5\d{8}/.test(d)){
     const dial=[...new Set(COUNTRIES.map(c=>c.dial))].sort((a,b)=>b.length-a.length)
       .find(x=>x!==current.dial&&d.startsWith(x)&&d.length-x.length>=4&&d.length-x.length<=14);
     if(dial){const country=countryForDial(dial)!;return {country,local:localPhone(d.slice(dial.length),dial).slice(0,maxLocalDigits(dial))};}
