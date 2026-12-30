@@ -2,6 +2,7 @@ import React,{useMemo,useState} from 'react';
 import {Modal,Platform,ScrollView,StyleSheet,TextInput,View} from 'react-native';
 import {Pressable} from '../Touch';
 import {BlurView} from 'expo-blur';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {LinearGradient} from 'expo-linear-gradient';
 import {GoldBadge,LuxCard,ScalePressable} from '../ui/Premium';
 import {useReduceTransparency} from '../ui/Glass';
@@ -22,6 +23,7 @@ type Lang=import('../i18n').Lang;
 export function SelectSheet({visible,lang,title,sections,selectedId,searchPlaceholder,onSelect,onClose}:{visible:boolean;lang:Lang;title:string;sections:SheetSection[];selectedId?:string|null;searchPlaceholder?:string;onSelect:(id:string)=>void;onClose:()=>void}){
   const ar=isRTL(lang);
   const reduce=useReduceTransparency();
+  const insets=useSafeAreaInsets();
   const [q,setQ]=useState('');
   const filtered=useMemo(()=>{
     const n=q.trim().toLowerCase();
@@ -30,7 +32,7 @@ export function SelectSheet({visible,lang,title,sections,selectedId,searchPlaceh
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
     <View style={s.backdrop}>
       <Pressable accessibilityRole="button" accessibilityLabel={COMMON[lang].close} onPress={onClose} style={s.dismiss}><View/></Pressable>
-      <View style={s.sheet} accessibilityViewIsModal>
+      <View style={[s.sheet,{paddingBottom:insets.bottom}]} accessibilityViewIsModal>
         {/* glass material: blur + ivory sheen; gold hairline along the top edge */}
         {!reduce&&<BlurView pointerEvents="none" tint="light" intensity={70} experimentalBlurMethod={Platform.OS==='android'?'dimezisBlurView':undefined} style={StyleSheet.absoluteFill}/>}
         <LinearGradient pointerEvents="none" colors={reduce?[lux.ivory,lux.ivory]:['rgba(243,245,248,0.9)','rgba(243,245,248,0.97)']} style={StyleSheet.absoluteFill}/>

@@ -142,7 +142,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('نوع الشركة','Company type')} style={[styles.segment,{flexDirection:row}]}>
           <GlassFill radius={radius.control+4}/>
           {([['mainland',tx('بر رئيسي','Mainland')],['free-zone',tx('منطقة حرة','Free zone')]] as const).map(([v,label])=>{const on=variant.kind===v;return <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked:on}}
-            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate,action.id==='renew-licence')[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            onPress={()=>pickVariant(v==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===variant.emirate)!:zonesFor(variant.emirate)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{label}</Txt>
           </Pressable>})}
         </View>
@@ -150,7 +150,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
         <View accessibilityRole="radiogroup" accessibilityLabel={tx('الإمارة','Emirate')} style={[styles.segment,{flexDirection:row}]}>
           <GlassFill radius={radius.control+4}/>
           {EMIRATES.map(e=>{const on=variant.emirate===e.id;return <Pressable key={e.id} accessibilityRole="radio" accessibilityState={{checked:on}}
-            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id,action.id==='renew-licence')[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
+            onPress={()=>pickVariant(variant.kind==='mainland'?COMPANY_VARIANTS.find(x=>x.kind==='mainland'&&x.emirate===e.id)!:zonesFor(e.id)[0]!)} style={[styles.segmentItem,on&&styles.segmentOn]}>
             <Txt lang={lang} bold style={{...styles.segmentText,...(on?{color:colors.ink}:null)}}>{tr(e,lang)}</Txt>
           </Pressable>})}
         </View>
@@ -163,7 +163,7 @@ export function RequestWizard({lang,action,serviceId,create,onDone,onBack,defaul
           </Pressable>
           <SelectSheet visible={zoneSheet} lang={lang} title={tx('المنطقة الحرة','Free zone')} selectedId={variant.id}
             searchPlaceholder={tx('ابحث عن منطقة حرة','Search free zones')}
-            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate,action.id==='renew-licence').map(z=>({id:z.id,title:tr(z,lang),subtitle:tx('رسوم الجهة من ','Authority fees from ')+Number(action.id==='renew-licence'?z.renewAed:z.issueAed).toLocaleString('en-US')+' AED'}))}]}
+            sections={[{title:tr(EMIRATES.find(e=>e.id===variant.emirate)!,lang),items:zonesFor(variant.emirate).map(z=>{const aed=action.id==='renew-licence'?z.renewAed:z.issueAed;return {id:z.id,title:tr(z,lang),subtitle:aed===null?tx('الرسوم تؤكد بعرض الجهة','Fees confirmed by authority quote'):tx('رسوم الجهة من ','Authority fees from ')+aed.toLocaleString('en-US')+' AED'}})}]}
             onSelect={id=>{const z=variantById(id);if(z)pickVariant(z);setZoneSheet(false)}} onClose={()=>setZoneSheet(false)}/>
           {/* Set-up / renewal cost of the chosen zone, visible as soon as it is picked (owner, 30 Dec 2026). */}
           {gov&&(()=>{const i=variantIndex(variant.id),t=gov.totals[i],ours=feeForCase(serviceId,action.id,i);if(!t||ours===undefined)return null;

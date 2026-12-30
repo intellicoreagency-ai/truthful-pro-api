@@ -9,8 +9,8 @@ import {feeForCase,priceFor} from '../src/servicePrices.ts';
 assert.equal(COMPANY_VARIANTS.length,33);
 assert.deepEqual(COMPANY_VARIANTS.slice(0,3).map(v=>v.id),['mainland-dubai','mainland-sharjah','mainland-ajman']);
 // Owner 29 Dec 2026: unknown-fee zones removed from picker; only published-fee zones offered.
-assert.equal(zonesFor('dubai').length,7);assert.equal(zonesFor('sharjah').length,3);assert.equal(zonesFor('ajman').length,2);
-assert.ok(zonesFor('dubai').every(v=>v.issueAed!==null));assert.ok(zonesFor('sharjah',true).every(v=>v.renewAed!==null));
+assert.equal(zonesFor('dubai').length,COMPANY_VARIANTS.filter(v=>v.kind==='free-zone'&&v.emirate==='dubai').length);
+for(const id of ['jafza','dafz','ifza','saif','hamriyah'])assert.ok([...zonesFor('dubai'),...zonesFor('sharjah')].some(v=>v.id===id),id);
 assert.equal(new Set(COMPANY_VARIANTS.map(v=>v.id)).size,33);
 for(const v of COMPANY_VARIANTS.filter(v=>v.kind==='free-zone')){
   assert.ok(v.source.startsWith('https://'),v.id+' official source');
