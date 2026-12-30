@@ -1,3 +1,4 @@
+import {toCsv} from './csv';
 import {Alert,Linking,Platform,Share} from 'react-native';
 import {Directory,File,Paths} from 'expo-file-system';
 import * as Picker from 'expo-document-picker';
@@ -182,10 +183,10 @@ const PRINT:Record<import('./i18n').Lang,string>={ar:'طباعة / حفظ PDF',e
 export async function exportSummary(r:ClientRequest,lang:import('./i18n').Lang){const text=shareSummary(r,lang,true);if(Platform.OS!=='web'){await Share.share({message:text});return}const w=window.open('','_blank');if(!w)throw Error('popup');w.opener=null;w.document.write(`<!doctype html><html lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}"><head><meta charset="utf-8"><title>${esc(tr(r.title,lang))}</title><style>body{font-family:Arial;padding:36px;color:#0E1526}pre{font-family:inherit;white-space:pre-wrap;line-height:2}button{padding:12px}@media print{button{display:none}}</style></head><body><h1>${lang==='ar'?'تروثفل برو':'TRUTHFUL PRO'}</h1><pre>${esc(text)}</pre><button onclick="window.print()">${PRINT[lang]}</button></body></html>`);w.document.close()}
 
 /** Saves the user's data export (JSON) to the device: a download on web, the share sheet on phones. */
-export async function saveDataExport(data:unknown){const text=JSON.stringify(data,null,2);const name='truthful-pro-my-data.json';
- if(Platform.OS==='web'){const uri=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=uri;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(uri),60000);return}
+export async function saveDataExport(data:unknown){const text=toCsv(data);const name='truthful-pro-my-data.csv';
+ if(Platform.OS==='web'){const uri=URL.createObjectURL(new Blob([text],{type:'text/csv'}));const a=document.createElement('a');a.href=uri;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(uri),60000);return}
  const f=new File(Paths.cache,name);if(f.exists)f.delete();f.create();f.write(text);
- if(!await Sharing.isAvailableAsync())throw Error('share-unavailable');await Sharing.shareAsync(f.uri,{mimeType:'application/json',dialogTitle:name})}
+ if(!await Sharing.isAvailableAsync())throw Error('share-unavailable');await Sharing.shareAsync(f.uri,{mimeType:'text/csv',dialogTitle:name})}
 
 /** Shows a financial document (HTML): a new tab on web, the share sheet on phones. These are TEST copies. */
 export async function openHtmlDocument(name:string,html:string){

@@ -343,12 +343,19 @@ async function invoiceMail(env: Env, userId: string, docId: string, to: string, 
 }
 
 const STABLE_REF: JourneyKind34[] = ['request_received', 'documents_received', 'completed', 'review_request', 'thank_you', 'how_to_use']
+/** Progress notes the customer may switch off (users.status_emails). Everything else is always sent. */
+const OPTIONAL_KINDS: JourneyKind34[] = ['how_to_use', 'request_received', 'documents_received', 'under_review', 'submitted', 'status_update', 'review_request', 'next_steps', 'draft_saved', 'book_appointment', 'followup_completed', 'thank_you']
+async function optedOut(env: Env, userId: string, kind: JourneyKind34): Promise<boolean> {
+  if (!OPTIONAL_KINDS.includes(kind)) return false
+  return (await env.DB.prepare('SELECT status_emails FROM users WHERE id=?').bind(userId).first<{ status_emails: number }>())?.status_emails === 0
+}
+
 /** Queues one journey step for a request (best effort; never blocks the status/money action).
  *  Dedupe is the outbox unique index on (user, kind, ref): stable kinds once per request,
  *  repeatable kinds once per event ref. Sent to a confirmed address only (steps 01-03 excepted). */
 export async function enqueueJourneyEmail(env: Env, requestId: string, kind: JourneyKind34, ref?: string, dueAt = 0, params?: Record<string, string | boolean>): Promise<void> {
   const r = await env.DB.prepare('SELECT user_id FROM requests WHERE id=? AND deleted_at IS NULL').bind(requestId).first<{ user_id: string }>()
-  if (!r) return
+  if (!r || await optedOut(env, r.user_id, kind)) return
   const refId = ref ?? (STABLE_REF.includes(kind) ? requestId : `${requestId}:${Date.now()}`)
   await env.DB.prepare('INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at,due_at,params_json) VALUES (?,?,?,?,?,?,?)')
     .bind(newId(), r.user_id, kind, refId, Date.now(), dueAt, params ? JSON.stringify({ request_id: requestId, ...params }) : JSON.stringify({ request_id: requestId })).run()
@@ -374,6 +381,7 @@ export async function enqueueGovReceiptEmail(env: Env, p: {
 export async function enqueueJourney34(env: Env, p: { userId: string; kind: JourneyKind34; refId?: string; params?: Record<string, string | boolean>; dueAt?: number }): Promise<void> {
   const { missing } = buildJourneyParams(env, p.kind, p.params ?? {})
   if (missing.length) throw new Error(`missing_params:${missing.join(',')}`)
+  if (await optedOut(env, p.userId, p.kind)) return
   await env.DB.prepare('INSERT OR IGNORE INTO email_outbox (id,user_id,kind,ref_id,created_at,due_at,params_json) VALUES (?,?,?,?,?,?,?)')
     .bind(newId(), p.userId, p.kind, p.refId ?? `${p.kind}:${Date.now()}`, Date.now(), p.dueAt ?? 0, JSON.stringify(p.params ?? {})).run()
   await flushUser(env, p.userId).catch(() => null)

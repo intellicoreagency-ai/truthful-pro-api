@@ -3059,3 +3059,13 @@ describe('saved documents library', () => {
     expect((await get(a, `/v1/files/${id}`)).status).toBe(404)
   })
 })
+
+describe('email preference', () => {
+  it('stores the request-progress email choice', async () => {
+    const token = (await login('+971521239002')).json.accessToken
+    const read = async () => ((await (await call('GET', '/v1/me', { token })).json()) as { user: { status_emails: number } }).user.status_emails
+    expect(await read()).toBe(1)
+    expect((await call('PATCH', '/v1/me', { token, body: { statusEmails: false } })).status).toBe(200)
+    expect(await read()).toBe(0)
+  })
+})

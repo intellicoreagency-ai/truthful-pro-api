@@ -5,7 +5,7 @@
  * an invalid email was stored silently; delete confirmation now looks destructive.
  */
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,BackHandler,Image,StyleSheet,View} from 'react-native';
+import {ActivityIndicator,BackHandler,Image,StyleSheet,View,Switch} from 'react-native';
 import {ScalePressable} from './ui/Premium';
 import {Icon,type IconName} from './Icons';
 import {officialLogo} from './ReferenceUI';
@@ -15,7 +15,7 @@ import {ScrollView} from './navigation/TabBarLayout';
 import {colors,layout,radius,space,type} from './theme';
 import {chooseAccountPhoto,type AccountData} from './accountStorage';
 import {LANGS,LANG_INFO,pick,isRTL} from './i18n';
-import {apiEnabled,deleteRemoteFile,listAccountDocuments,listVault,uploadVault} from './api';
+import {apiEnabled,deleteRemoteFile,hasSession,listAccountDocuments,listVault,me,setStatusEmails,uploadVault} from './api';
 import {WaLink} from './WaLink';
 import {PhoneField} from './ui/PhoneField';
 import {attachClientDocument,getBytes,previewFile} from './clientStorage';
@@ -291,6 +291,7 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
       </>}
 
       {section==='notifications'&&<>
+        {signedIn&&apiEnabled&&hasSession()&&<EmailPreference lang={lang}/>}
         {alertSync==='error'&&<><Note lang={lang} tone="danger">{t.failed}</Note><GlassButton lang={lang} label={accountDocCopy[lang].retry} onPress={()=>void onRefreshAlerts()}/></>}
         {alerts.length?<View>{alerts.map((a,i)=><ScalePressable key={a.id} onPress={()=>onAlert(a.requestId)} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.note}`}
             style={[styles.item,{flexDirection:row},i===alerts.length-1&&g.noBorder]}>
@@ -303,9 +304,11 @@ export function AccountScreen({lang,account,update,requests,documents,favorites,
 
       {section==='security'&&<>
         <Txt lang={lang} style={g.body}>{signedIn?t.signedInNote:t.privacy}</Txt>
-        <View style={[styles.pair,{flexDirection:row}]}>
-          <GlassButton lang={lang} fill compact label={t.terms} onPress={()=>onLegal('terms')}/>
-          <GlassButton lang={lang} fill compact label={t.policy} onPress={()=>onLegal('privacy')}/>
+        <View style={styles.legal}>
+          {([['terms',t.terms,'file'],['privacy',t.policy,'shield']] as const).map(([kind,label,icon],i)=><ScalePressable key={kind} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onLegal(kind)}
+            style={[styles.legalRow,{flexDirection:row},i===0&&styles.legalLine]}>
+            <Icon name={icon} size={20} color={colors.brand}/><Txt lang={lang} bold style={{...g.valueText,...g.flex1}}>{label}</Txt><Icon name={forward} size={16} color={colors.muted}/>
+          </ScalePressable>)}
         </View>
         {signedIn&&<>
           <WaLink lang={lang}/>
@@ -407,7 +410,32 @@ function AccountDocuments({lang,local,signedIn,empty}:{lang:Language;local:Props
   </>;
 }
 
+const mailCopy:Record<Language,[string,string,string]>={
+  ar:['إيميلات متابعة الطلب','الفواتير والرموز والمستندات المطلوبة بتوصلك دائماً.','تعذر حفظ الاختيار.'],
+  en:['Request progress emails','Invoices, codes and required documents are always sent.','Could not save your choice.'],
+  ru:['Письма о ходе заявки','Счета, коды и нужные документы приходят всегда.','Не удалось сохранить.'],
+  zh:['申请进度邮件','发票、验证码和所需文件通知始终发送。','无法保存设置。'],
+  fr:['E-mails de suivi','Les factures, codes et documents requis sont toujours envoyés.','Impossible d’enregistrer.'],
+  ur:['درخواست کی پیش رفت کی ای میلز','انوائس، کوڈ اور مطلوبہ دستاویزات ہمیشہ بھیجی جاتی ہیں۔','انتخاب محفوظ نہیں ہو سکا۔'],
+};
+function EmailPreference({lang}:{lang:Language}){
+  const [on,setOn]=useState<boolean|null>(null),[failed,setFailed]=useState(false);
+  const [label,hint,error]=mailCopy[lang];
+  useEffect(()=>{let live=true;void me().then(r=>{if(live&&r.user.status_emails!==undefined)setOn(r.user.status_emails!==0)}).catch(()=>{});return()=>{live=false}},[]);
+  if(on===null)return null; // unknown (offline or older server): show no switch rather than a wrong one
+  const change=(v:boolean)=>{setOn(v);setFailed(false);void setStatusEmails(v).catch(()=>{setOn(!v);setFailed(true)})};
+  return <View style={styles.legal}>
+    <View style={[styles.legalRow,{flexDirection:rowFor(lang)}]}>
+      <View style={g.flex1}><Txt lang={lang} bold style={g.valueText}>{label}</Txt><Txt lang={lang} style={g.meta}>{hint}</Txt></View>
+      <Switch accessibilityLabel={label} value={on} onValueChange={change} trackColor={{true:colors.brand}}/>
+    </View>
+    {failed&&<Note lang={lang} tone="danger">{error}</Note>}
+  </View>;
+}
 const styles=StyleSheet.create({
+  legal:{borderWidth:1,borderColor:'rgba(33,56,140,0.22)',borderRadius:18,borderCurve:'continuous',backgroundColor:'#FFFFFF',paddingHorizontal:space.md},
+  legalRow:{alignItems:'center',gap:space.md,minHeight:56,paddingVertical:space.sm},
+  legalLine:{borderBottomWidth:1,borderColor:'rgba(33,56,140,0.14)'},
   logo:{width:44,height:44,borderRadius:22,borderCurve:'continuous',borderWidth:1.5,borderColor:'#D9BC7E'},
   identity:{alignItems:'center',gap:space.md},
   identityText:{gap:2},
