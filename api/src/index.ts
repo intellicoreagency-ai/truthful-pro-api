@@ -571,7 +571,7 @@ authed.post('/me/phone/wa/verify-code', async (c) => {
 
 // ---------- Profile, consent, privacy rights ----------
 authed.get('/me', async (c) => {
-  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw, phone_enc FROM users WHERE id=?').bind(c.get('userId')).first<{ phone_enc: string; has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
+  const u = await c.env.DB.prepare('SELECT id,display_name,language,created_at,status_emails,email_enc IS NOT NULL AS has_email,email_verified_at,pending_email_enc IS NOT NULL AS has_pending,password_hash IS NOT NULL AS has_pw, phone_enc FROM users WHERE id=?').bind(c.get('userId')).first<{ phone_enc: string; has_email: number; email_verified_at: number | null; has_pending: number; has_pw: number }>()
   const ids = await c.env.DB.prepare('SELECT provider FROM user_identities WHERE user_id=?').bind(c.get('userId')).all<{ provider: string }>()
   // The customer's own registered number, so request forms fill it in. Email-only accounts hold no real number.
   const stored = u ? await openText(c.env.DATA_KEY, 'user-phone', u.phone_enc).catch(() => '') : ''
@@ -583,6 +583,7 @@ authed.patch('/me', async (c) => {
   const lang = b?.language === 'en' || b?.language === 'ar' ? b.language : null
   const emailLang = typeof b?.language === 'string' && ['ar', 'en', 'ru', 'zh', 'fr', 'ur'].includes(b.language) ? b.language : null // app language: picks the email template
   await c.env.DB.prepare('UPDATE users SET display_name=COALESCE(?,display_name), language=COALESCE(?,language), email_lang=COALESCE(?,email_lang) WHERE id=?').bind(name, lang, emailLang, c.get('userId')).run()
+  if (typeof b?.statusEmails === 'boolean') await c.env.DB.prepare('UPDATE users SET status_emails=? WHERE id=?').bind(b.statusEmails ? 1 : 0, c.get('userId')).run()
   if (b?.email !== undefined) {
     if (!validEmail(b.email)) return c.json({ error: 'invalid_email' }, 400)
     if (!(await allow(c.env, `email:${c.get('userId')}`, 5, 3600))) return c.json({ error: 'too_many_requests' }, 429)
