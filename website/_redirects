@@ -1,3 +1,9 @@
+# Old template addresses still listed by Google (they returned 404). The first one was the immigration and residency page.
+/service-detaits-single /residency-visa-dubai 301
+/service-detaits-single-* /services 301
+/ar/service-detaits-single /ar/residency-visa-dubai 301
+/ar/service-detaits-single-* /ar/services 301
+
 /articles/uae-residency-emirates-id-guide /articles/emirates-id-medical-test-visa-renewal 301
 /articles/uae-residency-emirates-id-guide/ /articles/emirates-id-medical-test-visa-renewal 301
 /ar/articles/uae-residency-emirates-id-guide /ar/articles/emirates-id-medical-test-visa-renewal 301
