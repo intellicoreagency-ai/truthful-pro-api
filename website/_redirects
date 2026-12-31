@@ -18,3 +18,17 @@
 /privacy-logo.png /logo.svg 200
 /_fc/images/kI19HIOjY1yZvVxOv7sBo2FLvE.png https://truthful-pro-app-staging.pages.dev/email/og-logo.png 302
 /_fc/assets/kI19HIOjY1yZvVxOv7sBo2FLvE.png https://truthful-pro-app-staging.pages.dev/email/og-logo.png 302
+
+# Search Console 404: exact legacy/malformed paths (verified 2027-01-01).
+/en / 301
+/contact-us/labour-mohre-dubai /labour-mohre-dubai 301
+/case-studies/commercial-debt-recovery-legal-action-uae/turkish-national-uae-residency-emirates-id /case-studies/turkish-national-uae-residency-emirates-id 301
+/company-formation-dubai/company-formation-dubai /company-formation-dubai 301
+/about/emirates-id-medical-dubai /emirates-id-medical-dubai 301
+/labour-mohre-dubai/review /review 301
+/about/courts-legal-dubai /courts-legal-dubai 301
+/company-formation-dubai/emirates-id-medical-dubai /emirates-id-medical-dubai 301
+/ar/contact-us/about /ar/about 301
+/company-formation-dubai/case-studies /case-studies 301
+/contact-us/emirates-id-medical-dubai /emirates-id-medical-dubai 301
+/case-studies/contact-us /contact-us 301
