@@ -2076,6 +2076,13 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect(mailbox.map((m) => m.template?.kind)).toEqual(['appointment_booked'])
     expect((await kinds()).map((x) => x.kind)).toEqual(expect.arrayContaining(['prepare_documents', 'appointment_reminder']))
     expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'appointment_booked', params: { reference: 'APT-9', appointment_at: '2020-01-01T10:00' } })).status).toBe(400)
+    mailbox.length = 0
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'inquiry_reply', params: { reference: 'INQ-1', question: 'كم المدة؟' } })).status).toBe(400)
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'inquiry_reply', params: { reference: 'INQ-1', question: 'كم المدة؟', reply: 'يومان <b>' } })).status).toBe(202)
+    expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'consultation_confirmed', params: { reference: 'C-1', appointment_at: soon.replace('12:00', '17:00') } })).status).toBe(202)
+    expect(mailbox.map((m) => m.template?.kind)).toEqual(['inquiry_reply', 'consultation_confirmed'])
+    expect(mailbox[0]!.html).toContain('يومان &lt;b&gt;'); expect(mailbox[0]!.html).toContain('كم المدة؟')
+    expect(String(mailbox[1]!.template!.params.time)).toContain('05:00')
     expect((await J('POST', `/staff/v1/customers/${uid}/journey-email`, owner, { kind: 'next_steps', params: { request_id: crypto.randomUUID(), reference: 'x', transaction_name: 'y' } })).status).toBe(400)
     const id = ((await (await hit('POST', '/v1/requests', { serviceId: 'emirates-id', data: { name: 'A', title: { ar: 'هوية', en: 'Emirates ID' } } }, t)).json()) as { id: string }).id
     await J('PATCH', `/v1/requests/${id}`, t, { status: 'submitted' })

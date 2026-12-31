@@ -1038,7 +1038,7 @@
   ]
  },
  "family-sponsorship:cancel-family": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -1069,12 +1069,12 @@
    ]
   },
   "ours": [
-   150,
-   150
+   1000,
+   1000
   ]
  },
  "family-sponsorship:issue-family": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية لتأشيرة العائلة (تُدفع للجهة)",
@@ -1130,8 +1130,8 @@
    ]
   },
   "ours": [
-   1054,
-   629
+   1000,
+   1000
   ]
  },
  "family-sponsorship:issue-family-warranty": {
@@ -1165,7 +1165,7 @@
   ]
  },
  "family-sponsorship:issue-golden-family": {
-  "fee": null,
+  "fee": 2500,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -1191,7 +1191,7 @@
    ]
   },
   "ours": [
-   894
+   2500
   ]
  },
  "family-sponsorship:issue-newborn": {
@@ -1261,7 +1261,7 @@
   ]
  },
  "family-sponsorship:renew-family": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -1307,8 +1307,8 @@
    ]
   },
   "ours": [
-   402,
-   369
+   1000,
+   1000
   ]
  },
  "immigration-visas:amend-establishment-card": {
@@ -1372,7 +1372,7 @@
   ]
  },
  "immigration-visas:amend-status": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -1398,7 +1398,7 @@
    ]
   },
   "ours": [
-   223
+   1000
   ]
  },
  "immigration-visas:cancel-establishment-card": {
@@ -1462,7 +1462,7 @@
   ]
  },
  "immigration-visas:cancel-residency": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -1493,8 +1493,8 @@
    ]
   },
   "ours": [
-   150,
-   150
+   1000,
+   1000
   ]
  },
  "immigration-visas:file-absconding": {
@@ -1788,7 +1788,7 @@
   ]
  },
  "immigration-visas:renew-residency": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -1824,7 +1824,7 @@
    ]
   },
   "ours": [
-   414
+   1000
   ]
  },
  "immigration-visas:review-sponsor-report": {
@@ -2094,6 +2094,11 @@
   "ours": [
    150
   ]
+ },
+ "labor-employment:register-wps": {
+  "fee": 1000,
+  "gov": null,
+  "ours": []
  },
  "labor-employment:renew-permit": {
   "fee": 1000,
@@ -2930,7 +2935,7 @@
   ]
  },
  "residency-individuals:amend-status": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -2956,11 +2961,11 @@
    ]
   },
   "ours": [
-   215
+   1000
   ]
  },
  "residency-individuals:issue-golden-visa": {
-  "fee": null,
+  "fee": 2500,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -2986,11 +2991,11 @@
    ]
   },
   "ours": [
-   894
+   2500
   ]
  },
  "residency-individuals:issue-medical": {
-  "fee": null,
+  "fee": 500,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -3031,9 +3036,9 @@
    ]
   },
   "ours": [
-   150,
-   248,
-   353
+   500,
+   500,
+   500
   ]
  },
  "residency-individuals:issue-residency": {
@@ -3123,7 +3128,7 @@
   ]
  },
  "residency-individuals:issue-visit-visa": {
-  "fee": null,
+  "fee": 500,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -3159,9 +3164,9 @@
    ]
   },
   "ours": [
-   488,
-   545,
-   578
+   500,
+   500,
+   500
   ]
  },
  "residency-individuals:renew-entry-permit": {
@@ -3195,7 +3200,7 @@
   ]
  },
  "residency-individuals:renew-residency": {
-  "fee": null,
+  "fee": 1000,
   "gov": {
    "title": {
     "ar": "الرسوم الحكومية التقديرية عبر مركز آمر (تُدفع للجهة)",
@@ -3241,8 +3246,8 @@
    ]
   },
   "ours": [
-   402,
-   501
+   1000,
+   1000
   ]
  },
  "rta-companies:manage-fleet": {
@@ -3510,6 +3515,11 @@
    2500,
    2500
   ]
+ },
+ "wage-protection:register-wps": {
+  "fee": 1000,
+  "gov": null,
+  "ours": []
  },
  "work-permits:amend-permit": {
   "fee": null,

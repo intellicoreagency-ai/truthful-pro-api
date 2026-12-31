@@ -389,7 +389,7 @@ export async function enqueueJourney34(env: Env, p: { userId: string; kind: Jour
 
 /** Booked appointment or consultation (Dubai time). Queues the confirmation now; an appointment also
  *  gets step 29 an hour later and 25 a day before. A newer booking replaces the pending follow-ups. */
-export async function enqueueBooking(env: Env, userId: string, kind: 'appointment_booked' | 'consultation_confirmed', at: number, params: Record<string, string | boolean>, key: string): Promise<void> {
+export async function enqueueBooking(env: Env, userId: string, kind: 'appointment_booked' | 'appointment_reminder' | 'consultation_confirmed', at: number, params: Record<string, string | boolean>, key: string): Promise<void> {
   const u = await env.DB.prepare('SELECT email_lang FROM users WHERE id=?').bind(userId).first<{ email_lang: string | null }>()
   const loc = `${u?.email_lang ?? 'ar'}-u-nu-latn`
   const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, { timeZone: 'Asia/Dubai', ...o }).format(at)
@@ -492,10 +492,16 @@ async function journeyMail(env: Env, kind: JourneyKind34, ref: string, to: strin
   const [labelAr, labelEn] = JOURNEY_LABELS[kind]
   const heading = ar ? labelAr : labelEn
   const url = Object.entries(params).find(([k, v]) => k.endsWith('_url') && typeof v === 'string')?.[1] as string | undefined
+  const say = (k: string) => typeof params[k] === 'string' ? String(params[k]) : ''
+  const facts: [string, string][] = rtitle ? [[C.invoice.req, rtitle], ['#', ref8]] : []
+  if (kind === 'receipt_rejected' && say('reason')) facts.push([ar ? 'السبب' : 'Reason', say('reason')])
+  if ((kind === 'appointment_booked' || kind === 'appointment_reminder' || kind === 'consultation_confirmed') && say('time')) facts.push([ar ? 'الموعد' : 'Date and time', `${say('appointment_day')} ${say('appointment_month')}، ${say('time')}`.replace('،', ar ? '،' : ',')])
+  if ((kind === 'inquiry_received' || kind === 'inquiry_reply') && say('question')) facts.push([ar ? 'سؤالك' : 'Your question', say('question')])
+  const reply = kind === 'inquiry_reply' ? say('reply') : ''
   return {
     to, lang, subject: heading,
-    html: layout(env, lang, 'dubai', `${ui.h(heading)}${rtitle ? ui.rows([[C.invoice.req, rtitle], ['#', ref8]]) : ''}${url ? ui.btn(ar ? 'افتح التطبيق' : 'Open the app', url) : ''}`),
-    text: heading,
+    html: layout(env, lang, 'dubai', `${ui.h(heading)}${facts.length ? ui.rows(facts) : ''}${reply ? ui.p(reply, 'white-space:pre-line') : ''}${url ? ui.btn(ar ? 'افتح التطبيق' : 'Open the app', url) : ''}`),
+    text: [heading, ...facts.map(([k, v]) => `${k}: ${v}`), reply].filter(Boolean).join('\n'),
     template: company ? { kind, id: COMPANY_QUOTE_TEMPLATE, params: { ...params, transaction: rtitle, ...company } } : { kind, params },
   }
 }

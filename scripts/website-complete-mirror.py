@@ -8,7 +8,7 @@ Run from inside website/. Idempotent. Applies the same rewrites as the original 
 import pathlib, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
-SITE = "3GFs22EHXLhqJ6zE8fexVk"
+SITE = "3GFs22EHXLhqJ6zE8fexVk-c1"
 CDN = "https://framerusercontent.com/"
 FC = pathlib.Path("_fc")
 TEXT = (".mjs", ".js", ".json", ".css")

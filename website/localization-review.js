@@ -1,6 +1,5 @@
 (() => {
   const arabic = /^\/ar(?:\/|$)/.test(location.pathname);
-  const seoTemplate = /تحسين محركات البحث|وكالة سيو|\bwhat is seo\b|\bseo rankings\b|\bseo agency\b|\bsearch engine optimization\b/i;
   const unrelatedCopy = /^(إنشاء المحتوى وتحسينه|content creation and optimization)\s*[:：]?$/i;
   const newsletterCopy = new Map([
     ['Join our newsletter list', 'اشترك في نشرتنا البريدية'],
@@ -64,12 +63,9 @@
   `;
   document.head.append(style);
   function refresh() {
-    for (const faq of document.querySelectorAll('[data-framer-name="FAQ"]')) {
-      if ([...faq.querySelectorAll('h3,h4')].some(heading => seoTemplate.test(heading.textContent))) {
-        faq.setAttribute('data-template-hidden', '');
-        if (faq.getBoundingClientRect().width || !faq.closest('.ssr-variant') || getComputedStyle(faq.closest('.ssr-variant')).display !== 'none') insertClearanceFaq(faq);
-      }
-    }
+    // Service pages: the real FAQ follows the visible copy of the last service block.
+    const block = [...document.querySelectorAll('[data-framer-name="Brands and Testimonials"]')].find(e => e.offsetHeight > 0);
+    if (block) insertClearanceFaq(block);
     for (const paragraph of document.querySelectorAll('[data-framer-name="Service Details"] p')) {
       if (!unrelatedCopy.test(paragraph.textContent.trim())) continue;
       paragraph.setAttribute('data-template-hidden', '');

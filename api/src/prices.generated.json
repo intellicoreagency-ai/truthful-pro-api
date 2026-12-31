@@ -180,14 +180,14 @@
  },
  "family-sponsorship:cancel-family": {
   "fees": [
-   15000,
-   15000
+   100000,
+   100000
   ]
  },
  "family-sponsorship:issue-family": {
   "fees": [
-   105400,
-   62900
+   100000,
+   100000
   ]
  },
  "family-sponsorship:issue-family-warranty": {
@@ -197,7 +197,7 @@
  },
  "family-sponsorship:issue-golden-family": {
   "fees": [
-   89400
+   250000
   ]
  },
  "family-sponsorship:issue-newborn": {
@@ -213,8 +213,8 @@
  },
  "family-sponsorship:renew-family": {
   "fees": [
-   40200,
-   36900
+   100000,
+   100000
   ]
  },
  "immigration-visas:amend-establishment-card": {
@@ -229,7 +229,7 @@
  },
  "immigration-visas:amend-status": {
   "fees": [
-   22300
+   100000
   ]
  },
  "immigration-visas:cancel-establishment-card": {
@@ -244,8 +244,8 @@
  },
  "immigration-visas:cancel-residency": {
   "fees": [
-   15000,
-   15000
+   100000,
+   100000
   ]
  },
  "immigration-visas:file-absconding": {
@@ -295,7 +295,7 @@
  },
  "immigration-visas:renew-residency": {
   "fees": [
-   41400
+   100000
   ]
  },
  "immigration-visas:review-sponsor-report": {
@@ -334,6 +334,11 @@
  "labor-employment:manage-establishment": {
   "fees": [
    15000
+  ]
+ },
+ "labor-employment:register-wps": {
+  "fees": [
+   100000
   ]
  },
  "labor-employment:renew-permit": {
@@ -491,19 +496,19 @@
  },
  "residency-individuals:amend-status": {
   "fees": [
-   21500
+   100000
   ]
  },
  "residency-individuals:issue-golden-visa": {
   "fees": [
-   89400
+   250000
   ]
  },
  "residency-individuals:issue-medical": {
   "fees": [
-   15000,
-   24800,
-   35300
+   50000,
+   50000,
+   50000
   ]
  },
  "residency-individuals:issue-residency": {
@@ -519,9 +524,9 @@
  },
  "residency-individuals:issue-visit-visa": {
   "fees": [
-   48800,
-   54500,
-   57800
+   50000,
+   50000,
+   50000
   ]
  },
  "residency-individuals:renew-entry-permit": {
@@ -531,8 +536,8 @@
  },
  "residency-individuals:renew-residency": {
   "fees": [
-   40200,
-   50100
+   100000,
+   100000
   ]
  },
  "rta-companies:manage-fleet": {
@@ -620,6 +625,11 @@
    250000,
    250000,
    250000
+  ]
+ },
+ "wage-protection:register-wps": {
+  "fees": [
+   100000
   ]
  },
  "work-permits:amend-permit": {
