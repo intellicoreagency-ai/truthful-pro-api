@@ -40,7 +40,7 @@ footer,.meta{font-size:13px;color:#5B6478}a{color:#1D3A9E}
 footer{display:flex;flex-wrap:wrap;gap:14px}
 </style></head><body><main>
 <header><img src="${logo}" alt=""><div><strong>TRUTHFUL PRO · تروثفل برو</strong><div class="meta">${esc(COMPANY.name.en)} · ${esc(COMPANY.name.ar)}</div></div></header>
-<p class="note" dir="rtl">مسودة بانتظار اعتماد المالك والمراجعة القانونية — لم تُعتمد بعد — النسخة ${esc(d.version)}.${slug==='refund'?' سياسة الاسترداد والإلغاء مقترح لاعتماد المالك.':''}</p><p class="note">Draft pending owner approval and legal review — not yet adopted — version ${esc(d.version)}.${slug==='refund'?' The Refund and Cancellation Policy is a proposal for owner adoption.':''}</p>
+${slug==='privacy'?`<p class="meta" dir="rtl">النسخة ${esc(d.version)}</p><p class="meta">Version ${esc(d.version)}</p>`:`<p class="note" dir="rtl">مسودة بانتظار اعتماد المالك والمراجعة القانونية — لم تُعتمد بعد — النسخة ${esc(d.version)}.${slug==='refund'?' سياسة الاسترداد والإلغاء مقترح لاعتماد المالك.':''}</p><p class="note">Draft pending owner approval and legal review — not yet adopted — version ${esc(d.version)}.${slug==='refund'?' The Refund and Cancellation Policy is a proposal for owner adoption.':''}</p>`}
 <p class="meta" dir="rtl">النسختان العربية والإنجليزية هما المعتمدتان.</p><p class="meta">The Arabic and English versions are the authoritative texts.</p>
 ${block(d,'ar')}
 ${block(d,'en')}
@@ -48,10 +48,12 @@ ${block(d,'en')}
 </main></body></html>
 `;
 const LANG_NAMES:{[k:string]:string}={ar:'العربية (معتمدة)',en:'English (authoritative)',ru:'Русский (перевод для информации)',zh:'中文（译文，仅供参考）',fr:'Français (traduction informative)',ur:'اردو (معلوماتی ترجمہ)'};
-const md=(d:LegalDoc)=>`# ${d.title.en} · ${d.title.ar}\n\nVersion ${d.version} — draft pending owner approval and legal review; not yet adopted/published. Arabic and English are authoritative; ru/zh/fr/ur are informational translations with the same meaning.\n`+
+const md=(d:LegalDoc)=>`# ${d.title.en} · ${d.title.ar}\n\nVersion ${d.version} — ${d===LEGAL_DOCS.PRIVACY?'adopted by the owner on 31 December 2026.':'draft pending owner approval and legal review; not yet adopted/published.'} Arabic and English are authoritative; ru/zh/fr/ur are informational translations with the same meaning.\n`+
   ['ar','en','ru','zh','fr','ur'].map(l=>`\n## ${LANG_NAMES[l]}\n\n# ${d.title[l as keyof typeof d.title]}\n\n${d.intro[l as keyof typeof d.intro]}\n`+
     d.sections.map(s=>`\n### ${s.h[l as keyof typeof s.h]}\n\n${s.p[l as keyof typeof s.p]}\n`).join('')).join('');
 
+// the public website pages carry the consent-gated analytics hub
+const web=(h:string)=>h.replace('</body>','<script src="/analytics-consent.js" defer></script></body>');
 const dash=new URL('../../dashboard/public/legal/',import.meta.url);
 const site=new URL('../../website/',import.meta.url);
 const siteAr=new URL('../../website/ar/',import.meta.url);
@@ -59,8 +61,8 @@ const docs=new URL('../../docs/legal/',import.meta.url);
 for(const dir of [dash,site,siteAr,docs])mkdirSync(dir,{recursive:true});
 for(const [slug,doc] of DOCS){
   writeFileSync(new URL(`${slug}.html`,dash),page(slug,doc,'/logo.png','/legal/'));
-  writeFileSync(new URL(`${slug}.html`,site),page(slug,doc,'/privacy-logo.png','/'));
-  if(AR_PAGES.has(slug))writeFileSync(new URL(`${slug}.html`,siteAr),page(slug,doc,'/privacy-logo.png','/',true));
+  writeFileSync(new URL(`${slug}.html`,site),web(page(slug,doc,'/privacy-logo.png','/')));
+  if(AR_PAGES.has(slug))writeFileSync(new URL(`${slug}.html`,siteAr),web(page(slug,doc,'/privacy-logo.png','/',true)));
   writeFileSync(new URL(`${slug}.md`,docs),md(doc));
   console.log(`Wrote ${slug}.html (dashboard + website) and docs/legal/${slug}.md (${doc.version}, ${doc.sections.length} sections)`);
 }

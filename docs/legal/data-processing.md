@@ -14,7 +14,7 @@ Version 2026-12-24.3 — draft pending owner approval and legal review; not yet 
 
 ### 2. معالجو التطبيق والخدمة
 
-Cloudflare: الاستضافة وقواعد البيانات والتخزين المشفر وحركة الشبكة. خدمة فحص المستندات: فحص الفيروسات وقراءة النص/التعرف الضوئي على الملف المرفوع بصيغة مقروءة قبل ختمه وتشفيره للتخزين، ويُحذف النص المستخرج بعد الفحص ولا يُرسل إلى خدمة ذكاء اصطناعي خارجية؛ اسم مضيف الخدمة ومنطقته قرار مالك ما زال مطلوباً قبل النشر النهائي. Brevo: بريد الحساب والفواتير، وقد تُحمَّل خطوط البريد من Google Fonts عند فتح الرسالة. Meta (واتساب): محادثة تبدأها أنت فقط، بما فيها رمز تحقق تطلبه فيها؛ لا قوالب مصادقة ولا Twilio ولا أكواد SMS. Google وApple: فقط إذا عُرض الدخول بهما واخترته، ونستلم الاسم والبريد ومعرّف الحساب لديهما. بصمتك أو وجهك يبقيان على جهازك ولا يصلان إلى أي معالج.
+Cloudflare: الاستضافة وقواعد البيانات والتخزين المشفر وحركة الشبكة. خدمة فحص المستندات: فحص الفيروسات وقراءة النص/التعرف الضوئي على الملف المرفوع بصيغة مقروءة قبل ختمه وتشفيره للتخزين، ويُحذف النص المستخرج بعد الفحص ولا يُرسل إلى خدمة ذكاء اصطناعي خارجية؛ وتعمل هذه الخدمة على Cloudflare. Brevo: بريد الحساب والفواتير، وقد تُحمَّل خطوط البريد من Google Fonts عند فتح الرسالة. Meta (واتساب): محادثة تبدأها أنت فقط، بما فيها رمز تحقق تطلبه فيها؛ لا قوالب مصادقة ولا Twilio ولا أكواد SMS. Google وApple: فقط إذا عُرض الدخول بهما واخترته، ونستلم الاسم والبريد ومعرّف الحساب لديهما. بصمتك أو وجهك يبقيان على جهازك ولا يصلان إلى أي معالج.
 
 ### 3. معالجو الموقع
 
@@ -44,7 +44,7 @@ We are the controller of our clients’ data, and the providers below are proces
 
 ### 2. App and service processors
 
-Cloudflare: hosting, databases, encrypted storage and network traffic. Document scanner service: virus scanning and text reading/OCR of an uploaded file in readable form before it is sealed and encrypted for storage; extracted text is discarded after the check and is not sent to any external artificial-intelligence service; the scanner host’s name and region are an owner decision still needed before final publication. Brevo: account email and invoices, and email fonts may load from Google Fonts when a message is opened. Meta (WhatsApp): only a conversation you start, including a verification code you request in it; no Authentication templates, no Twilio and no SMS codes. Google and Apple: only if sign-in with them is offered and you choose it, and we receive your name, email and provider account identifier. Your fingerprint or face stays on your device and reaches no processor.
+Cloudflare: hosting, databases, encrypted storage and network traffic. Document scanner service: virus scanning and text reading/OCR of an uploaded file in readable form before it is sealed and encrypted for storage; extracted text is discarded after the check and is not sent to any external artificial-intelligence service; this service runs on Cloudflare. Brevo: account email and invoices, and email fonts may load from Google Fonts when a message is opened. Meta (WhatsApp): only a conversation you start, including a verification code you request in it; no Authentication templates, no Twilio and no SMS codes. Google and Apple: only if sign-in with them is offered and you choose it, and we receive your name, email and provider account identifier. Your fingerprint or face stays on your device and reaches no processor.
 
 ### 3. Website processors
 
@@ -74,7 +74,7 @@ Processors keep data only while providing their service to us and under our inst
 
 ### 2. Обработчики приложения и услуги
 
-Cloudflare: хостинг, базы данных, зашифрованное хранилище и сетевой трафик. Служба сканирования документов: проверка на вирусы и чтение текста/OCR загруженного файла в читаемой форме до его запечатывания и шифрования для хранения; извлечённый текст удаляется после проверки и не отправляется во внешнюю службу искусственного интеллекта; название хоста сканера и его регион — решение владельца, всё ещё нужное до окончательной публикации. Brevo: почта аккаунта и счета, а шрифты письма могут загружаться из Google Fonts при открытии. Meta (WhatsApp): только начатый вами разговор, включая запрошенный в нём код подтверждения; без шаблонов аутентификации, Twilio и SMS-кодов. Google и Apple: только если вход через них предложен и вы его выбираете; мы получаем имя, электронную почту и идентификатор аккаунта у провайдера. Отпечаток или лицо остаются на устройстве и не попадают ни к одному обработчику.
+Cloudflare: хостинг, базы данных, зашифрованное хранилище и сетевой трафик. Служба сканирования документов: проверка на вирусы и чтение текста/OCR загруженного файла в читаемой форме до его запечатывания и шифрования для хранения; извлечённый текст удаляется после проверки и не отправляется во внешнюю службу искусственного интеллекта; эта служба работает на Cloudflare. Brevo: почта аккаунта и счета, а шрифты письма могут загружаться из Google Fonts при открытии. Meta (WhatsApp): только начатый вами разговор, включая запрошенный в нём код подтверждения; без шаблонов аутентификации, Twilio и SMS-кодов. Google и Apple: только если вход через них предложен и вы его выбираете; мы получаем имя, электронную почту и идентификатор аккаунта у провайдера. Отпечаток или лицо остаются на устройстве и не попадают ни к одному обработчику.
 
 ### 3. Обработчики сайта
 
@@ -104,7 +104,7 @@ Framer: хост сайта, показывающий его страницы. F
 
 ### 2. 应用与服务处理者
 
-Cloudflare：托管、数据库、加密存储和网络流量。文件扫描服务：在上传文件封存加密存储前，以可读形式进行病毒扫描和文本读取/OCR；提取文本在检查后丢弃，不发送至任何外部人工智能服务；扫描主机名称和区域仍是最终公布前需要的业主决定。Brevo：账户邮件和发票，打开消息时邮件字体可能从Google Fonts加载。Meta（WhatsApp）：仅您发起的对话，包括您在其中请求的验证码；无身份验证模板、无Twilio、无短信验证码。Google和Apple：仅在提供其登录且您选择时，我们接收您的姓名、电子邮件和提供商账户标识。您的指纹或面部保留在设备上，不传给任何处理者。
+Cloudflare：托管、数据库、加密存储和网络流量。文件扫描服务：在上传文件封存加密存储前，以可读形式进行病毒扫描和文本读取/OCR；提取文本在检查后丢弃，不发送至任何外部人工智能服务；该服务运行在 Cloudflare 上。Brevo：账户邮件和发票，打开消息时邮件字体可能从Google Fonts加载。Meta（WhatsApp）：仅您发起的对话，包括您在其中请求的验证码；无身份验证模板、无Twilio、无短信验证码。Google和Apple：仅在提供其登录且您选择时，我们接收您的姓名、电子邮件和提供商账户标识。您的指纹或面部保留在设备上，不传给任何处理者。
 
 ### 3. 网站处理者
 
@@ -134,7 +134,7 @@ Nous sommes le responsable du traitement des données de nos clients, et les pre
 
 ### 2. Sous-traitants de l’application et du service
 
-Cloudflare : hébergement, bases de données, stockage chiffré et trafic réseau. Service de numérisation de documents : analyse antivirus et lecture de texte/OCR d’un fichier téléversé sous forme lisible avant son scellement et chiffrement pour stockage ; le texte extrait est supprimé après le contrôle et n’est envoyé à aucun service d’intelligence artificielle externe ; le nom de l’hôte du scanner et sa région restent une décision du propriétaire requise avant publication finale. Brevo : e-mails de compte et factures, les polices d’e-mail pouvant se charger depuis Google Fonts à l’ouverture. Meta (WhatsApp) : uniquement une conversation que vous initiez, y compris un code de vérification que vous y demandez ; aucun modèle d’authentification, aucun Twilio, aucun code SMS. Google et Apple : uniquement si la connexion par eux est offerte et que vous la choisissez ; nous recevons nom, e-mail et identifiant de compte chez le fournisseur. Votre empreinte ou visage reste sur votre appareil et ne parvient à aucun sous-traitant.
+Cloudflare : hébergement, bases de données, stockage chiffré et trafic réseau. Service de numérisation de documents : analyse antivirus et lecture de texte/OCR d’un fichier téléversé sous forme lisible avant son scellement et chiffrement pour stockage ; le texte extrait est supprimé après le contrôle et n’est envoyé à aucun service d’intelligence artificielle externe ; ce service fonctionne sur Cloudflare. Brevo : e-mails de compte et factures, les polices d’e-mail pouvant se charger depuis Google Fonts à l’ouverture. Meta (WhatsApp) : uniquement une conversation que vous initiez, y compris un code de vérification que vous y demandez ; aucun modèle d’authentification, aucun Twilio, aucun code SMS. Google et Apple : uniquement si la connexion par eux est offerte et que vous la choisissez ; nous recevons nom, e-mail et identifiant de compte chez le fournisseur. Votre empreinte ou visage reste sur votre appareil et ne parvient à aucun sous-traitant.
 
 ### 3. Sous-traitants du site
 
@@ -164,7 +164,7 @@ Les sous-traitants ne conservent les données que pendant leur service pour nous
 
 ### 2. ایپ اور خدمت پروسیسرز
 
-Cloudflare: ہوسٹنگ، ڈیٹا بیسز، خفیہ اسٹوریج اور نیٹ ورک ٹریفک۔ دستاویز اسکینر خدمت: اپلوڈ شدہ فائل کو اسٹوریج کے لیے سیل و خفیہ کرنے سے پہلے قابلِ مطالعہ صورت میں وائرس اسکین اور متن مطالعہ/OCR؛ نکالا گیا متن جانچ کے بعد حذف ہوتا ہے اور کسی بیرونی مصنوعی ذہانت خدمت کو نہیں بھیجا جاتا؛ اسکینر ہوسٹ کا نام و خطہ حتمی اشاعت سے پہلے درکار مالک فیصلہ ہے۔ Brevo: اکاؤنٹ ای میل و انوائسز، اور پیغام کھلنے پر ای میل فونٹس Google Fonts سے لوڈ ہو سکتے ہیں۔ Meta (واٹس ایپ): صرف آپ کی شروع کردہ گفتگو، بشمول اس میں مانگا گیا تصدیقی کوڈ؛ کوئی تصدیقی ٹیمپلیٹ، Twilio یا SMS کوڈ نہیں۔ Google و Apple: صرف اگر ان سے سائن ان پیش ہو اور آپ منتخب کریں، اور ہم نام، ای میل و فراہم کنندہ اکاؤنٹ شناخت وصول کرتے ہیں۔ آپ کا فنگر پرنٹ یا چہرہ آلے پر رہتا ہے اور کسی پروسیسر تک نہیں پہنچتا۔
+Cloudflare: ہوسٹنگ، ڈیٹا بیسز، خفیہ اسٹوریج اور نیٹ ورک ٹریفک۔ دستاویز اسکینر خدمت: اپلوڈ شدہ فائل کو اسٹوریج کے لیے سیل و خفیہ کرنے سے پہلے قابلِ مطالعہ صورت میں وائرس اسکین اور متن مطالعہ/OCR؛ نکالا گیا متن جانچ کے بعد حذف ہوتا ہے اور کسی بیرونی مصنوعی ذہانت خدمت کو نہیں بھیجا جاتا؛ یہ سروس Cloudflare پر چلتی ہے۔ Brevo: اکاؤنٹ ای میل و انوائسز، اور پیغام کھلنے پر ای میل فونٹس Google Fonts سے لوڈ ہو سکتے ہیں۔ Meta (واٹس ایپ): صرف آپ کی شروع کردہ گفتگو، بشمول اس میں مانگا گیا تصدیقی کوڈ؛ کوئی تصدیقی ٹیمپلیٹ، Twilio یا SMS کوڈ نہیں۔ Google و Apple: صرف اگر ان سے سائن ان پیش ہو اور آپ منتخب کریں، اور ہم نام، ای میل و فراہم کنندہ اکاؤنٹ شناخت وصول کرتے ہیں۔ آپ کا فنگر پرنٹ یا چہرہ آلے پر رہتا ہے اور کسی پروسیسر تک نہیں پہنچتا۔
 
 ### 3. ویب سائٹ پروسیسرز
 
