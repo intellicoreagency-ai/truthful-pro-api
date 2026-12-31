@@ -24,7 +24,7 @@ export const SERVICE_PRICES:Record<string,number>={
   'trade-licenses:cancel-licence':2500, // DED: إلغاء رخصة
   'customs:review-declaration':500, // متابعة معاملة جمركية
   'residency-individuals:issue-residency':1000, // إصدار تأشيرة / إقامة جديدة
-  'attestation-individuals:attest-document':1000, // تصديق مستند جديد (قرار المالك: أتعاب التصديق 1000، 31 Dec 2026)
+  'attestation-individuals:attest-document':1350, // تصديق مستند جديد
   'rta-individuals:renew-vehicle':1500, // RTA: تجديد تصريح أو معاملة
   'license-renewal:renew-licence':2500, // تجديد رخصة (المناطق الحرة / SEDD)
   'license-amendments:amend-details':1500, // DED: تعديل رخصة
