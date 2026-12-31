@@ -143,3 +143,7 @@ Design approved by the owner in writing ("ابدا 3") from Figma frame "Back of
 
 ## 1,000-user readiness (29 Dec 2026)
 See [READINESS-1000-2026-12-29.md](READINESS-1000-2026-12-29.md) for the hardening changes, verified infrastructure, tests, and pending staging/backup gates. This is not a production load-test certification.
+
+## Google Business prices in the app and website (1 Jan 2027, owner's decision)
+- Fixed fee in every case, replacing the 33% rule (`mobile/src/servicePrices.ts`): residence renewal, residence cancellation, family residence, change of status and WPS registration AED 1,000; golden visa AED 2,500; visit visa and medical fitness AED 500. Attestation stays AED 1,350 inside the UAE and AED 2,350 outside.
+- `/services` and `/ar/services` show a fee table built from the same export the server invoices from (`scripts/website-pricing.py`). Green, freelance, job seeker, multiple-entry and Schengen visas are priced on the website only; the app has no such transactions.

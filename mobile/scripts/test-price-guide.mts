@@ -34,7 +34,12 @@ assert.equal(govFeesFor('ejari-individuals','cancel-tenancy'),undefined);
 assert.deepEqual(govFeesFor('legal-translation-individuals','translate-legal')?.totals.map(t=>t.aed),[70,170]);
 assert.deepEqual([0,1].map(i=>feeForCase('legal-translation-individuals','translate-legal',i)),[20,30]);
 // 33% of each case's government fee, never the same fixed fee for every case.
-assert.deepEqual([0,1].map(i=>feeForCase('family-sponsorship','issue-family',i)),[1054,629]);
+assert.deepEqual([0,1].map(i=>feeForCase('immigration-visas','issue-pro-card',i)),[157,190]);
+// Google Business prices (owner, 1 Jan 2027) win over the percentage in every case; attestation stays 1,350.
+for(const [key,cases,aed] of [['immigration-visas:renew-residency',1,1000],['residency-individuals:renew-residency',2,1000],['family-sponsorship:renew-family',2,1000],['immigration-visas:cancel-residency',2,1000],['family-sponsorship:cancel-family',2,1000],['family-sponsorship:issue-family',2,1000],['immigration-visas:amend-status',1,1000],['residency-individuals:amend-status',1,1000],['residency-individuals:issue-golden-visa',1,2500],['family-sponsorship:issue-golden-family',1,2500],['residency-individuals:issue-visit-visa',3,500],['residency-individuals:issue-medical',3,500],['labor-employment:register-wps',1,1000],['wage-protection:register-wps',1,1000],['attestation-individuals:attest-document',1,1350]] as const){
+  const [service,action]=key.split(':') as [string,string];
+  assert.deepEqual(Array.from({length:cases},(_,i)=>feeForCase(service,action,i)),Array(cases).fill(aed),key);
+}
 assert.equal(feeForCase('emirates-id','amend-id',0),150);
 // AED 1,000 fixed (owner, 24 Dec 2026) wins over the percentage in every government-fee case.
 for(const [service,action,cases] of [['immigration-visas','issue-residency',2],['residency-individuals','issue-residency',2],['immigration-visas','issue-entry-visa',2],['labor-employment','issue-permit',3],['labor-employment','renew-permit',3],['labor-employment','transfer-worker',3],['work-permits','issue-permit',3],['work-permits','renew-permit',3]] as const)

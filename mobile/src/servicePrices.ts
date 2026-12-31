@@ -1,6 +1,7 @@
 // The Company's own fee (AED) per service and transaction, paid in advance when the request is submitted.
 // Source: the owner's price file "TRUTHFUL1 Pricing and Commissions" (items marked approved there), 7 Dec 2026,
 // as updated by the owner's decision and price list of 24 Dec 2026 (33% / AED 150 minimum; AED 1,000 fixed cases below).
+// Prices of the owner's Google Business profile added on 1 Jan 2027 (his decision; attestation stays 1,350).
 // Only exact matches are listed; every other transaction is priced by the team before any work starts.
 // Government fees are separate: the customer pays them to the authority through the link the team sends.
 // After editing, run `node --import ./scripts/ts-resolve.mjs scripts/export-slots.mts` (the server reads the exported copy).
@@ -35,6 +36,21 @@ export const SERVICE_PRICES:Record<string,number>={
   'labor-employment:transfer-worker':1000, // نقل العامل (ثابتة، 24 Dec 2026)
   'work-permits:issue-permit':1000, // إصدار تصريح عمل (ثابتة، 24 Dec 2026)
   'work-permits:renew-permit':1000, // تجديد تصريح العمل (ثابتة، 24 Dec 2026)
+  // Google Business prices (owner, 1 Jan 2027): fixed in every case, they replace the 33% rule
+  'immigration-visas:renew-residency':1000,
+  'residency-individuals:renew-residency':1000,
+  'family-sponsorship:renew-family':1000,
+  'immigration-visas:cancel-residency':1000,
+  'family-sponsorship:cancel-family':1000,
+  'family-sponsorship:issue-family':1000,
+  'immigration-visas:amend-status':1000,
+  'residency-individuals:amend-status':1000,
+  'residency-individuals:issue-golden-visa':2500,
+  'family-sponsorship:issue-golden-family':2500,
+  'residency-individuals:issue-visit-visa':500,
+  'residency-individuals:issue-medical':500,
+  'labor-employment:register-wps':1000,
+  'wage-protection:register-wps':1000,
 };
 /**
  * Quote-only transactions (owner, 24 Dec 2026): never invoiced automatically at submission.
