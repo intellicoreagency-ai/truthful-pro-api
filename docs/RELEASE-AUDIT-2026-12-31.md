@@ -67,3 +67,9 @@ No application, design, font, production database, or deployed configuration was
 4. Repeat the failed localization scenarios, all release gates and deployment smoke tests against a pinned clean artifact; keep production release on hold until acceptance.
 
 No source code, fonts, design, production data or deployment was changed. This documentation-only audit records defects without claiming that they have been repaired.
+
+## Search Console 404 remediation — 2027-01-01 (Asia/Dubai)
+
+Owner-provided Search Console export identified 26 affected URLs. Live GET verification showed 14 already redirecting with HTTP 301 and 12 returning HTTP 404. Current source HTML scan found no exact links to the exported broken URLs. All intended target paths returned HTTP 200 and self-canonical URLs. The remaining 12 exact same-site 301 mappings were added in `website/_redirects` on branch `fix/seo-404-2027-01-01`, commit `677fc3d71d95a7fc25efc7860fba7ffbb1696343`. Existing rules preserved; no broad wildcard or external destinations added.
+
+Cloudflare Pages preview deployment succeeded for that exact commit: https://7155a80e.truthfulclearance-website.pages.dev. Post-deployment GET checks: **26/26** exported URLs returned 301 with the intended same-origin destination and the destination returned 200 without an additional redirect. Production remains pinned to the previous successful main commit; no production change was made. The patch is ready for review as a scoped website-only fix. Do not start Search Console Validate Fix until the redirects have been released and verified on the production hostname. Remaining language and app release gates remain unchanged.
