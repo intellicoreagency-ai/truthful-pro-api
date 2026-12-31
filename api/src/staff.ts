@@ -1219,7 +1219,7 @@ guarded.post('/payments/:pid/reject', roles(...FIN), async (c) => {
   if (reason.length < 3) return c.json({ error: 'reason_required' }, 400)
   const u = await c.env.DB.prepare("UPDATE payments SET status='rejected', decided_by=?, decided_at=?, decision_note=? WHERE id=? AND status='pending_verification'").bind(c.get('staffId'), Date.now(), reason, p.id).run()
   if (!u.meta.changes) return c.json({ error: 'not_pending' }, 409)
-  await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:payment:${p.id}:${Date.now()}`).catch(() => null) // 16
+  await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:payment:${p.id}:${Date.now()}`, 0, { reason }).catch(() => null) // 16
   await visibleEvent(c, r.id, `لم يُعتمد إثبات الدفع: ${reason}`, `Payment proof was not accepted: ${reason}`)
   await audit(c, 'finance.payment_rejected', null, { requestId: r.id, paymentId: p.id, by: c.get('staffId') })
   return c.json({ ok: true })
@@ -1489,7 +1489,7 @@ guarded.post('/authority-payments/:pid/reject', roles(...FIN), async (c) => {
   if (reason.length < 3) return c.json({ error: 'reason_required' }, 400)
   const u = await c.env.DB.prepare("UPDATE authority_payments SET status='rejected', verified_by=?, verified_at=?, note=? WHERE id=? AND status='reported'").bind(c.get('staffId'), Date.now(), reason, p.id).run()
   if (!u.meta.changes) return c.json({ error: 'not_reported' }, 409)
-  await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:authority:${p.id}:${Date.now()}`).catch(() => null) // 16
+  await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:authority:${p.id}:${Date.now()}`, 0, { reason }).catch(() => null) // 16
   await visibleEvent(c, r.id, `لم يُعتمد إثبات دفع الرسوم الحكومية: ${reason}`, `The government-fee payment proof was not accepted: ${reason}`)
   return c.json({ ok: true })
 })
@@ -1568,7 +1568,7 @@ guarded.post('/gov-payments/:pid/:decision', roles(...FIN), async (c) => {
     .bind(decision === 'verify' ? 'verified' : 'rejected', c.get('staffId'), Date.now(), note || null, p.id).run()
   if (!u.meta.changes) return c.json({ error: 'not_reported', status: p.status }, 409)
   if (decision === 'verify') await enqueueGovReceiptEmail(c.env, { requestId: r.id, kind: 'gov_receipt_verified', source: 'stage', paymentId: p.id, amountFils: p.amount_fils, stageNameAr: p.label_ar, stageNameEn: p.label_en }).catch(() => null) // 36 only on staff verification
-  else await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:gov:${p.id}:${Date.now()}`).catch(() => null) // 16
+  else await enqueueJourneyEmail(c.env, r.id, 'receipt_rejected', `${r.id}:gov:${p.id}:${Date.now()}`, 0, { reason: note }).catch(() => null) // 16
   if (decision === 'verify') await visibleEvent(c, r.id, `تم التحقق من دفع: ${p.label_ar}`, `Payment verified: ${p.label_en}`)
   else await visibleEvent(c, r.id, `لم يُعتمد إيصال ${p.label_ar}: ${note}. ارفع إيصالاً صحيحاً.`, `The receipt for ${p.label_en} was not accepted: ${note}. Please upload a correct receipt.`)
   await audit(c, decision === 'verify' ? 'finance.gov_stage_verified' : 'finance.gov_stage_rejected', null, { requestId: r.id, stageId: p.id, by: c.get('staffId') })
@@ -1639,16 +1639,18 @@ guarded.post('/customers/:uid/journey-email', roles('owner', 'manager'), async (
     if ((typeof v === 'string' || typeof v === 'boolean') && !k.endsWith('_url')) params[k] = v
   if (params.request_id && !await c.env.DB.prepare('SELECT 1 x FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL').bind(params.request_id, uid).first()) return c.json({ error: 'invalid_request' }, 400)
   // One appointment entry (Dubai time) fills step 24 and schedules 29 (an hour later) and 25 (a day before).
+  // Steps 25 and 28 take the same entry, so their day, month and time are always real.
   let at = 0
-  if (b.kind === 'appointment_booked' && params.appointment_at) {
+  const booking = b.kind === 'appointment_booked' || b.kind === 'appointment_reminder' || b.kind === 'consultation_confirmed' ? b.kind : null
+  if (booking && params.appointment_at) {
     at = Date.parse(`${params.appointment_at}:00+04:00`)
     if (!(at > Date.now())) return c.json({ error: 'invalid_appointment_time' }, 400)
     // Owner rule: in-person visits are 12:00-14:00 Dubai, so a 30-minute visit starts by 13:30.
     const clock = String(params.appointment_at).slice(11, 16)
-    if (clock < '12:00' || clock > '13:30') return c.json({ error: 'outside_visit_hours' }, 400)
+    if (booking !== 'consultation_confirmed' && (clock < '12:00' || clock > '13:30')) return c.json({ error: 'outside_visit_hours' }, 400)
   }
   try {
-    if (at) await enqueueBooking(c.env, uid, 'appointment_booked', at, params, String(Date.now()))
+    if (at && booking) await enqueueBooking(c.env, uid, booking, at, params, String(Date.now()))
     else await enqueueJourney34(c.env, { userId: uid, kind: b.kind, refId: typeof b?.refId === 'string' && b.refId ? b.refId.slice(0, 200) : undefined, params, dueAt: typeof b?.dueAt === 'number' ? b.dueAt : undefined })
   } catch (e) { return c.json({ error: e instanceof Error ? e.message : 'invalid_request' }, 400) }
   await audit(c, 'email.journey_queue', null, { userId: uid, kind: b.kind, by: c.get('staffId') })

@@ -15,10 +15,10 @@ import { Card, Field, shortId } from './ui'
  */
 export const JOURNEY_STEPS = [
   { n: 24, kind: 'appointment_booked', ar: 'تم حجز موعدك', en: 'Appointment booked', fields: ['reference', 'appointment_at'] },
-  { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'time'] },
-  { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference'] },
-  { n: 27, kind: 'inquiry_reply', ar: 'ردّنا على استفسارك', en: 'Inquiry reply', fields: ['reference'] },
-  { n: 28, kind: 'consultation_confirmed', ar: 'تم تأكيد استشارتك', en: 'Consultation confirmed', fields: ['reference'] },
+  { n: 25, kind: 'appointment_reminder', ar: 'تذكير بموعدك', en: 'Appointment reminder', fields: ['reference', 'appointment_at'] },
+  { n: 26, kind: 'inquiry_received', ar: 'وصلنا استفسارك', en: 'Inquiry received', fields: ['reference', 'question'] },
+  { n: 27, kind: 'inquiry_reply', ar: 'ردّنا على استفسارك', en: 'Inquiry reply', fields: ['reference', 'question', 'reply'] },
+  { n: 28, kind: 'consultation_confirmed', ar: 'تم تأكيد استشارتك', en: 'Consultation confirmed', fields: ['reference', 'consultation_at'] },
   { n: 29, kind: 'prepare_documents', ar: 'حضّر مستنداتك', en: 'Prepare your documents', fields: [] },
   { n: 30, kind: 'next_steps', ar: 'كيف نكمل معاملتك', en: 'Next steps', fields: ['reference', 'transaction_name'] },
   { n: 31, kind: 'draft_saved', ar: 'طلبك محفوظ', en: 'Draft saved', fields: ['saved_date', 'transaction_name'] },
@@ -31,7 +31,9 @@ const FIELD_LABEL: Record<string, [string, string]> = {
   code: ['رمز التحقق (أُصدر للعميل مسبقًا)', 'Verification code (already issued to the customer)'],
   reference: ['المرجع', 'Reference'],
   appointment_at: ['تاريخ ووقت الموعد، من 12 إلى 2 (توقيت دبي)', 'Appointment date and time, 12:00-14:00 (Dubai)'],
-  time: ['الوقت (مثال: 10:00 صباحًا)', 'Time (e.g. 10:00 AM)'],
+  consultation_at: ['تاريخ ووقت الاستشارة (توقيت دبي)', 'Consultation date and time (Dubai)'],
+  question: ['سؤال العميل', 'Customer question'],
+  reply: ['نص الرد الذي يصل للعميل', 'Reply text the customer receives'],
   transaction_name: ['اسم المعاملة', 'Transaction name'],
   saved_date: ['تاريخ الحفظ', 'Saved date'],
 }
@@ -41,11 +43,12 @@ export function journeyParams(kind: string, values: Record<string, string>, requ
   const step = JOURNEY_STEPS.find((s) => s.kind === kind)
   const params: Record<string, string> = {}
   for (const f of step?.fields ?? []) if (values[f]?.trim()) params[f] = values[f]!.trim()
+  if (params.consultation_at) { params.appointment_at = params.consultation_at; delete params.consultation_at }
   if (requestId) { params.request_id = requestId; if (kind === 'draft_saved') params.draft_id = requestId }
   // Carry the reference in the button link so the app routes it (appointment/inquiry/consultation).
   const linkKey = kind.startsWith('appointment') ? 'appointment_id' : kind.startsWith('inquiry') ? 'inquiry_id' : kind.startsWith('consultation') ? 'consultation_id' : null
   if (linkKey && params.reference) params[linkKey] = params.reference
-  const missing = (step?.fields ?? []).filter((f) => !params[f])
+  const missing = (step?.fields ?? []).filter((f) => !values[f]?.trim())
   return { params, missing }
 }
 
@@ -97,9 +100,9 @@ export function JourneyEmailPanel({ customerId, requests }: { customerId: string
       )}
       {step.fields.map((f) => (
         <Field key={f} label={FIELD_LABEL[f]?.[ar ? 0 : 1] ?? f}>
-          <input value={values[f] ?? ''} dir={f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
-            type={f === 'saved_date' ? 'date' : f === 'appointment_at' ? 'datetime-local' : 'text'}
-            onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />
+          {f === 'question' || f === 'reply' ? <textarea rows={f === 'reply' ? 5 : 2} maxLength={2000} value={values[f] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} /> : <input value={values[f] ?? ''} dir={f === 'reference' || f === 'saved_date' ? 'ltr' : undefined}
+            type={f === 'saved_date' ? 'date' : f.endsWith('_at') ? 'datetime-local' : 'text'}
+            onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} />}
         </Field>
       ))}
       <button className="btn primary" disabled={busy} onClick={() => void send()}>

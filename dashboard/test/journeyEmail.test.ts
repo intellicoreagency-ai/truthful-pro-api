@@ -18,6 +18,7 @@ describe('journey email manager panel (steps 24-34; step 6 disabled)', () => {
     expect(params).toMatchObject({ reference: 'APT-1', appointment_id: 'APT-1', request_id: 'req-1' })
     expect(journeyParams('draft_saved', { saved_date: '2026-12-27', transaction_name: 'Emirates ID' }, 'req-2').params)
       .toMatchObject({ draft_id: 'req-2', request_id: 'req-2' })
-    expect(journeyParams('inquiry_reply', { reference: 'INQ-1' }).params.inquiry_id).toBe('INQ-1')
+    expect(journeyParams('inquiry_reply', { reference: 'INQ-1' })).toMatchObject({ params: { inquiry_id: 'INQ-1' }, missing: ['question', 'reply'] })
+    expect(journeyParams('consultation_confirmed', { reference: 'C-1', consultation_at: '2027-01-05T17:00' })).toEqual({ params: { reference: 'C-1', consultation_id: 'C-1', appointment_at: '2027-01-05T17:00' }, missing: [] })
   })
 })
