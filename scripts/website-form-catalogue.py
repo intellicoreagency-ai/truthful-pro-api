@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rewrite the website booking form (Framer code component) to use the mobile app catalogue and one language per page."""
 import json, re, sys
-F = 'website/_fc/sites/3GFs22EHXLhqJ6zE8fexVk/pSWwtxlTcI3F_a1L_sSqvf0PXiKXCc0qYN1v2hK8TsU.BoxV-iXR.mjs'
+F = 'website/_fc/sites/3GFs22EHXLhqJ6zE8fexVk-c1/pSWwtxlTcI3F_a1L_sSqvf0PXiKXCc0qYN1v2hK8TsU.BoxV-iXR.mjs'
 CAT = sys.argv[1]
 s = open(F, encoding='utf-8').read()
 if 'NC=[' in s: sys.exit('already patched')

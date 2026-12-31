@@ -3,7 +3,7 @@
 Idempotent: every old string is looked up; nothing happens when it is already gone."""
 import os, re, json
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'website')
-D = W + '/_fc/sites/3GFs22EHXLhqJ6zE8fexVk'
+D = W + '/_fc/sites/3GFs22EHXLhqJ6zE8fexVk-c1'
 files = []
 for r, _, fs in os.walk(W):
     if '/i18n' in r.replace('\\', '/'): continue
