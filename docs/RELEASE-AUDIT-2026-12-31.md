@@ -42,3 +42,11 @@ The pinned main and staging-branch source trees for `api/`, `dashboard/` and `mo
 ## Scope and safeguards
 
 No application, design, font, production database, or deployed configuration was changed by this audit. No authentic customer data, real messages, payments, or credentials were used. Locally generated build artifacts were not committed. No private configuration or test credentials are included. The checks establish the stated coverage only; they are not a complete penetration test, native acceptance test, or authorization to deploy.
+
+## Localization addendum — 2027-01-01 (Asia/Dubai)
+
+- Customer app and website support six configured languages: Arabic, English, Russian, Simplified Chinese, French and Urdu. Arabic and Urdu require RTL; the staff dashboard and app API/messaging language contract are Arabic/English only. Additional app translations can fall back to English where keys are missing. Spanish is not a configured customer-app language.
+- Hosted browser checks: selected Russian, Chinese, French and Urdu in the staging customer app. All four displayed localized welcome headings and account actions. Selected the same four on the production website; all displayed localized home headings and initial service-request prompts after translation completed. Urdu website had `dir=rtl` and the remaining three had `dir=ltr`. These are single browser viewport checks, not native or authenticated acceptance tests.
+- Website implementation: Arabic and English have separate static pages; the four other locales use client-side dictionaries (1,008 entries each in the audited source). This is not proof of complete coverage, translation quality, language-specific SEO or independent blog language coverage.
+- Before a new release, test all six languages across all customer screens, service forms, errors, documents, navigation, text layout at mobile widths, native Android/iOS, and authenticated journeys. Assess untranslated fallback strings and verify whether messages/API outputs meet the intended language contract. The original production release hold remains in force.
+- No application or production deployment changes were made.
