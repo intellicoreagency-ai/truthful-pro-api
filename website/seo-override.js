@@ -1,5 +1,33 @@
 (function () {
   var M = {
+ "/courts-legal-dubai": {
+  "t": "Commercial Debt Recovery & Court Document Services Dubai | Truthful",
+  "d": "Commercial debt collection support in Dubai: demand notices, evidence files, notary and court transaction services."
+ },
+ "/residency-visa-dubai": {
+  "t": "Renew Residence Visa in Dubai: Family & Employment Visa | Truthful",
+  "d": "Residence visa issuance and renewal in Dubai, family sponsorship, medical test and Emirates ID, handled by a private clearance centre."
+ },
+ "/emirates-id-medical-dubai": {
+  "t": "Emirates ID & Medical Fitness Test for Visa Renewal Dubai | Truthful",
+  "d": "Emirates ID renewal and medical fitness test for residence visas in Dubai: documents, steps and booking help."
+ },
+ "/ar/ejari-dubai": {
+  "t": "تسجيل وتجديد إيجاري في دبي: المستندات والخطوات | تروثفول",
+  "d": "تسجيل وتجديد عقد إيجاري في دبي: المستندات المطلوبة وخطوات التسجيل والتحقق من العقد."
+ },
+ "/ejari-dubai": {
+  "t": "Ejari Registration & Renewal Dubai: Online Process | Truthful",
+  "d": "Ejari registration and renewal in Dubai: requirements, documents, online process and verification of your tenancy contract."
+ },
+ "/ar/document-attestation-dubai": {
+  "t": "تصديق المستندات والوثائق التجارية والقنصلية في دبي | تروثفول",
+  "d": "تصديق الشهادات والوثائق التجارية في دبي: ترتيب الأختام، رسوم الخارجية الإماراتية، وخدمات التصديق القنصلي."
+ },
+ "/document-attestation-dubai": {
+  "t": "Document Attestation Dubai: MOFA, Commercial & Certificates | Truthful",
+  "d": "Document attestation in Dubai for certificates and commercial documents: order of stamps, MOFA fees and our fee from AED 1,350."
+ },
  "/case-studies/uae-company-formation-australian-entrepreneur": {
   "t": "UAE Company Formation for an Australian Investor | Truthful",
   "d": "How we guided a foreign investor through UAE company formation: licence options, documents and approvals."
@@ -25,16 +53,16 @@
   "d": "A company establishment block caused by WPS salary issues, resolved with MOHRE and a WPS salary account."
  },
  "/articles/uae-trade-licence-renewal-guide": {
-  "t": "UAE Trade Licence Renewal: Documents & Process | Truthful",
-  "d": "Renew your UAE trade licence: required documents, timelines and how our PRO team handles the application for you."
+  "t": "How to Renew a Trade License in Dubai: Documents & Process | Truthful",
+  "d": "Dubai trade license renewal process: documents, Ejari, approvals and steps to renew before the licence expires."
  },
  "/articles/uae-customs-clearance-guide": {
-  "t": "UAE Customs Clearance Guide: Documents & Steps | Truthful",
-  "d": "How UAE customs clearance works, the documents usually required and how to prepare for import and export."
+  "t": "Dubai Customs Clearance: Import & Export Procedure, Documents | Truthful",
+  "d": "Customs clearance in Dubai and the UAE: importer code, customs declaration, documents, usual 5% duty, import and export clearance procedure."
  },
  "/articles/uae-tax-vat-registration-basics": {
-  "t": "UAE VAT Registration: Requirements & TRN | Truthful",
-  "d": "VAT registration for UAE businesses: documents, EmaraTax steps and how to obtain your Tax Registration Number."
+  "t": "VAT Registration UAE & Dubai: Documents, Threshold, TRN | Truthful",
+  "d": "VAT registration in the UAE: AED 375,000 threshold, documents required, EmaraTax process, deadline, penalty and TRN certificate. Dubai and all emirates."
  },
  "/articles/appointing-legal-experts-uae": {
   "t": "Appointing a Legal Expert in UAE Courts | Truthful",
@@ -69,8 +97,8 @@
   "d": "دليل تجهيز المستندات لتصفية الشركات في الإمارات، بما يشمل القرارات والموافقات والخطوات التي تُراجع مع جهة الترخيص."
  },
  "/ar/articles/uae-tourist-schengen-visa-services": {
-  "t": "تأشيرات السياحة وشنغن في الإمارات | تروثفول",
-  "d": "تعرّف على الوثائق التي قد تحتاجها لطلب تأشيرة سياحية إلى الإمارات أو لتقديم طلب تأشيرة شنغن من الإمارات."
+  "t": "تأشيرة زيارة الإمارات وتأشيرة شنغن: الأوراق والخطوات | تروثفول",
+  "d": "مساعدة في تأشيرة زيارة الإمارات وتأشيرة شنغن: تجهيز الأوراق ومتابعة الطلب."
  },
  "/ar/case-studies/commercial-debt-recovery-legal-action-uae": {
   "t": "من الديون التجارية غير المسددة إلى التحصيل الناجح! نهج قانوني منظم | دراسة حالة | تروثفول لتخليص المعاملات",
