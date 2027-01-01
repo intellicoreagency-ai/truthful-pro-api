@@ -78,7 +78,7 @@ exports.newRequestUI=async(p,{main='الهوية الإماراتية',action='�
   if(await p.getByText('اختر نوع المعاملة',{exact:true}).count())await p.getByText(action,{exact:true}).last().click();
   await p.waitForTimeout(1800); // let the picker sheet finish closing before typing (it animates out over the form)
   // type like a person: on the web build, replacing a pre-filled value in one paste is cut by the field's length limit (react-native-web quirk)
-  await exports.typeInto(p.getByPlaceholder('الاسم كما في الهوية'),name);await exports.typeInto(p.getByPlaceholder('05XXXXXXXX'),phone);
+  await exports.typeInto(p.getByPlaceholder('الاسم كما في الهوية'),name);await exports.typeInto(p.getByLabel(/^رقم الجوال:/),phone);
   if(notes)await p.getByPlaceholder('أي تفاصيل تساعدنا في إنجاز معاملتك').fill(notes);
   await p.getByRole('button',{name:'متابعة'}).first().click();await p.waitForTimeout(1500)};
 exports.typeInto=async(loc,text)=>{await loc.fill('');await loc.pressSequentially(text,{delay:15})};

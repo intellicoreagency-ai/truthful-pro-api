@@ -40,5 +40,7 @@ Scope: repository `intellicoreagency-ai/truthful-pro-api`, main baseline `f7e45b
 
 ## Follow-up validation
 - App typecheck and mobile scripts passed, including legacy storage removal; API 230 tests and dashboard build passed. Android/iOS Metro exports passed (bundles, not installed APK/IPA).
-- Local full customer-cycle browser run blocked by host network-interface permissions in Wrangler; actual iOS/Android device acceptance is pending.
+- Local full customer-cycle Playwright run: 26/26 assertions passed after a local Wrangler interface workaround and updating the obsolete phone-field test locator. Registration, submission, documents, review, quotation, simulated payment, completion, delivery acknowledgement, authenticated download and Arabic/English document views passed. No real payments/messages or production data.
+- Latest Staging app (3d04205, Pages deployment 214fea9d) login form passed Chromium device-emulation checks on iPhone 13 (390 px) and Pixel 7 (412 px), with no page errors or horizontal overflow. Actual iOS/Android installed-app acceptance and explicit end-to-end logout remain pending.
+- Staging workflow 53153622791 completed successfully; production Pages deployments unchanged. Main code pushed with automatic production website deployment disabled.
 - No source design, fonts, artwork or service prices changed. Generated brand artifacts are not committed.
