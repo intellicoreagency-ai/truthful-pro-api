@@ -1904,7 +1904,8 @@ describe('workflow spec: idempotency, versions, authority evidence, acknowledgem
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code: code === '000000' ? '111111' : '000000', password: 'Newpass123' })).status).toBe(401)
     expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'abc' })).status).toBe(400)
     expect(await passkeys()).toBe(1); expect(await knownDevices()).toBe(1) // failed attempts delete nothing
-    expect((await P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Newpass123' })).status).toBe(200)
+    const simultaneous = await Promise.all([1, 2].map(() => P('/v1/auth/reset/confirm', { email: 'sara.ali@example.com', code, password: 'Newpass123' })))
+    expect(simultaneous.map(r => r.status).sort()).toEqual([200, 401]) // only one reset can win
     expect(await passkeys()).toBe(0); expect(await knownDevices()).toBe(0) // reset wipes passkeys + trusted devices
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'First1234' })).status).toBe(401)
     expect((await P('/v1/auth/login', { email: 'sara.ali@example.com', password: 'Newpass123' })).status).toBe(200)
@@ -3026,6 +3027,23 @@ describe('Google sign-in', () => {
 })
 
 describe('security hardening', () => {
+  it('rejects foreign-origin preflights and returns security headers even on public health', async () => {
+    const origin = 'https://untrusted.example'
+    const preflight = await call('OPTIONS', '/v1/me', { headers: { origin } })
+    expect(preflight.status).toBe(403)
+    expect(preflight.headers.get('access-control-allow-origin')).toBeNull()
+    expect(preflight.headers.get('vary')).toContain('Origin')
+    const health = await call('GET', '/health', { headers: { origin } })
+    expect(health.headers.get('strict-transport-security')).toContain('max-age=')
+    expect(health.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(health.headers.get('vary')).toContain('Origin')
+  })
+  it('rejects refresh tokens from deleted accounts even if a session row is retained', async () => {
+    const { json } = await login('+971521119008')
+    const me = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string } }
+    await env.DB.prepare('UPDATE users SET deleted_at=? WHERE id=?').bind(Date.now(), me.user.id).run()
+    expect((await call('POST', '/v1/auth/refresh', { body: { refreshToken: json.refreshToken } })).status).toBe(401)
+  })
   it('signs in with the registration password before email confirmation, name sanitized', async () => {
     const reg = await call('POST', '/v1/auth/register', { body: { name: '<script>alert(1)</script> Sara', email: 'sara-sec@example.test', password: 'SaraPass2026', language: 'en' } })
     expect(reg.status).toBe(200)
@@ -3051,6 +3069,20 @@ describe('security hardening', () => {
 })
 
 describe('saved documents library', () => {
+  it('enforces the vault quota even for parallel uploads', async () => {
+    const { json } = await login('+971521239005')
+    const details = await (await call('GET', '/v1/me', { token: json.accessToken })).json() as { user: { id: string } }
+    const userId = details.user.id
+    await env.DB.batch(Array.from({ length: 29 }, () => {
+      const id = crypto.randomUUID()
+      return env.DB.prepare('INSERT INTO user_documents (id,user_id,r2_key,name,mime,size,created_at) VALUES (?,?,?,?,?,?,?)')
+        .bind(id, userId, 'test/' + id, 'test.pdf', 'application/pdf', 1, Date.now())
+    }))
+    const upload = () => call('PUT', '/v1/me/vault', { token: json.accessToken, raw: pdf(), headers: { 'x-file-name': 'new.pdf' } })
+    expect((await Promise.all([upload(), upload()])).map(r => r.status).sort()).toEqual([201, 409])
+    const count = await env.DB.prepare('SELECT COUNT(*) n FROM user_documents WHERE user_id=? AND deleted_at IS NULL').bind(userId).first<{ n: number }>()
+    expect(count?.n).toBe(30)
+  })
   it('stores, lists, serves and deletes a customer file, hidden from other customers', async () => {
     const a = (await login('+971521239001')).json.accessToken, b = (await login('+971521239002')).json.accessToken
     const pdf = new TextEncoder().encode('%PDF-1.4 saved')

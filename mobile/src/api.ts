@@ -51,8 +51,10 @@ function refresh():Promise<boolean>{
       try{
         const r=await fetch(API_URL+'/v1/auth/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({refreshToken:used})});
         if(!r.ok){
+          // A temporary rate limit or outage is not proof that a session was revoked.
+          if(r.status!==400&&r.status!==401)return false;
           if(!native){const newer=readWebRefresh();if(newer&&newer!==used){mem={refresh:newer};return true}clearWebRefreshIfCurrent(used)}
-          if(mem.refresh===used)mem={};
+          if(mem.refresh===used){if(native)await clearTokens();else mem={}}
           return false;
         }
         const j=await r.json();await saveTokens(j.accessToken,j.refreshToken);return true;
@@ -78,7 +80,7 @@ async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Arra
   // Up to two refresh+retry rounds: after a reload there is no access token yet, and a
   // rotation in another tab can invalidate ours between the 401 and the retry.
   for(let i=0;i<2&&r.status===401&&opts.auth!==false&&mem.refresh;i++){
-    if(!await refresh())break;
+    if(!await refresh()){if(mem.refresh)throw new ApiError(0,'network');onExpired();break;}
     try{r=await go()}catch{throw new ApiError(0,'network')}
   }
   if(r.status===401&&opts.auth!==false&&mem.refresh){
