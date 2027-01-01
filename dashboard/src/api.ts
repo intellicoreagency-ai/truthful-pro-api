@@ -17,7 +17,7 @@ function doRefresh(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
       const r = await fetch('/staff/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) })
-      if (!r.ok) { signOutLocal(); return false }
+      if (!r.ok) { if (r.status === 400 || r.status === 401) signOutLocal(); return false }
       const j = await r.json(); store(j.accessToken, j.refreshToken); return true
     } catch { return false } finally { refreshing = null }
   })()
@@ -37,6 +37,7 @@ async function call(method: string, path: string, o: { body?: unknown; raw?: Blo
   try { r = await go() } catch { throw new ApiError(0, 'network') }
   if (r.status === 401 && o.auth !== false && refresh) {
     if (await doRefresh()) { try { r = await go() } catch { throw new ApiError(0, 'network') } }
+    else if (refresh) throw new ApiError(0, 'network') // preserve the session during temporary outages
     if (r.status === 401) { signOutLocal(); onExpired() }
   }
   if (!r.ok) { let code = 'error'; try { const b = await r.json(); code = b.error ?? b.status ?? code } catch { /* */ } throw new ApiError(r.status, code) }
