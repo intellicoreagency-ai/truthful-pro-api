@@ -1,4 +1,4 @@
-// Persistent web session: refresh-token-only storage, reload restore, cross-tab rotation safety.
+// Tab-scoped web session: reload restore, legacy credential removal and rotation safety.
 import assert from 'node:assert';
 import {WEB_REFRESH_KEY,clearWebRefresh,clearWebRefreshIfCurrent,readWebRefresh,withWebRefreshLock,writeWebRefresh} from '../src/webSession.ts';
 
@@ -54,4 +54,16 @@ assert.deepEqual(await Promise.all([tabRefresh(),tabRefresh()]),[true,true]);
 assert.deepEqual(presented,[R1,R2]);
 // no Web Locks: still runs (api.ts re-read + retry is the fallback)
 assert.equal(await withWebRefreshLock(async()=>true,undefined),true);
+// Production defaults: discard old localStorage credentials; keep only tab-scoped refresh.
+const old=fakeStorage(), tab=fakeStorage();
+old.setItem(WEB_REFRESH_KEY,R1);
+Object.defineProperty(globalThis,'localStorage',{configurable:true,value:old});
+Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:tab});
+assert.equal(readWebRefresh(),undefined);
+assert.equal(old.getItem(WEB_REFRESH_KEY),null);
+writeWebRefresh(R2);
+assert.equal(tab.getItem(WEB_REFRESH_KEY),R2);
+assert.equal(old.getItem(WEB_REFRESH_KEY),null);
+clearWebRefresh();
+assert.equal(tab.getItem(WEB_REFRESH_KEY),null);
 console.log('web session: PASS');
