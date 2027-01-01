@@ -16,8 +16,8 @@ function doRefresh(): Promise<boolean> {
   if (!refresh) return Promise.resolve(false)
   refreshing ??= (async () => {
     try {
-      const r = await fetch('/staff/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) })
-      if (!r.ok) { signOutLocal(); return false }
+      const r = await fetch('/staff/v1/auth/refresh', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) })
+      if (!r.ok) { if (r.status === 400 || r.status === 401) signOutLocal(); return false }
       const j = await r.json(); store(j.accessToken, j.refreshToken); return true
     } catch { return false } finally { refreshing = null }
   })()
@@ -31,12 +31,13 @@ async function call(method: string, path: string, o: { body?: unknown; raw?: Blo
     if (o.raw) body = o.raw as BodyInit
     else if (o.body !== undefined) { headers['content-type'] = 'application/json'; body = JSON.stringify(o.body) }
     if (o.auth !== false && access) headers.authorization = 'Bearer ' + access
-    return fetch(path, { method, headers, body })
+    return fetch(path, { method, headers, body, cache: 'no-store' })
   }
   let r: Response
   try { r = await go() } catch { throw new ApiError(0, 'network') }
   if (r.status === 401 && o.auth !== false && refresh) {
     if (await doRefresh()) { try { r = await go() } catch { throw new ApiError(0, 'network') } }
+    else if (refresh) throw new ApiError(0, 'network') // preserve the session during temporary outages
     if (r.status === 401) { signOutLocal(); onExpired() }
   }
   if (!r.ok) { let code = 'error'; try { const b = await r.json(); code = b.error ?? b.status ?? code } catch { /* */ } throw new ApiError(r.status, code) }

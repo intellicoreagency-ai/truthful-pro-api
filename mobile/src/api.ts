@@ -13,7 +13,7 @@ export const apiEnabled=/^https:\/\//.test(RAW)||(__DEV__&&/^http:\/\/(localhost
 export class ApiError extends Error{constructor(public status:number,public code:string,public message_?:{ar:string;en:string}){super(code)}}
 
 // Tokens live in the OS keychain/keystore on devices. On web only the rotating refresh
-// token is persisted (localStorage, see webSession.ts) so a reload stays signed in; the
+// token is persisted (tab-scoped sessionStorage) so a reload stays signed in; the
 // access token stays in memory and is re-minted by the first call after a reload.
 let mem:{access?:string;refresh?:string}={};
 const KA='tp.access',KR='tp.refresh';
@@ -28,8 +28,7 @@ export async function loadTokens(){
 async function saveTokens(a:string,r:string){mem={access:a,refresh:r};if(native){await SecureStore.setItemAsync(KA,a,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});await SecureStore.setItemAsync(KR,r,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}else writeWebRefresh(r)}
 export async function clearTokens(){mem={};if(native){try{await SecureStore.deleteItemAsync(KA);await SecureStore.deleteItemAsync(KR)}catch{}}else clearWebRefresh()}
 export const hasSession=()=>!!mem.refresh;
-// Another tab rotated/logged in/out: adopt its refresh token (our access token was just
-// invalidated server-side by that rotation) or, on removal, end this tab's session too.
+// Synchronize same-tab browsing contexts when session storage changes.
 if(!native&&typeof window!=='undefined'&&typeof window.addEventListener==='function'){
   window.addEventListener('storage',e=>{
     if(e.key!==WEB_REFRESH_KEY)return;
@@ -44,15 +43,16 @@ function refresh():Promise<boolean>{
   if(!mem.refresh&&native)return Promise.resolve(false);
   refreshing??=(async()=>{
     const attempt=async():Promise<boolean>=>{
-      // Web: re-read inside the cross-tab lock — another tab may already have rotated,
-      // and presenting the old token would trip the server's reuse/theft revocation.
+      // Web: re-read inside the lock to use the latest token in this tab.
       const used=native?mem.refresh:(readWebRefresh()??mem.refresh);
       if(!used)return false;
       try{
-        const r=await fetch(API_URL+'/v1/auth/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({refreshToken:used})});
+        const r=await fetch(API_URL+'/v1/auth/refresh',{method:'POST',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({refreshToken:used})});
         if(!r.ok){
+          // A temporary rate limit or outage is not proof that a session was revoked.
+          if(r.status!==400&&r.status!==401)return false;
           if(!native){const newer=readWebRefresh();if(newer&&newer!==used){mem={refresh:newer};return true}clearWebRefreshIfCurrent(used)}
-          if(mem.refresh===used)mem={};
+          if(mem.refresh===used){if(native)await clearTokens();else mem={}}
           return false;
         }
         const j=await r.json();await saveTokens(j.accessToken,j.refreshToken);return true;
@@ -71,14 +71,14 @@ async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Arra
     let body:BodyInit|undefined;
     if(opts.raw)body=opts.raw as BodyInit;else if(opts.body!==undefined){headers['content-type']='application/json';body=JSON.stringify(opts.body)}
     if(opts.auth!==false&&mem.access)headers.authorization='Bearer '+mem.access;
-    return fetch(API_URL+path,{method,headers,body,signal:opts.signal});
+    return fetch(API_URL+path,{method,headers,body,signal:opts.signal,...(!native?{cache:'no-store' as const}:{})});
   };
   let r:Response;
   try{r=await go()}catch{throw new ApiError(0,'network')}
   // Up to two refresh+retry rounds: after a reload there is no access token yet, and a
   // rotation in another tab can invalidate ours between the 401 and the retry.
   for(let i=0;i<2&&r.status===401&&opts.auth!==false&&mem.refresh;i++){
-    if(!await refresh())break;
+    if(!await refresh()){if(mem.refresh)throw new ApiError(0,'network');onExpired();break;}
     try{r=await go()}catch{throw new ApiError(0,'network')}
   }
   if(r.status===401&&opts.auth!==false&&mem.refresh){

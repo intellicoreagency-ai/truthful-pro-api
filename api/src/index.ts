@@ -27,13 +27,15 @@ app.use('*', async (c, next) => {
   const allowed = (c.env.ALLOWED_ORIGINS ?? '').split(',').map((x) => x.trim()).filter(Boolean)
   const ok = !!origin && allowed.includes(origin)
   if (c.req.method === 'OPTIONS') {
+    c.header('Vary', 'Origin')
     if (!ok) return c.body(null, 403)
-    c.header('Access-Control-Allow-Origin', origin as string); c.header('Vary', 'Origin')
+    c.header('Access-Control-Allow-Origin', origin as string)
     c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE'); c.header('Access-Control-Allow-Headers', 'authorization,content-type,x-file-name,x-client-key,x-doc-slot,idempotency-key'); c.header('Access-Control-Max-Age', '600')
     return c.body(null, 204)
   }
   await next()
-  if (ok) { c.res.headers.set('Access-Control-Allow-Origin', origin as string); c.res.headers.append('Vary', 'Origin') }
+  c.res.headers.append('Vary', 'Origin')
+  if (ok) c.res.headers.set('Access-Control-Allow-Origin', origin as string)
 })
 app.onError((e, c) => {
   const requestId = crypto.randomUUID()
@@ -408,16 +410,19 @@ app.post('/v1/auth/reset/confirm', async (c) => {
   const ok = !!u && ((await Promise.all([win, win - 1].map((w) => resetCode(c.env, u.id, u.password_hash, w)))).some((x) => timingSafeEqual(x, code)))
   if (!u || !ok) { await audit(c, 'auth.reset_fail', u?.id ?? null); return c.json({ error: 'invalid_code' }, 401) }
   const now = Date.now()
-  await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=?, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(await hashPassword(b.password), now, now, u.id),
-    c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(now, u.id),
-    c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=?').bind(u.id),
-    // A reset proves mailbox control, not device control: enrolled passkeys (biometric
-    // sign-in) must not survive it, or a lost/stolen device keeps signing in. The user
-    // re-enrols biometric sign-in after signing in with the new password.
-    c.env.DB.prepare('DELETE FROM client_passkeys WHERE user_id=?').bind(u.id),
-    c.env.DB.prepare('DELETE FROM client_webauthn_challenges WHERE user_id=?').bind(u.id),
+  // Compare-and-set the old password within the transaction: simultaneous uses of the
+  // same reset code may verify, but only one can change the password or revoke credentials.
+  const passwordHash = await hashPassword(b.password)
+  const wonReset = 'EXISTS (SELECT 1 FROM users WHERE id=? AND password_hash=?)'
+  const changed = await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET password_hash=?, password_set_at=? WHERE id=? AND password_hash IS ? AND email_hash=? AND email_verified_at IS NOT NULL AND deleted_at IS NULL')
+      .bind(passwordHash, now, u.id, u.password_hash, emailHash),
+    c.env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND ' + wonReset).bind(now, u.id, u.id, passwordHash),
+    c.env.DB.prepare('DELETE FROM known_devices WHERE user_id=? AND ' + wonReset).bind(u.id, u.id, passwordHash),
+    c.env.DB.prepare('DELETE FROM client_passkeys WHERE user_id=? AND ' + wonReset).bind(u.id, u.id, passwordHash),
+    c.env.DB.prepare('DELETE FROM client_webauthn_challenges WHERE user_id=? AND ' + wonReset).bind(u.id, u.id, passwordHash),
   ])
+  if (!changed[0]?.meta.changes) return c.json({ error: 'invalid_code' }, 401)
   await audit(c, 'auth.reset_password', u.id)
   return c.json({ ...(await issueSession(c, u.id)), isNewUser: false })
 })
@@ -461,6 +466,7 @@ app.post('/v1/auth/social', async (c) => {
 })
 
 app.post('/v1/auth/refresh', async (c) => {
+  if (!(await allow(c.env, `refresh:i:${clientIp(c)}`, 120, 600))) return c.json({ error: 'too_many_requests' }, 429)
   const body = await jsonBody(c)
   const token = typeof body?.refreshToken === 'string' ? body.refreshToken : ''
   if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return c.json({ error: 'invalid_request' }, 400)
@@ -471,11 +477,11 @@ app.post('/v1/auth/refresh', async (c) => {
     await audit(c, 'auth.refresh_reuse', reuse.user_id)
     return c.json({ error: 'unauthorized' }, 401)
   }
-  const s = await c.env.DB.prepare('SELECT id,user_id FROM sessions WHERE refresh_hash=? AND revoked_at IS NULL AND refresh_expires_at>?').bind(hash, now).first<{ id: string; user_id: string }>()
+  const s = await c.env.DB.prepare('SELECT s.id,s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.refresh_hash=? AND s.revoked_at IS NULL AND s.refresh_expires_at>? AND u.deleted_at IS NULL').bind(hash, now).first<{ id: string; user_id: string }>()
   if (!s) return c.json({ error: 'unauthorized' }, 401)
   const access = randomToken(32), refresh = randomToken(32)
-  const r = await c.env.DB.prepare('UPDATE sessions SET access_hash=?, refresh_hash=?, prev_refresh_hash=?, access_expires_at=?, refresh_expires_at=? WHERE id=? AND refresh_hash=?')
-    .bind(await sha256Hex(access), await sha256Hex(refresh), hash, now + ACCESS_TTL, now + REFRESH_TTL, s.id, hash).run()
+  const r = await c.env.DB.prepare('UPDATE sessions SET access_hash=?, refresh_hash=?, prev_refresh_hash=?, access_expires_at=?, refresh_expires_at=? WHERE id=? AND refresh_hash=? AND revoked_at IS NULL AND refresh_expires_at>? AND EXISTS (SELECT 1 FROM users WHERE id=sessions.user_id AND deleted_at IS NULL)')
+    .bind(await sha256Hex(access), await sha256Hex(refresh), hash, now + ACCESS_TTL, now + REFRESH_TTL, s.id, hash, now).run()
   if (!r.meta.changes) return c.json({ error: 'unauthorized' }, 401)
   return c.json({ accessToken: access, refreshToken: refresh, expiresIn: ACCESS_TTL / 1000 })
 })
@@ -1143,8 +1149,12 @@ authed.put('/requests/:id/files', async (c) => {
   const fileId = newId(), key = `u/${uid}/${fileId}`
   await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
   try {
-    await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key,doc_slot,match_status,match_reason,missing_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey, slot, matchStatus, matchReason, missingId ?? null).run()
+    const inserted = await c.env.DB.prepare('INSERT INTO request_files (id,request_id,user_id,r2_key,name,mime,size,sha256,created_at,scan_status,scan_engine,scanned_at,client_key,doc_slot,match_status,match_reason,missing_id) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM request_files WHERE request_id=? AND deleted_at IS NULL) < ? AND EXISTS (SELECT 1 FROM requests WHERE id=? AND user_id=? AND deleted_at IS NULL)')
+      .bind(fileId, id, uid, key, name, kind.mime, bytes.length, digest, Date.now(), scan.status, scan.engine, scan.status === 'pending' ? null : Date.now(), clientKey, slot, matchStatus, matchReason, missingId ?? null, id, MAX_FILES_PER_REQUEST, id, uid).run()
+    if (!inserted.meta.changes) {
+      await c.env.DOCS.delete(key)
+      return c.json({ error: 'too_many_files' }, 409)
+    }
   } catch (e) { // two retries raced: the other one stored it; drop our copy and answer with theirs
     await c.env.DOCS.delete(key)
     const won = clientKey ? await c.env.DB.prepare('SELECT id,name,mime,size,sha256 FROM request_files WHERE request_id=? AND client_key=?').bind(id, clientKey).first<{ id: string; name: string; mime: string; size: number; sha256: string }>() : null
@@ -1180,7 +1190,14 @@ authed.put('/me/vault', async (c) => {
   if (scan.status !== 'clean') return c.json({ error: 'scanner_unavailable' }, 503)
   const fileId = newId(), key = `u/${uid}/${fileId}`
   await c.env.DOCS.put(key, await seal(c.env.DATA_KEY, `file:${uid}:${fileId}`, bytes), { httpMetadata: { contentType: 'application/octet-stream' } })
-  await c.env.DB.prepare('INSERT INTO user_documents (id,user_id,r2_key,name,mime,size,created_at) VALUES (?,?,?,?,?,?,?)').bind(fileId, uid, key, name, kind.mime, bytes.length, Date.now()).run()
+  try {
+    const inserted = await c.env.DB.prepare('INSERT INTO user_documents (id,user_id,r2_key,name,mime,size,created_at) SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM user_documents WHERE user_id=? AND deleted_at IS NULL) < ? AND EXISTS (SELECT 1 FROM users WHERE id=? AND deleted_at IS NULL)')
+      .bind(fileId, uid, key, name, kind.mime, bytes.length, Date.now(), uid, MAX_VAULT_FILES, uid).run()
+    if (!inserted.meta.changes) {
+      await c.env.DOCS.delete(key)
+      return c.json({ error: 'too_many_files' }, 409)
+    }
+  } catch (e) { await c.env.DOCS.delete(key); throw e }
   await audit(c, 'vault.upload', uid, { fileId })
   return c.json({ id: fileId, name, mime: kind.mime, size: bytes.length }, 201)
 })

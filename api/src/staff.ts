@@ -130,6 +130,7 @@ staff.post('/auth/totp', async (c) => {
 })
 
 staff.post('/auth/refresh', async (c) => {
+  if (!(await allow(c.env, `staff-refresh:i:${clientIp(c)}`, 120, 600))) return c.json({ error: 'too_many_requests' }, 429)
   const body = await jsonBody(c)
   const token = typeof body?.refreshToken === 'string' ? body.refreshToken : ''
   if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return c.json({ error: 'invalid_request' }, 400)
@@ -139,8 +140,8 @@ staff.post('/auth/refresh', async (c) => {
   const s = await c.env.DB.prepare('SELECT s.id FROM staff_sessions s JOIN staff m ON m.id=s.staff_id WHERE s.refresh_hash=? AND s.revoked_at IS NULL AND s.refresh_expires_at>? AND m.active=1').bind(hash, now).first<{ id: string }>()
   if (!s) return c.json({ error: 'unauthorized' }, 401)
   const access = randomToken(32), refresh = randomToken(32)
-  const r = await c.env.DB.prepare('UPDATE staff_sessions SET access_hash=?,refresh_hash=?,prev_refresh_hash=?,access_expires_at=? WHERE id=? AND refresh_hash=?')
-    .bind(await sha256Hex(access), await sha256Hex(refresh), hash, now + ACCESS_TTL, s.id, hash).run()
+  const r = await c.env.DB.prepare('UPDATE staff_sessions SET access_hash=?,refresh_hash=?,prev_refresh_hash=?,access_expires_at=? WHERE id=? AND refresh_hash=? AND revoked_at IS NULL AND refresh_expires_at>? AND EXISTS (SELECT 1 FROM staff WHERE id=staff_sessions.staff_id AND active=1)')
+    .bind(await sha256Hex(access), await sha256Hex(refresh), hash, now + ACCESS_TTL, s.id, hash, now).run()
   if (!r.meta.changes) return c.json({ error: 'unauthorized' }, 401)
   return c.json({ accessToken: access, refreshToken: refresh, expiresIn: ACCESS_TTL / 1000 }) // refresh window is NOT extended: re-login after 12 h
 })
@@ -545,6 +546,7 @@ guarded.get('/files/:fileId', roles(...OPS), async (c) => {
 })
 
 guarded.put('/requests/:id/files', roles(...OPS), async (c) => {
+  if (!(await allow(c.env, `staff-upload:${c.get('staffId')}`, 120, 3600))) return c.json({ error: 'too_many_requests' }, 429)
   const r = await loadRequest(c, c.req.param('id'))
   if (!r) return c.json({ error: 'not_found' }, 404)
   const kind = c.req.query('kind') === 'invoice' ? 'invoice' : 'final'

@@ -1,17 +1,16 @@
-// Persistent web session: only the (rotating, server-revocable) refresh token is stored,
-// in localStorage, so a page reload keeps the client signed in. The short-lived access
-// token is never persisted — it lives in memory and is re-minted by /v1/auth/refresh
-// (which rotates the refresh token and revokes the session if an old one is replayed).
-// Anything with script access to the page could read localStorage, so this relies on the
-// app having no XSS surface (no user HTML is rendered) plus server-side rotation/reuse
-// detection and logout revocation; it is the standard trade-off for a reload-proof SPA
-// session without an httpOnly-cookie backend.
+// Web refresh tokens are scoped to the open tab and survive a reload, not browser restarts.
+// Remove legacy persistent credentials instead of migrating them into another session.
+// Both tokens remain script-readable while the app is open; first-party HttpOnly cookies
+// require a coordinated authentication migration. Native credentials remain in SecureStore.
 export const WEB_REFRESH_KEY='tp.web.refresh';
 const FORMAT=/^[A-Za-z0-9_-]{40,64}$/; // same shape the server accepts for refresh tokens
 export type WebStorageLike={getItem:(k:string)=>string|null;setItem:(k:string,v:string)=>void;removeItem:(k:string)=>void};
 export type WebLocksLike={request:(name:string,fn:()=>Promise<boolean>)=>Promise<boolean>};
 
-const store=():WebStorageLike|null=>{try{return typeof localStorage!=='undefined'?localStorage:null}catch{return null}};
+const store=():WebStorageLike|null=>{
+  try{if(typeof localStorage!=='undefined')localStorage.removeItem(WEB_REFRESH_KEY)}catch{/* blocked */}
+  try{return typeof sessionStorage!=='undefined'?sessionStorage:null}catch{return null}
+};
 
 /** Stored refresh token, or undefined when absent/malformed/unavailable (private mode). */
 export function readWebRefresh(s:WebStorageLike|null=store()):string|undefined{
@@ -24,15 +23,14 @@ export function writeWebRefresh(token:string,s:WebStorageLike|null=store()){
 }
 export function clearWebRefresh(s:WebStorageLike|null=store()){try{s?.removeItem(WEB_REFRESH_KEY)}catch{/* ignore */}}
 /** Clear only if storage still holds the token we used — never wipe a newer session
- *  another tab just stored (its token differs because refresh rotates). */
+ *  a newer refresh just stored (its token differs because refresh rotates). */
 export function clearWebRefreshIfCurrent(used:string|undefined,s:WebStorageLike|null=store()){
   if(used&&readWebRefresh(s)===used)clearWebRefresh(s);
 }
 
-/** Serialize refresh across tabs (Web Locks): two tabs presenting the same refresh token
- *  would look like token theft to the server and revoke the session. Inside the lock the
- *  caller re-reads storage, so the second tab refreshes with the already-rotated token.
- *  Browsers without Web Locks fall back to the re-read + retry in api.ts. */
+/** Serialize concurrent refreshes when Web Locks are available. Tabs have independent
+ *  storage; duplicating a tab may copy its session and trigger server reuse protection.
+ *  The caller always re-reads its own storage before requesting rotation. */
 export async function withWebRefreshLock(fn:()=>Promise<boolean>,locks:WebLocksLike|undefined=typeof navigator!=='undefined'?(navigator as {locks?:WebLocksLike}).locks:undefined):Promise<boolean>{
   if(locks?.request){try{return await locks.request('tp.web.refresh',fn)}catch{/* fall through to unlocked */}}
   return fn();
