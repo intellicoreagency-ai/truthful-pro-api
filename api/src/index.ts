@@ -4,6 +4,7 @@ import { b64, hashPassword, hmacHex, hmacHexText, strongPassword, verifyPassword
 import { cleanAttribution, cleanText, sanitizeData, MAX_FILES_PER_REQUEST, MAX_FILE_BYTES, REQUEST_STATUSES, applicantValid, isServiceId, isUuid, normalizePhone, decodeHeader, safeFileName, sniffFile } from './validate'
 import { allow, audit, clientIp, jsonBody, readBodyCapped, requireAuth, securityHeaders, type C } from './security'
 import { staff } from './staff'
+import { webSession, WEB_SESSION_HEADER } from './webSession'
 import { mountClientPasskeys } from './clientPasskeys'
 import { scanBytes, scannerMode, uploadsBlocked, wakeScanner } from './scanner'
 import { SLOT_TYPES, TYPE_LABEL, decide, slotAllowed, slotFromLabel, slotLabel, requiredFileSlots, documentExpiry } from './docMatch'
@@ -1235,4 +1236,9 @@ authed.delete('/files/:fileId', async (c) => {
 mountClientPasskeys(app, authed, issueSession)
 app.route('/v1', authed)
 app.route('/staff/v1', staff)
-export default { fetch: app.fetch, scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => { ctx.waitUntil(Promise.all([flushAll(env), fireReminders(env)])) } }
+export default { fetch: (req: Request, env: Env, ctx: ExecutionContext) => {
+  const path = new URL(req.url).pathname
+  if (path.startsWith('/staff/v1/auth/') && req.headers.get(WEB_SESSION_HEADER) === '1')
+    return webSession(req, r => app.fetch(r, env, ctx), '__Host-tp-staff', '/staff/v1/auth')
+  return app.fetch(req, env, ctx)
+}, scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => { ctx.waitUntil(Promise.all([flushAll(env), fireReminders(env)])) } }

@@ -41,8 +41,8 @@ start_api() {
 PEPPER="$(rnd)"; DATA_KEY="$(rnd)"
 
 echo "== 4/4 customer app web preview (:8767, pointed at the local API)"
-( cd "$ROOT/mobile" && EXPO_PUBLIC_API_URL=http://localhost:8788 npx expo export -p web --dev --clear --output-dir "$WORK/web" > "$LOG/app-build.log" 2>&1 )
-( cd "$WORK/web" && exec python3 -m http.server 8767 > "$LOG/web.log" 2>&1 ) & WEB_PID=$!
+( cd "$ROOT/mobile" && EXPO_PUBLIC_API_URL=http://localhost:8788 EXPO_PUBLIC_WEB_SESSION=1 npx expo export -p web --dev --clear --output-dir "$WORK/web" > "$LOG/app-build.log" 2>&1 )
+( exec node "$ROOT/scripts/e2e-preview-server.mjs" "$WORK/web" > "$LOG/web.log" 2>&1 ) & WEB_PID=$!
 sleep 2
 
 ( cd "$WORK" && exec node "$ROOT/scripts/mock-meta.cjs" > "$LOG/meta.log" 2>&1 ) & META_PID=$!

@@ -14,6 +14,11 @@ async function openNotifications(p){
  const b=await launch();const p=await (await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1})).newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await login(p,'0529990011','971529990011','منى العلي');
+ const cookie=(await p.context().cookies()).find(c=>c.name==='__Host-tp-customer');
+ ok('browser session refresh token is Secure, HttpOnly and SameSite Strict',!!cookie&&cookie.secure&&cookie.httpOnly&&cookie.sameSite==='Strict');
+ ok('browser storage contains a marker only',await p.evaluate(()=>sessionStorage.getItem('tp.web.refresh')==='web-session'&&!localStorage.getItem('tp.web.refresh')&&!document.cookie.includes('__Host-tp-customer')));
+ await p.reload();await p.getByRole('button',{name:'بدء معاملة'}).first().waitFor();
+ ok('reload restores authenticated session from cookie',true);
  await newRequestUI(p,{name:'منى العلي',phone:'0529990011',notes:'ملاحظة من شاشة الطلب الجديد'});
  ok('New Request hands over to the shared request flow with the typed notes',(await p.locator('textarea').first().inputValue().catch(()=>''))==='ملاحظة من شاشة الطلب الجديد');
  await wizardSubmit(p);
@@ -101,5 +106,11 @@ async function openNotifications(p){
  await p.getByRole('button',{name:'Open document: emirates-id.pdf',exact:true}).waitFor();
  ok('the English account opens the same document list',true);
  if(shots)await p.screenshot({path:path.join(shots,'phase-b-account-documents-en.png')});
+ await p.getByRole('button',{name:'Back to My Account'}).click();
+ await p.getByRole('button',{name:'Security & Privacy',exact:true}).click();
+ await p.getByRole('button',{name:'Sign out',exact:true}).click();
+ // Sign-out button has no confirmation dialog.
+ await p.getByRole('button',{name:/Create.*account|Sign in/i}).first().waitFor();
+ ok('sign out expires the refresh cookie and clears session marker',!(await p.context().cookies()).some(c=>c.name==='__Host-tp-customer')&&await p.evaluate(()=>!sessionStorage.getItem('tp.web.refresh')));
  ok('no page errors in the app',errs.length===0);if(errs.length)console.log(errs.slice(0,3));
  await b.close()})().catch(e=>{console.error('FAIL',e.message.slice(0,300));process.exit(1)});

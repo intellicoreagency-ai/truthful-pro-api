@@ -19,6 +19,7 @@ echo "== customer app web preview -> $API"; rm -rf "$ROOT/mobile/dist-web"
 # to the SPA fallback (200 text/html) and no bundled font ever loaded. Rename the directory
 # and rewrite the references, then prove every referenced .ttf is really in the export.
 DIST="$ROOT/mobile/dist-web"
+node "$ROOT/scripts/build-web-session.cjs" "$API" "$DIST"
 # Security headers for the Pages app (Expo may not copy dotfiles from public/).
 cp "$ROOT/mobile/public/_headers" "$DIST/_headers"
 if [ -d "$DIST/assets/node_modules" ]; then

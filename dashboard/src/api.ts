@@ -3,12 +3,12 @@ import { browserSupportsWebAuthn, startAuthentication, startRegistration } from 
 export class ApiError extends Error { constructor(public status: number, public code: string) { super(code) } }
 
 let access: string | undefined
-let refresh: string | undefined = (() => { try { return sessionStorage.getItem('tp.staff.refresh') ?? undefined } catch { return undefined } })()
+let refresh: string | undefined = (() => { try { const v=sessionStorage.getItem('tp.staff.refresh'); if(v!=='web-session'){sessionStorage.removeItem('tp.staff.refresh');return undefined};return v } catch { return undefined } })()
 let onExpired: () => void = () => {}
 export const setExpiredHandler = (f: () => void) => { onExpired = f }
 export const signedIn = () => !!refresh
 
-function store(a: string, r: string) { access = a; refresh = r; try { sessionStorage.setItem('tp.staff.refresh', r) } catch { /* private mode */ } }
+function store(a: string, r: string) { if(r!=='web-session')throw new ApiError(502,'invalid_session');access = a; refresh = r; try { sessionStorage.setItem('tp.staff.refresh', r) } catch { /* private mode */ } }
 export function signOutLocal() { access = refresh = undefined; try { sessionStorage.removeItem('tp.staff.refresh') } catch { /* */ } }
 
 let refreshing: Promise<boolean> | null = null
@@ -16,7 +16,7 @@ function doRefresh(): Promise<boolean> {
   if (!refresh) return Promise.resolve(false)
   refreshing ??= (async () => {
     try {
-      const r = await fetch('/staff/v1/auth/refresh', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) })
+      const r = await fetch('/staff/v1/auth/refresh', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-truthful-web-session':'1' }, body: JSON.stringify({ refreshToken: refresh }) })
       if (!r.ok) { if (r.status === 400 || r.status === 401) signOutLocal(); return false }
       const j = await r.json(); store(j.accessToken, j.refreshToken); return true
     } catch { return false } finally { refreshing = null }
@@ -31,6 +31,7 @@ async function call(method: string, path: string, o: { body?: unknown; raw?: Blo
     if (o.raw) body = o.raw as BodyInit
     else if (o.body !== undefined) { headers['content-type'] = 'application/json'; body = JSON.stringify(o.body) }
     if (o.auth !== false && access) headers.authorization = 'Bearer ' + access
+    if(method==='POST'&&path.startsWith('/staff/v1/auth/'))headers['x-truthful-web-session']='1'
     return fetch(path, { method, headers, body, cache: 'no-store' })
   }
   let r: Response
@@ -125,7 +126,7 @@ export const api = {
     store(r.accessToken, r.refreshToken)
   },
   me: async () => j<{ staff: { id: string; name: string; role: Role } }>(await call('GET', '/staff/v1/me')),
-  logout: async () => { try { await call('POST', '/staff/v1/auth/logout') } catch { /* */ } signOutLocal() },
+  logout: async () => { try { await fetch('/staff/v1/auth/logout',{method:'POST',headers:{'x-truthful-web-session':'1','content-type':'application/json'},body:'{}',cache:'no-store'}) } catch { /* */ } signOutLocal() },
   stats: async () => j<Stats>(await call('GET', '/staff/v1/stats')),
   requests: async (q: { status?: string; assignee?: string; applicant?: string; q?: string; limit?: number }) => {
     const p = new URLSearchParams(); for (const [k, v] of Object.entries(q)) if (v) p.set(k, String(v))
