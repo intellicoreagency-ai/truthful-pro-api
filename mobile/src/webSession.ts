@@ -1,9 +1,9 @@
 // Web refresh tokens are scoped to the open tab and survive a reload, not browser restarts.
 // Remove legacy persistent credentials instead of migrating them into another session.
-// Both tokens remain script-readable while the app is open; first-party HttpOnly cookies
-// require a coordinated authentication migration. Native credentials remain in SecureStore.
+// Hosted web sessions store only a non-secret marker; the refresh credential is HttpOnly.
+// Legacy direct local dev harness tokens are supported until their migration. Native credentials remain in SecureStore.
 export const WEB_REFRESH_KEY='tp.web.refresh';
-const FORMAT=/^[A-Za-z0-9_-]{40,64}$/; // same shape the server accepts for refresh tokens
+const FORMAT=/^(?:web-session|[A-Za-z0-9_-]{40,64})$/; // same shape the server accepts for refresh tokens
 export type WebStorageLike={getItem:(k:string)=>string|null;setItem:(k:string,v:string)=>void;removeItem:(k:string)=>void};
 export type WebLocksLike={request:(name:string,fn:()=>Promise<boolean>)=>Promise<boolean>};
 

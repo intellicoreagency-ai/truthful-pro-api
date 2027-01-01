@@ -18,14 +18,17 @@ export class ApiError extends Error{constructor(public status:number,public code
 let mem:{access?:string;refresh?:string}={};
 const KA='tp.access',KR='tp.refresh';
 const native=Platform.OS!=='web';
+const cookieWeb=!native&&(process.env.EXPO_PUBLIC_WEB_SESSION==='1'||!( __DEV__ && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(RAW)));
+const authUrl=(path:string,method:string)=>cookieWeb&&method==='POST'&&path.startsWith('/v1/auth/')?path:API_URL+path;
+const webHeaders=():Record<string,string>=>cookieWeb?{'x-truthful-web-session':'1'}:{};
 let onExpired:()=>void=()=>{};
 export const setSessionExpiredHandler=(f:()=>void)=>{onExpired=f};
 export async function loadTokens(){
   if(native){try{mem={access:await SecureStore.getItemAsync(KA)??undefined,refresh:await SecureStore.getItemAsync(KR)??undefined}}catch{mem={}}}
-  else if(!mem.refresh)mem={refresh:readWebRefresh()}; // reload: refresh-only until first call rotates it
+  else if(!mem.refresh){const token=readWebRefresh();if(cookieWeb&&token!=='web-session')clearWebRefresh();else mem={refresh:token};} // reload: refresh-only until first call rotates it
   return !!mem.refresh;
 }
-async function saveTokens(a:string,r:string){mem={access:a,refresh:r};if(native){await SecureStore.setItemAsync(KA,a,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});await SecureStore.setItemAsync(KR,r,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}else writeWebRefresh(r)}
+async function saveTokens(a:string,r:string){if(cookieWeb&&r!=='web-session')throw new ApiError(502,'invalid_session');mem={access:a,refresh:r};if(native){await SecureStore.setItemAsync(KA,a,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});await SecureStore.setItemAsync(KR,r,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY})}else writeWebRefresh(r)}
 export async function clearTokens(){mem={};if(native){try{await SecureStore.deleteItemAsync(KA);await SecureStore.deleteItemAsync(KR)}catch{}}else clearWebRefresh()}
 export const hasSession=()=>!!mem.refresh;
 // Synchronize same-tab browsing contexts when session storage changes.
@@ -47,7 +50,7 @@ function refresh():Promise<boolean>{
       const used=native?mem.refresh:(readWebRefresh()??mem.refresh);
       if(!used)return false;
       try{
-        const r=await fetch(API_URL+'/v1/auth/refresh',{method:'POST',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({refreshToken:used})});
+        const r=await fetch(authUrl('/v1/auth/refresh','POST'),{method:'POST',cache:'no-store',headers:{'content-type':'application/json',...webHeaders()},body:JSON.stringify({refreshToken:used})});
         if(!r.ok){
           // A temporary rate limit or outage is not proof that a session was revoked.
           if(r.status!==400&&r.status!==401)return false;
@@ -71,7 +74,8 @@ async function call(method:string,path:string,opts:{body?:unknown;raw?:Uint8Arra
     let body:BodyInit|undefined;
     if(opts.raw)body=opts.raw as BodyInit;else if(opts.body!==undefined){headers['content-type']='application/json';body=JSON.stringify(opts.body)}
     if(opts.auth!==false&&mem.access)headers.authorization='Bearer '+mem.access;
-    return fetch(API_URL+path,{method,headers,body,signal:opts.signal,...(!native?{cache:'no-store' as const}:{})});
+    if(cookieWeb&&method==='POST'&&path.startsWith('/v1/auth/'))headers['x-truthful-web-session']='1';
+    return fetch(authUrl(path,method),{method,headers,body,signal:opts.signal,...(!native?{cache:'no-store' as const}:{})});
   };
   let r:Response;
   try{r=await go()}catch{throw new ApiError(0,'network')}
@@ -179,8 +183,8 @@ export async function logout(opts:{forget?:boolean}={}){
     await clearTokens();return}
   // After a web reload only the refresh token is loaded: rotate once so the server
   // session can actually be revoked, not just forgotten locally.
-  if(!mem.access&&mem.refresh)await refresh().catch(()=>false);
-  try{if(mem.access)await call('POST','/v1/auth/logout')}catch{}await clearTokens();await disarmBiometric();
+  if(!mem.access&&mem.refresh&&!cookieWeb)await refresh().catch(()=>false);
+  try{if(cookieWeb){await withWebRefreshLock(async()=>{await fetch('/v1/auth/logout',{method:'POST',headers:{'content-type':'application/json',...webHeaders()},body:'{}',cache:'no-store'});return true})}else if(mem.access)await call('POST','/v1/auth/logout')}catch{}await clearTokens();await disarmBiometric();
 }
 export const me=async()=>json<{user:{id:string;display_name:string|null;phone?:string|null;language:'ar'|'en';status_emails?:number;email_set?:boolean;email_verified?:boolean;password_set?:boolean}}>(await call('GET','/v1/me'));
 export const recordConsent=(type:'terms'|'privacy'|'document_processing',version:string,accepted:boolean)=>call('POST','/v1/consents',{body:{type,version,accepted}});
